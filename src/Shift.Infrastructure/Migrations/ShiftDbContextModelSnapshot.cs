@@ -162,6 +162,10 @@ namespace Shift.Infrastructure.Migrations
                     b.Property<Guid?>("LockedByUserId")
                         .HasColumnType("uuid");
 
+                    b.Property<decimal?>("NightPremium")
+                        .HasPrecision(12, 2)
+                        .HasColumnType("numeric(12,2)");
+
                     b.Property<decimal>("NormalHours")
                         .HasPrecision(7, 2)
                         .HasColumnType("numeric(7,2)");
@@ -198,6 +202,10 @@ namespace Shift.Infrastructure.Migrations
 
                     b.Property<Guid>("UserId")
                         .HasColumnType("uuid");
+
+                    b.Property<decimal?>("WeekendPremium")
+                        .HasPrecision(12, 2)
+                        .HasColumnType("numeric(12,2)");
 
                     b.HasKey("Id");
 

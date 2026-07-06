@@ -97,6 +97,12 @@ export default function LoginPage() {
             Kayıt ol
           </Link>
         </p>
+
+        <p className="text-center text-sm">
+          <Link href="/sifre-unuttum" className="text-muted hover:text-signal-deep hover:underline">
+            Şifremi unuttum
+          </Link>
+        </p>
       </form>
     </main>
   );

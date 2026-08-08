@@ -57,6 +57,11 @@
   /* Açık zeminde kahve derinliği */
   --color-surface-2: #F7EFE4;  /* kart gradyanının alt ucu — ink 13.30 · muted 5.03 */
 
+  /* Kart (B2+ espresso krem) — kahve kartların içine gerçekten girsin diye. */
+  --color-card-cream-deep: #EAD3B6;    /* krem gradyanın alt ucu */
+  --color-card-cream-border: #D6BE9F;  /* krem zemine oturan sıcak kenar */
+  --color-muted-warm: #584f45;         /* SADECE kart içi gövde metni — krem zeminde 5.53 (muted 3.96 ile AA kırıyordu) */
+
   /* Çizelge veri paleti — açık zemine uygun canlı-ama-yumuşak tonlar */
   --color-barista: #16a34a;
   --color-kasiyer: #2563eb;
@@ -76,6 +81,9 @@
   --shadow-card: 0 1px 2px rgb(46 30 22 / 0.05), 0 2px 6px -2px rgb(46 30 22 / 0.06), 0 18px 40px -18px rgb(46 30 22 / 0.20);
   --shadow-float: 0 36px 70px -24px rgb(46 30 22 / 0.34), 0 14px 30px -18px rgb(46 30 22 / 0.20);
   --shadow-cta: 0 10px 24px -8px rgb(217 119 6 / 0.45), 0 2px 8px -3px rgb(46 30 22 / 0.20);
+  /* SADECE marketing — `--shadow-cta` gibi siteye özel, web'e girmez (parite yalnızca
+     --shadow-card ve --shadow-float için geçerli). */
+  --shadow-card-hover: 0 2px 4px rgb(46 30 22 / 0.07), 0 28px 60px -24px rgb(46 30 22 / 0.32);
 }
 
 :root {
@@ -205,10 +213,15 @@ body::after {
      katmanı utilities'in altında. */
   .card-warm {
     background-image:
-      radial-gradient(120% 85% at 100% 0%, color-mix(in srgb, var(--color-coffee) 9%, transparent) 0%, transparent 60%),
-      linear-gradient(180deg, var(--color-surface) 0%, var(--color-surface-2) 100%);
-    border: 1px solid var(--color-line);
+      radial-gradient(145% 105% at 100% 0%, color-mix(in srgb, var(--color-espresso) 22%, transparent) 0%, transparent 60%),
+      linear-gradient(180deg, var(--color-cream) 0%, var(--color-card-cream-deep) 100%);
+    border: 1px solid var(--color-card-cream-border);
     box-shadow: var(--shadow-card);
+    transition: box-shadow 300ms ease, border-color 300ms ease, transform 300ms ease;
+  }
+  .card-warm:hover {
+    box-shadow: var(--shadow-card-hover);
+    border-color: color-mix(in srgb, var(--color-coffee) 40%, var(--color-card-cream-border));
   }
   /* Vurgulu kart (Pricing "Büyüme", ProblemSolution sağ panel) — radyal amber */
   .card-warm-hi {

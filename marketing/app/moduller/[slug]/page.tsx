@@ -163,7 +163,7 @@ export default async function ModuleDetailPage({ params }: { params: Promise<{ s
                       {f.tag}
                     </span>
                   </div>
-                  <p className="mt-2 text-sm leading-relaxed text-[var(--color-muted)]">{f.desc}</p>
+                  <p className="mt-2 text-sm leading-relaxed text-[var(--color-muted-warm)]">{f.desc}</p>
                 </article>
               </RevealItem>
             ))}

@@ -67,7 +67,7 @@ export default function ModulesIndexPage() {
                 <RevealItem key={m.slug}>
                   <Link
                     href={`/moduller/${m.slug}`}
-                    className="group flex h-full flex-col rounded-2xl card-warm p-6 transition-all duration-300 hover:-translate-y-1 hover:border-[var(--color-signal)]/60"
+                    className="group flex h-full flex-col rounded-2xl card-warm p-6 transition-all duration-300 hover:border-[var(--color-signal)]/60"
                   >
                     <div className="flex items-center justify-between">
                       <span

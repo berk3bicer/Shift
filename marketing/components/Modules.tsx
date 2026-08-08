@@ -132,7 +132,7 @@ export default function Modules() {
                     </span>
                     <h3 className="font-display text-lg font-bold text-[var(--color-ink)]">{m.title}</h3>
                   </div>
-                  <p className="mt-4 text-sm leading-relaxed text-[var(--color-muted)]">{m.benefit}</p>
+                  <p className="mt-4 text-sm leading-relaxed text-[var(--color-muted-warm)]">{m.benefit}</p>
                   <ul className="mt-4 flex flex-wrap gap-2">
                     {m.points.map((p) => (
                       <li key={p} className="rounded-full border border-[var(--color-line-strong)] bg-[var(--color-paper)] px-3 py-1 text-xs font-medium text-[var(--color-muted)]">

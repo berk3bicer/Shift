@@ -31,7 +31,7 @@ function Cell({ value, isShift }: { value: string; isShift: boolean }) {
   }
   if (value === "none") {
     return (
-      <span className="inline-flex h-6 w-6 items-center justify-center text-[var(--color-muted)]/40" title="Yok">
+      <span className="inline-flex h-6 w-6 items-center justify-center text-[var(--color-muted-warm)]/40" title="Yok">
         <Minus size={14} aria-label="Yok" />
       </span>
     );
@@ -39,12 +39,12 @@ function Cell({ value, isShift }: { value: string; isShift: boolean }) {
   // Serbest metin hücre: "kısmi", "temel", "Faz 2" gibi — Shift sütunundaki faz etiketi
   // amber tonda (yol haritası vurgusu), diğerleri nötr.
   if (value === "partial") {
-    return <span className="text-xs font-medium text-[var(--color-muted)]" title="Kısmi">kısmi</span>;
+    return <span className="text-xs font-medium text-[var(--color-muted-warm)]" title="Kısmi">kısmi</span>;
   }
   return (
     <span
       className={`text-xs font-medium ${
-        isShift ? "rounded-full bg-[var(--color-signal)]/15 px-2 py-0.5 font-bold text-[var(--color-signal-deep)]" : "text-[var(--color-muted)]"
+        isShift ? "rounded-full bg-[var(--color-signal)]/15 px-2 py-0.5 font-bold text-[var(--color-signal-deep)]" : "text-[var(--color-muted-warm)]"
       }`}
     >
       {value}
@@ -65,14 +65,14 @@ export function ComparisonTable({
         <table className="w-full min-w-[560px] border-separate border-spacing-0 overflow-hidden rounded-2xl card-warm">
           <thead>
             <tr>
-              <th className="bg-[var(--color-paper)] px-5 py-4 text-left text-xs font-bold uppercase tracking-wider text-[var(--color-muted)]">
+              <th className="px-5 py-4 text-left text-xs font-bold uppercase tracking-wider text-[var(--color-muted)]">
                 Özellik
               </th>
               {data.competitors.map((c, i) => (
                 <th
                   key={c}
                   className={`px-4 py-4 text-center font-display text-sm font-semibold ${
-                    i === 0 ? "bg-[var(--color-espresso)] text-[var(--color-foam)]" : "bg-[var(--color-paper)] text-[var(--color-muted)]"
+                    i === 0 ? "bg-[var(--color-espresso)] text-[var(--color-foam)]" : "text-[var(--color-muted)]"
                   }`}
                 >
                   {c}
@@ -83,11 +83,11 @@ export function ComparisonTable({
           <tbody>
             {data.rows.map((row) => (
               <tr key={row.feature}>
-                <td className="border-t border-[var(--color-line)] px-5 py-3 text-sm font-medium">{row.feature}</td>
+                <td className="border-t border-[var(--color-coffee-hairline)] px-5 py-3 text-sm font-medium">{row.feature}</td>
                 {row.values.map((v, i) => (
                   <td
                     key={i}
-                    className={`border-t border-[var(--color-line)] px-4 py-3 text-center ${i === 0 ? "bg-[var(--color-coffee)]/[0.05]" : ""}`}
+                    className={`border-t border-[var(--color-coffee-hairline)] px-4 py-3 text-center ${i === 0 ? "bg-[var(--color-coffee)]/[0.05]" : ""}`}
                   >
                     <Cell value={v} isShift={i === 0} />
                   </td>
@@ -131,7 +131,7 @@ export default function WhyShift() {
             const Icon = ICONS[c.icon] ?? Scale;
             return (
               <RevealItem key={c.title}>
-                <div className="group flex h-full flex-col rounded-3xl card-warm p-6 transition-all duration-300 hover:-translate-y-1 hover:border-[var(--color-signal)]/50">
+                <div className="group flex h-full flex-col rounded-3xl card-warm p-6 transition-all duration-300 hover:border-[var(--color-signal)]/50">
                   <div className="flex items-center justify-between">
                     <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-[var(--color-cream)] text-[var(--color-signal-deep)]">
                       <Icon size={20} />
@@ -141,7 +141,7 @@ export default function WhyShift() {
                     </span>
                   </div>
                   <h3 className="font-display mt-4 text-base font-bold text-[var(--color-ink)]">{c.title}</h3>
-                  <p className="mt-2 text-sm leading-relaxed text-[var(--color-muted)]">{c.detail}</p>
+                  <p className="mt-2 text-sm leading-relaxed text-[var(--color-muted-warm)]">{c.detail}</p>
                 </div>
               </RevealItem>
             );

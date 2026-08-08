@@ -131,7 +131,7 @@ export default function WhyShiftPage() {
               const Icon = ICONS[c.icon] ?? Scale;
               return (
                 <RevealItem key={c.title}>
-                  <div className="flex h-full flex-col rounded-3xl card-warm p-6 transition-all duration-300 hover:-translate-y-1 hover:border-[var(--color-signal)]/50">
+                  <div className="flex h-full flex-col rounded-3xl card-warm p-6 transition-all duration-300 hover:border-[var(--color-signal)]/50">
                     <div className="flex items-center justify-between">
                       <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-[var(--color-cream)] text-[var(--color-signal-deep)]">
                         <Icon size={20} />

@@ -34,12 +34,6 @@ const ICONS: Record<string, LucideIcon> = {
   SprayCan,
 };
 
-const ACCENT: Record<string, string> = {
-  barista: "var(--color-barista)",
-  kasiyer: "var(--color-kasiyer)",
-  komi: "var(--color-komi)",
-};
-
 export default function ModulesIndexPage() {
   return (
     <main>
@@ -69,17 +63,16 @@ export default function ModulesIndexPage() {
           <RevealStagger className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3" stagger={0.08}>
             {MODULE_PAGES.map((m) => {
               const Icon = ICONS[m.icon] ?? CalendarDays;
-              const accent = ACCENT[m.accent];
               return (
                 <RevealItem key={m.slug}>
                   <Link
                     href={`/moduller/${m.slug}`}
-                    className="group flex h-full flex-col rounded-2xl card-warm p-6 transition-all duration-300 hover:-translate-y-1 hover:border-[var(--color-signal)]/60"
+                    className="group flex h-full flex-col rounded-2xl card-warm p-6 transition-all duration-300 hover:border-[var(--color-signal)]/60"
                   >
                     <div className="flex items-center justify-between">
                       <span
                         className="flex h-11 w-11 items-center justify-center rounded-xl"
-                        style={{ backgroundColor: `color-mix(in srgb, ${accent} 14%, white)`, color: accent }}
+                        style={{ backgroundColor: "var(--color-espresso)", color: "var(--color-foam)" }}
                       >
                         <Icon size={20} />
                       </span>
@@ -90,7 +83,7 @@ export default function ModulesIndexPage() {
                       )}
                     </div>
                     <h2 className="font-display mt-4 text-lg font-bold text-[var(--color-ink)]">{m.name}</h2>
-                    <p className="mt-1.5 flex-1 text-sm leading-relaxed text-[var(--color-muted)]">{m.headline} {m.short}.</p>
+                    <p className="mt-1.5 flex-1 text-sm leading-relaxed text-[var(--color-muted-warm)]">{m.headline} {m.short}.</p>
                     <span className="mt-5 inline-flex items-center gap-1.5 text-sm font-bold text-[var(--color-signal-deep)] transition-colors group-hover:text-[var(--color-ink)]">
                       İncele <ArrowRight size={14} className="transition-transform group-hover:translate-x-0.5" />
                     </span>

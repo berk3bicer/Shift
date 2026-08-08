@@ -156,14 +156,14 @@ export default async function ModuleDetailPage({ params }: { params: Promise<{ s
           <RevealStagger className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-3" stagger={0.07}>
             {mod.features.map((f) => (
               <RevealItem key={f.title}>
-                <article className="flex h-full flex-col rounded-2xl card-warm p-6 transition-all duration-300 hover:-translate-y-1 hover:border-[var(--color-signal)]/50">
+                <article className="flex h-full flex-col rounded-2xl card-warm p-6 transition-all duration-300 hover:border-[var(--color-signal)]/50">
                   <div className="flex items-start justify-between gap-3">
                     <h3 className="font-display text-base font-bold text-[var(--color-ink)]">{f.title}</h3>
                     <span className={`shrink-0 rounded-full px-2 py-0.5 text-[10px] font-bold ${TAG_STYLE[f.tag]}`}>
                       {f.tag}
                     </span>
                   </div>
-                  <p className="mt-2 text-sm leading-relaxed text-[var(--color-muted)]">{f.desc}</p>
+                  <p className="mt-2 text-sm leading-relaxed text-[var(--color-muted-warm)]">{f.desc}</p>
                 </article>
               </RevealItem>
             ))}

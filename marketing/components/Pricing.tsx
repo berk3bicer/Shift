@@ -29,7 +29,7 @@ export default function Pricing({ hideHeader = false }: { hideHeader?: boolean }
           {PRICING.map((plan) => (
             <RevealItem key={plan.name}>
               <div
-                className={`relative flex h-full flex-col rounded-2xl p-6 transition-all duration-300 hover:-translate-y-1 ${
+                className={`relative flex h-full flex-col rounded-2xl p-6 transition-all duration-300 ${
                   plan.highlighted
                     ? "card-warm-hi lg:-translate-y-2 lg:hover:-translate-y-3"
                     : "card-warm hover:border-[var(--color-signal)]/50"

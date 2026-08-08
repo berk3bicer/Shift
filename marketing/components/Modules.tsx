@@ -122,7 +122,7 @@ export default function Modules() {
             const Icon = ICONS[m.icon] ?? Megaphone;
             return (
               <RevealItem key={m.key}>
-                <article className="flex h-full flex-col rounded-2xl card-warm p-6 transition-all duration-300 hover:-translate-y-1 hover:border-[var(--color-signal)]/60">
+                <article className="flex h-full flex-col rounded-2xl card-warm p-6 transition-all duration-300 hover:border-[var(--color-signal)]/60">
                   <div className="flex items-center gap-3">
                     <span
                       className="flex h-11 w-11 items-center justify-center rounded-xl"
@@ -132,7 +132,7 @@ export default function Modules() {
                     </span>
                     <h3 className="font-display text-lg font-bold text-[var(--color-ink)]">{m.title}</h3>
                   </div>
-                  <p className="mt-4 text-sm leading-relaxed text-[var(--color-muted)]">{m.benefit}</p>
+                  <p className="mt-4 text-sm leading-relaxed text-[var(--color-muted-warm)]">{m.benefit}</p>
                   <ul className="mt-4 flex flex-wrap gap-2">
                     {m.points.map((p) => (
                       <li key={p} className="rounded-full border border-[var(--color-line-strong)] bg-[var(--color-paper)] px-3 py-1 text-xs font-medium text-[var(--color-muted)]">

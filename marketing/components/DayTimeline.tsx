@@ -17,12 +17,12 @@ const STEPS: { time: string; title: string; text: string; chip: ReactNode }[] = 
   {
     time: "08:00",
     title: "Elif giriş yaptı",
-    text: "QR'ı okuttu, giriş zaman damgasıyla kaydedildi. Puantajı elle yazan yok.",
+    text: "Telefonundan giriş yaptı, zaman damgasıyla kaydedildi. Puantajı elle yazan yok.",
     chip: (
       <Chip color="var(--color-pos-barista)">
         <span className="text-[13px] font-medium text-espresso">Elif Şahin</span>
         <span className="mt-0.5 block text-xs tabular-nums text-muted">08:00–16:00</span>
-        <span className="block text-xs text-muted">Barista, QR ile giriş</span>
+        <span className="block text-xs text-muted">Barista, telefondan giriş</span>
       </Chip>
     ),
   },

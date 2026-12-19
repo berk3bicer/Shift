@@ -40,11 +40,12 @@ export function SectionHeading({
   tone?: "light" | "dark";
 }) {
   return (
-    <div className={clsx("max-w-[44rem]", className)}>
+    <div className={clsx("max-w-[48rem]", className)}>
       <Tag
         className={clsx(
           "font-display",
-          Tag === "h1" ? "text-display" : "text-h2",
+          Tag === "h1" ? "text-display" : "text-[clamp(2.25rem,4.8vw,4rem)] font-extrabold leading-[1.02] tracking-[-0.035em]",
+          "break-words",
           tone === "dark" ? "text-milk" : "text-espresso",
         )}
       >
@@ -63,14 +64,14 @@ type Variant = "primary" | "secondary" | "on-dark" | "on-dark-secondary";
 type Size = "md" | "lg";
 
 const VARIANTS: Record<Variant, string> = {
-  primary: "bg-espresso text-milk hover:bg-espresso-2",
-  secondary: "bg-milk text-espresso ring-1 ring-inset ring-line-strong hover:bg-foam",
-  "on-dark": "bg-milk text-espresso hover:bg-foam",
-  "on-dark-secondary": "text-milk ring-1 ring-inset ring-espresso-line hover:bg-espresso-2",
+  primary: "btn-primary",
+  secondary: "btn-secondary",
+  "on-dark": "btn-ondark",
+  "on-dark-secondary": "btn-ghost",
 };
 const SIZES: Record<Size, string> = {
-  md: "h-11 px-4 text-[0.9375rem] sm:h-10", // telefonda 44px dokunma alanı
-  lg: "h-12 px-6 text-base",
+  md: "h-11 px-5 text-[0.9375rem]",
+  lg: "h-14 px-7 text-base",
 };
 
 export function buttonClass({
@@ -78,11 +79,9 @@ export function buttonClass({
   size = "md",
   className,
 }: { variant?: Variant; size?: Size; className?: string } = {}) {
+  // Renkler ve dolgu süpürmesi globals.css `.btn`: zemin alttan dolar, ok yukarı döner, basınca küçülür.
   return clsx(
-    // Hover'da 1px adım, basınca 0.97 (emil-design-eng: basma geri bildirimi); ok ikonu hover'da 2px ilerler.
-    "group/btn inline-flex shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-full font-semibold tracking-[-0.01em] [&_svg]:size-[1.05em]",
-    "transition-[background-color,color,box-shadow,translate,scale] duration-150 ease-[var(--ease-out)] hover:-translate-y-px active:translate-y-0 active:scale-[0.97] motion-reduce:transition-none motion-reduce:hover:translate-y-0 motion-reduce:active:scale-100",
-    "[&_svg]:transition-transform [&_svg]:duration-200 hover:[&_svg]:translate-x-0.5",
+    "btn group/btn inline-flex shrink-0 items-center justify-center gap-2.5 whitespace-nowrap rounded-full font-semibold tracking-[-0.01em] [&_svg]:size-[1.1em]",
     VARIANTS[variant],
     SIZES[size],
     className,

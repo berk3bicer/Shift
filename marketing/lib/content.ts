@@ -1,79 +1,6 @@
 // Ürün/fiyat iddiaları dürüst tutulur: yayında olmayan modül "var" gibi anlatılmaz.
 // Her bloğun üstünde kaynak bölüm işaretlidir. Pazarlama abartısı YOK — spec ne diyorsa o.
 
-// Spec 1.3 — Temel Değer Önerisi tablosu (çekirdek satırlar; landing'de sadeleştirildi).
-export const PROBLEM_SOLUTION = [
-  { problem: "Vardiya planı dağınık", current: "Excel / kâğıt vardiya", shift: "Sürükle-bırak çizelge" },
-  { problem: "Görev takibi yok", current: "Sözlü görev dağıtımı", shift: "Kanban görev + foto kanıt" },
-  { problem: "Ek mesai hesabı elle", current: "Hesap makinesiyle mesai", shift: "İş Kanunu'na göre otomatik mesai" },
-  { problem: "Vardiya değişimi karmaşası", current: "WhatsApp'ta takas kaosu", shift: "Havuzla vardiya değişimi" },
-  { problem: "Hijyen denetimi kâğıtta", current: "Deftere hijyen kaydı", shift: "Dijital checklist + HACCP" },
-  { problem: "Ekip iletişimi dağınık", current: "WhatsApp grupları", shift: "Uygulama içi duyuru" },
-];
-
-// Spec Bölüm 4 — çekirdek MVP modülleri (Faz 1). Spec 12.1 "derinlik > genişlik" gereği
-// landing 11 modülü dökmez; çekirdek 5'i öne çıkarır, gerisi "ve dahası" ile özetlenir.
-export const CORE_MODULES = [
-  {
-    key: "vardiya",
-    title: "Vardiya Çizelgesi",
-    icon: "CalendarDays",
-    benefit: "Haftalık programı dakikalar içinde kur — yayınlayınca ekip anında haberdar olur.",
-    points: ["Sürükle-bırak takvim, renk kodlu pozisyonlar", "Geçen haftayı ya da şablonu tek tuşla klonla", "Açık vardiya havuzuyla boşlukları doldur"],
-    accent: "barista",
-  },
-  {
-    key: "gorev",
-    title: "Görev Panosu",
-    icon: "KanbanSquare",
-    benefit: "Hiçbir iş unutulmasın — sözlü iş emri yerine kanban, kim ne yaptı ne zaman hepsi kayıtlı.",
-    points: ["Fotoğraf kanıtıyla görev tamamlama", "Kişiye ya da pozisyona ata (\"tüm baristalar\")", "Açılış / kapanış checklist'leri"],
-    accent: "kasiyer",
-  },
-  {
-    key: "puantaj",
-    title: "Giriş-Çıkış & Mesai",
-    icon: "Clock",
-    benefit: "Mesai hesabı elle bitsin — QR/PIN giriş-çıkış, İş Kanunu'na göre otomatik fazla mesai.",
-    points: ["Kiosk modu: tezgahtaki paylaşılan tablet", "Haftalık 45s limitinde otomatik uyarı", "Bordroya hazır aylık özet"],
-    accent: "komi",
-  },
-  {
-    key: "havuz",
-    title: "Vardiya Havuzu",
-    icon: "ArrowRightLeft",
-    benefit: "\"Bugün gelemiyorum\" krize dönüşmesin — personel vardiyasını havuza sunar, başkası kapar.",
-    points: ["Sun / kap akışı, WhatsApp takasına son", "Onay modunu sen seçersin", "İş Kanunu limitleri otomatik korunur"],
-    accent: "barista",
-  },
-  {
-    key: "duyuru",
-    title: "Duyuru & Bildirim",
-    icon: "Megaphone",
-    benefit: "Herkes aynı bilgiyle çalışsın — önemli haber WhatsApp trafiğinde kaybolmasın.",
-    points: ["Tüm ekibe ya da tek role duyuru", "Anlık push bildirim", "Okundu takibi"],
-    accent: "kasiyer",
-  },
-] as const;
-
-// Sosyal kanıt şeridi — metin tabanlı güven istatistikleri (SAHTE müşteri logosu YOK).
-// DÜRÜSTLÜK: müşteri verimiz henüz yok → "%X tasarruf" gibi ÖLÇÜLMEMİŞ net iddia KULLANMA
-// (Tur 5 kararı; eski "%50 daha az WhatsApp" söküldü). Sadece doğrulanabilir çerçeve rakamları:
-// 10 dk kurulum (spec 1.2/12.1), 5–50 personel hedef (spec 1.4), 11 modül (spec 0), tek platform.
-// `to` alanı olanlar count-up animasyonu yapar; `text` olan (Tek çatı) niteliksel — sayı değil.
-export const STATS: {
-  to?: number;
-  prefix?: string;
-  suffix?: string;
-  text?: string;
-  label: string;
-}[] = [
-  { text: "Tek çatı", label: "WhatsApp, Excel ve kâğıt yerine tek platform" },
-  { to: 10, suffix: " dk", label: "kurulum — teknik bilgi gerekmez" },
-  { prefix: "5–", to: 50, label: "personelli kafeler için ölçeklenir" },
-  { to: 11, label: "modüllük yol haritası; çekirdek bugün yayında" },
-];
-
 // Neden Shift — farklılaştırıcı kartlar (spec 1.5 / 2.3 / 2.4). Tur 8 kuralı: rakip ismi
 // YOK — Shift'in yaptığı güçlü ve pozitif anlatılır. İkon adları lucide-react'ten.
 export const WHY_CARDS = [
@@ -101,16 +28,6 @@ export const WHY_CARDS = [
     detail: "Teknik bilgi gerektirmez: şubeni aç, pozisyonları seç, ekibini davet et. İlk vardiya programını aynı gün yayınla.",
     badge: "Kolay başlangıç",
   },
-];
-
-// "ve dahası" — spec'te var, landing'de başlık düzeyinde özetlenen modüller (11'e boğmadan).
-export const MORE_MODULES = [
-  "Stok",
-  "Tedarik",
-  "Hijyen / HACCP",
-  "İK",
-  "Analitik",
-  "Çok Şube",
 ];
 
 // Spec 1.5'ten türetilmiş KAVRAMSAL karşılaştırma (Tur 8 kuralı: marka değil KATEGORİ).

@@ -1,7 +1,7 @@
 import type { CSSProperties } from "react";
 import clsx from "clsx";
 import { ChevronLeft, ChevronRight } from "lucide-react";
-import { BandLabel, GhostBtn, PageHead, PrimaryBtn, ShiftChip } from "./parts";
+import { BandLabel, PageHead, PrimaryBtn, ShiftChip } from "./parts";
 
 type S = { name?: string; s: string; e: string };
 type Day = { short: string; n: number; today?: boolean; bands: [S[], S[], S[]] };
@@ -44,7 +44,6 @@ export default function ScheduleScreen({ animate = false, compact = false }: { a
             <ChevronRight className="size-3" />
           </span>
         </span>
-        <span className="hidden sm:inline-flex"><GhostBtn>Şablondan kur</GhostBtn></span>
         <PrimaryBtn>Haftayı yayınla</PrimaryBtn>
       </PageHead>
 

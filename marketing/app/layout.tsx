@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Bricolage_Grotesque, Inter } from "next/font/google";
 import Nav from "@/components/Nav";
 import Footer from "@/components/Footer";
+import Rise from "@/components/cine/Rise";
 import { SITE_URL } from "@/lib/config";
 import "./globals.css";
 
@@ -58,6 +59,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <span id="icerik" tabIndex={-1} className="block outline-none" />
         {children}
         <Footer />
+        <Rise />
       </body>
     </html>
   );

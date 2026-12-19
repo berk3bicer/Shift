@@ -1,25 +1,22 @@
+import ModuleOpening from "@/components/openings/ModuleOpening";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
-import type { ReactNode } from "react";
 import { MODULE_PAGES, getModule, phaseLabel } from "@/lib/modules";
-import { REGISTER_URL } from "@/lib/config";
-import { ButtonLink, Container, Section, SectionHeading } from "@/components/ui";
+import { Container, Section, SectionHeading } from "@/components/ui";
+import Scene from "@/components/openings/Scene";
+import NextUp from "@/components/openings/NextUp";
 import CtaBand from "@/components/CtaBand";
-import {
-  ComingSoonScreen,
-  PanelFrame,
-  PayrollScreen,
-  PhoneFrame,
-  PoolScreen,
-  ScheduleScreen,
-  StaffTodayScreen,
-  TasksScreen,
-  TimeclockScreen,
-} from "@/components/product";
+import { PanelFrame, PayrollScreen, PoolScreen, ScheduleScreen } from "@/components/product";
+import ModuleIcon from "@/components/ModuleIcon";
+import RestRule from "@/components/visuals/RestRule";
+import TaskFlow from "@/components/visuals/TaskFlow";
+import ClockFlow from "@/components/visuals/ClockFlow";
+import PoolFlow from "@/components/visuals/PoolFlow";
+import HairlineFigure from "@/components/visuals/HairlineFigure";
 
-// Modül detay sayfaları — ortak şablon: başlık + eylemler, ürün görseli (foam masa),
+// Modül detay sayfaları — ortak şablon: modüle özel renkli açılış, ürün görseli (foam masa),
 // özellikler (tek çerçeve), nasıl çalışır (numaralı adımlar), Türkiye farkı, diğer modüller.
 // İçerik lib/modules.ts'te; tüm slug'lar SSG ile statik prerender edilir.
 
@@ -37,69 +34,61 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   };
 }
 
-/** Modülün ürün görseli. Yayında olmayan modüllerde sahte arayüz yok: "Yakında" ekranı. */
-function Visual({ visual, name }: { visual: string; name: string }) {
-  let main: ReactNode;
-  let phone = false;
+/** Her modülün kendi görseli ve denemesi. Yayında olmayan modülde arayüz yok: çizgi figür. */
+function Visual({ visual }: { visual: string }) {
   switch (visual) {
     case "shiftgrid":
-      main = (
-        <PanelFrame active="Çizelge">
-          <ScheduleScreen />
-        </PanelFrame>
-      );
-      break;
-    case "kanban":
-      main = (
-        <PanelFrame active="Görevler">
-          <TasksScreen />
-        </PanelFrame>
-      );
-      break;
-    case "timeclock":
-      phone = true;
-      main = (
-        <div className="space-y-4 sm:space-y-6">
-          <PanelFrame active="Puantaj">
-            <TimeclockScreen />
-          </PanelFrame>
-          <PanelFrame active="Bordro">
-            <PayrollScreen />
-          </PanelFrame>
+      return (
+        <div className="space-y-4">
+          <div className="rounded-3xl bg-foam p-3 sm:p-6">
+            <PanelFrame active="Çizelge">
+              <ScheduleScreen />
+            </PanelFrame>
+          </div>
+          <RestRule />
         </div>
       );
-      break;
-    case "pool":
-      phone = true;
-      main = (
-        <PanelFrame active="Çizelge">
-          <PoolScreen />
-        </PanelFrame>
+    case "kanban":
+      return <TaskFlow />;
+    case "timeclock":
+      return (
+        <div className="space-y-4">
+          <ClockFlow />
+          <div className="rounded-3xl bg-foam p-3 sm:p-6">
+            <PanelFrame active="Bordro">
+              <PayrollScreen />
+            </PanelFrame>
+          </div>
+        </div>
       );
-      break;
+    case "pool":
+      return (
+        <div className="space-y-4">
+          <PoolFlow />
+          <div className="rounded-3xl bg-foam p-3 sm:p-6">
+            <PanelFrame active="Çizelge">
+              <PoolScreen />
+            </PanelFrame>
+          </div>
+        </div>
+      );
     default:
-      main = (
-        <PanelFrame active="Ana Sayfa">
-          <ComingSoonScreen name={name} />
-        </PanelFrame>
+      return (
+        <div className="rounded-3xl bg-foam px-3 py-8">
+          <HairlineFigure name={visual === "stock" ? "raf" : "dolap"} />
+        </div>
       );
   }
-
-  return (
-    <div className="rounded-3xl bg-foam p-3 sm:p-6">
-      {phone ? (
-        <div className="grid items-center gap-6 lg:grid-cols-[minmax(0,1fr)_300px]">
-          {main}
-          <PhoneFrame>
-            <StaffTodayScreen />
-          </PhoneFrame>
-        </div>
-      ) : (
-        main
-      )}
-    </div>
-  );
 }
+
+const CLOSING: Record<string, string> = {
+  vardiya: "Gelecek haftayı şimdi kur.",
+  gorev: "Yarının açılış listesini bugün yaz.",
+  "giris-cikis": "Bu ayın mesaisini elle sayma.",
+  "vardiya-havuzu": "Bir sonraki “gelemiyorum”a hazır ol.",
+  "stok-tedarik": "Stok gelene kadar ekibini düzene koy.",
+  hijyen: "Listelerinle bugünden başla.",
+};
 
 export default async function ModuleDetailPage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
@@ -110,38 +99,24 @@ export default async function ModuleDetailPage({ params }: { params: Promise<{ s
 
   return (
     <main>
-      <Section className="pb-12 sm:pb-16">
-        <SectionHeading as="h1" title={mod.headline} lead={mod.sub} />
-        {mod.phase && (
-          <p className="mt-5 inline-flex items-center gap-2 rounded-full bg-foam px-3 py-1 text-sm font-medium text-espresso ring-1 ring-inset ring-line">
-            <span aria-hidden="true" className="size-1.5 rounded-full bg-crema" />
-            Yakında
-          </p>
-        )}
-        <div className="mt-8 flex flex-col gap-3 sm:flex-row">
-          <ButtonLink href={REGISTER_URL} variant="primary" size="lg">
-            Ücretsiz başla
-            <ArrowRight aria-hidden="true" />
-          </ButtonLink>
-          <ButtonLink href="/moduller" variant="secondary" size="lg">
-            Tüm modüller
-          </ButtonLink>
-        </div>
-      </Section>
+      <ModuleOpening mod={mod} />
+
+      <Scene {...mod.story} soon={!!mod.phase} />
 
       <Section className="pt-0 sm:pt-0" bleed>
         <Container>
-          <Visual visual={mod.visual} name={mod.name} />
+          <Visual visual={mod.visual} />
         </Container>
       </Section>
 
       <Section>
         <SectionHeading title={mod.phase ? "Neler geliyor?" : "Neler var?"} />
-        <ul className="mt-10 grid overflow-hidden rounded-xl border border-line sm:grid-cols-2">
+        <ul className="mt-10 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {mod.features.map((f) => (
             <li
               key={f.title}
-              className="border-t border-line p-6 first:border-t-0 sm:p-8 sm:nth-2:border-t-0 sm:even:border-l"
+              data-rise
+              className="lift rounded-3xl bg-foam p-6 sm:p-8"
             >
               <h3 className="font-display text-h3 text-espresso">{f.title}</h3>
               <p className="mt-2 max-w-[62ch] text-base text-muted">{f.desc}</p>
@@ -155,16 +130,19 @@ export default async function ModuleDetailPage({ params }: { params: Promise<{ s
       </Section>
 
       <Section className="pt-0 sm:pt-0">
-        <SectionHeading title="Nasıl çalışır?" />
-        <ol className="mt-10 grid border-y border-line md:grid-cols-3">
+        <SectionHeading title="Üç adımda" />
+        <ol className="mt-10">
           {mod.how.map((s, i) => (
             <li
               key={s.title}
-              className="border-t border-line py-8 first:border-t-0 md:border-t-0 md:px-8 md:first:pl-0 md:last:pr-0 md:[&:not(:first-child)]:border-l"
+              className={`mb-4 md:sticky grid gap-3 rounded-[2rem] p-7 sm:grid-cols-[9rem_1fr] sm:items-center sm:p-10 ${["bg-foam-2 text-espresso", "bg-crema text-espresso", "bg-night text-milk"][i % 3]}`}
+              style={{ top: `${6 + i * 1.25}rem` }}
             >
-              <span className="font-display text-5xl font-extrabold tracking-tight text-espresso">{i + 1}</span>
-              <h3 className="mt-3 font-display text-h3 text-espresso">{s.title}</h3>
-              <p className="mt-2 text-base text-muted">{s.desc}</p>
+              <span className="font-display text-8xl font-extrabold leading-none tracking-tight">{i + 1}</span>
+              <span>
+                <h3 className="font-display text-[clamp(1.5rem,3vw,2.5rem)] font-bold leading-tight">{s.title}</h3>
+                <p className="mt-2 max-w-[56ch] text-lead">{s.desc}</p>
+              </span>
             </li>
           ))}
         </ol>
@@ -183,24 +161,25 @@ export default async function ModuleDetailPage({ params }: { params: Promise<{ s
 
       <Section>
         <SectionHeading title="Diğer modüller" />
-        <ul className="mt-8 divide-y divide-line border-y border-line">
+        <ul className="mt-8 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {others.map((m) => (
             <li key={m.slug}>
-              <Link
-                href={`/moduller/${m.slug}`}
-                className="group flex items-center justify-between gap-6 py-4 transition-colors hover:text-espresso [&_.font-display]:group-hover:underline [&_.font-display]:underline-offset-4"
-              >
-                <span>
+              <Link href={`/moduller/${m.slug}`} className="card-tap flex h-full items-start gap-3 rounded-2xl p-4">
+                <ModuleIcon name={m.icon} className="mt-1 size-5 shrink-0 text-espresso" />
+                <span className="min-w-0 flex-1">
                   <span className="font-display text-lg font-bold text-espresso">{m.name}</span>
-                  <span className="mt-0.5 block max-w-[62ch] text-base text-muted">{m.short}</span>
+                  <span className="mt-0.5 block text-sm text-muted">{m.short}</span>
                 </span>
+                <ArrowRight size={16} aria-hidden="true" className="card-arrow mt-1.5 shrink-0 text-espresso" />
               </Link>
             </li>
           ))}
         </ul>
       </Section>
 
-      <CtaBand />
+      <NextUp href={`/moduller/${others[MODULE_PAGES.indexOf(mod) % others.length].slug}`} title={others[MODULE_PAGES.indexOf(mod) % others.length].name} text="bir sonraki modül" />
+
+      <CtaBand title={CLOSING[mod.slug]} />
     </main>
   );
 }

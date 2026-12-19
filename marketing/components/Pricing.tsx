@@ -16,7 +16,7 @@ const ENTERPRISE_LABEL = PILOT_READY || CONTACT_EMAIL ? "Bize yaz" : "Ücretsiz 
 const NOT_LIVE = new Set(["Stok", "Tedarik", "Mesajlaşma", "Hijyen", "İK", "Entegrasyonlar", "AI"]);
 const isLive = (item: string) => !NOT_LIVE.has(item.replace(/^\+\s*/, ""));
 
-export default function Pricing({ hideHeader = false }: { hideHeader?: boolean }) {
+export default function Pricing({ hideHeader = false, suggested }: { hideHeader?: boolean; suggested?: string }) {
   return (
     <Section id="fiyatlar" className={hideHeader ? "pt-0!" : undefined}>
       {hideHeader && <h2 className="sr-only">Paketler</h2>}
@@ -29,7 +29,7 @@ export default function Pricing({ hideHeader = false }: { hideHeader?: boolean }
 
       <div
         className={clsx(
-          "grid gap-px overflow-hidden rounded-2xl border border-line-strong bg-line md:grid-cols-2 lg:grid-cols-4",
+          "grid gap-3 md:grid-cols-2 lg:grid-cols-4",
           !hideHeader && "mt-14",
         )}
       >
@@ -40,10 +40,16 @@ export default function Pricing({ hideHeader = false }: { hideHeader?: boolean }
             <div
               key={plan.name}
               className={clsx(
-                "flex flex-col p-7 sm:p-8",
-                dark ? "bg-espresso text-milk" : "bg-milk text-espresso",
+                "lift relative flex flex-col overflow-clip rounded-[1.75rem] p-7 sm:p-8",
+                dark ? "bg-night text-milk" : "bg-foam text-espresso",
+                suggested === plan.name && "ring-4 ring-crema",
               )}
             >
+              {suggested === plan.name && (
+                <>
+                  <p className="mb-3 self-start rounded-full bg-crema px-3 py-1 text-sm font-semibold text-espresso">Ekibine uyan</p>
+                </>
+              )}
               <h3 className="font-display text-h3">{plan.name}</h3>
               <p className={clsx("mt-1 text-sm", dark ? "text-foam-ink" : "text-muted")}>{plan.users}</p>
 

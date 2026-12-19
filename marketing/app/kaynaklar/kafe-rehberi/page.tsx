@@ -1,8 +1,11 @@
+import GuideOpening from "@/components/openings/GuideOpening";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ExternalLink } from "lucide-react";
 import { Container } from "@/components/ui";
+import NextUp from "@/components/openings/NextUp";
 import CtaBand from "@/components/CtaBand";
+import HoursRuler from "@/components/visuals/HoursRuler";
 
 // /kaynaklar/kafe-rehberi — İÇERİK SAYFASI (Tur 7, EN HASSAS SAYFA).
 // DÜRÜSTLÜK ÇERÇEVESİ (Berke onaylı): kendi anketimiz/verimiz YOK.
@@ -34,7 +37,7 @@ const INSIGHTS: {
     title: "İş Kanunu limitleri elle takip edilemeyecek kadar kritik",
     body: "4857 sayılı İş Kanunu'na göre haftalık çalışma süresi en çok 45 saattir ve günlük çalışma 11 saati aşamaz; 45 saati aşan çalışma, saat ücreti %50 zamlı fazla mesaidir. Bu limitleri kâğıt puantajla takip etmek hem hata hem yaptırım riski taşır.",
     source: { label: "4857 sayılı İş Kanunu (Md. 41, 63) — mevzuat.gov.tr", url: "https://www.mevzuat.gov.tr/mevzuatmetin/1.5.4857.pdf" },
-    solution: "Shiftle giriş-çıkış verisinden mesaiyi otomatik hesaplar; 45 saate yaklaşan personelde plan aşamasında uyarır, fazla mesaiyi %50 zamlı işaretler.",
+    solution: "Shiftle giriş-çıkış verisinden mesaiyi otomatik hesaplar; 45 saati aşan personelde plan aşamasında uyarır, fazla mesaiyi %50 zamlı işaretler.",
     link: { href: "/moduller/giris-cikis", label: "Giriş-Çıkış & Mesai modülü" },
   },
   {
@@ -43,7 +46,7 @@ const INSIGHTS: {
     title: "Kâr marjı dar — işgücü maliyeti sürprizi kaldırmaz",
     body: "Sektör analizlerine göre restoran ve kafelerde ortalama net kâr marjı %3–9 bandındadır; gelirin yaklaşık üçte biri işgücüne gider. Bu kadar dar marjda planlanmamış fazla mesai, doğrudan kârdan yer.",
     source: { label: "ABD restoran sektörü kâr marjı analizi (2025, İngilizce)", url: "https://pos.toasttab.com/blog/on-the-line/average-restaurant-profit-margin" },
-    solution: "Shiftle fazla mesai eşiği yaklaşırken uyarır ve mesaiyi İş Kanunu'na göre hesaplar — ay sonu bordro sürprizi yerine planlı işgücü maliyeti.",
+    solution: "Shiftle haftalık 45 saat aşıldığında uyarır ve mesaiyi İş Kanunu'na göre hesaplar — ay sonu bordro sürprizi yerine planlı işgücü maliyeti.",
     link: { href: "/moduller/vardiya", label: "Vardiya & Planlama modülü" },
   },
   {
@@ -74,19 +77,31 @@ const SOURCES = [
   },
 ];
 
+/** 100 TL'lik ciro: kaynaktaki iki oran (işgücü ~üçte bir, net marj %3–9). Kalanı "diğer giderler". */
+function MarginBar() {
+  return (
+    <figure className="rounded-2xl border border-line p-5 sm:p-7">
+      <figcaption className="font-display text-h3 text-espresso">100 TL&apos;lik satıştan geriye ne kalır?</figcaption>
+      <div aria-hidden="true" className="mt-4 flex h-10 overflow-hidden rounded-lg bg-foam">
+        <span className="w-[33%] bg-espresso" />
+        <span className="flex-1" />
+        <span className="w-[3%] bg-crema" />
+        <span className="w-[6%] bg-crema-soft" />
+      </div>
+      <ul className="mt-4 space-y-1.5 text-sm text-espresso">
+        <li className="flex gap-2"><span aria-hidden="true" className="mt-1.5 size-3 shrink-0 rounded-sm bg-espresso" />İşgücü: yaklaşık 33 TL</li>
+        <li className="flex gap-2"><span aria-hidden="true" className="mt-1.5 size-3 shrink-0 rounded-sm bg-foam-2" />Diğer giderler</li>
+        <li className="flex gap-2"><span aria-hidden="true" className="mt-1.5 size-3 shrink-0 rounded-sm bg-crema" />Net kâr: 3–9 TL (ABD restoran sektörü verisi)</li>
+      </ul>
+    </figure>
+  );
+}
+
 export default function CafeGuidePage() {
   return (
     <main>
-      <Container className="pb-24 pt-20 sm:pb-32 sm:pt-28">
-        <header className="max-w-[44rem]">
-          <h1 className="font-display text-h2 text-espresso sm:text-[clamp(2.25rem,4.4vw,3.5rem)]">
-            Kafe Operasyonu Rehberi: verilerle ekip yönetimi
-          </h1>
-          <p className="mt-5 max-w-[62ch] text-lead text-muted">
-            Bağımsız kafe işletmek zor. Sektör verileri ve mevzuat sorunları gösteriyor; Shiftle çözümü
-            sunuyor. Aşağıdaki her veri, görünür kaynağıyla birlikte.
-          </p>
-        </header>
+<GuideOpening items={INSIGHTS.map((i) => i.title)} />
+      <Container className="pb-24 pt-4 sm:pb-32">
 
         <div className="mt-10 max-w-[68ch] border-l-2 border-crema bg-foam py-4 pl-5 pr-5">
           <p className="text-base text-espresso">
@@ -96,10 +111,11 @@ export default function CafeGuidePage() {
           </p>
         </div>
 
+        <div className="lg:grid lg:grid-cols-[minmax(0,68ch)_minmax(0,1fr)] lg:gap-12">
         <div className="mt-16 max-w-[68ch] space-y-16">
-          {INSIGHTS.map((ins) => (
-            <article key={ins.title}>
-              {ins.stat && (
+          {INSIGHTS.map((ins, i) => (
+            <article key={ins.title} data-rise id={`bulgu-${i + 1}`} className="scroll-mt-24">
+              {ins.stat && i !== 1 && (
                 <p className="font-display text-[clamp(3rem,7vw,4.5rem)] font-extrabold leading-none tracking-[-0.04em] text-espresso">
                   {ins.stat.prefix ?? ""}
                   {ins.stat.to}
@@ -109,6 +125,12 @@ export default function CafeGuidePage() {
                   </span>
                 </p>
               )}
+              {i === 0 && (
+                <div className="mt-6">
+                  <HoursRuler />
+                </div>
+              )}
+              {i === 1 && <MarginBar />}
               <h2 className={`font-display text-h3 text-espresso ${ins.stat ? "mt-6" : ""}`}>{ins.title}</h2>
               <p className="mt-4 text-[1.0625rem] leading-[1.75] text-espresso/90">{ins.body}</p>
               {ins.source.url ? (
@@ -138,6 +160,26 @@ export default function CafeGuidePage() {
             </article>
           ))}
         </div>
+          <nav aria-label="İçindekiler" className="hidden lg:block">
+            <div className="sticky top-24 mt-16 border-l border-line pl-5">
+              <p className="text-sm font-semibold text-espresso">Bu rehberde</p>
+              <ul className="mt-2">
+                {INSIGHTS.map((ins, i) => (
+                  <li key={ins.title}>
+                    <a href={`#bulgu-${i + 1}`} className="block py-2 text-sm text-muted hover:text-espresso">
+                      {ins.title}
+                    </a>
+                  </li>
+                ))}
+                <li>
+                  <a href="#kaynaklar" className="block py-2 text-sm text-muted hover:text-espresso">
+                    Kaynaklar
+                  </a>
+                </li>
+              </ul>
+            </div>
+          </nav>
+        </div>
 
         <section className="mt-20 max-w-[68ch] border-t border-line pt-10" aria-labelledby="kaynaklar">
           <h2 id="kaynaklar" className="font-display text-h3 text-espresso">
@@ -165,7 +207,9 @@ export default function CafeGuidePage() {
         </section>
       </Container>
 
-      <CtaBand />
+      <NextUp href="/moduller" title="Modüller" text="bu sorunları hangi ekran çözüyor" />
+
+      <CtaBand title="45 saati sayan bir çizelgeyle başla." />
     </main>
   );
 }

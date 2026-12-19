@@ -163,7 +163,8 @@ export default function KvkkPage() {
           </p>
         </div>
 
-        <nav aria-label="İçindekiler" className="mt-12 max-w-[68ch]">
+        <div className="lg:grid lg:grid-cols-[minmax(0,68ch)_minmax(0,1fr)] lg:gap-12">
+        <nav aria-label="İçindekiler" className="mt-12 lg:sticky lg:top-24 lg:order-2 lg:mt-16 lg:self-start">
           <h2 className="font-display text-h3 text-espresso">İçindekiler</h2>
           <ol className="mt-4 space-y-1.5 text-base">
             {SECTIONS.map((s, i) => (
@@ -176,7 +177,7 @@ export default function KvkkPage() {
           </ol>
         </nav>
 
-        <div className="mt-16 max-w-[68ch] space-y-14">
+        <div className="mt-16 max-w-[68ch] space-y-14 lg:order-1">
           {SECTIONS.map((s, i) => (
             <section key={s.title} id={slugOf(i)} className="scroll-mt-24">
               <h2 className="font-display text-h3 text-espresso">{s.title}</h2>
@@ -186,9 +187,10 @@ export default function KvkkPage() {
             </section>
           ))}
         </div>
+        </div>
       </Container>
 
-      <CtaBand />
+      <CtaBand title="Sorun yoksa ekibini eklemeye başla." />
     </main>
   );
 }

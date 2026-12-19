@@ -1,6 +1,6 @@
 // Shiftle marka işareti — koyu yuvarlak kare içinde vardiya çizelgesi blokları
 // (3 açık blok + soluk gri kutucuklar + ortada amber "aktif vardiya" bloğu). Renkler
-// globals.css tokenlarıyla birebir: #2a2521=ink, #faf7f2=paper, #f59e0b=signal.
+// Marka renkleri: #2a2521 koyu gövde, #faf7f2 açık zemin, #f59e0b amber (logo varlıklarıyla birebir).
 // TEK kaynak: Nav, Footer ve her yer bunu import eder (tekrar yok). Favicon/PWA/OG
 // PNG'leri de aynı geometriyi scripts/gen-icons.mjs üzerinden app/icon.svg'den üretir.
 //

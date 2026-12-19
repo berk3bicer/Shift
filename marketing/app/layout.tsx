@@ -1,53 +1,31 @@
 import type { Metadata, Viewport } from "next";
-import { Plus_Jakarta_Sans, IBM_Plex_Sans, IBM_Plex_Mono, Caveat } from "next/font/google";
+import { Bricolage_Grotesque, Inter } from "next/font/google";
 import Nav from "@/components/Nav";
 import Footer from "@/components/Footer";
 import { SITE_URL } from "@/lib/config";
 import "./globals.css";
 
-// Display: Plus Jakarta Sans — sıcak, humanist, yuvarlak hatlı sans. Space Grotesk'in
-// teknik/geometrik hissi yerine daha DAVETKÂR bir başlık sesi.
-const jakarta = Plus_Jakarta_Sans({
-  variable: "--font-jakarta",
-  subsets: ["latin", "latin-ext"], // latin-ext = Türkçe ş/ğ/ı/İ/ö/ü/ç
-  weight: ["500", "600", "700", "800"],
+// Tasarım v3 (TASARIM.md): başlıklar Bricolage Grotesque, gövde + ürün ekranları Inter
+// (panel de Inter — mockup'lar gerçek ürünle aynı sesi verir). Değişkenler <html>'de.
+const bricolage = Bricolage_Grotesque({
+  variable: "--ff-bricolage",
+  subsets: ["latin", "latin-ext"], // latin-ext = Türkçe ş/ğ/ı/İ
+  axes: ["opsz", "wdth"],
   display: "swap",
 });
 
-// Script: Caveat — el yazısı VURGU fontu (Tur 8). SADECE seçili kelimeler ve küçük
-// işaretleme notları; gövde/başlık ana metni asla. latin-ext ile ş/ğ/ı/İ/ö/ü/ç tam.
-const caveat = Caveat({
-  variable: "--font-caveat",
+const inter = Inter({
+  variable: "--ff-inter",
   subsets: ["latin", "latin-ext"],
-  weight: ["500", "600", "700"],
+  axes: ["opsz"],
   display: "swap",
 });
-
-// Body: IBM Plex Sans — temiz, okunur, güçlü Türkçe diakritik desteği.
-const plexSans = IBM_Plex_Sans({
-  variable: "--font-plex-sans",
-  subsets: ["latin", "latin-ext"],
-  weight: ["400", "500", "600", "700"],
-  display: "swap",
-});
-
-// Mono: IBM Plex Mono — ARTIK yalnız minik veri etiketlerinde (çizelge saat rakamları 08:00…).
-// Başlık/gövde/nav'da KULLANILMAZ (eski "kod/terminal" hissi buradan geliyordu).
-const plexMono = IBM_Plex_Mono({
-  variable: "--font-plex-mono",
-  subsets: ["latin"],
-  weight: ["400", "500"],
-  display: "swap",
-});
-
-// Marka wordmark artık font değil — Wordmark bileşeni (ve OG/gen-icons) outline SVG path
-// (Switzer-Extrabold'dan çıkarılmış "Shiftle"). Switzer localFont'u kaldırıldı; kullanıcısı yok.
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
   title: "Shiftle — Kafe & Restoran Operasyonunu Dijitalleştir",
   description:
-    "Vardiya, görev, giriş-çıkış, checklist ve duyuru tek platformda. Kafeler için İş Kanunu ve KVKK uyumlu, Türkçe operasyon yazılımı. WhatsApp'ta vardiya, kağıtta hijyen bitiyor.",
+    "Vardiya, görev, giriş-çıkış, kontrol listesi ve duyuru tek panelde. Kafe ve restoranlar için Türkçe operasyon yazılımı; fazla mesai İş Kanunu'na göre hesaplanır.",
   keywords: [
     "kafe vardiya programı",
     "restoran personel yönetimi",
@@ -59,24 +37,25 @@ export const metadata: Metadata = {
   openGraph: {
     title: "Shiftle — Kafe & Restoran Operasyonunu Dijitalleştir",
     description:
-      "Vardiya, görev, giriş-çıkış, checklist ve duyuru tek platformda. Kafeler için, Türkçe, İş Kanunu + KVKK uyumlu.",
+      "Vardiya, görev, giriş-çıkış, kontrol listesi ve duyuru tek panelde. Kafe ve restoranlar için, Türkçe.",
     locale: "tr_TR",
     type: "website",
   },
 };
 
 export const viewport: Viewport = {
-  themeColor: "#faf7f2",
+  themeColor: "#ffffff",
   width: "device-width",
   initialScale: 1,
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="tr">
-      {/* Tur 7: ortak Nav + Footer layout'ta — her route'ta aynı iskelet, sayfalar yalnız içerik */}
-      <body className={`${jakarta.variable} ${plexSans.variable} ${plexMono.variable} ${caveat.variable}`}>
+    <html lang="tr" className={`${bricolage.variable} ${inter.variable}`}>
+      <body>
         <Nav />
+        {/* "İçeriğe atla" hedefi: odak buraya gelir, sonraki Tab sayfa içeriğinden devam eder. */}
+        <span id="icerik" tabIndex={-1} className="block outline-none" />
         {children}
         <Footer />
       </body>

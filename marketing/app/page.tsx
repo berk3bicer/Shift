@@ -1,30 +1,25 @@
 import Hero from "@/components/Hero";
-import SocialProof from "@/components/SocialProof";
-import ProblemSolution from "@/components/ProblemSolution";
-import Modules from "@/components/Modules";
-import FlipShowcase from "@/components/FlipShowcase";
-import WhyShift from "@/components/WhyShift";
+import DayTimeline from "@/components/DayTimeline";
+import ModuleExplorer from "@/components/ModuleExplorer";
+import Compliance from "@/components/Compliance";
+import StaffApp from "@/components/StaffApp";
 import Pricing from "@/components/Pricing";
+import CtaBand from "@/components/CtaBand";
 import PilotCTA from "@/components/PilotCTA";
+import { PILOT_READY } from "@/lib/config";
 
-// Ana sayfa landing — klasik SaaS www düzeni. Oturumsuz, statik/SSG.
-// Tur 7: Nav + Footer layout'a taşındı; derin sayfalara (moduller/, neden-shift…) nav'dan gidilir.
-// Bölüm ritmi (Tur "Sıcak Kahve"): hero(paper) → social(ESPRESSO — erken koyu çapa)
-// → problem(paper) → modüller(paper-deep) → KANIT/flip(surface, Tur 17: gerçek panel
-// ekranları) → neden(paper) → fiyat(paper) → kapanış CTA + footer koyu.
-// Yani sayfada İKİ koyu bölge var: hero altındaki kompakt şerit ve kapanış bandı —
-// aradaki açık bölümler kahve tonlu kart gradyanlarıyla (card-warm) ısıtılır.
+// Ana sayfa akışı (TASARIM.md §4): ürünü göster → günü anlat → modülleri gezdir →
+// kuralları kanıtla → ekibin telefonunu göster → fiyat → kapanış (footer aynı bantta).
 export default function Home() {
   return (
     <main>
       <Hero />
-      <SocialProof />
-      <ProblemSolution />
-      <Modules />
-      <FlipShowcase />
-      <WhyShift />
+      <DayTimeline />
+      <ModuleExplorer />
+      <Compliance />
+      <StaffApp />
       <Pricing />
-      <PilotCTA />
+      {PILOT_READY ? <PilotCTA /> : <CtaBand />}
     </main>
   );
 }

@@ -1,7 +1,13 @@
-// Modül detay sayfalarının içeriği — TAMAMI docs/spec/Shift_Spesifikasyon.md'den (Bölüm 4,
-// Modül 1/1.4/2/3/4+5/6). Uydurma özellik YOK; her özellik spec'teki MVP/Faz/TR etiketiyle
-// birlikte taşınır. DÜRÜSTLÜK: henüz inşa edilmemiş modüller (stok-tedarik Faz 2, hijyen Faz 3)
+// Modül detay sayfalarının içeriği. Uydurma özellik YOK; her özellik MVP/Faz/TR etiketiyle
+// birlikte taşınır. DÜRÜSTLÜK: henüz inşa edilmemiş modüller (stok-tedarik yakında, hijyen planlanıyor)
 // `phase` alanı taşır ve sayfada "Yakında" rozetiyle sunulur — "var" gibi anlatılmaz.
+
+/** Dahili faz etiketini müşteri diline çevirir: Faz 2 → Yakında, Faz 3+ → Planlanıyor. */
+export function phaseLabel(tag: string): string {
+  if (/^Faz 2/.test(tag)) return "Yakında";
+  if (/^Faz [3-9]/.test(tag)) return "Planlanıyor";
+  return tag;
+}
 
 export type ModuleFeature = { title: string; desc: string; tag: "MVP" | "Faz 2" | "Faz 3" | "TR" };
 export type ModuleStep = { title: string; desc: string };
@@ -30,11 +36,11 @@ export const MODULE_PAGES: ModulePage[] = [
   {
     slug: "vardiya",
     name: "Vardiya & Planlama",
-    short: "Sürükle-bırak çizelge, şablon, yayınla + bildirim",
+    short: "Haftalık çizelgeyi kur, tek tuşla ekibe yayınla.",
     icon: "CalendarDays",
     accent: "barista",
     headline: "Haftalık programı dakikalar içinde kur.",
-    sub: "Vardiya WhatsApp gruplarında ve kağıtta dönmesin. Sürükle-bırak takvimle programı kur, tek tuşla yayınla — ekip anında haberdar olur.",
+    sub: "Vardiya WhatsApp gruplarında ve kâğıtta dönmesin. Sürükle-bırak takvimle programı kur, tek tuşla yayınla — ekip anında haberdar olur.",
     features: [
       { title: "Sürükle-bırak haftalık takvim", desc: "Gün, hafta ve ay görünümüyle vardiyaları takvim üzerinde sürükleyerek planla.", tag: "MVP" },
       { title: "Pozisyon bazlı renk kodu", desc: "Barista, kasiyer, komi — her pozisyon kendi renginde; kim nerede tek bakışta.", tag: "MVP" },
@@ -58,7 +64,7 @@ export const MODULE_PAGES: ModulePage[] = [
   {
     slug: "gorev",
     name: "Görev & Checklist",
-    short: "Kanban pano, foto kanıt, açılış/kapanış listeleri",
+    short: "Görevleri ata, açılış ve kapanış listelerini takip et.",
     icon: "KanbanSquare",
     accent: "kasiyer",
     headline: "Hiçbir iş unutulmasın.",
@@ -85,7 +91,7 @@ export const MODULE_PAGES: ModulePage[] = [
   {
     slug: "giris-cikis",
     name: "Giriş-Çıkış & Mesai",
-    short: "QR/PIN kiosk, İş Kanunu mesaisi, bordro export",
+    short: "QR ile giriş-çıkış, ay sonunda hazır mesai hesabı.",
     icon: "Clock",
     accent: "komi",
     headline: "Mesai hesabı elle bitsin.",
@@ -112,7 +118,7 @@ export const MODULE_PAGES: ModulePage[] = [
   {
     slug: "vardiya-havuzu",
     name: "Vardiya Havuzu",
-    short: "Sun / kap / takas — WhatsApp karmaşası bitmeden onaylı",
+    short: "Gelemeyen vardiyasını bırakır, uygun biri alır.",
     icon: "ArrowRightLeft",
     accent: "barista",
     headline: "“Bugün gelemiyorum” krize dönüşmesin.",
@@ -139,7 +145,7 @@ export const MODULE_PAGES: ModulePage[] = [
   {
     slug: "stok-tedarik",
     name: "Stok & Tedarik",
-    short: "PAR uyarısı, dijital sipariş, tedarikçi rehberi",
+    short: "Stok azalınca uyarı, tedarikçiye dijital sipariş.",
     icon: "Package",
     accent: "komi",
     headline: "Göz kararı biter.",
@@ -160,14 +166,14 @@ export const MODULE_PAGES: ModulePage[] = [
     ],
     tr: {
       title: "Ekip + tedarik aynı çatıda",
-      body: "Vardiya araçları stok ve tedariğe hiç girmez; satış sistemleri ise kasada kalır. Shiftle, ekip operasyonuyla tedariği aynı çatıda birleştirmeyi hedefliyor. Bu modül Faz 2'de geliyor — bugün satın alma kararını çekirdek modüller üzerinden verebilirsin.",
+      body: "Vardiya araçları stok ve tedariğe hiç girmez; satış sistemleri ise kasada kalır. Shiftle, ekip operasyonuyla tedariği aynı çatıda birleştirmeyi hedefliyor. Bu modül yakında geliyor — bugün satın alma kararını çekirdek modüller üzerinden verebilirsin.",
     },
     visual: "stock",
   },
   {
     slug: "hijyen",
     name: "Hijyen & HACCP",
-    short: "HACCP checklist, sıcaklık kaydı, denetim raporu",
+    short: "Sıcaklık kayıtları ve denetime hazır hijyen listeleri.",
     icon: "SprayCan",
     accent: "kasiyer",
     headline: "Denetime her an hazır.",
@@ -188,7 +194,7 @@ export const MODULE_PAGES: ModulePage[] = [
     ],
     tr: {
       title: "Türkiye'de yasal zorunluluk",
-      body: "HACCP kayıtları gıda işletmeleri için yasal gerekliliktir ve bugün çoğu kafede kağıt formlarda tutulur. Shiftle'nin hijyen modülü Faz 3'te geliyor — kağıt dosyayı rafa kaldırmak için.",
+      body: "HACCP kayıtları gıda işletmeleri için yasal gerekliliktir ve bugün çoğu kafede kâğıt formlarda tutulur. Shiftle'nin hijyen modülü planlama aşamasında — kâğıt dosyayı rafa kaldırmak için.",
     },
     visual: "hygiene",
   },
@@ -199,12 +205,12 @@ export function getModule(slug: string) {
 }
 
 // /moduller genel bakış sayfasındaki "yol haritası" şeridi — detay sayfası OLMAYAN modüller
-// (spec Modül 7–11 + Mesajlaşma). Dürüstlük: faz etiketiyle, link YOK.
+// (Mesajlaşma, İK vb.). Dürüstlük: durum etiketiyle, link YOK.
 export const ROADMAP_MODULES = [
   { name: "Duyuru & Bildirim", desc: "Tek yönlü duyuru + anlık bildirim — çekirdekte bugün var.", tag: "Çekirdekte" },
   { name: "Mesajlaşma", desc: "Yönetici-personel birebir ve grup mesajlaşması.", tag: "Faz 2" },
-  { name: "Analitik & Raporlama", desc: "İşgücü maliyeti, devamsızlık, operasyon skoru.", tag: "Faz 2–3" },
+  { name: "Analitik & Raporlama", desc: "Raporlar bugün hazır; işgücü maliyeti, devamsızlık ve operasyon skoru derinleşiyor.", tag: "Faz 2–3" },
   { name: "İK & Personel Dosyası", desc: "Dijital özlük, belge saklama, onboarding.", tag: "Faz 3" },
-  { name: "Çok Şube", desc: "Merkezi yönetim, konsolide rapor, şubeler arası transfer.", tag: "Faz 3" },
+  { name: "Çok Şube", desc: "Şube seçici bugün hazır; merkezi yönetim, konsolide rapor ve şubeler arası transfer planlanıyor.", tag: "Faz 3" },
   { name: "Entegrasyonlar", desc: "POS/adisyon, muhasebe ve e-Fatura entegrasyonları.", tag: "Faz 3–4" },
 ];

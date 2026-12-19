@@ -1,8 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ArrowRight, BookOpen, ExternalLink, Info } from "lucide-react";
-import Reveal, { RevealStagger, RevealItem, CountUp } from "@/components/Reveal";
-import ScriptWord from "@/components/ScriptWord";
+import { ExternalLink } from "lucide-react";
+import { Container } from "@/components/ui";
 import CtaBand from "@/components/CtaBand";
 
 // /kaynaklar/kafe-rehberi — İÇERİK SAYFASI (Tur 7, EN HASSAS SAYFA).
@@ -33,7 +32,7 @@ const INSIGHTS: {
     stat: { to: 45, suffix: " saat" },
     statLabel: "haftalık yasal çalışma sınırı",
     title: "İş Kanunu limitleri elle takip edilemeyecek kadar kritik",
-    body: "4857 sayılı İş Kanunu'na göre haftalık çalışma süresi en çok 45 saattir ve günlük çalışma 11 saati aşamaz; 45 saati aşan çalışma, saat ücreti %50 zamlı fazla mesaidir. Bu limitleri kağıt puantajla takip etmek hem hata hem yaptırım riski taşır.",
+    body: "4857 sayılı İş Kanunu'na göre haftalık çalışma süresi en çok 45 saattir ve günlük çalışma 11 saati aşamaz; 45 saati aşan çalışma, saat ücreti %50 zamlı fazla mesaidir. Bu limitleri kâğıt puantajla takip etmek hem hata hem yaptırım riski taşır.",
     source: { label: "4857 sayılı İş Kanunu (Md. 41, 63) — mevzuat.gov.tr", url: "https://www.mevzuat.gov.tr/mevzuatmetin/1.5.4857.pdf" },
     solution: "Shiftle giriş-çıkış verisinden mesaiyi otomatik hesaplar; 45 saate yaklaşan personelde plan aşamasında uyarır, fazla mesaiyi %50 zamlı işaretler.",
     link: { href: "/moduller/giris-cikis", label: "Giriş-Çıkış & Mesai modülü" },
@@ -58,7 +57,7 @@ const INSIGHTS: {
     link: { href: "/moduller/vardiya-havuzu", label: "Vardiya Havuzu modülü" },
   },
   {
-    title: "Dağınık araçlar zaman yer: WhatsApp + Excel + kağıt",
+    title: "Dağınık araçlar zaman yer: WhatsApp + Excel + kâğıt",
     body: "Bu bir istatistik değil, sahadan bir gözlem: vardiya bir WhatsApp grubunda, puantaj Excel'de, hijyen kaydı deftere tutulunca aynı bilgi üç yerde yaşar — biri güncellenir, ikisi eski kalır. Aradaki fark hata, tartışma ve kayıp zaman olarak geri döner.",
     source: { label: "Niteliksel gözlem — sayı iddiası yok", url: "" },
     solution: "Shiftle bu üç aracı tek platformda birleştirir: program yayınlanır, giriş-çıkış kaydedilir, checklist doldurulur — tek doğru kaynak.",
@@ -78,125 +77,95 @@ const SOURCES = [
 export default function CafeGuidePage() {
   return (
     <main>
-      <section className="relative overflow-hidden bg-[var(--color-paper)] pb-12 pt-28 lg:pt-36">
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute -top-24 right-[-8%] h-[24rem] w-[24rem] rounded-full opacity-50 blur-3xl"
-          style={{ background: "radial-gradient(circle, var(--color-warm-soft), transparent 65%)" }}
-        />
-        <div className="relative mx-auto max-w-6xl px-5 sm:px-8">
-          <span className="anim-rise inline-flex items-center gap-2 rounded-full border border-[var(--color-line-strong)] bg-[var(--color-surface)] px-3.5 py-1.5 text-xs font-semibold text-[var(--color-muted)] shadow-sm" style={{ animationDelay: "40ms" }}>
-            <BookOpen size={14} className="text-[var(--color-signal-deep)]" /> Kaynaklar · Rehber
-          </span>
-          <h1 className="anim-rise font-display mt-5 max-w-3xl text-4xl font-extrabold leading-[1.08] text-[var(--color-ink)] sm:text-5xl" style={{ animationDelay: "120ms" }}>
-            Kafe Operasyonu Rehberi: <ScriptWord>verilerle</ScriptWord> ekip yönetimi
+      <Container className="pb-24 pt-20 sm:pb-32 sm:pt-28">
+        <header className="max-w-[44rem]">
+          <h1 className="font-display text-h2 text-espresso sm:text-[clamp(2.25rem,4.4vw,3.5rem)]">
+            Kafe Operasyonu Rehberi: verilerle ekip yönetimi
           </h1>
-          <p className="anim-rise mt-5 max-w-2xl text-lg leading-relaxed text-[var(--color-muted)]" style={{ animationDelay: "200ms" }}>
+          <p className="mt-5 max-w-[62ch] text-lead text-muted">
             Bağımsız kafe işletmek zor. Sektör verileri ve mevzuat sorunları gösteriyor; Shiftle çözümü
             sunuyor. Aşağıdaki her veri, görünür kaynağıyla birlikte.
           </p>
+        </header>
 
-          {/* Şeffaflık kutusu — sayfanın dürüstlük sözleşmesi */}
-          <div className="anim-rise mt-8 flex max-w-2xl items-start gap-3 rounded-2xl border border-[var(--color-line)] bg-[var(--color-cream)]/60 p-4" style={{ animationDelay: "280ms" }}>
-            <Info size={18} className="mt-0.5 shrink-0 text-[var(--color-signal-deep)]" />
-            <p className="text-sm leading-relaxed text-[var(--color-muted)]">
-              <strong className="text-[var(--color-ink)]">Şeffaflık notu:</strong>{" "}Bu rehberdeki veriler
-              resmi mevzuata ve üçüncü taraf araştırmalara dayanır — kendi anketimiz henüz yok.
-              Pilot kafelerimizden gerçek veri geldikçe bu sayfa kendi bulgularımızla güncellenecek.
-            </p>
-          </div>
+        <div className="mt-10 max-w-[68ch] border-l-2 border-crema bg-foam py-4 pl-5 pr-5">
+          <p className="text-base text-espresso">
+            <strong className="font-semibold">Şeffaflık notu:</strong> Bu rehberdeki veriler resmi
+            mevzuata ve üçüncü taraf araştırmalara dayanır; kendi anketimiz henüz yok. Pilot
+            kafelerimizden gerçek veri geldikçe bu sayfa kendi bulgularımızla güncellenecek.
+          </p>
         </div>
-      </section>
 
-      {/* Insight kartları */}
-      <section className="bg-[var(--color-paper-deep)] py-16 sm:py-24">
-        <div className="mx-auto max-w-4xl px-5 sm:px-8">
-          <RevealStagger className="space-y-6" stagger={0.08}>
-            {INSIGHTS.map((ins) => (
-              <RevealItem key={ins.title}>
-                <article className="rounded-3xl card-warm p-7 sm:p-9">
-                  <div className="grid gap-6 sm:grid-cols-[auto_1fr] sm:gap-9">
-                    {ins.stat ? (
-                      <div className="sm:w-40">
-                        <p className="font-display text-5xl font-extrabold leading-none text-[var(--color-signal-deep)]">
-                          <CountUp to={ins.stat.to} prefix={ins.stat.prefix ?? ""} suffix={ins.stat.suffix} />
-                        </p>
-                        <p className="mt-2 text-xs font-semibold uppercase tracking-wide text-[var(--color-muted)]">
-                          {ins.statLabel}
-                        </p>
-                      </div>
-                    ) : (
-                      <div className="hidden sm:block sm:w-40">
-                        <p className="font-display text-2xl font-extrabold leading-snug text-[var(--color-muted)]/60">
-                          Sahadan gözlem
-                        </p>
-                      </div>
-                    )}
-                    <div>
-                      <h2 className="font-display text-xl font-extrabold leading-snug text-[var(--color-ink)]">
-                        {ins.title}
-                      </h2>
-                      <p className="mt-3 text-[15px] leading-relaxed text-[var(--color-muted)]">{ins.body}</p>
-                      {ins.source.url ? (
-                        <a
-                          href={ins.source.url}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="mt-3 inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--color-signal-deep)] underline decoration-[var(--color-signal)]/40 underline-offset-4 transition-colors hover:text-[var(--color-ink)]"
-                        >
-                          Kaynak: {ins.source.label} <ExternalLink size={12} />
-                        </a>
-                      ) : (
-                        <p className="mt-3 text-xs font-semibold text-[var(--color-muted)]">{ins.source.label}</p>
-                      )}
-                      <div className="mt-5 rounded-xl bg-[var(--color-cream)]/60 p-4">
-                        <p className="text-sm leading-relaxed text-[var(--color-ink)]">
-                          <strong className="font-display">Shiftle bunu nasıl çözer:</strong>{" "}{ins.solution}
-                        </p>
-                        <Link
-                          href={ins.link.href}
-                          className="mt-2 inline-flex items-center gap-1.5 text-sm font-bold text-[var(--color-signal-deep)] transition-colors hover:text-[var(--color-ink)]"
-                        >
-                          {ins.link.label} <ArrowRight size={14} />
-                        </Link>
-                      </div>
-                    </div>
-                  </div>
-                </article>
-              </RevealItem>
+        <div className="mt-16 max-w-[68ch] space-y-16">
+          {INSIGHTS.map((ins) => (
+            <article key={ins.title}>
+              {ins.stat && (
+                <p className="font-display text-[clamp(3rem,7vw,4.5rem)] font-extrabold leading-none tracking-[-0.04em] text-espresso">
+                  {ins.stat.prefix ?? ""}
+                  {ins.stat.to}
+                  {ins.stat.suffix}
+                  <span className="mt-2 block font-sans text-base font-normal tracking-normal text-muted">
+                    {ins.statLabel}
+                  </span>
+                </p>
+              )}
+              <h2 className={`font-display text-h3 text-espresso ${ins.stat ? "mt-6" : ""}`}>{ins.title}</h2>
+              <p className="mt-4 text-[1.0625rem] leading-[1.75] text-espresso/90">{ins.body}</p>
+              {ins.source.url ? (
+                <a
+                  href={ins.source.url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="mt-4 inline-flex items-start gap-1.5 text-sm text-muted underline decoration-line-strong underline-offset-4 transition-colors hover:text-espresso"
+                >
+                  <span>Kaynak: {ins.source.label}</span>
+                  <ExternalLink size={13} aria-hidden="true" className="mt-1 shrink-0" />
+                </a>
+              ) : (
+                <p className="mt-4 text-sm text-muted">{ins.source.label}</p>
+              )}
+              <blockquote className="mt-6 border-l-2 border-line-strong pl-5">
+                <p className="text-base text-espresso">
+                  <strong className="font-semibold">Shiftle bunu nasıl çözer:</strong> {ins.solution}
+                </p>
+                <Link
+                  href={ins.link.href}
+                  className="mt-2 inline-flex items-center gap-1.5 text-sm font-semibold text-espresso underline underline-offset-4"
+                >
+                  {ins.link.label}
+                </Link>
+              </blockquote>
+            </article>
+          ))}
+        </div>
+
+        <section className="mt-20 max-w-[68ch] border-t border-line pt-10" aria-labelledby="kaynaklar">
+          <h2 id="kaynaklar" className="font-display text-h3 text-espresso">
+            Kaynaklar
+          </h2>
+          <ul className="mt-5 space-y-3">
+            {SOURCES.map((s) => (
+              <li key={s.url}>
+                <a
+                  href={s.url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-start gap-2 text-base text-muted underline decoration-line-strong underline-offset-4 transition-colors hover:text-espresso"
+                >
+                  <ExternalLink size={14} aria-hidden="true" className="mt-1.5 shrink-0" />
+                  {s.label}
+                </a>
+              </li>
             ))}
-          </RevealStagger>
-        </div>
-      </section>
+          </ul>
+          <p className="mt-6 text-sm text-muted">
+            Üçüncü taraf kaynakların içerikleri kendi yayıncılarına aittir; erişim tarihi Temmuz 2026.
+            Mevzuat yorumu değildir; yasal yükümlülükler için resmi metin esastır.
+          </p>
+        </section>
+      </Container>
 
-      {/* Kaynak listesi — şeffaflık = güven */}
-      <section className="bg-[var(--color-paper)] py-14 sm:py-20">
-        <div className="mx-auto max-w-4xl px-5 sm:px-8">
-          <Reveal>
-            <h2 className="font-display text-xl font-extrabold text-[var(--color-ink)]">Kaynaklar</h2>
-            <ul className="mt-4 space-y-2.5">
-              {SOURCES.map((s) => (
-                <li key={s.url}>
-                  <a
-                    href={s.url}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex items-start gap-2 text-sm text-[var(--color-muted)] underline decoration-[var(--color-line-strong)] underline-offset-4 transition-colors hover:text-[var(--color-ink)]"
-                  >
-                    <ExternalLink size={14} className="mt-0.5 shrink-0" /> {s.label}
-                  </a>
-                </li>
-              ))}
-            </ul>
-            <p className="mt-5 text-xs leading-relaxed text-[var(--color-muted)]">
-              Üçüncü taraf kaynakların içerikleri kendi yayıncılarına aittir; erişim tarihi Temmuz 2026.
-              Mevzuat yorumu değildir — yasal yükümlülükler için resmi metin esastır.
-            </p>
-          </Reveal>
-        </div>
-      </section>
-
-      <CtaBand title="Veriler sorunu gösteriyor; çözüm hazır." sub="Vardiya, mesai ve görev takibini tek platformda topla — İş Kanunu limitlerini Shiftle takip etsin." />
+      <CtaBand />
     </main>
   );
 }

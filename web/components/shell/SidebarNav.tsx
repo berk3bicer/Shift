@@ -1,0 +1,63 @@
+"use client";
+
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { cn } from "@/lib/cn";
+import { MANAGER_NAV, SETTINGS_NAV, isActivePath, type NavItem } from "./nav";
+
+// Kenar menü listesi. Aktif sayfa: beyaz "kabarık" hap (yüzey + ince halka) — kenar
+// menünün sıcak gri zemininden net ayrışır; renk değil kontrast ile vurgular.
+function NavLink({ item, active, onNavigate }: { item: NavItem; active: boolean; onNavigate?: () => void }) {
+  const Icon = item.icon;
+  return (
+    <Link
+      href={item.href}
+      onClick={onNavigate}
+      aria-current={active ? "page" : undefined}
+      className={cn(
+        "group flex h-9 items-center gap-2.5 rounded-lg px-2.5 text-sm font-medium transition-colors",
+        active
+          ? "bg-surface text-ink shadow-xs ring-1 ring-ink/[0.07]"
+          : "text-ink-soft hover:bg-ink/[0.045] hover:text-ink",
+      )}
+    >
+      <Icon
+        aria-hidden="true"
+        strokeWidth={1.85}
+        className={cn("size-[18px] shrink-0", active ? "text-ink" : "text-muted group-hover:text-ink-soft")}
+      />
+      <span className="truncate">{item.label}</span>
+    </Link>
+  );
+}
+
+export function SidebarNav({ onNavigate }: { onNavigate?: () => void }) {
+  const pathname = usePathname();
+  return (
+    <div className="flex min-h-full flex-col">
+      <nav aria-label="Ana menü" className="space-y-5">
+        {MANAGER_NAV.map((group, i) => (
+          <div key={group.label ?? i}>
+            {group.label && (
+              <p className="mb-1.5 px-2.5 text-label uppercase text-muted">{group.label}</p>
+            )}
+            <ul className="space-y-0.5">
+              {group.items.map((item) => (
+                <li key={item.href}>
+                  <NavLink item={item} active={isActivePath(pathname, item.href)} onNavigate={onNavigate} />
+                </li>
+              ))}
+            </ul>
+          </div>
+        ))}
+      </nav>
+      <div className="mt-auto pt-6">
+        <NavLink
+          item={SETTINGS_NAV}
+          active={isActivePath(pathname, SETTINGS_NAV.href)}
+          onNavigate={onNavigate}
+        />
+      </div>
+    </div>
+  );
+}

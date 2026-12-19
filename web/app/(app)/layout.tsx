@@ -1,21 +1,27 @@
+import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getMe, getNotifications, getBranches, ApiError } from "@/lib/api-server";
 import { selectBranch } from "@/lib/branch";
 import { isManager } from "@/lib/roles";
-import LogoutButton from "@/components/LogoutButton";
 import NotificationBell from "@/components/NotificationBell";
 import BranchSwitcher from "@/components/BranchSwitcher";
-import AppNav from "@/components/AppNav";
 import ShiftleMark from "@/components/brand/ShiftleMark";
 import Wordmark from "@/components/brand/Wordmark";
+import { SidebarNav } from "@/components/shell/SidebarNav";
+import { MobileNav } from "@/components/shell/MobileNav";
+import { UserCard } from "@/components/shell/UserCard";
+import { roleLabel } from "@/components/shell/nav";
 import type { BranchDto, NotificationDto } from "@/lib/types";
 
-// Korumalı uygulama düzeni. Sunucuda /me ile kullanıcıyı çözer (token geçersizse
-// 401 → login'e). Üst bar: marka + nav (AppNav, aktif sekme + mobil menü) + şube
-// seçici + bildirim + kullanıcı + çıkış.
+// Korumalı yönetici düzeni (Panel Yeniden Tasarım). Sunucuda /me ile kullanıcıyı çözer
+// (token geçersizse 401 → login).
+//
+// Kabuk: masaüstünde sabit SOL KENAR MENÜ (şube kartı + gruplu menü + kullanıcı), içerik
+// sağda sakin kırık beyaz zeminde. Logo+zil şeridi TEK öğe: masaüstünde kenar menünün
+// başlığı, mobilde tam genişlik üst çubuk — böylece zil (45 sn polling) tek örnek kalır.
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
-  let name: string | null = null;
-  let role = "";
+  let name = "";
+  let roles: string[] = [];
   let notifications: NotificationDto[] = [];
   let branches: BranchDto[] = [];
   let currentBranchId = "";
@@ -28,8 +34,8 @@ export default async function AppLayout({ children }: { children: React.ReactNod
     if (!isManager(me.roles)) {
       staff = true;
     } else {
-      name = me.name;
-      role = me.roles[0] ?? "";
+      name = me.name ?? "";
+      roles = me.roles;
       notifications = await getNotifications();
       branches = await getBranches();
       // Kurulum yapılmamış yönetici (0 şube) doğrudan /dashboard yazsa şube seçici boş
@@ -47,54 +53,43 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   if (staff) redirect("/today");
   if (needsOnboarding) redirect("/onboarding");
 
+  const role = roleLabel(roles);
+
   return (
-    <div className="min-h-screen bg-paper">
-      {/* Üst bar espresso (Tur "Sıcak Kahve") — içerik AÇIK kalır (main + bg-paper).
-          Koyu kabuk panele "ürün" ağırlığı verir ve pazarlama sitesiyle aynı dili konuşur. */}
-      <header className="sticky top-0 z-40 flex h-14 items-center justify-between border-b border-espresso-line bg-espresso px-4 sm:px-6">
-        <div className="flex items-center gap-6">
-          <div className="flex items-center gap-2">
-            <ShiftleMark className="h-7 w-7" variant="onDark" />
-            <Wordmark className="text-lg text-foam" />
-            <span className="hidden text-xs font-medium text-latte sm:inline">Yönetici</span>
-          </div>
-          <div className="hidden lg:block">
-            <AppNav />
-          </div>
-        </div>
-        <div className="flex items-center gap-2 sm:gap-3">
-          <div className="hidden sm:block">
-            <BranchSwitcher branches={branches} currentId={currentBranchId} tone="dark" />
-          </div>
-          <NotificationBell initialNotifications={notifications} tone="dark" />
-          <div className="hidden h-6 w-px bg-espresso-line sm:block" />
-          <span className="hidden items-center gap-2 text-sm md:flex">
-            <span className="flex h-8 w-8 items-center justify-center rounded-full bg-signal text-xs font-bold text-espresso">
-              {name ? name.charAt(0) : "?"}
-            </span>
-            <span className="flex flex-col leading-tight">
-              <span className="font-semibold text-foam">{name}</span>
-              {role && <span className="text-[10px] text-latte">{role}</span>}
-            </span>
-          </span>
-          <div className="hidden sm:block">
-            <LogoutButton tone="dark" />
-          </div>
-          {/* Mobil: hamburger (menü içinde şube seçici + çıkış da var) */}
-          <div className="lg:hidden">
-            <AppNav
-              mobileExtras={
-                /* Mobil menü paneli AÇIK zemin — varsayılan (light) ton doğru olan. */
-                <div className="flex items-center justify-between gap-3">
-                  <BranchSwitcher branches={branches} currentId={currentBranchId} />
-                  <LogoutButton />
-                </div>
-              }
-            />
-          </div>
+    <div className="min-h-dvh bg-canvas">
+      <header className="fixed inset-x-0 top-0 z-40 flex h-14 items-center gap-1 border-b border-line bg-surface/90 px-2 backdrop-blur-md [--bell-bg:var(--color-surface)] lg:right-auto lg:w-64 lg:border-r lg:bg-sidebar lg:px-3 lg:backdrop-blur-none lg:[--bell-bg:var(--color-sidebar)]">
+        <MobileNav
+          branchSwitcher={<BranchSwitcher branches={branches} currentId={currentBranchId} />}
+          userCard={<UserCard name={name} role={role} />}
+        />
+        <Link
+          href="/dashboard"
+          aria-label="Shiftle — Ana Sayfa"
+          className="flex items-center gap-2 rounded-md px-1.5 py-1"
+        >
+          <ShiftleMark className="size-7" />
+          <Wordmark className="text-[19px] text-ink" />
+        </Link>
+        <div className="ml-auto">
+          <NotificationBell initialNotifications={notifications} align="responsive" />
         </div>
       </header>
-      <main className="mx-auto max-w-7xl p-4 sm:p-6">{children}</main>
+
+      <aside className="fixed bottom-0 left-0 top-14 z-30 hidden w-64 flex-col border-r border-line bg-sidebar lg:flex">
+        <div className="shrink-0 px-3 pt-3">
+          <BranchSwitcher branches={branches} currentId={currentBranchId} />
+        </div>
+        <div className="min-h-0 flex-1 overflow-y-auto px-3 pb-3 pt-5">
+          <SidebarNav />
+        </div>
+        <div className="shrink-0 border-t border-line p-2">
+          <UserCard name={name} role={role} />
+        </div>
+      </aside>
+
+      <div className="pt-14 lg:pl-64 lg:pt-0">
+        <main className="mx-auto w-full max-w-[1240px] px-4 pb-16 pt-6 sm:px-6 lg:px-10 lg:pt-9">{children}</main>
+      </div>
     </div>
   );
 }

@@ -3,9 +3,16 @@
 import { useState } from "react";
 import type { TaskItemDto, BranchDto, PositionDto, StaffDto } from "@/lib/types";
 import { moveTask, createTask, deleteTask, uploadPhoto } from "@/lib/api-client";
-import { Plus, Trash2, GripVertical, Camera, Image as ImageIcon, Loader2 } from "lucide-react";
+import { Plus, Trash2, GripVertical, Camera, ArrowRight, ListTodo } from "lucide-react";
 import { useRouter } from "next/navigation";
-import Image from "next/image";
+import {
+  Alert, Avatar, Badge, Button, IconButton, Input, Modal, ModalBody, ModalFooter,
+  EmptyState, PageHeader, Select, Spinner, Textarea, Field, useConfirm,
+} from "@/components/ui";
+import { TASK_PRIORITY, TASK_STATUS, metaOr } from "@/lib/status";
+import { CATEGORY_LABEL } from "@/lib/taskMeta";
+
+const errMsg = (e: unknown) => (e instanceof Error ? e.message : "");
 
 export default function TasksBoard({
   initialTasks,
@@ -19,6 +26,7 @@ export default function TasksBoard({
   staff: StaffDto[];
 }) {
   const router = useRouter();
+  const { confirm, confirmDialog } = useConfirm();
   const [tasks, setTasks] = useState<TaskItemDto[]>(initialTasks);
   const [error, setError] = useState<string | null>(null);
   const [isModalOpen, setIsModalOpen] = useState(false);
@@ -26,24 +34,43 @@ export default function TasksBoard({
   const [uploadingTaskId, setUploadingTaskId] = useState<string | null>(null);
 
   // Drag & Drop Handlers
+  // Sürükleme durumu: kaldırılan kart soluklaşıp hafif küçülür, üzerine gelinen sütun
+  // vurgulanır, bırakılan kart yeni sütununda bir kez "oturur" (animate-pop-in).
+  const [draggingId, setDraggingId] = useState<string | null>(null);
+  const [overCol, setOverCol] = useState<number | null>(null);
+  const [landedId, setLandedId] = useState<string | null>(null);
+
   const handleDragStart = (e: React.DragEvent, taskId: string) => {
     e.dataTransfer.setData("text/plain", taskId);
-    e.currentTarget.classList.add("opacity-50");
+    e.dataTransfer.effectAllowed = "move";
+    setDraggingId(taskId);
   };
 
-  const handleDragEnd = (e: React.DragEvent) => {
-    e.currentTarget.classList.remove("opacity-50");
+  const handleDragEnd = () => {
+    setDraggingId(null);
+    setOverCol(null);
   };
 
-  const handleDragOver = (e: React.DragEvent) => {
+  const handleDragOver = (e: React.DragEvent, colId: number) => {
     e.preventDefault(); // Necessary to allow dropping
+    if (overCol !== colId) setOverCol(colId);
   };
 
   const handleDrop = async (e: React.DragEvent, newStatus: number) => {
     e.preventDefault();
-    const taskId = e.dataTransfer.getData("text/plain");
+    const id = e.dataTransfer.getData("text/plain");
+    setOverCol(null);
+    setDraggingId(null);
+    if (tasks.find((t) => t.id === id)?.status !== newStatus) {
+      setLandedId(id);
+      setTimeout(() => setLandedId((cur) => (cur === id ? null : cur)), 400);
+    }
+    await moveTo(id, newStatus);
+  };
+
+  const moveTo = async (taskId: string, newStatus: number) => {
     const task = tasks.find((t) => t.id === taskId);
-    
+
     if (!task || task.status === newStatus) return;
 
     // Optimistic UI update
@@ -53,25 +80,39 @@ export default function TasksBoard({
     try {
       await moveTask(taskId, newStatus);
       router.refresh();
-    } catch (err: any) {
+    } catch (err) {
       setTasks(previousTasks); // rollback
-      setError(err.message || "Görev taşınırken hata oluştu.");
+      setError(errMsg(err) || "Görev taşınırken hata oluştu.");
       setTimeout(() => setError(null), 3000);
     }
   };
 
   const handleDelete = async (taskId: string) => {
-    if (!confirm("Bu görevi silmek istediğinize emin misiniz?")) return;
-    
-    const previousTasks = [...tasks];
-    setTasks(tasks.filter(t => t.id !== taskId));
+    const ok = await confirm({
+      title: "Görevi sil",
+      description: "Bu görev kalıcı olarak silinecek.",
+      confirmLabel: "Sil",
+      tone: "danger",
+    });
+    if (!ok) return;
+
+    const removedIndex = tasks.findIndex(t => t.id === taskId);
+    const removed = tasks[removedIndex];
+    setTasks(prev => prev.filter(t => t.id !== taskId));
 
     try {
       await deleteTask(taskId);
       router.refresh();
-    } catch (err: any) {
-      setTasks(previousTasks);
-      setError(err.message || "Görev silinirken hata oluştu.");
+    } catch (err) {
+      if (removed) {
+        setTasks(prev => {
+          if (prev.some(t => t.id === removed.id)) return prev;
+          const next = [...prev];
+          next.splice(Math.min(removedIndex, next.length), 0, removed);
+          return next;
+        });
+      }
+      setError(errMsg(err) || "Görev silinirken hata oluştu.");
       setTimeout(() => setError(null), 3000);
     }
   };
@@ -144,292 +185,304 @@ export default function TasksBoard({
       setAssigneeType("none");
       setAssigneeId("");
       router.refresh();
-    } catch (err: any) {
+    } catch (err) {
       setTasks((prev) => prev.filter((t) => t.id !== tempId)); // rollback — hayalet kart kalmasın
-      setError(err.message || "Görev oluşturulamadı.");
+      setError(errMsg(err) || "Görev oluşturulamadı.");
       setTimeout(() => setError(null), 3000);
     } finally {
       setIsSubmitting(false);
     }
   };
 
-  const columns: { id: number; label: string; bgColor: string }[] = [
-    { id: 0, label: "Yapılacak", bgColor: "bg-paper-deep" },
-    { id: 1, label: "Devam Ediyor", bgColor: "bg-paper" },
-    { id: 2, label: "Tamamlandı", bgColor: "bg-sage-soft/60" },
-  ];
-
-  const getPriorityLabel = (p: number) => {
-    switch(p) {
-      case 0: return { label: "Düşük", color: "text-muted bg-paper-deep" };
-      case 1: return { label: "Orta", color: "text-signal-deep bg-cream" };
-      case 2: return { label: "Yüksek", color: "text-red-700 bg-red-100" };
-      case 3: return { label: "Acil", color: "text-white bg-red-600" };
-      default: return { label: "Orta", color: "text-signal-deep bg-cream" };
-    }
+  const columns = [0, 1, 2].map((id) => ({ id, ...metaOr(TASK_STATUS, id) }));
+  const dotColor: Record<string, string> = {
+    neutral: "bg-faint",
+    info: "bg-info",
+    success: "bg-success",
   };
 
   return (
-    <div className="space-y-6">
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="font-display text-2xl font-bold text-ink">Görev Panosu</h1>
-          <p className="mt-1 text-sm text-muted">
-            {branch.name} için görev yönetimi
-          </p>
-        </div>
-        <button
-          onClick={() => setIsModalOpen(true)}
-          className="flex items-center gap-2 rounded-lg bg-signal px-4 py-2 text-sm font-bold text-ink shadow-card hover:bg-signal-deep hover:text-white transition-colors"
-        >
-          <Plus className="h-4 w-4" />
-          Yeni Görev
-        </button>
-      </div>
+    <div>
+      {confirmDialog}
+      <PageHeader
+        title="Görevler"
+        description="Ekibe iş ata, ilerlemeyi takip et."
+        actions={
+          <Button type="button" leftIcon={<Plus />} onClick={() => setIsModalOpen(true)}>
+            Görev ekle
+          </Button>
+        }
+      />
 
       {error && (
-        <div className="rounded-lg bg-red-50 p-4 text-sm font-medium text-red-800 border border-red-200">
+        <Alert tone="danger" className="mb-4" onDismiss={() => setError(null)}>
           {error}
+        </Alert>
+      )}
+
+      {tasks.length === 0 && (
+        <EmptyState
+          bordered
+          icon={<ListTodo />}
+          title="Henüz görev yok"
+          description="İlk görevi ekleyerek başla."
+          action={
+            <Button type="button" leftIcon={<Plus />} onClick={() => setIsModalOpen(true)}>
+              Görev ekle
+            </Button>
+          }
+        />
+      )}
+
+      {tasks.length > 0 && (
+        <div className="grid gap-4 lg:grid-cols-3">
+          {columns.map((col) => {
+            const colTasks = tasks.filter((t) => t.status === col.id);
+            return (
+              <section
+                key={col.id}
+                className={`rounded-xl p-2 ring-1 ring-inset transition-[background-color,box-shadow] duration-150 ${
+                  overCol === col.id && draggingId ? "bg-accent-soft/60 ring-accent/40" : "bg-ink/[0.03] ring-transparent"
+                }`}
+                onDragOver={(e) => handleDragOver(e, col.id)}
+                onDragLeave={(e) => {
+                  if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setOverCol(null);
+                }}
+                onDrop={(e) => handleDrop(e, col.id)}
+              >
+                <div className="flex items-center gap-2 px-2 py-2">
+                  <span aria-hidden="true" className={`size-2 rounded-full ${dotColor[col.tone] ?? "bg-faint"}`} />
+                  <h2 className="text-sm font-semibold text-ink">{col.label}</h2>
+                  <span className="rounded-md bg-surface px-1.5 text-xs tabular-nums text-muted ring-1 ring-inset ring-ink/10">
+                    {colTasks.length}
+                  </span>
+                </div>
+
+                <div className="space-y-2">
+                  {colTasks.map((task) => {
+                    const prio = metaOr(TASK_PRIORITY, task.priority);
+                    const isDone = task.status === 2;
+                    return (
+                      <div
+                        key={task.id}
+                        draggable
+                        onDragStart={(e) => handleDragStart(e, task.id)}
+                        onDragEnd={handleDragEnd}
+                        className={`group relative cursor-grab rounded-lg border border-line bg-surface p-3 shadow-xs transition-[border-color,opacity,scale,box-shadow] duration-150 hover:border-line-strong active:cursor-grabbing ${
+                          draggingId === task.id ? "scale-[0.98] opacity-50" : ""
+                        } ${landedId === task.id ? "animate-pop-in" : ""}`}
+                      >
+                        <GripVertical
+                          aria-hidden="true"
+                          className="absolute right-2 top-3 size-4 text-faint opacity-0 transition-opacity group-hover:opacity-100"
+                        />
+                        <h3
+                          className={`pr-6 text-sm font-medium ${isDone ? "text-muted" : "text-ink"}`}
+                        >
+                          <span data-on={isDone} className="ui-strike">{task.title}</span>
+                        </h3>
+
+                        {task.description && (
+                          <p className="mt-1 line-clamp-2 text-[13px] text-muted">{task.description}</p>
+                        )}
+
+                        <div className="mt-2 flex flex-wrap items-center gap-2">
+                          <Badge tone={prio.tone}>{prio.label}</Badge>
+                          <span className="text-xs text-muted">{CATEGORY_LABEL[task.category] ?? ""}</span>
+                        </div>
+
+                        {task.photoUrl && (
+                          // eslint-disable-next-line @next/next/no-img-element
+                          <img
+                            src={task.photoUrl}
+                            alt="Görev kanıtı"
+                            className="mt-3 h-24 w-full rounded-md border border-line object-cover"
+                          />
+                        )}
+
+                        <div className="mt-3 flex items-center justify-between gap-2 border-t border-line pt-2.5">
+                          <div className="flex min-w-0 items-center gap-1.5 text-xs text-muted">
+                            {task.assignedUserName ? (
+                              <>
+                                <Avatar name={task.assignedUserName} size="xs" />
+                                <span className="truncate">{task.assignedUserName}</span>
+                              </>
+                            ) : task.assignedPositionName ? (
+                              <Badge>{task.assignedPositionName}</Badge>
+                            ) : (
+                              <span className="text-faint">Atanmadı</span>
+                            )}
+                          </div>
+
+                          <div className="flex shrink-0 items-center">
+                            {uploadingTaskId === task.id ? (
+                              <span className="flex size-8 items-center justify-center">
+                                <Spinner />
+                              </span>
+                            ) : (
+                              <label
+                                className="focus-within:ring-2 focus-within:ring-accent/60 flex size-8 cursor-pointer items-center justify-center rounded-lg text-muted transition-colors hover:bg-ink/[0.05] hover:text-ink"
+                                title="Kanıt fotoğrafı yükle"
+                              >
+                                <Camera className="size-4" />
+                                <span className="sr-only">Kanıt fotoğrafı yükle</span>
+                                <input
+                                  type="file"
+                                  accept="image/*"
+                                  className="sr-only"
+                                  onChange={(e) => handlePhotoUpload(task.id, e)}
+                                />
+                              </label>
+                            )}
+                            {task.status < 2 && (
+                              <IconButton
+                                type="button"
+                                size="sm"
+                                label={`${metaOr(TASK_STATUS, task.status + 1).label} sütununa taşı`}
+                                onClick={() => moveTo(task.id, task.status + 1)}
+                              >
+                                <ArrowRight />
+                              </IconButton>
+                            )}
+                            <IconButton
+                              type="button"
+                              size="sm"
+                              label="Görevi sil"
+                              onClick={() => handleDelete(task.id)}
+                            >
+                              <Trash2 />
+                            </IconButton>
+                          </div>
+                        </div>
+                      </div>
+                    );
+                  })}
+
+                  {colTasks.length === 0 && (
+                    <div className="rounded-lg border border-dashed border-line-strong px-3 py-6 text-center text-xs text-faint">
+                      Görev yok
+                    </div>
+                  )}
+                </div>
+              </section>
+            );
+          })}
         </div>
       )}
 
-      {/* Kanban Board */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-6 h-[calc(100vh-220px)] min-h-[600px] pb-6">
-        {columns.map((col) => (
-          <div
-            key={col.id}
-            className={`flex flex-col rounded-xl border border-line ${col.bgColor}`}
-            onDragOver={handleDragOver}
-            onDrop={(e) => handleDrop(e, col.id)}
-          >
-            <div className="p-4 border-b border-line flex items-center justify-between bg-surface/50 rounded-t-xl">
-              <h3 className="font-display font-bold text-ink">{col.label}</h3>
-              <span className="flex items-center justify-center h-6 min-w-6 px-1.5 rounded-full bg-surface text-xs font-bold text-muted shadow-card border border-line">
-                {tasks.filter(t => t.status === col.id).length}
-              </span>
-            </div>
-            
-            <div className="flex-1 p-3 overflow-y-auto space-y-3 relative">
-              {tasks.filter(t => t.status === col.id).map(task => {
-                const prio = getPriorityLabel(task.priority);
-                const isDone = task.status === 2;
-                return (
-                  <div
-                    key={task.id}
-                    draggable
-                    onDragStart={(e) => handleDragStart(e, task.id)}
-                    onDragEnd={handleDragEnd}
-                    className={`group bg-surface rounded-xl p-4 border ${isDone ? 'border-sage/30 opacity-80' : 'border-line'} shadow-card hover:shadow-float transition-all cursor-grab active:cursor-grabbing relative`}
-                  >
-                    {/* Drag Handle Icon */}
-                    <div className="absolute top-4 right-3 text-faint opacity-0 group-hover:opacity-100 transition-opacity">
-                      <GripVertical className="h-4 w-4" />
-                    </div>
-
-                    <div className="flex items-start justify-between gap-2 mb-2 pr-6">
-                      <h4 className={`font-semibold leading-tight ${isDone ? 'text-muted line-through' : 'text-ink'}`}>
-                        {task.title}
-                      </h4>
-                    </div>
-                    
-                    {task.description && (
-                      <p className="text-sm text-muted mb-4 line-clamp-2 leading-relaxed">{task.description}</p>
-                    )}
-                    
-                    <div className="flex flex-wrap items-center gap-2 mb-4">
-                      <span className={`px-2 py-0.5 rounded text-[11px] font-bold tracking-wide uppercase ${prio.color}`}>
-                        {prio.label}
-                      </span>
-                    </div>
-
-                    {/* Fotoğraf Önizlemesi */}
-                    {task.photoUrl && (
-                      <div className="mb-4 relative group rounded-lg overflow-hidden border border-line">
-                        <img src={task.photoUrl} alt="Görev Kanıtı" className="w-full h-24 object-cover" />
-                        <div className="absolute inset-0 bg-ink/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
-                          <ImageIcon className="h-5 w-5 text-white shadow-card" />
-                        </div>
-                      </div>
-                    )}
-
-                    <div className="mt-4 flex items-center justify-between text-xs font-semibold text-muted pt-3 border-t border-line">
-                      <div className="flex items-center gap-1.5">
-                        {task.assignedUserName ? (
-                          <>
-                            <div className="h-5 w-5 rounded-full bg-cream text-signal-deep flex items-center justify-center font-bold text-[10px]">
-                              {task.assignedUserName.charAt(0)}
-                            </div>
-                            <span className="text-muted">{task.assignedUserName}</span>
-                          </>
-                        ) : task.assignedPositionName ? (
-                          <span className="bg-paper-deep px-2 py-0.5 rounded text-muted">
-                            Rol: {task.assignedPositionName}
-                          </span>
-                        ) : (
-                          <span className="text-faint">Atanmadı</span>
-                        )}
-                      </div>
-                      
-                      <div className="flex items-center gap-2">
-                        {/* Fotoğraf Yükleme Butonu */}
-                        {uploadingTaskId === task.id ? (
-                          <Loader2 className="h-4 w-4 animate-spin text-signal-deep" />
-                        ) : (
-                          <label className="cursor-pointer text-faint hover:text-signal-deep transition-colors" title="Kanıt Fotoğrafı Yükle">
-                            <Camera className="h-4 w-4" />
-                            <input 
-                              type="file" 
-                              accept="image/*" 
-                              className="hidden" 
-                              onChange={(e) => handlePhotoUpload(task.id, e)} 
-                            />
-                          </label>
-                        )}
-                        
-                        <button
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            handleDelete(task.id);
-                          }}
-                          className="text-faint hover:text-red-600 hover:bg-red-50 rounded p-1.5 transition-colors opacity-0 group-hover:opacity-100"
-                          title="Sil"
-                        >
-                          <Trash2 className="h-4 w-4" />
-                        </button>
-                      </div>
-                    </div>
-                  </div>
-                );
-              })}
-              
-              {tasks.filter(t => t.status === col.id).length === 0 && (
-                <div className="absolute inset-4 flex items-center justify-center border-2 border-dashed border-line-strong rounded-xl pointer-events-none">
-                  <span className="text-sm font-medium text-faint">Görev sürükleyin</span>
-                </div>
-              )}
-            </div>
-          </div>
-        ))}
-      </div>
-
-      {/* Create Modal */}
       {isModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-ink/40 backdrop-blur-sm p-4">
-          <div className="w-full max-w-md rounded-2xl bg-surface shadow-float p-6">
-            <h2 className="font-display text-xl font-bold text-ink mb-6">Yeni Görev</h2>
-            
-            <form onSubmit={handleCreate} className="space-y-4">
-              <div>
-                <label className="block text-sm font-medium text-muted mb-1">Başlık</label>
-                <input
+        <Modal title="Görev ekle" size="lg" onClose={() => setIsModalOpen(false)}>
+          <form onSubmit={handleCreate}>
+            <ModalBody>
+              <Field label="Başlık" htmlFor="task-title">
+                <Input
+                  id="task-title"
                   required
-                  type="text"
                   value={title}
                   onChange={(e) => setTitle(e.target.value)}
-                  className="w-full rounded-lg border border-line-strong bg-surface text-ink placeholder:text-faint px-3 py-2 text-sm focus:border-signal focus:outline-none focus:ring-1 focus:ring-signal"
                   placeholder="Örn: Mutfak derin temizliği"
                 />
-              </div>
+              </Field>
 
-              <div>
-                <label className="block text-sm font-medium text-muted mb-1">Açıklama (İsteğe bağlı)</label>
-                <textarea
+              <Field label="Açıklama" htmlFor="task-desc" optional>
+                <Textarea
+                  id="task-desc"
+                  rows={3}
                   value={description}
                   onChange={(e) => setDescription(e.target.value)}
-                  className="w-full rounded-lg border border-line-strong bg-surface text-ink placeholder:text-faint px-3 py-2 text-sm focus:border-signal focus:outline-none focus:ring-1 focus:ring-signal"
-                  rows={3}
                 />
-              </div>
+              </Field>
 
-              <div className="grid grid-cols-2 gap-4">
-                <div>
-                  <label className="block text-sm font-medium text-muted mb-1">Öncelik</label>
-                  <select
+              <div className="grid gap-4 sm:grid-cols-2">
+                <Field label="Öncelik" htmlFor="task-priority">
+                  <Select
+                    id="task-priority"
                     value={priority}
                     onChange={(e) => setPriority(Number(e.target.value))}
-                    className="w-full rounded-lg border border-line-strong bg-surface text-ink placeholder:text-faint px-3 py-2 text-sm focus:border-signal focus:outline-none focus:ring-1 focus:ring-signal"
                   >
-                    <option value={0}>Düşük</option>
-                    <option value={1}>Orta</option>
-                    <option value={2}>Yüksek</option>
-                    <option value={3}>Acil</option>
-                  </select>
-                </div>
-                <div>
-                  <label className="block text-sm font-medium text-muted mb-1">Kategori</label>
-                  <select
+                    {[0, 1, 2, 3].map((p) => (
+                      <option key={p} value={p}>
+                        {metaOr(TASK_PRIORITY, p).label}
+                      </option>
+                    ))}
+                  </Select>
+                </Field>
+                <Field label="Kategori" htmlFor="task-category">
+                  <Select
+                    id="task-category"
                     value={category}
                     onChange={(e) => setCategory(Number(e.target.value))}
-                    className="w-full rounded-lg border border-line-strong bg-surface text-ink placeholder:text-faint px-3 py-2 text-sm focus:border-signal focus:outline-none focus:ring-1 focus:ring-signal"
                   >
-                    <option value={0}>Temizlik</option>
-                    <option value={1}>Servis</option>
-                    <option value={2}>Mutfak</option>
-                    <option value={3}>Tedarik</option>
-                    <option value={4}>Teknik</option>
-                  </select>
-                </div>
+                    {CATEGORY_LABEL.map((label, i) => (
+                      <option key={label} value={i}>
+                        {label}
+                      </option>
+                    ))}
+                  </Select>
+                </Field>
               </div>
 
-              <div>
-                <label className="block text-sm font-medium text-muted mb-1">Kime Atanacak?</label>
-                <select
+              <Field label="Kime atanacak?" htmlFor="task-assignee-type">
+                <Select
+                  id="task-assignee-type"
                   value={assigneeType}
                   onChange={(e) => {
-                    setAssigneeType(e.target.value as any);
+                    setAssigneeType(e.target.value as "none" | "user" | "position");
                     setAssigneeId("");
                   }}
-                  className="w-full rounded-lg border border-line-strong bg-surface text-ink px-3 py-2 text-sm focus:border-signal focus:outline-none focus:ring-1 focus:ring-signal mb-2"
                 >
-                  <option value="none">Atanmamış (Havuz)</option>
-                  <option value="user">Bir Personele</option>
-                  <option value="position">Bir Pozisyona (Tüm Garsonlar vb.)</option>
-                </select>
+                  <option value="none">Atanmamış</option>
+                  <option value="user">Bir personele</option>
+                  <option value="position">Bir pozisyona</option>
+                </Select>
+              </Field>
 
-                {assigneeType === "user" && (
-                  <select
+              {assigneeType === "user" && (
+                <Field label="Personel" htmlFor="task-assignee">
+                  <Select
+                    id="task-assignee"
                     required
                     value={assigneeId}
                     onChange={(e) => setAssigneeId(e.target.value)}
-                    className="w-full rounded-lg border border-line-strong bg-surface text-ink placeholder:text-faint px-3 py-2 text-sm focus:border-signal focus:outline-none focus:ring-1 focus:ring-signal"
                   >
-                    <option value="">Personel Seçin</option>
-                    {staff.map(s => <option key={s.id} value={s.id}>{s.fullName}</option>)}
-                  </select>
-                )}
+                    <option value="">Personel seç</option>
+                    {staff.map((s) => (
+                      <option key={s.id} value={s.id}>
+                        {s.fullName}
+                      </option>
+                    ))}
+                  </Select>
+                </Field>
+              )}
 
-                {assigneeType === "position" && (
-                  <select
+              {assigneeType === "position" && (
+                <Field label="Pozisyon" htmlFor="task-assignee">
+                  <Select
+                    id="task-assignee"
                     required
                     value={assigneeId}
                     onChange={(e) => setAssigneeId(e.target.value)}
-                    className="w-full rounded-lg border border-line-strong bg-surface text-ink placeholder:text-faint px-3 py-2 text-sm focus:border-signal focus:outline-none focus:ring-1 focus:ring-signal"
                   >
-                    <option value="">Pozisyon Seçin</option>
-                    {positions.map(p => <option key={p.id} value={p.id}>{p.name}</option>)}
-                  </select>
-                )}
-              </div>
-
-              <div className="flex justify-end gap-3 mt-8">
-                <button
-                  type="button"
-                  onClick={() => setIsModalOpen(false)}
-                  className="rounded-lg px-4 py-2 text-sm font-semibold text-muted hover:bg-paper-deep transition-colors"
-                >
-                  İptal
-                </button>
-                <button
-                  type="submit"
-                  disabled={isSubmitting}
-                  className="rounded-lg bg-signal px-6 py-2 text-sm font-bold text-ink shadow-card hover:bg-signal-deep hover:text-white disabled:opacity-50 transition-colors"
-                >
-                  {isSubmitting ? "Oluşturuluyor..." : "Oluştur"}
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
+                    <option value="">Pozisyon seç</option>
+                    {positions.map((p) => (
+                      <option key={p.id} value={p.id}>
+                        {p.name}
+                      </option>
+                    ))}
+                  </Select>
+                </Field>
+              )}
+            </ModalBody>
+            <ModalFooter>
+              <Button type="button" variant="secondary" onClick={() => setIsModalOpen(false)}>
+                Vazgeç
+              </Button>
+              <Button type="submit" loading={isSubmitting}>
+                Görev ekle
+              </Button>
+            </ModalFooter>
+          </form>
+        </Modal>
       )}
     </div>
   );

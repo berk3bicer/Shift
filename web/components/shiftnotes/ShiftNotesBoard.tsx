@@ -4,7 +4,11 @@ import { useState } from "react";
 import type { ShiftNoteDto, BranchDto } from "@/lib/types";
 import { createShiftNote, deleteShiftNote } from "@/lib/api-client";
 import { useRouter } from "next/navigation";
-import { Send, Trash2, Clock, AlertCircle } from "lucide-react";
+import { ChevronLeft, ChevronRight, NotebookPen, Trash2 } from "lucide-react";
+import { Alert, Avatar, PageHeader, Button, Card, EmptyState, IconButton, Textarea } from "@/components/ui";
+import { addDaysIso, formatDayLong, todayIso } from "@/lib/date";
+
+const errMsg = (e: unknown) => (e instanceof Error ? e.message : "");
 
 export default function ShiftNotesBoard({
   initialNotes,
@@ -29,6 +33,10 @@ export default function ShiftNotesBoard({
   // UI'da "silebilir mi?" kararını rol üzerinden türetiyoruz. Backend de aynısını yapacak.
   const canDeleteAny = currentUserRoles.includes("Owner") || currentUserRoles.includes("Manager");
 
+  const goToDay = (iso: string) => {
+    router.push(iso === todayIso() ? "/shift-notes" : `/shift-notes?date=${iso}`);
+  };
+
   const handleAddNote = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!newContent.trim()) return;
@@ -43,7 +51,7 @@ export default function ShiftNotesBoard({
       noteDate,
       content: newContent.trim(),
       createdByUserId: currentUserId,
-      createdByUserName: "Siz (Mevcut Kullanıcı)", // optimistic geçici ad; refresh'te gerçek ad gelir
+      createdByUserName: "Sen", // optimistic geçici ad; refresh'te gerçek ad gelir
       createdAt: new Date().toISOString()
     };
 
@@ -61,8 +69,8 @@ export default function ShiftNotesBoard({
       if (process.env.NEXT_PUBLIC_USE_MOCK !== "true") {
         router.refresh();
       }
-    } catch (err: any) {
-      setError(err.message || "Not eklenemedi");
+    } catch (err) {
+      setError(errMsg(err) || "Not eklenemedi");
       // Rollback
       setNotes(prev => prev.filter(n => n.id !== tempId));
     } finally {
@@ -81,114 +89,95 @@ export default function ShiftNotesBoard({
       if (process.env.NEXT_PUBLIC_USE_MOCK !== "true") {
         router.refresh();
       }
-    } catch (err: any) {
-      setError(err.message || "Not silinemedi");
-      setTimeout(() => setError(null), 3000);
+    } catch (err) {
+      setError(errMsg(err) || "Not silinemedi");
       setNotes(previousNotes); // Rollback
     }
   };
 
   // Notları tarihe göre yeniden eskiye (en son yazılan en üstte) sırala
   const sortedNotes = [...notes].sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
+  const timeOf = (iso: string) =>
+    new Date(iso).toLocaleTimeString("tr-TR", { hour: "2-digit", minute: "2-digit", timeZone: "Europe/Istanbul" });
 
   return (
-    <div className="space-y-6 max-w-4xl mx-auto">
-      
-      {/* Başlık Alanı */}
-      <div>
-        <h1 className="font-display text-2xl font-bold text-ink">Vardiya Defteri</h1>
-        <p className="mt-1 text-sm text-muted flex items-center gap-2">
-          {branch.name} — vardiya devir notları • {noteDate}
-        </p>
-      </div>
-
-      {error && (
-        <div className="rounded-lg bg-red-50 p-4 flex items-center gap-3 text-sm font-medium text-red-800 border border-red-200">
-          <AlertCircle className="h-5 w-5" />
-          {error}
+    <div className="max-w-3xl">
+      <PageHeader
+        title="Vardiya Defteri"
+        description="Vardiyalar arası devir notları ve gelişmeler."
+      >
+        <div className="flex flex-wrap items-center gap-2">
+          <IconButton type="button" variant="secondary" label="Önceki gün" onClick={() => goToDay(addDaysIso(noteDate, -1))}>
+            <ChevronLeft />
+          </IconButton>
+          <span className="min-w-36 text-center text-sm font-medium text-ink">{formatDayLong(noteDate)}</span>
+          <IconButton type="button" variant="secondary" label="Sonraki gün" onClick={() => goToDay(addDaysIso(noteDate, 1))}>
+            <ChevronRight />
+          </IconButton>
+          {noteDate !== todayIso() && (
+            <Button type="button" variant="secondary" size="sm" onClick={() => goToDay(todayIso())}>
+              Bugün
+            </Button>
+          )}
         </div>
-      )}
+      </PageHeader>
 
-      {/* Yeni Not Ekleme Alanı (En üstte) */}
-      <div className="bg-surface rounded-xl shadow-card border border-line p-4">
-        <form onSubmit={handleAddNote} className="flex flex-col gap-3">
-          <textarea
-            value={newContent}
-            onChange={(e) => setNewContent(e.target.value)}
-            placeholder="Bir sonraki vardiya veya ekip arkadaşlarınız için not bırakın..."
-            className="w-full rounded-lg border border-line-strong bg-surface text-ink px-4 py-3 text-sm focus:border-signal focus:outline-none focus:ring-1 focus:ring-signal min-h-[100px] resize-none placeholder:text-faint"
-            required
-          />
-          <div className="flex justify-between items-center">
-            <span className="text-xs text-faint">
-              Not: Yazılan notlar düzenlenemez. Yanlışsa silip yenisini ekleyin.
-            </span>
-            <button
-              type="submit"
-              disabled={isSubmitting || !newContent.trim()}
-              className="flex items-center gap-2 rounded-lg bg-signal px-6 py-2.5 text-sm font-bold text-ink hover:bg-signal-deep hover:text-white transition-colors disabled:opacity-50"
-            >
-              <Send className="h-4 w-4" />
-              Not Bırak
-            </button>
-          </div>
-        </form>
-      </div>
+      <div className="space-y-6">
+        {error && (
+          <Alert tone="danger" onDismiss={() => setError(null)}>
+            {error}
+          </Alert>
+        )}
 
-      {/* Akış (Feed) */}
-      <div className="space-y-4 pt-4">
+        <Card>
+          <form onSubmit={handleAddNote} className="space-y-3 p-4">
+            <Textarea
+              value={newContent}
+              onChange={(e) => setNewContent(e.target.value)}
+              placeholder="Bir sonraki vardiya için not bırak..."
+              aria-label="Yeni not"
+              required
+            />
+            <div className="flex items-center justify-between gap-3">
+              <span className="text-xs text-muted">Notlar düzenlenemez. Yanlışsa silip yenisini ekle.</span>
+              <Button type="submit" loading={isSubmitting} disabled={!newContent.trim()}>
+                Notu kaydet
+              </Button>
+            </div>
+          </form>
+        </Card>
+
         {sortedNotes.length === 0 ? (
-          <div className="bg-paper border-2 border-dashed border-line rounded-xl p-10 text-center">
-            <p className="text-muted font-medium">Bu tarihte henüz bir not bırakılmamış.</p>
-          </div>
+          <EmptyState bordered icon={<NotebookPen />} title="Bu gün için not yok" description="Yazdığın notlar burada görünür." />
         ) : (
-          sortedNotes.map(note => {
-            const isMine = note.createdByUserId === currentUserId;
-            const canDelete = canDeleteAny || isMine;
-
-            return (
-              <div key={note.id} className={`bg-surface rounded-xl shadow-card border ${isMine ? 'border-signal/30' : 'border-line'} p-5 relative group transition-all hover:shadow-card`}>
-                
-                {/* Header */}
-                <div className="flex justify-between items-start mb-3">
-                  <div className="flex items-center gap-3">
-                    <div className={`h-8 w-8 rounded-full flex items-center justify-center font-bold text-xs ${isMine ? 'bg-cream text-signal-deep' : 'bg-paper-deep text-muted'}`}>
-                      {note.createdByUserName ? note.createdByUserName.charAt(0) : '?'}
-                    </div>
-                    <div>
-                      <h4 className="text-sm font-bold text-ink">
-                        {note.createdByUserName ?? "Bilinmeyen kullanıcı"}
-                      </h4>
-                      <div className="flex items-center gap-1 text-xs text-muted mt-0.5">
-                        <Clock className="h-3 w-3" />
-                        {new Date(note.createdAt).toLocaleTimeString("tr-TR", { hour: "2-digit", minute: "2-digit" })}
+          <Card>
+            <ul className="divide-y divide-line">
+              {sortedNotes.map((note) => {
+                const canDelete = canDeleteAny || note.createdByUserId === currentUserId;
+                return (
+                  <li key={note.id} className="flex gap-3 px-5 py-3.5">
+                    <Avatar name={note.createdByUserName} size="sm" />
+                    <div className="min-w-0 flex-1">
+                      <div className="flex items-center gap-2">
+                        <span className="text-sm font-medium text-ink">
+                          {note.createdByUserName ?? "Bilinmeyen kullanıcı"}
+                        </span>
+                        <span className="text-xs tabular-nums text-faint">{timeOf(note.createdAt)}</span>
                       </div>
+                      <p className="mt-1 whitespace-pre-wrap text-sm text-ink-soft">{note.content}</p>
                     </div>
-                  </div>
-                  
-                  {/* Delete Button */}
-                  {canDelete && (
-                    <button
-                      onClick={() => handleDeleteNote(note.id)}
-                      className="text-faint hover:text-red-500 transition-colors p-2 rounded-lg hover:bg-red-50 opacity-0 group-hover:opacity-100 focus:opacity-100"
-                      title="Notu Sil"
-                    >
-                      <Trash2 className="h-4 w-4" />
-                    </button>
-                  )}
-                </div>
-
-                {/* Content */}
-                <div className="text-sm text-ink whitespace-pre-wrap leading-relaxed pl-11">
-                  {note.content}
-                </div>
-                
-              </div>
-            );
-          })
+                    {canDelete && (
+                      <IconButton type="button" size="sm" label="Notu sil" onClick={() => handleDeleteNote(note.id)}>
+                        <Trash2 />
+                      </IconButton>
+                    )}
+                  </li>
+                );
+              })}
+            </ul>
+          </Card>
         )}
       </div>
-
     </div>
   );
 }

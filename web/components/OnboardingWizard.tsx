@@ -3,6 +3,10 @@
 import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { createBranch, createPosition, ApiClientError } from "@/lib/api-client";
+import ShiftleMark from "@/components/brand/ShiftleMark";
+import Wordmark from "@/components/brand/Wordmark";
+import { Alert, Button, Card, CardBody, Field, Input } from "@/components/ui";
+import { Check, ChevronLeft, Plus } from "lucide-react";
 import type { BranchDto, PositionDto } from "@/lib/types";
 
 // Kafe için hazır pozisyon önerileri (tek tıkla ekle). Renkler backend #RRGGBB kuralına uyar.
@@ -105,229 +109,187 @@ export default function OnboardingWizard({
 
   const manualColor = PALETTE[positions.length % PALETTE.length];
 
+  const TITLES: Record<1 | 2 | 3, { title: string; description: string }> = {
+    1: { title: "İlk şubeni ekle", description: "İşletmenin şube adını yaz. Adresi sonra da ekleyebilirsin." },
+    2: { title: "Pozisyonları belirle", description: "Ekibinde hangi görevler var? Hazır önerileri ekle ya da kendin yaz." },
+    3: { title: "Kurulum hazır", description: "Her şey tamam. Panele geçip vardiya planlamaya başlayabilirsin." },
+  };
+  const t = TITLES[step];
+
   return (
-    <main className="flex min-h-screen items-start justify-center bg-paper p-4 sm:items-center">
-      <div className="w-full max-w-lg space-y-6 rounded-xl border border-line bg-surface p-8 shadow-card">
-        <div>
-          <h1 className="font-display text-xl font-bold text-ink">Kurulumu tamamla</h1>
-          <p className="text-sm text-muted">
-            İlk şubeni ve pozisyonlarını ekle — sonra panele geç.
-          </p>
+    <main className="flex min-h-dvh flex-1 flex-col items-center bg-canvas px-4 py-10 sm:justify-center sm:py-16">
+      <div className="w-full max-w-xl">
+        <div className="mb-8 flex items-center justify-center gap-2.5">
+          <ShiftleMark className="size-9" />
+          <Wordmark className="text-[26px] text-ink" />
         </div>
 
-        <StepBar step={step} />
+        <div className="mb-5" role="progressbar" aria-valuemin={1} aria-valuemax={3} aria-valuenow={step} aria-label="Kurulum adımı">
+          <p className="mb-2 text-xs text-muted">Adım {step} / 3</p>
+          <div className="grid grid-cols-3 gap-1.5">
+            {[1, 2, 3].map((n) => (
+              <div key={n} className={`h-1 rounded-full ${n <= step ? "bg-primary" : "bg-line-strong"}`} />
+            ))}
+          </div>
+        </div>
 
-        {error && (
-          <div className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{error}</div>
-        )}
-
-        {/* ── Adım 1 — Şube ── */}
-        {step === 1 && (
-          <form onSubmit={submitBranch} className="space-y-4">
-            <div className="space-y-1">
-              <label htmlFor="branchName" className="text-sm font-medium text-muted">
-                Şube adı
-              </label>
-              <input
-                id="branchName"
-                type="text"
-                required
-                maxLength={150}
-                value={branchName}
-                onChange={(e) => setBranchName(e.target.value)}
-                className="w-full rounded-lg border border-line-strong bg-surface px-3 py-2 text-sm text-ink outline-none focus:border-signal placeholder:text-faint"
-                placeholder="Merkez Şube"
-              />
-            </div>
-            <div className="space-y-1">
-              <label htmlFor="branchAddress" className="text-sm font-medium text-muted">
-                Adres <span className="text-faint">(opsiyonel)</span>
-              </label>
-              <input
-                id="branchAddress"
-                type="text"
-                maxLength={300}
-                value={branchAddress ?? ""}
-                onChange={(e) => setBranchAddress(e.target.value)}
-                className="w-full rounded-lg border border-line-strong bg-surface px-3 py-2 text-sm text-ink outline-none focus:border-signal placeholder:text-faint"
-                placeholder="Bağdat Cad. No:1, İstanbul"
-              />
-            </div>
-            <button
-              type="submit"
-              disabled={busy}
-              className="w-full rounded-lg bg-signal px-4 py-2.5 text-sm font-bold text-ink shadow-card transition-colors hover:bg-signal-deep hover:text-white disabled:opacity-60"
-            >
-              {busy ? "Kaydediliyor…" : "Devam et"}
-            </button>
-          </form>
-        )}
-
-        {/* ── Adım 2 — Pozisyonlar ── */}
-        {step === 2 && (
-          <div className="space-y-5">
-            <div className="space-y-2">
-              <p className="text-sm font-medium text-muted">Hazır öneriler</p>
-              <div className="flex flex-wrap gap-2">
-                {SUGGESTED.map((s) => {
-                  const added = isTaken(s.name);
-                  return (
-                    <button
-                      key={s.name}
-                      type="button"
-                      disabled={added || busy}
-                      onClick={() => addPosition(s.name, s.colorCode)}
-                      className="inline-flex items-center gap-1.5 rounded-full border border-line-strong px-3 py-1.5 text-sm text-muted hover:border-signal disabled:cursor-not-allowed disabled:opacity-40"
-                    >
-                      <span
-                        className="h-2.5 w-2.5 rounded-full"
-                        style={{ backgroundColor: s.colorCode }}
-                      />
-                      {added ? `${s.name} ✓` : `+ ${s.name}`}
-                    </button>
-                  );
-                })}
-              </div>
+        <Card>
+          <CardBody className="space-y-5 p-6 sm:p-8">
+            <div>
+              <h1 className="text-title text-ink">{t.title}</h1>
+              <p className="mt-1.5 text-sm text-muted">{t.description}</p>
             </div>
 
-            <form
-              onSubmit={(e) => {
-                e.preventDefault();
-                addPosition(newPosName, manualColor);
-              }}
-              className="space-y-2"
-            >
-              <label htmlFor="newPos" className="text-sm font-medium text-muted">
-                Kendi pozisyonun
-              </label>
-              <div className="flex gap-2">
-                <input
-                  id="newPos"
-                  type="text"
-                  maxLength={100}
-                  value={newPosName}
-                  onChange={(e) => setNewPosName(e.target.value)}
-                  className="flex-1 rounded-lg border border-line-strong bg-surface px-3 py-2 text-sm text-ink outline-none focus:border-signal placeholder:text-faint"
-                  placeholder="Örn. Müdür"
-                />
-                <button
-                  type="submit"
-                  disabled={busy || !newPosName.trim() || isTaken(newPosName)}
-                  className="rounded-lg bg-signal px-4 py-2 text-sm font-bold text-ink shadow-card transition-colors hover:bg-signal-deep hover:text-white disabled:opacity-40"
+            {error && <Alert tone="danger">{error}</Alert>}
+
+            {/* ── Adım 1 — Şube ── */}
+            {step === 1 && (
+              <form onSubmit={submitBranch} className="space-y-4">
+                <Field label="Şube adı" htmlFor="branchName">
+                  <Input
+                    id="branchName"
+                    type="text"
+                    required
+                    maxLength={150}
+                    controlSize="lg"
+                    value={branchName}
+                    onChange={(e) => setBranchName(e.target.value)}
+                    placeholder="Merkez Şube"
+                  />
+                </Field>
+                <Field label="Adres" htmlFor="branchAddress" optional>
+                  <Input
+                    id="branchAddress"
+                    type="text"
+                    maxLength={300}
+                    controlSize="lg"
+                    value={branchAddress ?? ""}
+                    onChange={(e) => setBranchAddress(e.target.value)}
+                    placeholder="Bağdat Cad. No:1, İstanbul"
+                  />
+                </Field>
+                <Button type="submit" size="lg" fullWidth loading={busy}>
+                  Devam
+                </Button>
+              </form>
+            )}
+
+            {/* ── Adım 2 — Pozisyonlar ── */}
+            {step === 2 && (
+              <div className="space-y-5">
+                <div className="space-y-2">
+                  <p className="text-[13px] font-medium text-ink-soft">Hazır öneriler</p>
+                  <div className="flex flex-wrap gap-2">
+                    {SUGGESTED.map((s) => {
+                      const added = isTaken(s.name);
+                      return (
+                        <Button
+                          key={s.name}
+                          type="button"
+                          variant="secondary"
+                          disabled={added || busy}
+                          onClick={() => addPosition(s.name, s.colorCode)}
+                          leftIcon={
+                            <span
+                              aria-hidden="true"
+                              className="size-2.5 rounded-full"
+                              style={{ backgroundColor: s.colorCode }}
+                            />
+                          }
+                          rightIcon={added ? <Check /> : <Plus />}
+                        >
+                          {s.name}
+                        </Button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                <form
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    addPosition(newPosName, manualColor);
+                  }}
                 >
-                  Ekle
-                </button>
-              </div>
-            </form>
-
-            {positions.length > 0 && (
-              <div className="space-y-2">
-                <p className="text-sm font-medium text-muted">
-                  Eklenenler ({positions.length})
-                </p>
-                <ul className="space-y-1.5">
-                  {positions.map((p) => (
-                    <li
-                      key={p.id}
-                      className="flex items-center gap-2 rounded-lg bg-paper px-3 py-2 text-sm text-ink"
-                    >
-                      <span
-                        className="h-3 w-3 rounded-full"
-                        style={{ backgroundColor: p.colorCode }}
+                  <Field label="Kendi pozisyonun" htmlFor="newPos">
+                    <div className="flex gap-2">
+                      <Input
+                        id="newPos"
+                        type="text"
+                        maxLength={100}
+                        controlSize="lg"
+                        value={newPosName}
+                        onChange={(e) => setNewPosName(e.target.value)}
+                        placeholder="Örn. Müdür"
                       />
-                      {p.name}
-                    </li>
-                  ))}
-                </ul>
+                      <Button
+                        type="submit"
+                        variant="secondary"
+                        size="lg"
+                        disabled={busy || !newPosName.trim() || isTaken(newPosName)}
+                      >
+                        Ekle
+                      </Button>
+                    </div>
+                  </Field>
+                </form>
+
+                {positions.length > 0 && (
+                  <div className="space-y-2">
+                    <p className="text-[13px] font-medium text-ink-soft">Eklenenler ({positions.length})</p>
+                    <ul className="divide-y divide-line overflow-hidden rounded-lg border border-line">
+                      {positions.map((p) => (
+                        <li key={p.id} className="flex items-center gap-2.5 px-3.5 py-2.5 text-sm text-ink">
+                          <span
+                            aria-hidden="true"
+                            className="size-2.5 rounded-full"
+                            style={{ backgroundColor: p.colorCode }}
+                          />
+                          {p.name}
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
+
+                {positions.length === 0 && (
+                  <p className="text-xs text-muted">Devam etmek için en az bir pozisyon ekle.</p>
+                )}
+                <div className="flex items-center justify-between gap-3 pt-1">
+                  <Button type="button" variant="secondary" size="lg" leftIcon={<ChevronLeft />} onClick={() => setStep(1)}>
+                    Geri
+                  </Button>
+                  <Button type="button" size="lg" disabled={positions.length === 0} onClick={() => setStep(3)}>
+                    Devam
+                  </Button>
+                </div>
               </div>
             )}
 
-            <div className="flex items-center justify-between pt-2">
-              <button
-                type="button"
-                onClick={() => setStep(1)}
-                className="text-sm text-muted hover:text-ink"
-              >
-                ← Geri
-              </button>
-              <button
-                type="button"
-                disabled={positions.length === 0}
-                onClick={() => setStep(3)}
-                className="rounded-lg bg-signal px-4 py-2 text-sm font-bold text-ink shadow-card transition-colors hover:bg-signal-deep hover:text-white disabled:opacity-40"
-              >
-                Devam et
-              </button>
-            </div>
-          </div>
-        )}
-
-        {/* ── Adım 3 — Bitir ── */}
-        {step === 3 && (
-          <div className="space-y-5">
-            <div className="rounded-lg border border-line bg-paper p-4 text-sm text-muted">
-              <p className="font-medium text-ink">Kurulum özeti</p>
-              <p className="mt-1">
-                <span className="font-semibold">1</span> şube (
-                {branchName || existingBranch?.name}) ve{" "}
-                <span className="font-semibold">{positions.length}</span> pozisyon kuruldu.
-              </p>
-              <p className="mt-1 text-muted">{positions.map((p) => p.name).join(", ")}</p>
-            </div>
-            <div className="flex items-center justify-between">
-              <button
-                type="button"
-                onClick={() => setStep(2)}
-                className="text-sm text-muted hover:text-ink"
-              >
-                ← Geri
-              </button>
-              <button
-                type="button"
-                onClick={finish}
-                className="rounded-lg bg-signal px-5 py-2 text-sm font-bold text-ink shadow-card transition-colors hover:bg-signal-deep hover:text-white"
-              >
-                Panele git
-              </button>
-            </div>
-          </div>
-        )}
+            {/* ── Adım 3 — Bitir ── */}
+            {step === 3 && (
+              <div className="space-y-5">
+                <div className="rounded-lg border border-line bg-subtle p-4 text-sm text-muted">
+                  <p className="font-medium text-ink">Kurulum özeti</p>
+                  <p className="mt-1">
+                    <span className="font-semibold text-ink">1</span> şube ({branchName || existingBranch?.name}) ve{" "}
+                    <span className="font-semibold text-ink">{positions.length}</span> pozisyon kuruldu.
+                  </p>
+                  <p className="mt-1">{positions.map((p) => p.name).join(", ")}</p>
+                </div>
+                <div className="flex items-center justify-between gap-3">
+                  <Button type="button" variant="secondary" size="lg" leftIcon={<ChevronLeft />} onClick={() => setStep(2)}>
+                    Geri
+                  </Button>
+                  <Button type="button" size="lg" onClick={finish}>
+                    Panele git
+                  </Button>
+                </div>
+              </div>
+            )}
+          </CardBody>
+        </Card>
       </div>
     </main>
-  );
-}
-
-// Adım göstergesi / ilerleme çubuğu (3 adım).
-function StepBar({ step }: { step: 1 | 2 | 3 }) {
-  const labels = ["Şube", "Pozisyonlar", "Bitir"];
-  return (
-    <div className="flex items-center gap-2">
-      {labels.map((label, i) => {
-        const n = (i + 1) as 1 | 2 | 3;
-        const active = n === step;
-        const done = n < step;
-        return (
-          <div key={label} className="flex flex-1 items-center gap-2">
-            <div
-              className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-xs font-semibold ${
-                done
-                  ? "bg-signal text-ink"
-                  : active
-                    ? "bg-signal text-ink"
-                    : "bg-paper-deep text-muted"
-              }`}
-            >
-              {done ? "✓" : n}
-            </div>
-            <span
-              className={`text-xs ${active || done ? "text-ink" : "text-faint"}`}
-            >
-              {label}
-            </span>
-            {i < labels.length - 1 && <div className="h-px flex-1 bg-paper-deep" />}
-          </div>
-        );
-      })}
-    </div>
   );
 }

@@ -1,5 +1,6 @@
 import { getOvertimeSummary, getStaff } from "@/lib/api-server";
 import OvertimeSummaryBoard from "@/components/reports/OvertimeSummaryBoard";
+import { todayIso } from "@/lib/date";
 import { Metadata } from "next";
 
 export const metadata: Metadata = {
@@ -11,9 +12,8 @@ export default async function ReportsPage() {
   // her personel için paralel çağırıyoruz (Availability ile aynı N+1 deseni).
   // İçinde bulunulan ayın ilk ve son günü (date-only "yyyy-MM-dd"). Ay seçici Faz 2
   // (server component; seçici client'a çevirmeyi gerektirir — şimdilik doğru ay yeter).
-  const now = new Date();
-  const y = now.getFullYear();
-  const m = now.getMonth(); // 0-indexed
+  const [y, mm] = todayIso().split("-").map(Number);
+  const m = mm - 1; // 0-indexed
   const pad = (n: number) => String(n).padStart(2, "0");
   const lastDay = new Date(Date.UTC(y, m + 1, 0)).getUTCDate();
   const from = `${y}-${pad(m + 1)}-01`;
@@ -25,8 +25,6 @@ export default async function ReportsPage() {
   );
 
   return (
-    <div className="space-y-6">
-      <OvertimeSummaryBoard summaries={summaries} periodStart={from} periodEnd={to} />
-    </div>
+    <OvertimeSummaryBoard summaries={summaries} periodStart={from} periodEnd={to} />
   );
 }

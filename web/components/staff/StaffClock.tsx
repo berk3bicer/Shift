@@ -2,20 +2,15 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import { Clock, LogIn, LogOut } from "lucide-react";
 import { clockIn, clockOut } from "@/lib/api-client";
-import { formatTime } from "@/lib/date";
+import { formatDayShort, formatTime } from "@/lib/date";
+import { formatDuration } from "@/lib/format";
+import { Alert, Badge, Button, Card, EmptyState } from "@/components/ui";
 import type { TimeClockDto } from "@/lib/types";
 
-// Staff Giriş-Çıkış. branchId /me'den (birincil şube; clock-in ZORUNLU alanı). Kimlik
+// Personel Giriş/Çıkış. branchId /me'den (birincil şube; clock-in ZORUNLU alanı). Kimlik
 // token'dan → kayıt sahtelenemez. Açık kayıt (checkOutTime=null) varsa "içeride".
-function fmtDur(min: number | null): string {
-  if (min == null) return "";
-  const total = Math.round(min); // workedMinutes ondalıklı gelebilir → yuvarla
-  const h = Math.floor(total / 60);
-  const m = total % 60;
-  return h > 0 ? `${h} sa ${m} dk` : `${m} dk`;
-}
-
 export default function StaffClock({
   branchId,
   initialRecords,
@@ -61,63 +56,91 @@ export default function StaffClock({
   }
 
   return (
-    <div className="space-y-5">
-      {error && <div className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{error}</div>}
+    <div className="space-y-6">
+      {error && <Alert tone="danger">{error}</Alert>}
 
-      {/* Durum + aksiyon */}
-      <div className="rounded-xl border border-line bg-surface p-5 text-center shadow-card">
-        {open ? (
-          <>
-            <p className="text-sm text-muted">İçeridesin</p>
-            <p className="mt-1 text-2xl font-semibold text-ink">
-              {formatTime(open.checkInTime)}
-            </p>
-            <p className="mt-0.5 text-xs text-faint">girişinden beri</p>
-            <button
+      <Card>
+        <div className="space-y-5 p-5">
+          {/* Durum değişince (giriş/çıkış) blok yeniden yerine oturur: işlem gerçekleşti hissi. */}
+          <div key={open ? "in" : "out"} className="flex animate-rise-in flex-col items-center gap-2 text-center">
+            {open ? (
+              <>
+                <Badge tone="success" dot>
+                  İçeridesin · {formatTime(open.checkInTime)}&apos;den beri
+                </Badge>
+                <p className="text-sm text-muted">Vardiyan bitince çıkış yapmayı unutma.</p>
+              </>
+            ) : (
+              <>
+                <Badge tone="neutral" dot>
+                  Dışarıdasın
+                </Badge>
+                <p className="text-sm text-muted">Vardiyana başlarken giriş yap.</p>
+              </>
+            )}
+          </div>
+          {open ? (
+            <Button
+              type="button"
+              size="lg"
+              fullWidth
+              loading={busy}
               onClick={doClockOut}
-              disabled={busy}
-              className="mt-4 w-full rounded-lg bg-red-600 px-4 py-2.5 text-sm font-medium text-white hover:bg-red-700 disabled:opacity-60"
+              leftIcon={<LogOut />}
             >
-              {busy ? "…" : "Çıkış Yap"}
-            </button>
-          </>
-        ) : (
-          <>
-            <p className="text-sm text-muted">Şu an dışarıdasın</p>
-            <button
+              Çıkış yap
+            </Button>
+          ) : (
+            <Button
+              type="button"
+              variant="success"
+              size="lg"
+              fullWidth
+              loading={busy}
               onClick={doClockIn}
-              disabled={busy}
-              className="mt-4 w-full rounded-lg bg-sage-deep px-4 py-2.5 text-sm font-semibold text-white hover:bg-sage disabled:opacity-60"
+              leftIcon={<LogIn />}
             >
-              {busy ? "…" : "Giriş Yap"}
-            </button>
-          </>
-        )}
-      </div>
+              Giriş yap
+            </Button>
+          )}
+        </div>
+      </Card>
 
-      {/* Geçmiş */}
-      <div className="space-y-2">
-        <h2 className="font-display text-sm font-bold text-ink">Son Kayıtlar</h2>
+      <section className="space-y-2">
+        <h2 className="text-heading text-ink">Son kayıtlar</h2>
         {history.length === 0 ? (
-          <p className="rounded-xl border border-dashed border-line bg-surface p-4 text-center text-xs text-muted">
-            Henüz tamamlanmış puantaj kaydın yok.
-          </p>
+          <EmptyState
+            bordered
+            compact
+            icon={<Clock />}
+            title="Henüz kayıt yok"
+            description="Tamamlanan giriş/çıkışların burada görünür."
+          />
         ) : (
-          <ul className="space-y-2">
-            {history.map((r) => (
-              <li key={r.id} className="flex items-center justify-between rounded-xl border border-line bg-surface p-3 shadow-card">
-                <div>
-                  <p className="text-sm font-medium text-ink">
-                    {r.checkInTime.slice(8, 10)}.{r.checkInTime.slice(5, 7)} • {formatTime(r.checkInTime)}–{r.checkOutTime ? formatTime(r.checkOutTime) : "…"}
-                  </p>
-                  {r.isLate && <p className="text-[11px] font-semibold text-signal-deep">Geç giriş</p>}
-                </div>
-                <span className="text-xs font-medium text-muted">{fmtDur(r.workedMinutes)}</span>
-              </li>
-            ))}
-          </ul>
+          <Card>
+            <ul className="divide-y divide-line">
+              {history.map((r) => (
+                <li key={r.id} className="flex items-center justify-between gap-3 px-5 py-3.5">
+                  <div>
+                    <p className="text-sm font-medium text-ink">{formatDayShort(r.checkInTime)}</p>
+                    <p className="text-[13px] tabular-nums text-muted">
+                      {formatTime(r.checkInTime)} – {r.checkOutTime ? formatTime(r.checkOutTime) : ""}
+                    </p>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    {r.isLate && <Badge tone="warning">Geç giriş</Badge>}
+                    {r.workedMinutes != null && (
+                      <span className="text-sm font-medium tabular-nums text-ink-soft">
+                        {formatDuration(r.workedMinutes)}
+                      </span>
+                    )}
+                  </div>
+                </li>
+              ))}
+            </ul>
+          </Card>
         )}
-      </div>
+      </section>
     </div>
   );
 }

@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { ChevronLeft, ChevronRight, Plus, Send } from "lucide-react";
 import type { PositionDto, ShiftDto, StaffDto } from "@/lib/types";
 import { ShiftStatus } from "@/lib/types";
 import {
@@ -10,7 +11,13 @@ import {
   dayDeltaDays,
   shiftIsoByDays,
   rangeForWeek,
+  addDaysIso,
+  formatDayRange,
+  formatDayShort,
+  formatWeekdayShort,
 } from "@/lib/date";
+import { cn } from "@/lib/cn";
+import { Alert, Badge, Button, ButtonLink, Card, IconButton, PageHeader, Select, useConfirm } from "@/components/ui";
 import ShiftCard from "./ShiftCard";
 import ShiftModal from "./ShiftModal";
 import {
@@ -21,16 +28,13 @@ import {
 } from "@/lib/api-client";
 import { useOptimisticList } from "@/lib/useOptimisticList";
 
-// ── Saat-dilimi grupları (Tur 9 fix) ─────────────────────────────────────────
-// Sütuna bakınca "hangi dilimde kaç kişi" bir bakışta okunsun diye vardiyalar
-// başlangıç saatine göre alt-başlıklar altında gruplanır. İki renk kanalı hiyerarşisi:
-// saat-dilimi = gruplama/zemin (nerede duruyor), pozisyon = kartın kimliği (sol şerit).
-// Eşikler tek yerde — Berke kafesine göre ayarlamak isterse yalnız burası değişir.
-// Renkler mevcut paletten: sabah=amber/krem, gündüz=nötr kâğıt, akşam=adaçayı.
+// ── Saat-dilimi bantları ─────────────────────────────────────────────────────
+// Vardiyalar başlangıç saatine göre bantlara ayrılır (solda dar etiket sütunu).
+// Eşikler tek yerde — kafeye göre ayarlamak için yalnız burası değişir.
 const TIME_SLOTS = [
-  { label: "Sabah", untilHour: 12, zone: "bg-cream/70", heading: "text-signal-deep" },
-  { label: "Gündüz", untilHour: 17, zone: "bg-paper-deep/70", heading: "text-muted" },
-  { label: "Akşam", untilHour: 24, zone: "bg-sage-soft/60", heading: "text-sage-deep" },
+  { label: "Sabah", untilHour: 12 },
+  { label: "Gündüz", untilHour: 17 },
+  { label: "Akşam", untilHour: 24 },
 ] as const;
 
 // Başlangıç saatine göre dilim index'i (duvar saati — ISO'dan TZ yorumsuz).
@@ -49,7 +53,13 @@ export default function ScheduleBoard({
   branchId,
   staff,
   positions,
+  branchName,
+  todayStr,
+  hrefs,
 }: {
+  branchName: string;
+  todayStr: string;
+  hrefs: { prev: string; next: string; current: string };
   initialShifts: ShiftDto[];
   weekStartIso: string;
   branchId: string;
@@ -64,6 +74,7 @@ export default function ScheduleBoard({
   const [assigningId, setAssigningId] = useState<string | null>(null);
   const [modalDay, setModalDay] = useState<string | null>(null);
   const [publishing, setPublishing] = useState(false);
+  const { confirm, confirmDialog } = useConfirm();
 
   const days = weekDays(weekStartIso);
   const staffById = new Map(staff.map((s) => [s.id, s.fullName]));
@@ -113,7 +124,13 @@ export default function ScheduleBoard({
   }
 
   async function onDelete(shift: ShiftDto) {
-    if (!confirm("Bu vardiya kalıcı olarak silinecek (geri alınamaz). Emin misiniz?")) return;
+    const ok = await confirm({
+      title: "Vardiya silinsin mi?",
+      description: "Bu vardiya kalıcı olarak silinecek. Bu işlem geri alınamaz.",
+      confirmLabel: "Sil",
+      tone: "danger",
+    });
+    if (!ok) return;
     setAssigningId(null);
     setFeedback(null);
     try {
@@ -149,152 +166,187 @@ export default function ScheduleBoard({
     }
   }
 
-  const fbColor =
-    feedback?.type === "error"
-      ? "bg-red-50 text-red-700"
-      : feedback?.type === "success"
-        ? "bg-sage-soft text-sage-deep"
-        : "bg-cream text-signal-deep";
-  const fbLabel =
-    feedback?.type === "error" ? "İşlem geri alındı: " : feedback?.type === "success" ? "" : "Uyarı: ";
+  // Kart + kişi-atama paneli — ızgara ve ajanda ortak. Sürükle yalnız ızgarada.
+  function renderShift(s: ShiftDto, drag: boolean) {
+    return (
+      <div key={s.id}>
+        <div
+          draggable={drag}
+          onDragStart={drag ? (e) => {
+            e.dataTransfer.setData("text/plain", s.id);
+            e.dataTransfer.effectAllowed = "move";
+            setDraggingId(s.id);
+          } : undefined}
+          onDragEnd={drag ? () => { setDraggingId(null); setOverDay(null); } : undefined}
+          onClick={() => setAssigningId((cur) => (cur === s.id ? null : s.id))}
+          className={cn("cursor-pointer rounded-lg transition-[opacity,scale] duration-150 active:scale-[0.98] motion-reduce:active:scale-100", draggingId === s.id && "scale-[0.97] opacity-40", savingId === s.id && "animate-pulse")}
+          title={drag ? "Tıkla: kişi ata / sil · Sürükle: başka güne taşı" : "Dokun: kişi ata / sil"}
+        >
+          <ShiftCard shift={s} />
+        </div>
+
+        {assigningId === s.id && (
+          <div
+            className="mt-1.5 origin-top animate-pop-in space-y-2 rounded-lg border border-line bg-subtle p-2"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <Select
+              autoFocus
+              aria-label="Kişi ata"
+              defaultValue={s.userId ?? ""}
+              onChange={(e) => onAssign(s, e.target.value)}
+              className="h-8! text-xs!"
+            >
+              <option value="">Açık vardiya (atama yok)</option>
+              {staff.map((m) => (
+                <option key={m.id} value={m.id}>
+                  {m.fullName}{m.positionName ? ` — ${m.positionName}` : ""}
+                </option>
+              ))}
+            </Select>
+            <Button type="button" variant="danger-soft" size="sm" fullWidth onClick={() => onDelete(s)}>
+              Vardiyayı sil
+            </Button>
+          </div>
+        )}
+      </div>
+    );
+  }
+
+  const weekLabel = formatDayRange(weekStartIso, addDaysIso(weekStartIso, 6));
+  const visibleSlots = TIME_SLOTS.map((slot, si) => ({ slot, si })).filter(({ si }) =>
+    shifts.some((s) => slotIndexOf(s.startTime) === si),
+  );
+  const rows = visibleSlots.length > 0 ? visibleSlots : [{ slot: null, si: -1 }];
+  const GRID = "grid grid-cols-[64px_repeat(7,minmax(0,1fr))]";
 
   return (
-    <div className="space-y-3">
-      {/* Sayfa başlığı zaten "Vardiya Çizelgesi — {şube}" — burada tekrar etme (çift başlık kusuru).
-          Solda taslak durumu, sağda tek birincil eylem. */}
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line pb-2">
-        <p className="text-sm text-muted">
-          {draftCount > 0
-            ? `${draftCount} taslak vardiya henüz yayınlanmadı.`
-            : "Tüm vardiyalar yayında."}
-        </p>
-        <button
-          onClick={onPublishWeek}
-          disabled={publishing || draftCount === 0}
-          className="rounded-lg bg-signal px-4 py-2 text-sm font-bold text-ink shadow-card transition-colors hover:bg-signal-deep hover:text-white disabled:cursor-not-allowed disabled:opacity-50"
-        >
-          {publishing ? "Yayınlanıyor…" : `Haftayı Yayınla${draftCount ? ` (${draftCount} taslak)` : ""}`}
-        </button>
-      </div>
-
-      {feedback && (
-        <div className={`flex items-start justify-between gap-3 rounded-lg px-3 py-2 text-sm ${fbColor}`} role="status">
-          <span>
-            <span className="font-medium">{fbLabel}</span>
-            {feedback.text}
-          </span>
-          <button onClick={() => setFeedback(null)} className="shrink-0 text-current opacity-60 hover:opacity-100" aria-label="Kapat">✕</button>
-        </div>
-      )}
-
-    <div className="grid grid-cols-1 gap-4 sm:grid-cols-7">
-        {days.map((day) => {
-          const dayShifts = byDay.get(day.iso) ?? [];
-          const isOver = overDay === day.iso;
-          return (
-            <div
-              key={day.iso}
-              onDragOver={(e) => { e.preventDefault(); if (overDay !== day.iso) setOverDay(day.iso); }}
-              onDragLeave={() => setOverDay((d) => (d === day.iso ? null : d))}
-              onDrop={() => onDropDay(day.iso)}
-              className={`min-h-[16rem] rounded-2xl border p-3 transition-all duration-200 ${
-                isOver ? "border-signal bg-cream ring-2 ring-signal/30" : "border-line bg-paper-deep/40"
-              }`}
-            >
-              <div className="mb-3 flex items-start justify-between px-1">
-                <div>
-                  <div className="font-display text-sm font-bold text-ink">{day.name}</div>
-                  <div className="text-xs font-medium text-faint">{day.label}</div>
-                </div>
-                <button
-                  onClick={() => setModalDay(day.iso)}
-                  className="flex h-8 w-8 items-center justify-center rounded-full border border-line bg-surface text-muted shadow-card transition-colors hover:border-signal hover:text-signal-deep"
-                  title="Yeni vardiya ekle"
-                  aria-label="Yeni vardiya"
-                >
-                  <span className="text-base leading-none">+</span>
-                </button>
-              </div>
-              <div className="space-y-3">
-                {dayShifts.length === 0 ? (
-                  <button
-                    onClick={() => setModalDay(day.iso)}
-                    className="w-full rounded-xl border border-dashed border-line-strong py-6 text-center text-xs font-medium text-faint transition-colors hover:border-signal hover:text-signal-deep"
-                  >
-                    + Vardiya ekle
-                  </button>
-                ) : (
-                  TIME_SLOTS.map((slot, si) => {
-                    const slotShifts = dayShifts.filter((s) => slotIndexOf(s.startTime) === si);
-                    if (slotShifts.length === 0) return null; // boş dilim hiç çizilmez — sade
-                    return (
-                      <div key={slot.label} className={`rounded-xl p-1.5 ${slot.zone}`}>
-                        <div className="mb-1.5 flex items-center justify-between px-1">
-                          <span className={`text-[11px] font-bold uppercase tracking-wide ${slot.heading}`}>
-                            {slot.label}
-                          </span>
-                          <span className="rounded-full border border-line bg-surface px-1.5 py-0.5 text-[10px] font-bold text-muted">
-                            {slotShifts.length} kişi
-                          </span>
-                        </div>
-                        <div className="space-y-2">
-                          {slotShifts.map((s) => (
-                            <div key={s.id} className="relative">
-                              <div
-                                draggable
-                                onDragStart={(e) => {
-                                  e.dataTransfer.setData("text/plain", s.id);
-                                  e.dataTransfer.effectAllowed = "move";
-                                  setDraggingId(s.id);
-                                }}
-                                onDragEnd={() => { setDraggingId(null); setOverDay(null); }}
-                                onClick={() => setAssigningId((cur) => (cur === s.id ? null : s.id))}
-                                className={`cursor-pointer ${draggingId === s.id ? "opacity-40" : ""} ${savingId === s.id ? "animate-pulse" : ""}`}
-                                title="Tıkla: kişi ata / sil · Sürükle: başka güne taşı"
-                              >
-                                <ShiftCard shift={s} />
-                              </div>
-
-                              {assigningId === s.id && (
-                                <div
-                                  className="absolute left-0 right-0 top-full z-10 mt-1.5 space-y-3 rounded-xl border border-line bg-surface p-3 shadow-float"
-                                  onClick={(e) => e.stopPropagation()}
-                                >
-                                  <div>
-                                    <label className="mb-1.5 block text-xs font-semibold text-ink">Kişi ata</label>
-                                    <select
-                                      autoFocus
-                                      defaultValue={s.userId ?? ""}
-                                      onChange={(e) => onAssign(s, e.target.value)}
-                                      className="w-full rounded-lg border border-line-strong bg-paper px-2 py-2 text-xs text-ink outline-none transition-colors focus:border-signal"
-                                    >
-                                      <option value="">Açık vardiya (atama yok)</option>
-                                      {staff.map((m) => (
-                                        <option key={m.id} value={m.id}>
-                                          {m.fullName}{m.positionName ? ` — ${m.positionName}` : ""}
-                                        </option>
-                                      ))}
-                                    </select>
-                                  </div>
-                                  <button
-                                    onClick={() => onDelete(s)}
-                                    className="w-full rounded-lg bg-red-50 px-2 py-2 text-xs font-semibold text-red-700 transition-colors hover:bg-red-100"
-                                  >
-                                    Vardiyayı Sil
-                                  </button>
-                                </div>
-                              )}
-                            </div>
-                          ))}
-                        </div>
-                      </div>
-                    );
-                  })
-                )}
-              </div>
+    <>
+      <PageHeader
+        title="Çizelge"
+        description={branchName}
+        actions={
+          <>
+            <div className="flex items-center gap-1">
+              <ButtonLink href={hrefs.prev} variant="ghost" size="sm" iconOnly aria-label="Önceki hafta" title="Önceki hafta">
+                <ChevronLeft />
+              </ButtonLink>
+              <ButtonLink href={hrefs.next} variant="ghost" size="sm" iconOnly aria-label="Sonraki hafta" title="Sonraki hafta">
+                <ChevronRight />
+              </ButtonLink>
             </div>
-          );
-        })}
+            <ButtonLink href={hrefs.current} variant="secondary" size="sm">Bu hafta</ButtonLink>
+            <span className="min-w-[88px] text-sm font-medium tabular-nums text-ink">{weekLabel}</span>
+            <Button
+              type="button"
+              onClick={onPublishWeek}
+              disabled={draftCount === 0}
+              loading={publishing}
+              leftIcon={<Send />}
+            >
+              {`Haftayı yayınla${draftCount ? ` (${draftCount} taslak)` : ""}`}
+            </Button>
+          </>
+        }
+      />
+
+      <div className="space-y-4">
+        {feedback && (
+          <Alert
+            tone={feedback.type === "error" ? "danger" : feedback.type}
+            title={feedback.type === "error" ? "İşlem geri alındı" : feedback.type === "warning" ? "Uyarı" : undefined}
+            onDismiss={() => setFeedback(null)}
+          >
+            {feedback.text}
+          </Alert>
+        )}
+
+        <Card className="divide-y divide-line md:hidden">
+          {days.map((day) => {
+            const dayShifts = byDay.get(day.iso) ?? [];
+            const isToday = day.iso === todayStr;
+            return (
+              <section key={day.iso} className={cn("space-y-3 p-4", isToday && "bg-accent-soft/30")}>
+                <div className="flex items-center gap-2">
+                  <h2 className="text-sm font-semibold text-ink">
+                    {formatWeekdayShort(day.iso)} {formatDayShort(day.iso)}
+                  </h2>
+                  {isToday && <Badge tone="accent">Bugün</Badge>}
+                  <span className="ml-auto text-xs text-muted tabular-nums">{dayShifts.length} vardiya</span>
+                  <IconButton label={`${day.name} ${day.label} için vardiya ekle`} size="sm" type="button" onClick={() => setModalDay(day.iso)}>
+                    <Plus />
+                  </IconButton>
+                </div>
+                {dayShifts.length === 0 ? (
+                  <p className="text-sm text-muted">Vardiya yok</p>
+                ) : (
+                  <div className="space-y-2">{dayShifts.map((s) => renderShift(s, false))}</div>
+                )}
+              </section>
+            );
+          })}
+        </Card>
+
+        <Card className="hidden overflow-x-auto md:block">
+          <div className="min-w-[880px]">
+            <div className={cn(GRID, "border-b border-line")}>
+              <div />
+              {days.map((day) => {
+                const isToday = day.iso === todayStr;
+                return (
+                  <div
+                    key={day.iso}
+                    className={cn(
+                      "flex items-center justify-between gap-1 border-l border-line px-3 py-2.5",
+                      isToday || overDay === day.iso ? "bg-accent-soft" : "",
+                    )}
+                  >
+                    <div className="flex items-baseline gap-1.5">
+                      <span className="text-xs text-muted">{day.name}</span>
+                      <span className="text-sm font-semibold text-ink tabular-nums">{Number(day.iso.slice(8, 10))}</span>
+                      {isToday && <span aria-hidden="true" className="size-1.5 self-center rounded-full bg-accent" />}
+                    </div>
+                    <IconButton label={`${day.name} ${day.label} için vardiya ekle`} size="sm" type="button" onClick={() => setModalDay(day.iso)}>
+                      <Plus />
+                    </IconButton>
+                  </div>
+                );
+              })}
+            </div>
+
+            {rows.map(({ slot, si }, ri) => (
+              <div key={slot?.label ?? "bos"} className={cn(GRID, ri > 0 && "border-t border-line")}>
+                <div className="px-3 py-3">
+                  {slot && <span className="text-label uppercase text-muted">{slot.label}</span>}
+                </div>
+                {days.map((day) => {
+                  const cellShifts = (byDay.get(day.iso) ?? []).filter((s) => slotIndexOf(s.startTime) === si);
+                  const isOver = overDay === day.iso;
+                  const isToday = day.iso === todayStr;
+                  return (
+                    <div
+                      key={day.iso}
+                      onDragOver={(e) => { e.preventDefault(); if (overDay !== day.iso) setOverDay(day.iso); }}
+                      onDragLeave={() => setOverDay((d) => (d === day.iso ? null : d))}
+                      onDrop={() => onDropDay(day.iso)}
+                      className={cn(
+                        "min-h-[112px] space-y-2 border-l border-line p-2 transition-colors",
+                        isOver ? "bg-accent-soft/60 ring-1 ring-inset ring-accent/40" : isToday && "bg-accent-soft/30",
+                      )}
+                    >
+                      {cellShifts.map((s) => renderShift(s, true))}
+                    </div>
+                  );
+                })}
+              </div>
+            ))}
+          </div>
+        </Card>
+
+        <p className="hidden text-xs text-muted md:block">
+          İpucu: kartı sürükleyerek başka güne taşı, karta tıklayarak kişi ata.
+        </p>
+        <p className="text-xs text-muted md:hidden">İpucu: karta dokunarak kişi ata.</p>
       </div>
 
       {modalDay && (
@@ -307,6 +359,7 @@ export default function ScheduleBoard({
           onCreated={onCreated}
         />
       )}
-    </div>
+      {confirmDialog}
+    </>
   );
 }

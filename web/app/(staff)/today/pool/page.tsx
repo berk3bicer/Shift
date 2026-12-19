@@ -1,13 +1,15 @@
-import Link from "next/link";
 import { ChevronLeft } from "lucide-react";
 import { getMe, getShiftPool, getMyShifts } from "@/lib/api-server";
-import { mondayOf, addDaysIso } from "@/lib/date";
+import { addDaysIso, thisMondayIso, nowWallClock } from "@/lib/date";
+import { ButtonLink, PageHeader } from "@/components/ui";
 import StaffPool from "@/components/staff/StaffPool";
 
-// Staff Vardiya Havuzu. "Sun" için kendi YAYINDAKİ (status=1) vardiyalarım gerekir →
-// getMyShifts (self-read ucu). "Kap" için havuz listesi → getShiftPool.
+export const metadata = { title: "Vardiya havuzu | Shiftle" };
+
+// Personel Vardiya Havuzu. "Bırak" için kendi YAYINDAKİ (status=1) vardiyalarım gerekir →
+// getMyShifts (self-read ucu). "Al" için havuz listesi → getShiftPool.
 export default async function StaffPoolPage() {
-  const weekStart = mondayOf(new Date());
+  const weekStart = thisMondayIso();
   const rangeStart = `${weekStart}T00:00:00.000Z`;
   const rangeEnd = `${addDaysIso(weekStart, 28)}T00:00:00.000Z`;
 
@@ -17,16 +19,26 @@ export default async function StaffPoolPage() {
     getMyShifts(rangeStart, rangeEnd),
   ]);
 
-  // Yalnızca Yayında (1) vardiyalar sunulabilir (Taslak sunulamaz, zaten Havuzda/Dolduruldu değil).
-  const offerable = myShifts.filter((s) => s.status === 1);
+  // Yalnızca Yayında (1) vardiyalar havuza bırakılabilir (Taslak bırakılamaz, zaten Havuzda/Dolduruldu değil).
+  // Yalnız henüz başlamamış yayındaki vardiyalar bırakılabilir (geçmiş günler listelenmesin).
+  const now = nowWallClock();
+  const offerable = myShifts.filter((s) => s.status === 1 && s.startTime.slice(0, 16) > now);
+  // Başlamış/geçmiş açık vardiya "Al"ınamaz → listede gösterme.
+  const upcomingPool = pool.filter((p) => p.startTime.slice(0, 16) > now);
 
   return (
-    <div className="space-y-4">
-      <Link href="/today" className="inline-flex items-center gap-1 text-sm text-muted hover:text-ink">
-        <ChevronLeft className="h-4 w-4" /> Bugün
-      </Link>
-      <h1 className="font-display text-xl font-bold text-ink">Vardiya Havuzu</h1>
-      <StaffPool offerable={offerable} pool={pool} myName={me.name} />
+    <div>
+      <ButtonLink
+        href="/today/shifts"
+        variant="ghost"
+        size="sm"
+        leftIcon={<ChevronLeft />}
+        className="-ml-2 mb-2"
+      >
+        Vardiyalarım
+      </ButtonLink>
+      <PageHeader title="Vardiya havuzu" description="Bırakmak istediğin vardiyayı sun, açık vardiyaları al." />
+      <StaffPool offerable={offerable} pool={upcomingPool} myName={me.name} />
     </div>
   );
 }

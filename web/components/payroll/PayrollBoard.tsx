@@ -3,7 +3,27 @@
 import { useState } from "react";
 import type { OvertimeRecordDto, StaffDto } from "@/lib/types";
 import { closePeriod, unlockRecord, exportOvertimeCsv, ApiClientError } from "@/lib/api-client";
-import { Lock, Unlock, Calculator, FileCheck2, AlertTriangle, UserRound, ArrowRight, Download } from "lucide-react";
+import { Check, Download, LockOpen, Wallet } from "lucide-react";
+import { formatMonthYear, todayIso } from "@/lib/date";
+import { formatHours, formatMoney } from "@/lib/format";
+import {
+  Alert,
+  Avatar,
+  Badge,
+  Button,
+  Card,
+  EmptyState,
+  Input,
+  PageHeader,
+  StatCard,
+  Table,
+  TBody,
+  TD,
+  TH,
+  THead,
+  TR,
+  useConfirm,
+} from "@/components/ui";
 import { useRouter } from "next/navigation";
 
 export default function PayrollBoard({
@@ -14,16 +34,14 @@ export default function PayrollBoard({
   staff: StaffDto[];
 }) {
   const router = useRouter();
+  const { confirm, confirmDialog } = useConfirm();
   // records prop'tan DOĞRUDAN okunur (useState DEĞİL): router.refresh sonrası server
   // bileşeni yeni initialRecords ile yeniden render eder; useState(initialRecords) ilk
   // mount'tan sonra güncellenmez → bayatlardı. Kaynak tek: DB → prop.
   const records = initialRecords;
 
-  // İçinde bulunulan ay "yyyy-MM" (yerel saat — kullanıcının ayı). Seçiciyle değiştirilebilir.
-  const [selectedMonth, setSelectedMonth] = useState<string>(() => {
-    const now = new Date();
-    return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`;
-  });
+  // İçinde bulunulan ay "yyyy-MM" (İstanbul saati). Seçiciyle değiştirilebilir.
+  const [selectedMonth, setSelectedMonth] = useState<string>(() => todayIso().slice(0, 7));
   
   const [loading, setLoading] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -51,6 +69,9 @@ export default function PayrollBoard({
   const totalNormal = gridData.reduce((acc, row) => acc + (row.record?.normalHours || 0), 0);
   const totalOvertime = gridData.reduce((acc, row) => acc + (row.record?.overtimeHours || 0), 0);
   const totalGrand = gridData.reduce((acc, row) => acc + (row.record?.totalHours || 0), 0);
+
+  const lockedCount = gridData.filter(row => row.record?.isLocked).length;
+  const totalGross = gridData.reduce((acc, row) => acc + (row.record?.grossAmount || 0), 0);
 
   const isAllLocked = gridData.every(row => row.record?.isLocked);
 
@@ -92,8 +113,14 @@ export default function PayrollBoard({
   }
 
   async function handleUnlock(id: string) {
-    if (!confirm("Bu kaydın kilidini açmak istediğinize emin misiniz? Denetim izi bırakılacaktır.")) return;
-    
+    const ok = await confirm({
+      title: "Kilit açılsın mı?",
+      description: "Kayıt yeniden düzenlenebilir olur. İşlem denetim izine yazılır.",
+      confirmLabel: "Kilidi aç",
+      tone: "danger",
+    });
+    if (!ok) return;
+
     setError(null);
     setSuccess(null);
     setLoading(`unlock-${id}`);
@@ -131,169 +158,144 @@ export default function PayrollBoard({
   }
 
   return (
-    <div className="space-y-6">
-      {/* Header and Controls */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div className="space-y-1">
-          <h1 className="font-display text-2xl font-bold text-ink">Bordro Onayı (Timesheets)</h1>
-          <p className="text-sm text-muted">Personelin puantajlarını tek bir ekrandan inceleyin ve dönemi toplu olarak kilitleyin.</p>
-        </div>
-        
-        <div className="flex items-center gap-4 bg-surface p-2 rounded-xl border border-line shadow-card">
-          <div className="flex items-center gap-2 pl-2">
-            <span className="text-sm font-semibold text-muted">Dönem:</span>
-            <input
+    <>
+      <PageHeader
+        title="Bordro"
+        description={`${formatMonthYear(periodStart)} dönemi puantajlarını incele, onayla ve dışa aktar.`}
+        actions={
+          <>
+            <Input
               type="month"
+              aria-label="Dönem"
               value={selectedMonth}
-              onChange={(e) => setSelectedMonth(e.target.value)}
-              className="rounded-lg border-none bg-paper-deep px-3 py-1.5 text-sm font-medium text-muted outline-none focus:ring-2 focus:ring-signal"
+              onChange={(e) => e.target.value && setSelectedMonth(e.target.value)}
+              className="w-40!"
             />
-          </div>
-          <div className="h-6 w-px bg-paper-deep"></div>
-          <button
-            onClick={handleBulkClose}
-            disabled={loading === "bulk-close" || isAllLocked}
-            className="flex items-center gap-2 rounded-lg bg-sage-deep px-5 py-2 text-sm font-semibold text-white shadow-card hover:bg-sage disabled:opacity-50 disabled:cursor-not-allowed transition-all"
-          >
-            {loading === "bulk-close" ? (
-              <Calculator className="h-4 w-4 animate-spin" />
-            ) : isAllLocked ? (
-              <Lock className="h-4 w-4" />
-            ) : (
-              <FileCheck2 className="h-4 w-4" />
-            )}
-            {isAllLocked ? "Tümü Kilitli" : "Tümünü Kapat (Approve All)"}
-          </button>
-          
-          <button
-            onClick={handleExportCsv}
-            disabled={!gridData.some(r => r.record?.isLocked)}
-            className="flex items-center gap-2 rounded-lg bg-ink px-5 py-2 text-sm font-semibold text-white shadow-card hover:bg-ink-soft disabled:opacity-50 disabled:cursor-not-allowed transition-all"
-            title="Sadece kilitli kayıtları dışa aktarır"
-          >
-            <Download className="h-4 w-4" />
-            Dışa Aktar (CSV)
-          </button>
-        </div>
-      </div>
+            <Button
+              type="button"
+              variant="secondary"
+              leftIcon={<Download />}
+              onClick={handleExportCsv}
+              loading={loading === "export"}
+              disabled={!gridData.some(r => r.record?.isLocked)}
+              title="Yalnız onaylanan kayıtları dışa aktarır"
+            >
+              CSV indir
+            </Button>
+            <Button
+              type="button"
+              variant="success"
+              leftIcon={<Check />}
+              onClick={handleBulkClose}
+              loading={loading === "bulk-close"}
+              disabled={isAllLocked}
+            >
+              {isAllLocked ? "Tümü onaylandı" : "Tümünü onayla"}
+            </Button>
+          </>
+        }
+      />
 
-      {error && (
-        <div className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-800 flex items-center gap-2">
-          <AlertTriangle className="h-4 w-4" /> {error}
-        </div>
-      )}
+      <div className="space-y-6">
+        {error && <Alert tone="danger" onDismiss={() => setError(null)}>{error}</Alert>}
+        {success && <Alert tone="success" onDismiss={() => setSuccess(null)}>{success}</Alert>}
 
-      {success && (
-        <div className="rounded-xl border border-sage/40 bg-sage-soft p-4 text-sm font-medium text-sage-deep flex items-center gap-2">
-          <FileCheck2 className="h-4 w-4" /> {success}
+        <div className="grid gap-4 sm:grid-cols-3">
+          <StatCard label="Toplam saat" value={formatHours(totalGrand)} hint={`${formatHours(totalOvertime)} fazla mesai`} />
+          <StatCard label="Toplam tutar" value={formatMoney(totalGross)} hint="Brüt, ücreti tanımlı personel" />
+          <StatCard label="Onaylanan" value={`${lockedCount} / ${gridData.length}`} hint="Personel" attention={lockedCount < gridData.length} />
         </div>
-      )}
 
-      {/* Main Master-List Grid */}
-      <div className="rounded-2xl border border-line bg-surface overflow-hidden shadow-card">
-        <div className="overflow-x-auto">
-          <table className="w-full text-left text-sm text-muted">
-            <thead className="border-b border-line bg-crema/40 text-xs font-semibold uppercase text-muted">
-              <tr>
-                <th className="px-6 py-4">Personel</th>
-                <th className="px-6 py-4">Dönem</th>
-                <th className="px-6 py-4 text-right">Normal Saat</th>
-                <th className="px-6 py-4 text-right">Fazla Mesai</th>
-                <th className="px-6 py-4 text-right font-bold text-ink">Toplam Saat</th>
-                <th className="px-6 py-4 text-right">Brüt Tutar</th>
-                <th className="px-6 py-4 text-center">Durum</th>
-                <th className="px-6 py-4 text-right">İşlem</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-line">
-              {gridData.map((row) => (
-                <tr key={row.staff.id} className="hover:bg-paper transition-colors">
-                  <td className="px-6 py-4">
-                    <div className="flex items-center gap-3">
-                      <div className="flex h-8 w-8 items-center justify-center rounded-full bg-paper-deep text-muted">
-                        <UserRound className="h-4 w-4" />
+        <Card className="overflow-hidden">
+          {gridData.length === 0 ? (
+            <EmptyState icon={<Wallet />} title="Personel yok" description="Bordro için önce personel ekle." />
+          ) : (
+            <Table>
+              <THead>
+                <TR className="hover:bg-transparent">
+                  <TH>Personel</TH>
+                  <TH align="right">Normal</TH>
+                  <TH align="right">Fazla mesai</TH>
+                  <TH align="right">Toplam</TH>
+                  <TH align="right">Brüt tutar</TH>
+                  <TH>Durum</TH>
+                  <TH align="right"><span className="sr-only">Eylemler</span></TH>
+                </TR>
+              </THead>
+              <TBody>
+                {gridData.map((row) => (
+                  <TR key={row.staff.id}>
+                    <TD>
+                      <div className="flex items-center gap-3">
+                        <Avatar name={row.staff.fullName} />
+                        <span className="font-medium text-ink">{row.staff.fullName}</span>
                       </div>
-                      <span className="font-semibold text-ink">{row.staff.fullName}</span>
-                    </div>
-                  </td>
-                  <td className="px-6 py-4 text-xs font-medium text-muted">
-                    {new Date(periodStart).toLocaleDateString('tr-TR', { month: 'short' })}
-                  </td>
-                  <td className="px-6 py-4 text-right font-medium text-muted">
-                    {row.record ? `${row.record.normalHours}s` : <span className="text-faint">-</span>}
-                  </td>
-                  <td className="px-6 py-4 text-right">
-                    {row.record && row.record.overtimeHours > 0 ? (
-                      <span className="inline-flex items-center gap-1 rounded-lg bg-cream px-2 py-1 text-xs font-bold text-signal-deep ring-1 ring-inset ring-signal/30">
-                        {row.record.overtimeHours}s
-                      </span>
-                    ) : row.record ? (
-                      <span className="text-faint">0s</span>
-                    ) : (
-                      <span className="text-faint">-</span>
-                    )}
-                  </td>
-                  <td className="px-6 py-4 text-right font-bold text-ink">
-                    {row.record ? `${row.record.totalHours}s` : <span className="text-faint">-</span>}
-                  </td>
-                  <td className="px-6 py-4 text-right font-medium">
-                    {row.record ? (
-                      row.record.grossAmount !== null ? (
-                        <span className="text-ink">{row.record.grossAmount.toLocaleString('tr-TR', { style: 'currency', currency: 'TRY' })}</span>
+                    </TD>
+                    <TD align="right" className="text-ink-soft">
+                      {row.record ? formatHours(row.record.normalHours) : <span className="text-faint">—</span>}
+                    </TD>
+                    <TD align="right" className="text-ink-soft">
+                      {row.record ? formatHours(row.record.overtimeHours) : <span className="text-faint">—</span>}
+                    </TD>
+                    <TD align="right" className="font-medium text-ink">
+                      {row.record ? formatHours(row.record.totalHours) : <span className="text-faint">—</span>}
+                    </TD>
+                    <TD align="right" className="text-ink">
+                      {row.record ? (
+                        row.record.grossAmount !== null ? (
+                          formatMoney(row.record.grossAmount)
+                        ) : (
+                          <span title="Personele saatlik ücret tanımlanmamış">
+                            <Badge tone="warning">Ücret yok</Badge>
+                          </span>
+                        )
                       ) : (
-                        <span className="inline-flex items-center gap-1 text-xs text-red-500 font-semibold" title="Personele saatlik ücret tanımlanmamış">
-                          <AlertTriangle className="h-3 w-3" /> Ücret Yok
-                        </span>
-                      )
-                    ) : (
-                      <span className="text-faint">-</span>
-                    )}
-                  </td>
-                  <td className="px-6 py-4 text-center">
-                    {!row.record ? (
-                      <span className="inline-flex items-center gap-1.5 rounded-full bg-paper-deep px-2.5 py-1 text-xs font-bold text-muted">
-                        Hesaplanmadı
-                      </span>
-                    ) : row.record.isLocked ? (
-                      <span className="inline-flex items-center gap-1.5 rounded-full bg-sage-soft px-2.5 py-1 text-xs font-bold text-sage-deep ring-1 ring-inset ring-sage/30">
-                        <Lock className="h-3 w-3" /> Kilitli
-                      </span>
-                    ) : (
-                      <span className="inline-flex items-center gap-1.5 rounded-full bg-cream px-2.5 py-1 text-xs font-bold text-signal-deep ring-1 ring-inset ring-signal/30">
-                        <Unlock className="h-3 w-3" /> Düzeltmeye Açık
-                      </span>
-                    )}
-                  </td>
-                  <td className="px-6 py-4 text-right">
-                    {row.record?.isLocked && (
-                      <button
-                        onClick={() => handleUnlock(row.record!.id)}
-                        disabled={loading !== null}
-                        className="inline-flex items-center gap-2 rounded-lg border border-line bg-surface px-3 py-1.5 text-xs font-semibold text-muted shadow-card hover:bg-paper hover:text-signal-deep transition-all disabled:opacity-50"
-                      >
-                        {loading === `unlock-${row.record.id}` ? <Unlock className="h-3 w-3 animate-spin" /> : <Unlock className="h-3 w-3" />}
-                        Kilidi Aç
-                      </button>
-                    )}
-                    {!row.record?.isLocked && row.record && (
-                      <span className="text-xs text-faint italic">Kapatma Bekliyor</span>
-                    )}
-                  </td>
+                        <span className="text-faint">—</span>
+                      )}
+                    </TD>
+                    <TD>
+                      {!row.record ? (
+                        <Badge tone="neutral">Hesaplanmadı</Badge>
+                      ) : row.record.isLocked ? (
+                        <Badge tone="success" dot>Onaylandı</Badge>
+                      ) : (
+                        <Badge tone="neutral" dot>Taslak</Badge>
+                      )}
+                    </TD>
+                    <TD align="right">
+                      {row.record?.isLocked && (
+                        <Button
+                          type="button"
+                          variant="secondary"
+                          size="sm"
+                          leftIcon={<LockOpen />}
+                          onClick={() => handleUnlock(row.record!.id)}
+                          loading={loading === `unlock-${row.record.id}`}
+                          disabled={loading !== null}
+                        >
+                          Kilidi aç
+                        </Button>
+                      )}
+                    </TD>
+                  </TR>
+                ))}
+              </TBody>
+              <tfoot className="border-t border-line bg-subtle/70">
+                <tr>
+                  <TD className="font-medium text-ink">Aylık toplam</TD>
+                  <TD align="right" className="font-medium text-ink-soft">{formatHours(totalNormal)}</TD>
+                  <TD align="right" className="font-medium text-ink-soft">{formatHours(totalOvertime)}</TD>
+                  <TD align="right" className="font-semibold text-ink">{formatHours(totalGrand)}</TD>
+                  <TD align="right" className="font-semibold text-ink">{formatMoney(totalGross)}</TD>
+                  <TD />
+                  <TD />
                 </tr>
-              ))}
-            </tbody>
-            <tfoot className="border-t-2 border-line bg-paper">
-              <tr>
-                <td colSpan={2} className="px-6 py-4 font-bold text-ink text-right">Aylık Toplam:</td>
-                <td className="px-6 py-4 text-right font-bold text-muted">{totalNormal.toFixed(2)}s</td>
-                <td className="px-6 py-4 text-right font-bold text-signal-deep">{totalOvertime.toFixed(2)}s</td>
-                <td className="px-6 py-4 text-right font-bold text-ink text-lg">{totalGrand.toFixed(2)}s</td>
-                <td colSpan={3}></td>
-              </tr>
-            </tfoot>
-          </table>
-        </div>
+              </tfoot>
+            </Table>
+          )}
+        </Card>
       </div>
-    </div>
+      {confirmDialog}
+    </>
   );
 }

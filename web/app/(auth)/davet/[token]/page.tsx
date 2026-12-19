@@ -3,8 +3,8 @@
 import { use, useState } from "react";
 import { useRouter } from "next/navigation";
 import { MARKETING_URL } from "@/lib/config";
-import ShiftleMark from "@/components/brand/ShiftleMark";
-import Wordmark from "@/components/brand/Wordmark";
+import { AuthShell } from "@/components/shell/AuthShell";
+import { Alert, Button, Checkbox, Field, Input } from "@/components/ui";
 
 // Davet kabulü: e-postadaki linkten gelinir, personel şifresini KENDİ belirler
 // (yönetici hiç görmez). Başarıda hesap aktifleşir → login'e yönlendiririz.
@@ -63,72 +63,44 @@ export default function AcceptInvitePage({
   }
 
   return (
-    <main className="flex min-h-screen items-center justify-center bg-paper p-4">
-      <form
-        onSubmit={onSubmit}
-        className="w-full max-w-sm space-y-5 rounded-xl border border-line bg-surface p-8 shadow-card"
-      >
-        <div>
-          <h1 className="flex items-center gap-2">
-            <ShiftleMark className="h-8 w-8" />
-            <Wordmark className="text-xl text-ink" />
-          </h1>
-          <p className="text-sm text-muted">Ekibe davet edildiniz — şifrenizi belirleyin</p>
-        </div>
+    <AuthShell title="Ekibine katıl" description="Davet edildin. Şifreni belirle, hesabın hazır olsun.">
+      <form onSubmit={onSubmit} className="space-y-4">
+        {error && <Alert tone="danger">{error}</Alert>}
+        {done && <Alert tone="success">Hesabın aktif. Girişe yönlendiriliyorsun…</Alert>}
 
-        {error && (
-          <div className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{error}</div>
-        )}
-        {done && (
-          <div className="rounded-lg bg-green-50 px-3 py-2 text-sm text-green-700">
-            Hesabınız aktif! Girişe yönlendiriliyorsunuz…
-          </div>
-        )}
-
-        <div className="space-y-1">
-          <label htmlFor="password" className="text-sm font-medium text-muted">
-            Şifre
-          </label>
-          <input
+        <Field label="Şifre" htmlFor="password" hint="En az 6 karakter.">
+          <Input
             id="password"
             type="password"
             required
+            autoComplete="new-password"
+            controlSize="lg"
             value={password}
             onChange={(e) => setPassword(e.target.value)}
-            className="w-full rounded-lg border border-line-strong bg-surface px-3 py-2 text-sm text-ink outline-none focus:border-signal placeholder:text-faint"
-            placeholder="En az 6 karakter"
           />
-        </div>
+        </Field>
 
-        <div className="space-y-1">
-          <label htmlFor="passwordAgain" className="text-sm font-medium text-muted">
-            Şifre (tekrar)
-          </label>
-          <input
+        <Field label="Şifre (tekrar)" htmlFor="passwordAgain">
+          <Input
             id="passwordAgain"
             type="password"
             required
+            autoComplete="new-password"
+            controlSize="lg"
             value={passwordAgain}
             onChange={(e) => setPasswordAgain(e.target.value)}
-            className="w-full rounded-lg border border-line-strong bg-surface px-3 py-2 text-sm text-ink outline-none focus:border-signal placeholder:text-faint"
-            placeholder="••••••••"
           />
-        </div>
+        </Field>
 
         {/* KVKK rızası — metin marketing sitesinde (/kvkk), ayrı origin olduğu için env-driven URL. */}
-        <label className="flex items-start gap-2 text-sm text-muted">
-          <input
-            type="checkbox"
-            checked={consent}
-            onChange={(e) => setConsent(e.target.checked)}
-            className="mt-0.5"
-          />
+        <label className="flex items-start gap-2.5 text-[13px] text-muted">
+          <Checkbox className="mt-0.5" checked={consent} onChange={(e) => setConsent(e.target.checked)} />
           <span>
             <a
               href={`${MARKETING_URL}/kvkk`}
               target="_blank"
               rel="noopener noreferrer"
-              className="font-semibold text-signal-deep hover:underline"
+              className="font-medium text-ink underline-offset-4 hover:underline"
             >
               KVKK Aydınlatma Metni
             </a>
@@ -136,14 +108,10 @@ export default function AcceptInvitePage({
           </span>
         </label>
 
-        <button
-          type="submit"
-          disabled={loading || done}
-          className="w-full rounded-lg bg-signal px-4 py-2.5 text-sm font-bold text-ink shadow-card transition-colors hover:bg-signal-deep hover:text-white disabled:opacity-60"
-        >
-          {loading ? "Kaydediliyor…" : "Şifreyi belirle ve hesabı aç"}
-        </button>
+        <Button type="submit" size="lg" fullWidth loading={loading} disabled={done}>
+          Hesabı aç
+        </Button>
       </form>
-    </main>
+    </AuthShell>
   );
 }

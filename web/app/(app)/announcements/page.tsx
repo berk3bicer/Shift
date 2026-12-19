@@ -1,5 +1,7 @@
 import { getAnnouncements, getBranches, getMe } from "@/lib/api-server";
 import { selectBranch } from "@/lib/branch";
+import { Building2 } from "lucide-react";
+import { EmptyState } from "@/components/ui";
 import AnnouncementsBoard from "@/components/announcements/AnnouncementsBoard";
 
 export const metadata = {
@@ -9,7 +11,14 @@ export const metadata = {
 export default async function AnnouncementsPage() {
   const branches = await getBranches();
   if (branches.length === 0) {
-    return <div className="p-4 text-red-500">Önce bir şube eklemelisiniz.</div>;
+    return (
+      <EmptyState
+        bordered
+        icon={<Building2 />}
+        title="Önce bir şube ekle"
+        description="Bu ekranı kullanmak için en az bir şubeye ihtiyacın var."
+      />
+    );
   }
   
   const branch = (await selectBranch(branches))!;

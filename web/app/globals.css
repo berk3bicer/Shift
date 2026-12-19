@@ -1,106 +1,367 @@
 @import "tailwindcss";
 
-/* ── Panel tasarım token'ları (Tur 9) — pazarlama sitesiyle AYNI AİLE ──
-   Kaynak: marketing/app/globals.css (Tur 8 sıcak/premium palet). Panel, sitenin
-   sakin/olgun versiyonu: aynı kâğıt zemin + amber sinyal + sıcak çizgiler ama
-   süs yok (grain / Caveat script / el-çizimi SVG BİLEREK taşınmadı — iş aracı).
-   Panel açık tema; dark mode media-query kaldırıldı (yarım dark tema jenerik
-   ve okunmaz sonuç veriyordu). */
+/* ─────────────────────────────────────────────────────────────────────────────
+   Shiftle Panel — Tasarım Sistemi v2 (Panel Yeniden Tasarım turu, 2026-12)
+
+   İlke: sakin, okunaklı, minimalist bir iş aracı. Sıcaklık (kahve/amber) KİMLİKTE
+   kalır ama gürültü yapmaz:
+     • Zemin sıcak kırık beyaz, kartlar saf beyaz, çizgiler ince ve sıcak gri.
+     • Birincil eylem ESPRESSO (koyu, ağırbaşlı) — amber artık buton zemini DEĞİL.
+     • Amber = marka aksanı: aktif gösterge, odak halkası, "bugün", okunmamış nokta.
+     • Durum renkleri semantik token'dan (success/warning/danger/info) — Tailwind'in
+       ham red-/green-/emerald- paleti KULLANILMAZ.
+   Bileşenler: components/ui/* (Button, Input, Select, Field, Card, Badge, Modal,
+   PageHeader, EmptyState, Alert, Table, Avatar, StatCard, SegmentedControl…).
+   Sayfa kodunda ham sınıf dizisiyle buton/input/modal yazma — bileşeni kullan.
+
+   Kontrast (WCAG, ölçüldü): ink/surface 17.8 · muted/surface 5.90 · muted/canvas 5.57
+   · faint/surface 4.51 · on-primary/primary 14.6 · tüm *-ink/*-soft çiftleri ≥ 5.6.
+   ───────────────────────────────────────────────────────────────────────────── */
 @theme inline {
   /* Metin */
-  --color-ink: #2a2521;          /* sıcak antrasit: ana metin + koyu buton */
-  --color-ink-soft: #423b32;     /* koyu buton hover'ı */
-  --color-muted: #6d655b;        /* sıcak ikincil metin */
-  --color-faint: #7e7365;        /* üçüncül: placeholder/pasif/dekoratif — paper 4.34, paper-deep 3.95 (AA-large ✓) */
+  --color-ink: #1c1713;          /* birincil metin */
+  --color-ink-soft: #3a322b;     /* güçlü ikincil (etiket, menü öğesi) */
+  --color-muted: #6b635a;        /* ikincil metin — açıklama, meta */
+  --color-faint: #7f756a;        /* üçüncül — placeholder, ikon, zaman damgası */
 
-  /* Zemin */
-  --color-paper: #faf7f2;        /* sıcak kağıt beyazı: ana zemin */
-  --color-paper-deep: #f2ece2;   /* sıcak ikinci ton: sütun/iç zemin */
-  --color-cream: #fdf3e7;        /* sıcak krem aksan zemini (rozet/vurgu) */
-  --color-surface: #ffffff;      /* kart yüzeyi */
-  --color-line: #E7DCCE;         /* kahve tonlu hairline (eski #ece4d8: nötr bej) */
-  --color-line-strong: #E0D3C2;  /* daha belirgin çizgi, input kenarı (eski #ded3c2) */
+  /* Yüzeyler */
+  --color-canvas: #faf8f5;       /* içerik zemini */
+  --color-sidebar: #f4f1ec;      /* kenar menü zemini */
+  --color-surface: #ffffff;      /* kart, modal, input */
+  --color-subtle: #f5f2ee;       /* hover, tablo başlığı, ikincil dolgu */
+  --color-line: #eae5de;         /* hairline ayraç */
+  --color-line-strong: #d6cec3;  /* input kenarı, belirgin ayraç */
+  --color-line-hover: #c9bfb2;   /* input/ikincil buton hover kenarı */
 
-  /* Marka sinyali — amber */
-  --color-signal: #f59e0b;       /* birincil eylem / vurgu */
-  --color-signal-deep: #d97706;  /* hover / koyu amber metin (AA, cream zeminde) */
+  /* Birincil eylem — espresso */
+  --color-primary: #2e1e16;
+  --color-primary-hover: #45322a;
+  --color-on-primary: #fbf4ea;
 
-  /* Ara aksanlar (ölçülü) */
-  --color-sage: #64805a;         /* adaçayı — başarı/olumlu ton */
-  --color-sage-deep: #46603e;    /* AA uyumlu yeşil metin */
-  --color-sage-soft: #e3ead9;    /* pastel adaçayı zemini */
-  --color-terra: #a8542f;        /* terracotta — AA uyumlu sıcak metin aksanı */
-  --color-terra-soft: #f3ddcd;   /* pastel toprak zemini */
+  /* Marka aksanı — amber (vurgu; buton zemini değil) */
+  --color-accent: #f59e0b;
+  --color-accent-soft: #fdf1dc;
+  --color-accent-ink: #8a4b08;   /* accent-soft üstünde metin — 6.08 */
 
-  /* Kahve ailesi (Tur: Dark Roast) — siteyle AYNI isimler/değerler. Panelde bu turda
-     yalnız espresso (avatar çipi) + crema (tablo başlıkları) kullanılıyor; roast /
-     espresso-line / coffee BİLEREK ölü duruyor ki iki uygulamanın token ailesi ayrışmasın
-     (Tailwind v4 kullanılmayan theme değişkenini üretmiyor, çıktıya yük binmiyor).
-     ⛔ coffee koyu zeminde metin olamaz — sadece açık zeminde. */
-  --color-espresso: #2E1E16;       /* en derin: koyu yüzey zemini */
-  --color-roast: #3D2A1F;          /* espresso üstünde kalkık yüzey (kart) */
-  --color-espresso-line: #4A382C;  /* espresso üstünde ince çizgi */
-  --color-coffee: #6F4E37;         /* açık zeminde metin/kontur */
-  --color-crema: #E8D5C0;          /* açık zeminde yumuşak zemin; koyu zeminde metin */
+  /* Durum renkleri */
+  --color-success: #2f6b41;      /* beyaz metin 6.36 */
+  --color-success-hover: #275a37;
+  --color-success-soft: #e6f2e8;
+  --color-success-ink: #2e6a3f;  /* success-soft üstünde 5.61 */
+  --color-warning: #d97706;      /* yalnız nokta/ikon/halka */
+  --color-warning-soft: #fef3dc;
+  --color-warning-ink: #8a5200;  /* warning-soft üstünde 5.80 */
+  --color-danger: #b42f23;       /* beyaz metin 6.23 · surface üstünde metin 6.23 */
+  --color-danger-hover: #9c281e;
+  --color-danger-soft: #fcebe8;
+  --color-danger-ink: #a12e23;   /* danger-soft üstünde 6.21 */
+  --color-info: #2b5c8a;
+  --color-info-soft: #e7f0f8;
+  --color-info-ink: #2b5c8a;     /* info-soft üstünde 6.07 */
 
-  /* Sıcak beyaz merdiveni — koyu yüzeylerde `text-white/XX` YERİNE (Tur: Sıcak Kahve).
-     Alpha'lı beyaz espresso üstünde griye düşüyor (ölçüm: white/65 → #B6B0AD, R≈G≈B).
-     Bunlar SOLID ve sıcak; hepsi AA gövde eşiğini (4.5) geçer. */
-  --color-foam:  #FBF4EA;   /* birincil/başlık — espresso 14.64 · roast 12.41 */
-  --color-latte: #CDB49A;   /* üçüncül (etiket, nav idle) — espresso 8.06 · roast 6.84 */
-  --color-mocha: #A98F76;   /* en soluk, hâlâ AA — espresso 5.24 · roast 4.44 */
+  /* ── Geçiş uyumluluğu: eski adlar yeni değerlere bağlandı (YENİ KODDA KULLANMA) ── */
+  --color-paper: #faf8f5;        /* → canvas */
+  --color-paper-deep: #f5f2ee;   /* → subtle */
+  --color-cream: #fdf1dc;        /* → accent-soft */
+  --color-surface-2: #f5f2ee;    /* → subtle */
+  --color-signal: #f59e0b;       /* → accent */
+  --color-signal-deep: #b45309;  /* → accent-ink (surface üstünde 5.02) */
+  --color-sage: #3f7a50;         /* → success */
+  --color-sage-deep: #2e6a3f;    /* → success-ink */
+  --color-sage-soft: #e6f2e8;    /* → success-soft */
+  --color-terra: #a12e23;        /* → danger-ink */
+  --color-terra-soft: #fcebe8;   /* → danger-soft */
 
-  /* Açık zeminde kahve derinliği */
-  --color-surface-2: #F7EFE4;  /* kart gradyanının alt ucu — ink 13.30 · muted 5.03 */
+  /* Kahve ailesi — koyu yüzeyler (marka işareti, tooltip) ve pazarlama paritesi */
+  --color-espresso: #2e1e16;
+  --color-roast: #3d2a1f;
+  --color-espresso-line: #4a382c;
+  --color-coffee: #6f4e37;
+  --color-crema: #e8d5c0;
+  --color-foam: #fbf4ea;
+  --color-latte: #cdb49a;
+  --color-mocha: #a98f76;
 
-  /* Pozisyon renkleri (çizelge veri paleti — siteyle aynı) */
+  /* Pozisyon veri paleti (çizelge) — siteyle aynı */
   --color-barista: #16a34a;
   --color-kasiyer: #2563eb;
   --color-komi: #e08a06;
 
-  --font-sans: var(--font-plex-sans);
-  --font-display: var(--font-jakarta);
-  --font-mono: var(--font-plex-mono);
+  /* Tipografi — tek aile: Inter (opsz ekseni: büyük puntoda "display" kesimi kendiliğinden) */
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: ui-monospace, "SF Mono", Menlo, monospace;
 
-  /* Sıcak-tonlu, yumuşak gölgeler (soğuk siyah gölge değil).
-     Tur "Dark Roast": rgb üçlüleri kahveye kaydırıldı (opaklık/ofset/blur AYNEN korundu).
-     marketing/app/globals.css ile BİREBİR AYNI kalmalı — parite bilinçli. */
-  --shadow-card: 0 1px 2px rgb(46 30 22 / 0.05), 0 2px 6px -2px rgb(46 30 22 / 0.06), 0 18px 40px -18px rgb(46 30 22 / 0.20);
-  --shadow-float: 0 36px 70px -24px rgb(46 30 22 / 0.34), 0 14px 30px -18px rgb(46 30 22 / 0.20);
+  /* Tip ölçeği (kullanım: text-display / text-title / text-heading / text-label) */
+  --text-display: 1.75rem;                 /* 28px — karşılama başlığı */
+  --text-display--line-height: 2.25rem;
+  --text-display--letter-spacing: -0.022em;
+  --text-display--font-weight: 600;
+  --text-title: 1.375rem;                  /* 22px — sayfa başlığı (h1) */
+  --text-title--line-height: 1.875rem;
+  --text-title--letter-spacing: -0.018em;
+  --text-title--font-weight: 600;
+  --text-heading: 0.9375rem;               /* 15px — kart/bölüm başlığı (h2) */
+  --text-heading--line-height: 1.375rem;
+  --text-heading--letter-spacing: -0.01em;
+  --text-heading--font-weight: 600;
+  --text-label: 0.6875rem;                 /* 11px — BÜYÜK HARF grup etiketi (en küçük punto) */
+  --text-label--line-height: 1rem;
+  --text-label--letter-spacing: 0.06em;
+  --text-label--font-weight: 600;
+
+  /* Gölgeler — sıcak, çok hafif. Kart: neredeyse düz; yüzen panel/modal: belirgin. */
+  --shadow-xs: 0 1px 2px rgb(28 23 19 / 0.05);
+  --shadow-card: 0 1px 2px rgb(28 23 19 / 0.04), 0 1px 3px rgb(28 23 19 / 0.03);
+  --shadow-float: 0 12px 32px -8px rgb(28 23 19 / 0.16), 0 4px 10px -4px rgb(28 23 19 / 0.08);
+  --shadow-modal: 0 24px 64px -16px rgb(28 23 19 / 0.3), 0 8px 24px -12px rgb(28 23 19 / 0.14);
+
+  /* Hareket (emil-design-eng): giriş/çıkış ease-out, ekranda hareket ease-in-out; bounce yok.
+     Sık kullanılan eylemler hızlı (≤200ms), yalnız ilk açılış ve çekmeceler biraz daha uzun. */
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+  --animate-fade-in: fade-in 160ms ease-out;
+  --animate-pop-in: pop-in 180ms cubic-bezier(0.16, 1, 0.3, 1);
+  --animate-rise-in: rise-in 220ms cubic-bezier(0.23, 1, 0.32, 1);
+  --animate-enter: enter 520ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  --animate-dot-in: dot-in 260ms cubic-bezier(0.23, 1, 0.32, 1);
 }
 
-:root {
-  color-scheme: light;
+@keyframes fade-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@keyframes pop-in {
+  from { opacity: 0; transform: translateY(6px) scale(0.98); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes rise-in {
+  from { opacity: 0; transform: translateY(4px); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes enter {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes dot-in {
+  from { opacity: 0; scale: 0.3; }
+  to { opacity: 1; scale: 1; }
+}
+@keyframes sheet-in {
+  from { transform: translateY(100%); }
+  to { transform: none; }
+}
+@keyframes drawer-in {
+  from { transform: translateX(-100%); }
+  to { transform: none; }
 }
 
 /* KATMAN ŞART: katmansız (unlayered) CSS, specificity'den bağımsız olarak Tailwind'in
-   katmanlı kurallarını ezer — bu kural @layer dışındayken `border-signal`,
-   `border-line-strong` gibi TÜM border-* utility'leri sessizce etkisiz kalıyordu. */
+   katmanlı kurallarını ezer (eski tur dersi: border-* utility'leri ölüydü). Temel
+   kurallar @layer base içinde kalır ki utility'ler (outline-none, border-danger…) geçsin. */
 @layer base {
   * {
     border-color: var(--color-line);
   }
+
+  html {
+    color-scheme: light;
+    -webkit-text-size-adjust: 100%;
+  }
+
+  /* next/font değişkeni <html>'e düşüyor (layout.tsx) → aile burada açıkça kurulur.
+     cv05 = kuyruklu küçük "l": Türkçede büyük "I" ile küçük "l" karışmasın (Ilık / llık). */
+  body {
+    background: var(--color-canvas);
+    color: var(--color-ink);
+    font-family: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+    font-size: 0.875rem;
+    line-height: 1.25rem;
+    letter-spacing: -0.006em;
+    font-feature-settings: "cv05" 1;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
+  }
+
+  /* Klavye odağı: amber halka. Form kontrolleri kendi halkasını (ring) çizer. */
+  :where(a, button, summary, [tabindex]):focus-visible {
+    outline: 2px solid var(--color-accent);
+    outline-offset: 2px;
+  }
+
+  ::selection {
+    background: #fbe3b8;
+    color: var(--color-ink);
+  }
+
+  /* Modal/çekmece açıkken sayfa kaymasın. */
+  html:has(dialog[open]) {
+    overflow: hidden;
+  }
 }
 
-body {
-  background: var(--color-paper);
-  color: var(--color-ink);
-  font-family: var(--font-plex-sans), system-ui, sans-serif;
-  -webkit-font-smoothing: antialiased;
-  text-rendering: optimizeLegibility;
+@layer components {
+  /* Eski başlık sınıfı — Inter display ayarına bağlandı (yeni kodda text-title/heading). */
+  .font-display {
+    font-family: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+    letter-spacing: -0.018em;
+  }
+
+  /* ── Modal (components/ui/Modal.tsx — native <dialog>) ─────────────────────── */
+  .ui-modal {
+    margin: auto;
+    width: calc(100% - 2rem);
+    max-width: 28rem;
+    max-height: calc(100dvh - 2rem);
+    padding: 0;
+    border: 0;
+    border-radius: 1rem;
+    background: var(--color-surface);
+    color: var(--color-ink);
+    box-shadow: var(--shadow-modal);
+    overflow: hidden;
+  }
+  .ui-modal::backdrop {
+    background: rgb(28 23 19 / 0.42);
+    backdrop-filter: blur(2px);
+  }
+  .ui-modal-panel {
+    display: flex;
+    flex-direction: column;
+    max-height: inherit;
+  }
+  /* Modal içeriği <form> ile sarılmışsa gövde yine kaydırılabilir kalsın. */
+  .ui-modal-panel > form {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    min-height: 0;
+  }
+
+  /* Mobilde modal = alttan açılan sayfa (bottom sheet). */
+  @media (max-width: 639px) {
+    .ui-modal {
+      margin: auto 0 0;
+      width: 100%;
+      max-width: 100%;
+      max-height: calc(100dvh - 2.5rem);
+      border-radius: 1.25rem 1.25rem 0 0;
+    }
+    .ui-modal-footer {
+      padding-bottom: max(0.875rem, env(safe-area-inset-bottom));
+    }
+  }
+
+  /* ── Mobil menü çekmecesi (components/shell/MobileNav.tsx) ──────────────────── */
+  .ui-drawer {
+    margin: 0;
+    width: min(20rem, 86vw);
+    height: 100dvh;
+    max-height: 100dvh;
+    padding: 0;
+    border: 0;
+    border-radius: 0 1rem 1rem 0;
+    background: var(--color-sidebar);
+    color: var(--color-ink);
+    box-shadow: var(--shadow-modal);
+  }
+  .ui-drawer::backdrop {
+    background: rgb(28 23 19 / 0.42);
+  }
+
+  /* ── Onay kutusu (components/ui/Input.tsx → Checkbox) ─────────────────────────
+     Kutu dolar (renk 120ms), tik çizilerek gelir (stroke-dashoffset), basınca 0.9. */
+  .ui-check {
+    position: relative;
+    display: inline-flex;
+    flex-shrink: 0;
+    width: 1rem;
+    height: 1rem;
+  }
+  .ui-check > input {
+    appearance: none;
+    margin: 0;
+    width: 100%;
+    height: 100%;
+    border-radius: 4px;
+    border: 1.5px solid var(--color-line-strong);
+    background: var(--color-surface);
+    cursor: pointer;
+    transition: background-color 120ms ease-out, border-color 120ms ease-out, scale 120ms var(--ease-out);
+  }
+  .ui-check > input:hover:not(:disabled) {
+    border-color: var(--color-line-hover);
+  }
+  .ui-check > input:checked {
+    border-color: var(--color-primary);
+    background: var(--color-primary);
+  }
+  .ui-check > input:active:not(:disabled) {
+    scale: 0.9;
+  }
+  .ui-check > input:disabled {
+    cursor: not-allowed;
+    opacity: 0.5;
+  }
+  .ui-check > svg {
+    position: absolute;
+    inset: 0;
+    margin: auto;
+    width: 0.75rem;
+    height: 0.75rem;
+    pointer-events: none;
+    color: var(--color-on-primary);
+    stroke-dasharray: 16;
+    stroke-dashoffset: 16;
+    transition: stroke-dashoffset 180ms var(--ease-out);
+  }
+  .ui-check > input:checked + svg {
+    stroke-dashoffset: 0;
+    transition-delay: 40ms;
+  }
+
+  /* Üstü çizili metin: çizgi soldan sağa çekilir (tamamlanan madde/görev). */
+  .ui-strike {
+    background-image: linear-gradient(currentColor, currentColor);
+    background-repeat: no-repeat;
+    background-position: 0 55%;
+    background-size: 0% 1px;
+    transition: background-size 240ms var(--ease-out), color 200ms ease-out;
+  }
+  .ui-strike[data-on="true"] {
+    background-size: 100% 1px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .ui-check > input,
+    .ui-check > svg,
+    .ui-strike {
+      transition: none;
+    }
+    .ui-check > input:active:not(:disabled) {
+      scale: 1;
+    }
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .ui-modal[open] { animation: pop-in 180ms cubic-bezier(0.16, 1, 0.3, 1); }
+    .ui-modal[open]::backdrop,
+    .ui-drawer[open]::backdrop { animation: fade-in 180ms ease-out; }
+    .ui-drawer[open] { animation: drawer-in 240ms cubic-bezier(0.16, 1, 0.3, 1); }
+  }
+  @media (prefers-reduced-motion: no-preference) and (max-width: 639px) {
+    .ui-modal[open] { animation: sheet-in 260ms cubic-bezier(0.16, 1, 0.3, 1); }
+  }
 }
 
-/* Display başlıklar — Jakarta, hafif sıkı tracking. Sınıf olarak da tanımlı:
-   @theme'deki --font-display next/font değişkenine inline çözülemezse utility
-   sessizce sans'a düşüyor (pazarlama Tur 8 kök nedeni) — bu sınıf garanti. */
-.font-display {
-  font-family: var(--font-jakarta), system-ui, sans-serif;
-  letter-spacing: -0.02em;
-}
-
-/* Görünür klavye focus'u — marka aksanıyla halka */
-:where(a, button, input, select, textarea, [tabindex]):focus-visible {
-  outline: 2px solid var(--color-signal);
-  outline-offset: 2px;
-  border-radius: 6px;
+/* Hareketi azalt: tek seferlik girişler ve yardımcı animasyonlar kapanır (dönen yükleme göstergesi kalır). */
+@media (prefers-reduced-motion: reduce) {
+  .animate-fade-in,
+  .animate-pop-in,
+  .animate-rise-in,
+  .animate-enter,
+  .animate-dot-in {
+    animation: none;
+  }
 }

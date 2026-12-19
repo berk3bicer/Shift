@@ -1,7 +1,8 @@
 "use client"; // Error boundary'ler Client Component olmak zorunda.
 
 import { useEffect } from "react";
-import Link from "next/link";
+import ShiftleMark from "@/components/brand/ShiftleMark";
+import { Button, ButtonLink } from "@/components/ui";
 
 // Kök hata sınırı (app segment). page.tsx / route grupları (auth/app/staff) kendi
 // error.tsx'lerine sahip değil → yakalanmayan tüm render hataları buraya düşer.
@@ -22,29 +23,20 @@ export default function Error({
   }, [error]);
 
   return (
-    <main className="flex min-h-screen items-center justify-center bg-paper p-4">
-      <div className="w-full max-w-sm space-y-5 rounded-xl border border-line bg-surface p-8 shadow-card text-center">
-        <div className="space-y-1">
-          <h1 className="font-display text-xl font-bold text-ink">Sunucuya ulaşılamıyor</h1>
-          <p className="text-sm text-muted">
-            Uygulama sunucusuna (API) şu an bağlanılamıyor. Backend çalışıyor mu?
-            Birkaç saniye sonra tekrar deneyin.
-          </p>
-        </div>
-
-        <button
-          type="button"
-          onClick={() => unstable_retry()}
-          className="w-full rounded-lg bg-signal px-4 py-2.5 text-sm font-bold text-ink shadow-card transition-colors hover:bg-signal-deep hover:text-white"
-        >
+    <main className="flex min-h-dvh flex-1 flex-col items-center justify-center bg-canvas px-6 py-16 text-center">
+      <ShiftleMark className="mb-8 size-10" />
+      <p className="mb-2 text-label uppercase text-faint">Bağlantı hatası</p>
+      <h1 className="text-title text-ink">Sunucuya ulaşılamıyor</h1>
+      <p className="mt-1.5 max-w-sm text-sm text-muted">
+        Bağlantı kurulamadı. Birkaç saniye sonra tekrar dene.
+      </p>
+      <div className="mt-6 flex flex-wrap items-center justify-center gap-2">
+        <Button type="button" onClick={() => unstable_retry()}>
           Tekrar dene
-        </button>
-
-        <p className="text-center text-sm text-muted">
-          <Link href="/login" className="font-semibold text-signal-deep hover:underline">
-            Giriş ekranına dön
-          </Link>
-        </p>
+        </Button>
+        <ButtonLink href="/login" variant="ghost">
+          Giriş ekranına dön
+        </ButtonLink>
       </div>
     </main>
   );

@@ -1,9 +1,12 @@
-import Link from "next/link";
+import { Building2 } from "lucide-react";
+import { EmptyState } from "@/components/ui";
 import { redirect } from "next/navigation";
 import { getBranches, getShifts, getStaff, getPositions, ApiError } from "@/lib/api-server";
 import { selectBranch } from "@/lib/branch";
-import { mondayOf, addDaysIso, rangeForWeek } from "@/lib/date";
+import { mondayOf, addDaysIso, rangeForWeek, todayIso } from "@/lib/date";
 import ScheduleBoard from "@/components/schedule/ScheduleBoard";
+
+export const metadata = { title: "Çizelge | Shiftle" };
 
 type SearchParams = { week?: string };
 
@@ -25,10 +28,20 @@ export default async function SchedulePage({
 
   const branch = await selectBranch(branches);
   if (!branch) {
-    return <p className="text-sm text-muted">Henüz şube yok. Önce bir şube oluşturun.</p>;
+    return (
+      <EmptyState
+        bordered
+        icon={<Building2 />}
+        title="Önce bir şube ekle"
+        description="Bu ekranı kullanmak için en az bir şubeye ihtiyacın var."
+      />
+    );
   }
   const branchId = branch.id;
-  const weekStart = sp.week ?? mondayOf(new Date());
+  // Bu haftanın pazartesisi işletmenin bugününden (İstanbul) — gece 00–03 arası önceki haftaya kaymasın.
+  const today = todayIso();
+  const thisMonday = mondayOf(new Date(`${today}T00:00:00.000Z`));
+  const weekStart = sp.week ?? thisMonday;
 
   const { startIso, endIso } = rangeForWeek(weekStart);
   let shifts;
@@ -50,29 +63,17 @@ export default async function SchedulePage({
   const nextWeek = addDaysIso(weekStart, 7);
 
   return (
-    <div className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="font-display text-lg font-bold text-ink">Vardiya Çizelgesi — {branch.name}</h1>
-
-        <div className="flex items-center gap-2 text-sm">
-          <Link href={hrefFor(prevWeek)} className="rounded-lg border border-line-strong bg-surface px-3 py-2 font-medium text-muted transition-colors hover:bg-paper-deep hover:text-ink">← Önceki</Link>
-          <span className="px-1 font-mono text-xs font-medium text-muted">{weekStart} haftası</span>
-          <Link href={hrefFor(nextWeek)} className="rounded-lg border border-line-strong bg-surface px-3 py-2 font-medium text-muted transition-colors hover:bg-paper-deep hover:text-ink">Sonraki →</Link>
-        </div>
-      </div>
-
-      {/* key: şube/hafta değişince board state'i (optimistic) sıfırlanır */}
-      <ScheduleBoard
-        key={`${branchId}-${weekStart}`}
-        initialShifts={shifts}
-        weekStartIso={weekStart}
-        branchId={branchId}
-        staff={staff}
-        positions={positions}
-      />
-      <p className="text-xs text-faint">
-        İpucu: kartı <strong>sürükle</strong> → başka güne taşı · karta <strong>tıkla</strong> → kişi ata.
-      </p>
-    </div>
+    // key: şube/hafta değişince board state'i (optimistic) sıfırlanır
+    <ScheduleBoard
+      key={`${branchId}-${weekStart}`}
+      initialShifts={shifts}
+      weekStartIso={weekStart}
+      branchId={branchId}
+      branchName={branch.name}
+      todayStr={today}
+      hrefs={{ prev: hrefFor(prevWeek), next: hrefFor(nextWeek), current: hrefFor(thisMonday) }}
+      staff={staff}
+      positions={positions}
+    />
   );
 }

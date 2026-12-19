@@ -1,21 +1,22 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { ChevronDown, Menu, X } from "lucide-react";
+import { ArrowRight, ChevronDown, Menu, X } from "lucide-react";
 import clsx from "clsx";
 import { LOGIN_URL, REGISTER_URL } from "@/lib/config";
 import { MODULE_PAGES } from "@/lib/modules";
 import { ButtonLink } from "@/components/ui";
+import ModuleIcon from "@/components/ModuleIcon";
 import ShiftleMark from "@/components/ShiftleMark";
 import Wordmark from "@/components/Wordmark";
 
-// Nav (TASARIM.md v3): beyaz başlık, kaydırınca alt hairline. Tüm linkler gerçek route.
+// Nav (TASARIM.md v5): yüzen koyu kapsül, altında kaydırma ilerlemesi. Tüm linkler gerçek route.
 // Açılır menüler: tıkla ya da üstüne gel; Esc, dışarı tıklama ve odak çıkışı kapatır.
 // Hareket yalnız açılıp kapanma: açılır menü tetikleyicisinden büyür (anim-pop), mobil menü
 // solarak gelir (anim-fade); reduced-motion'da globals'tan kapalı.
-// Konum `fixed` kalır: sayfa kahramanları nav yüksekliği için üst boşluk taşıyor.
+// Konum `fixed`: sayfa açılışları nav yüksekliği (4.5rem) kadar üst boşluk taşır.
 
 const RESOURCES = [
   { href: "/kaynaklar/kafe-rehberi", title: "Kafe operasyon rehberi", desc: "Verilerle ekip yönetimi, kaynaklı sektör verileri" },
@@ -92,7 +93,7 @@ export default function Nav() {
 
   // Menü md altında var; ekran genişlerse (tablet döndürme) açık kalıp kaydırmayı kilitlemesin.
   useEffect(() => {
-    const mq = window.matchMedia("(min-width: 768px)");
+    const mq = window.matchMedia("(min-width: 1024px)");
     const onChange = () => mq.matches && setOpen(false);
     mq.addEventListener("change", onChange);
     return () => mq.removeEventListener("change", onChange);
@@ -117,24 +118,23 @@ export default function Nav() {
   }
 
   return (
-    <header
-      ref={headerRef}
-      className={clsx(
-        "fixed inset-x-0 top-0 z-50 border-b bg-milk transition-colors",
-        scrolled || open ? "border-line" : "border-transparent",
-      )}
-    >
-      <a href="#icerik" className="skip-link">
+    <header ref={headerRef} className="site-header pointer-events-none fixed inset-x-0 top-0 z-50 px-2 pt-2 sm:px-3">
+      <a href="#icerik" className="skip-link pointer-events-auto">
         İçeriğe atla
       </a>
-      <nav className="mx-auto flex h-16 w-full max-w-[1200px] items-center justify-between gap-6 px-5 sm:px-8">
+      <nav
+        className={clsx(
+          "pointer-events-auto relative z-10 mx-auto flex h-14 w-full max-w-[1200px] items-center justify-between gap-2 rounded-full border border-espresso-line bg-night pl-3 pr-1.5 text-milk transition-shadow duration-300 sm:gap-6 sm:pl-5",
+          scrolled && !open && "shadow-frame",
+        )}
+      >
         <div className="flex items-center gap-8">
           <Link href="/" className="flex min-h-11 items-center gap-2" aria-label="Shiftle ana sayfa">
-            <ShiftleMark className="h-8 w-8" />
-            <Wordmark className="text-xl text-espresso" />
+            <ShiftleMark className="h-8 w-8" variant="onDark" />
+            <Wordmark className="text-xl text-milk" />
           </Link>
 
-          <div ref={barRef} className="hidden items-center gap-1 md:flex">
+          <div ref={barRef} className="hidden items-center gap-1 lg:flex">
             <Dropdown
               id="moduller"
               label="Modüller"
@@ -144,12 +144,20 @@ export default function Nav() {
               onLeave={scheduleClose}
               onToggle={() => togglePanel("moduller")}
               onBlurOut={() => setPanel(null)}
-              width="w-[26rem]"
+              width="w-[min(40rem,calc(100vw-13rem))]"
             >
-              {MODULE_PAGES.map((m) => (
-                <MenuItem key={m.slug} href={`/moduller/${m.slug}`} title={m.name} desc={m.short} soon={!!m.phase} />
-              ))}
-              <MenuItem href="/moduller" title="Tüm modüller" desc="Hepsine tek sayfadan bak" />
+              <div className="grid grid-cols-2 gap-1">
+                {MODULE_PAGES.map((m) => (
+                  <MenuItem key={m.slug} href={`/moduller/${m.slug}`} title={m.name} desc={m.short} soon={!!m.phase} icon={m.icon} />
+                ))}
+              </div>
+              <Link
+                href="/moduller"
+                className="mt-1 flex items-center justify-between rounded-xl bg-foam px-3 py-3 text-[0.9375rem] font-semibold text-espresso hover:bg-foam-2"
+              >
+                Tüm modüller
+                <ArrowRight size={16} aria-hidden="true" />
+              </Link>
             </Dropdown>
             <TopLink href="/neden-shift" label="Neden Shiftle" active={pathname === "/neden-shift"} />
             <TopLink href="/fiyatlar" label="Fiyatlar" active={pathname === "/fiyatlar"} />
@@ -171,21 +179,21 @@ export default function Nav() {
           </div>
         </div>
 
-        <div className="flex items-center gap-2 sm:gap-3">
+        <div className="flex items-center gap-1 sm:gap-3">
           <a
             href={LOGIN_URL}
-            className="hidden rounded-md px-2 py-2 text-[0.9375rem] font-medium text-espresso sm:inline-block"
+            className="hidden whitespace-nowrap rounded-full px-2 py-2 text-[0.9375rem] font-medium text-milk sm:inline-block"
           >
             <span className="link-draw">Giriş yap</span>
           </a>
-          <ButtonLink href={REGISTER_URL} variant="primary" size="md">
+          <ButtonLink href={REGISTER_URL} variant="on-dark" size="md" className="max-[359px]:px-3!">
             Ücretsiz başla
           </ButtonLink>
           <button
             type="button"
             ref={burgerRef}
             onClick={() => setOpen((v) => !v)}
-            className="inline-flex size-11 items-center justify-center rounded-full text-espresso hover:bg-foam md:hidden"
+            className="inline-flex size-11 items-center justify-center rounded-full text-milk hover:bg-espresso-2 lg:hidden"
             aria-label={open ? "Menüyü kapat" : "Menüyü aç"}
             aria-expanded={open}
             aria-controls="mobil-menu"
@@ -193,56 +201,57 @@ export default function Nav() {
             {open ? <X size={20} /> : <Menu size={20} />}
           </button>
         </div>
+        <span aria-hidden="true" className="nav-progress" />
       </nav>
 
       {open && (
         <div
           id="mobil-menu"
-          className="anim-fade fixed inset-x-0 bottom-0 top-16 overflow-y-auto bg-milk md:hidden"
+          className="menu-sheet pointer-events-auto fixed inset-0 overflow-y-auto bg-night pt-20 text-milk lg:hidden"
           // Aynı sayfaya giden bağlantıda da kapansın (route değişmezse pathname kapatmaz)
           onClick={(e) => {
             if ((e.target as HTMLElement).closest("a")) setOpen(false);
           }}
         >
-          <div className="mx-auto flex max-w-[1200px] flex-col px-5 pb-10 pt-4">
-            <p className="py-2 text-sm font-semibold text-muted">Modüller</p>
-            <ul className="border-b border-line pb-3">
-              {MODULE_PAGES.map((m) => (
-                <li key={m.slug}>
-                  <Link href={`/moduller/${m.slug}`} className="flex items-center justify-between py-2.5 text-lg font-medium text-espresso">
-                    {m.name}
-                    {m.phase && <span className="text-sm font-normal text-muted">Yakında</span>}
-                  </Link>
-                </li>
-              ))}
-              <li>
-                <Link href="/moduller" className="block py-2.5 text-lg font-medium text-espresso">
-                  Tüm modüller
-                </Link>
-              </li>
-            </ul>
-            <Link href="/neden-shift" className="border-b border-line py-4 text-lg font-medium text-espresso">
-              Neden Shiftle
-            </Link>
-            <Link href="/fiyatlar" className="border-b border-line py-4 text-lg font-medium text-espresso">
-              Fiyatlar
-            </Link>
-            <p className="pt-5 pb-2 text-sm font-semibold text-muted">Kaynaklar</p>
-            <ul className="border-b border-line pb-3">
-              {RESOURCES.map((r) => (
-                <li key={r.href}>
-                  <Link href={r.href} className="block py-2.5 text-lg font-medium text-espresso">
-                    {r.title}
+          <div className="mx-auto flex min-h-full max-w-[1200px] flex-col px-5 pb-8 pt-2">
+            <ul>
+              {[
+                { href: "/moduller", label: "Modüller" },
+                { href: "/neden-shift", label: "Neden Shiftle" },
+                { href: "/fiyatlar", label: "Fiyatlar" },
+                { href: "/kaynaklar/kafe-rehberi", label: "Kafe rehberi" },
+              ].map((l, i) => (
+                <li key={l.href} className="anim-item border-b border-espresso-line" style={{ "--i": i } as CSSProperties}>
+                  <Link
+                    href={l.href}
+                    aria-current={pathname === l.href ? "page" : undefined}
+                    className="group flex items-center justify-between py-4 font-display text-[clamp(1.75rem,9vw,2.5rem)] font-bold leading-tight tracking-[-0.03em] text-milk aria-[current=page]:text-crema"
+                  >
+                    {l.label}
+                    <ArrowRight size={22} aria-hidden="true" className="opacity-40 group-aria-[current=page]:opacity-100" />
                   </Link>
                 </li>
               ))}
             </ul>
-            <a href={LOGIN_URL} className="py-4 text-lg font-medium text-espresso">
-              Giriş yap
-            </a>
-            <ButtonLink href={REGISTER_URL} variant="primary" size="lg">
-              Ücretsiz başla
-            </ButtonLink>
+            <ul className="mt-4 grid grid-cols-2 gap-2">
+              {MODULE_PAGES.map((m, i) => (
+                <li key={m.slug} className="anim-item" style={{ "--i": i + 4 } as CSSProperties}>
+                  <Link href={`/moduller/${m.slug}`} className="flex h-full flex-col gap-2 rounded-2xl bg-espresso-2 p-3 text-sm font-semibold leading-snug text-milk">
+                    <ModuleIcon name={m.icon} className="size-5 text-crema" />
+                    <span>{m.name}</span>
+                    {m.phase && <span className="text-xs font-medium text-foam-ink">Yakında</span>}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+            <div className="anim-item mt-auto flex flex-col gap-2 pt-8" style={{ "--i": 10 } as CSSProperties}>
+              <ButtonLink href={REGISTER_URL} variant="on-dark" size="lg">
+                Ücretsiz başla
+              </ButtonLink>
+              <ButtonLink href={LOGIN_URL} variant="on-dark-secondary" size="lg">
+                Giriş yap
+              </ButtonLink>
+            </div>
           </div>
         </div>
       )}
@@ -255,11 +264,11 @@ function TopLink({ href, label, active }: { href: string; label: string; active:
     <Link
       href={href}
       className={clsx(
-        "rounded-md px-3 py-2 text-[0.9375rem] font-medium transition-colors hover:text-espresso",
-        active ? "text-espresso" : "text-muted",
+        "whitespace-nowrap rounded-full px-3 py-2 text-[0.9375rem] font-medium transition-colors hover:bg-espresso-2 hover:text-milk",
+        active ? "bg-espresso-2 text-milk" : "text-foam-ink",
       )}
     >
-      <span className="link-draw">{label}</span>
+      {label}
     </Link>
   );
 }
@@ -303,30 +312,37 @@ function Dropdown({
         aria-expanded={open}
         aria-haspopup="true"
         className={clsx(
-          "inline-flex items-center gap-1 rounded-md px-3 py-2 text-[0.9375rem] font-medium transition-colors hover:text-espresso",
-          active || open ? "text-espresso" : "text-muted",
+          "inline-flex items-center gap-1 rounded-full px-3 py-2 text-[0.9375rem] font-medium transition-colors hover:bg-espresso-2 hover:text-milk",
+          active || open ? "bg-espresso-2 text-milk" : "text-foam-ink",
         )}
       >
         {label}
         <ChevronDown size={15} className={clsx("transition-transform", open && "rotate-180")} />
       </button>
       {open && (
-        <div className={clsx("anim-pop absolute left-0 top-full z-50 pt-2", width)}>
-          <div className="rounded-2xl border border-line bg-milk p-2 shadow-frame">{children}</div>
+        <div className={clsx("anim-pop absolute left-0 top-full z-50 pt-4", width)}>
+          <div className="menu-panel rounded-3xl border border-line bg-milk p-2 text-espresso shadow-frame">{children}</div>
         </div>
       )}
     </div>
   );
 }
 
-function MenuItem({ href, title, desc, soon = false }: { href: string; title: string; desc: string; soon?: boolean }) {
+function MenuItem({ href, title, desc, soon = false, icon }: { href: string; title: string; desc: string; soon?: boolean; icon?: string }) {
   return (
-    <Link href={href} className="block rounded-xl px-3 py-2.5 transition-colors hover:bg-foam">
+    <Link href={href} className="group flex gap-3 rounded-xl px-3 py-2.5 transition-colors hover:bg-foam">
+      {icon && (
+        <span className="mt-0.5 flex size-9 shrink-0 items-center justify-center rounded-lg border border-line bg-milk text-espresso transition-colors group-hover:border-espresso group-hover:bg-espresso group-hover:text-milk">
+          <ModuleIcon name={icon} className="size-[18px]" />
+        </span>
+      )}
+      <span className="min-w-0 flex-1">
       <span className="flex items-center justify-between gap-3 text-[0.9375rem] font-semibold text-espresso">
         {title}
         {soon && <span className="text-xs font-medium text-muted">Yakında</span>}
       </span>
       <span className="mt-0.5 block text-sm leading-snug text-muted">{desc}</span>
+      </span>
     </Link>
   );
 }

@@ -2,7 +2,8 @@ import type { Metadata } from "next";
 import { Plus } from "lucide-react";
 import { TRUST } from "@/lib/content";
 import { Section, SectionHeading } from "@/components/ui";
-import Pricing from "@/components/Pricing";
+import PlanPicker from "@/components/visuals/PlanPicker";
+import NextUp from "@/components/openings/NextUp";
 import CtaBand from "@/components/CtaBand";
 
 // /fiyatlar — landing'deki Pricing bileşeni (spec 12.3 birebir) + güven kartları + SSS (Tur 7).
@@ -45,15 +46,7 @@ const FAQ = [
 export default function PricingPage() {
   return (
     <main>
-      <Section className="pb-12 sm:pb-16">
-        <SectionHeading
-          as="h1"
-          title="Şube başına, aylık. Sürpriz yok."
-          lead="Küçük kafeden büyüyen zincire, ihtiyacın kadar modül. Gizli ücret yok, zorunlu üst paket yok, pilot dönemi ücretsiz."
-        />
-      </Section>
-
-      <Pricing hideHeader />
+      <PlanPicker />
 
       <Section className="pt-0 sm:pt-0">
         <dl className="grid overflow-hidden rounded-xl border border-line md:grid-cols-3">
@@ -85,7 +78,9 @@ export default function PricingPage() {
         </div>
       </Section>
 
-      <CtaBand />
+      <NextUp href="/kaynaklar/kafe-rehberi" title="Kafe rehberi" text="rakamlarla ekip yönetimi" />
+
+      <CtaBand title="Paketini sonra seç, önce bir hafta kur." />
     </main>
   );
 }

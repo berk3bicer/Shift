@@ -33,9 +33,9 @@ export default function PoolScreen() {
                 <div className="w-[96px] shrink-0"><ShiftChip start={r.s} end={r.e} /></div>
                 <div className="min-w-0 flex-1">
                   <p className="text-[11px] font-medium text-[#1c1713]">{r.d}</p>
-                  <p className="text-[10px] text-muted">2 talep var</p>
+                  <p className="text-[10px] text-muted">Aynı pozisyon alabilir</p>
                 </div>
-                <span className="inline-flex h-6 items-center rounded-md border border-[#d6cec3] px-2 text-[10px] font-medium text-[#3a322b]">Ata</span>
+                <span className="inline-flex h-6 items-center rounded-md border border-[#d6cec3] px-2 text-[10px] font-medium text-[#3a322b]">Açık</span>
               </Card>
             ))}
           </div>

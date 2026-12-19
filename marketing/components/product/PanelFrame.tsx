@@ -84,19 +84,22 @@ export default function PanelFrame({
   children,
   className,
   label = "Shiftle yönetim paneli ekran görüntüsü",
+  interactive = false,
 }: {
   active: NavLabel;
   children: ReactNode;
   className?: string;
   /** Ekran okuyucu için tek açıklama; içerik dekoratiftir. */
   label?: string;
+  /** İçerik gerçekten kullanılabilir (etkileşimli deneme): ekran okuyucudan gizlenmez. */
+  interactive?: boolean;
 }) {
   return (
     <div
-      role="img"
+      role={interactive ? "group" : "img"}
       aria-label={label}
       className={clsx(
-        "select-none overflow-hidden rounded-2xl bg-white font-sans shadow-frame ring-1 ring-line",
+        "overflow-hidden rounded-2xl bg-white font-sans shadow-frame ring-1 ring-line",
         className,
       )}
     >
@@ -112,9 +115,9 @@ export default function PanelFrame({
         </span>
         <span className="hidden w-[42px] sm:block" />
       </div>
-      <div aria-hidden="true" className="flex">
+      <div aria-hidden={interactive ? undefined : true} className={clsx("flex", !interactive && "select-none")}>
         {/* Kenar menü: lg altında gizli (md'de 7 günlük çizelgeye yer kalsın) */}
-        <aside className="hidden w-[148px] shrink-0 flex-col border-r border-line bg-[#f4f1ec] p-2.5 lg:flex">
+        <aside aria-hidden="true" className="hidden w-[148px] select-none shrink-0 flex-col border-r border-line bg-[#f4f1ec] p-2.5 lg:flex">
           <div className="mb-3 flex items-center gap-2 px-1">
             <ShiftleMark className="size-5" />
             <span className="text-[12px] font-semibold tracking-[-0.01em] text-[#1c1713]">Shiftle</span>

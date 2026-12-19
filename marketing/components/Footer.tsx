@@ -1,71 +1,70 @@
 import Link from "next/link";
 import { MODULE_PAGES } from "@/lib/modules";
+import { LOGIN_URL, REGISTER_URL } from "@/lib/config";
 import ShiftleMark from "@/components/ShiftleMark";
 import Wordmark from "@/components/Wordmark";
 
-// Footer: kapanış bandının (CtaBand) devamı, aynı espresso zemin. Sola hizalı.
+// Footer: alışılmış düzen. Marka + kısa tanım, üç bağlantı sütunu, alt satır.
 export default function Footer() {
   return (
-    <footer className="border-t border-espresso-line bg-espresso text-milk">
-      <div className="mx-auto w-full max-w-[1200px] px-5 pb-10 pt-16 sm:px-8">
-        <div className="grid gap-12 lg:grid-cols-[1.3fr_2fr]">
-          <div className="max-w-xs">
-            <Link href="/" className="inline-flex items-center gap-2" aria-label="Shiftle ana sayfa">
-              <ShiftleMark className="h-8 w-8" variant="onDark" />
-              <Wordmark className="text-xl text-milk" />
-            </Link>
-            <p className="mt-4 text-[0.9375rem] leading-relaxed text-foam-ink">
-              Kafe ve restoran ekibin için vardiya, görev ve mesai tek yerde. Türkçe, İş Kanunu ve KVKK uyumlu.
-            </p>
+    <footer className="stage px-2 pb-2 text-milk sm:px-3 sm:pb-3">
+      <div className="rounded-[1.75rem] bg-night sm:rounded-[2.5rem]">
+        <div className="mx-auto w-full max-w-[1200px] px-5 py-12 sm:px-8 sm:py-16">
+          <div className="grid gap-10 lg:grid-cols-[1.4fr_2fr]">
+            <div className="max-w-xs">
+              <Link href="/" className="inline-flex min-h-11 items-center gap-2" aria-label="Shiftle ana sayfa">
+                <ShiftleMark className="h-8 w-8" variant="onDark" />
+                <Wordmark className="text-xl text-milk" />
+              </Link>
+              <p className="mt-3 text-[0.9375rem] leading-relaxed text-foam-ink">
+                Kafe ve restoran ekibin için vardiya, görev ve mesai tek yerde.
+              </p>
+            </div>
+            <nav aria-label="Alt menü" className="grid gap-8 sm:grid-cols-3">
+              <Col title="Modüller" links={MODULE_PAGES.map((m) => [m.name, `/moduller/${m.slug}`])} />
+              <Col
+                title="Shiftle"
+                links={[
+                  ["Tüm modüller", "/moduller"],
+                  ["Neden Shiftle", "/neden-shift"],
+                  ["Fiyatlar", "/fiyatlar"],
+                  ["Kafe rehberi", "/kaynaklar/kafe-rehberi"],
+                ]}
+              />
+              <Col
+                title="Hesap"
+                links={[
+                  ["Giriş yap", LOGIN_URL],
+                  ["Ücretsiz başla", REGISTER_URL],
+                  ["KVKK aydınlatma metni", "/kvkk"],
+                ]}
+              />
+            </nav>
           </div>
-
-          <div className="grid gap-10 sm:grid-cols-3">
-            <Col title="Ürün">
-              {MODULE_PAGES.map((m) => (
-                <FooterLink key={m.slug} href={`/moduller/${m.slug}`}>
-                  {m.name}
-                </FooterLink>
-              ))}
-            </Col>
-            <Col title="Shiftle">
-              <FooterLink href="/neden-shift">Neden Shiftle</FooterLink>
-              <FooterLink href="/fiyatlar">Fiyatlar</FooterLink>
-              <FooterLink href="/kaynaklar/kafe-rehberi">Kafe rehberi</FooterLink>
-            </Col>
-            <Col title="Yasal">
-              <FooterLink href="/kvkk">KVKK aydınlatma metni</FooterLink>
-            </Col>
+          <div className="mt-12 flex flex-col gap-2 border-t border-espresso-line pt-6 text-sm text-foam-ink sm:flex-row sm:justify-between">
+            <p>© 2026 Shiftle</p>
+            <p>Verilerin Avrupa ve Türkiye veri merkezlerinde tutulur.</p>
           </div>
-        </div>
-
-        <div className="mt-14 flex flex-col gap-2 border-t border-espresso-line pt-6 text-sm text-foam-ink sm:flex-row sm:justify-between">
-          <p>© 2026 Shiftle</p>
-          <p>Verilerin Avrupa ve Türkiye veri merkezlerinde tutulur.</p>
         </div>
       </div>
     </footer>
   );
 }
 
-function Col({ title, children }: { title: string; children: React.ReactNode }) {
+function Col({ title, links }: { title: string; links: string[][] }) {
   return (
     <div>
       <h3 className="text-[0.9375rem] font-semibold text-milk">{title}</h3>
-      <ul className="mt-2 sm:mt-4 sm:space-y-2.5">{children}</ul>
+      <ul className="mt-2 sm:mt-4 sm:space-y-2.5">
+        {links.map(([label, href]) => (
+          <li key={href}>
+            {/* Telefonda 44px dokunma alanı. */}
+            <Link href={href} className="inline-flex min-h-11 items-center text-[0.9375rem] text-foam-ink transition-colors hover:text-milk sm:min-h-0">
+              <span className="link-draw">{label}</span>
+            </Link>
+          </li>
+        ))}
+      </ul>
     </div>
-  );
-}
-
-function FooterLink({ href, children }: { href: string; children: React.ReactNode }) {
-  return (
-    <li>
-      {/* Telefonda 44px dokunma alanı (taste-skill tap-size); alt çizgi metnin altında çizilir. */}
-      <Link
-        href={href}
-        className="inline-flex min-h-11 items-center text-[0.9375rem] text-foam-ink transition-colors hover:text-milk sm:min-h-0"
-      >
-        <span className="link-draw">{children}</span>
-      </Link>
-    </li>
   );
 }

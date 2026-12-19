@@ -1,10 +1,10 @@
-import { Download, QrCode, Repeat, type LucideIcon } from "lucide-react";
+import { Clock, Download, Repeat, type LucideIcon } from "lucide-react";
 import { Section, SectionHeading } from "./ui";
 import { PhoneFrame, StaffTodayScreen } from "./product";
 
 const POINTS: { icon: LucideIcon; title: string; body: string }[] = [
   { icon: Download, title: "Mağaza gerekmez", body: "Tarayıcıdan açılır, ana ekrana eklenir. Ekip indirme ve güncelleme uğraşmaz." },
-  { icon: QrCode, title: "Giriş-çıkış QR ile", body: "Personel telefonuyla QR'ı okutur, giriş zaman damgasıyla kaydolur." },
+  { icon: Clock, title: "Giriş-çıkış telefondan", body: "Personel kendi telefonundan giriş yapar, kayıt zaman damgalı düşer." },
   { icon: Repeat, title: "Vardiya değişimi havuzdan", body: "Gelemeyen vardiyasını havuza bırakır, uygun biri alır. Sen onaylarsın." },
 ];
 

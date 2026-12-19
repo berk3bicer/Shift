@@ -1,4 +1,4 @@
-# Shiftle pazarlama sitesi — tasarım planı v3
+# Shiftle pazarlama sitesi — tasarım planı v5 (sinematik)
 
 `marketing/` üzerinde çalışmadan önce bunu oku. Yöntem: Anthropic `frontend-design` skill'i
 (`/.claude/skills/frontend-design/SKILL.md`, Apache 2.0) — önce plan, plana karşı eleştiri, sonra kod.
@@ -76,14 +76,17 @@ Fiyatlar         tek çerçeve, 4 sütun; önerilen sütun espresso
 - Mono font YOK. Krem/terracotta/adaçayı/grain YOK. Stok fotoğraf YOK. Rakip marka adı YOK.
 - Aynı yuvarlak kart ızgarası + aynı gri gölge kalıbı YOK: paralel öğeler tek çerçeve içinde
   sütun/satır olarak, ayırıcı çizgiyle. Gölge yalnız ürün çerçevesinde (yükseklik anlatır).
-- Her bölüme fade-up YOK. Kendiliğinden hareket iki yerde: kahramanın tek seferlik girişi
-  (`.anim-enter` başlık→metin→düğme→çerçeve, ardından `.anim-slot` vardiyalar) ve "Bir kafe günü"
-  kaydırma anı (`DayProgress`: zaman çizgisi crema ile dolar, saat noktası yanar; yalnız o bölümde).
-  Diğer hareketler kullanıcı eylemine yanıt: düğme hover'da 1px adım + basınca 0.97, ok 2px ilerler;
-  metin bağlantılarında alt çizgi soldan çizilir (`.link-draw`, yalnız hover cihazı); açılır menü
-  tetikleyicisinden büyür (`.anim-pop`, 180ms); sekme içeriği `.anim-swap` (320ms, hafif blur);
-  SSS `<details>` yükseklikle açılır (`.faq`). Eğri `--ease-out` / `--ease-settle`, bounce YOK,
-  300ms üstü yalnız giriş. Reduced-motion'da hepsi durur, her şey bitmiş hâlinde görünür.
+- **Hareket (v5, "sinematik kaydırma"; v4'ün "sayfada tek imza anı" kuralı kullanıcı isteğiyle kalktı).**
+  Koyu sahne (`night` zemin, `.stage`), kelime kelime yükselen dev başlık (`text-mega`), kaydırdıkça
+  doğrulan ürün, sabit kalan "kafede bir gün", üst üste binen modül kartları, akan yazı şeridi,
+  `data-rise` ile bölüm girişleri, canlı ışık zemini. Koyu zeminde `crema` başlık vurgusu olabilir.
+  Şartlar: her hareket reduced-motion'da durur ve içerik bitmiş hâlde görünür; JS yoksa hiçbir şey
+  gizli kalmaz; sürekli akan şeridin durdurma düğmesi vardır; yalnız transform/opacity; bounce yok.
+
+- **Sayfa görselleri** ürünün gerçek davranışından çıkar (`components/product/*`, `components/visuals/*`).
+  Yayında olmayan modülde (stok, hijyen) sahte arayüz yerine Hairline çizgi figürü (`@lucasmarkes/hairline`, MIT).
+  Etkileşimli denemeler "örnek veri, kaydedilmez" diye etiketlenir.
+- **İddia kuralı:** kopyaya özellik yazmadan önce `src/` ve `web/` içinde doğrula; yoksa "Yakında" de.
 - 01/02/03 numaralandırma yalnız gerçek sıra/zaman varsa (kurulum adımları, gün akışı).
 
 ## 6. Kalite tabanı
@@ -98,3 +101,14 @@ Görsel kontrol: Browser paneli ekran dışı bölümleri basmayabilir → böl�
 `app/globals.css`, `app/layout.tsx`, `components/ui.tsx`, `TASARIM.md`, `lib/config.ts`.
 Ürün minyatürleri `components/product/*` (tek ajan sahibi). İçerik `lib/content.ts`, `lib/modules.ts`
 (kopya yeniden yazılabilir; veri yapısı bozulmaz).
+
+## Sayfa açılışları ve butonlar (v5.1)
+- Her menü sayfasının açılışı farklıdır: modüller dağıtılan karo masası; modül detayı kendi rengi ve canlı sahnesi; Neden Shiftle dağınık mesajlar; Fiyatlar ekip sayısı sürgüsü; Rehber dergi kapağı. Ana sayfa sahnesi alt sayfalarda tekrarlanmaz.
+- Butonlar yalnız `buttonClass` / `.btn`: hap biçimi, zemin alttan dolar, ok döner.
+- Üst menü yüzen koyu kapsül; altında kaydırma ilerlemesi. Kapanış crema, footer koyu.
+- Canlandırmalar bir kez oynar ("Tekrar oynat" ile yeniden); hareket kapalıyken bitmiş hâl görünür.
+
+## Akış (v5.2)
+- Ana sayfa bölümleri `Thread` (çizilen ip + soru) ile bağlanır; alt sayfalar `NextUp` ile zincirlenir.
+- Bölüm başlıkları yalnız `SectionHeading` ölçeğinde.
+- Footer alışılmış düzendedir: marka, üç sütun, alt satır. Dev yazı veya dev satır konmaz.

@@ -1,8 +1,12 @@
+import ModulesBoard from "@/components/openings/ModulesBoard";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { MODULE_PAGES, ROADMAP_MODULES, phaseLabel } from "@/lib/modules";
 import { Section, SectionHeading } from "@/components/ui";
+import NextUp from "@/components/openings/NextUp";
 import CtaBand from "@/components/CtaBand";
+import MiniVisual from "@/components/visuals/MiniVisual";
+import { ArrowRight } from "lucide-react";
 
 // /moduller — detay sayfası olan modüller tek çerçevede satır satır; sayfası olmayanlar
 // linksiz, durumuyla. Henüz yayında olmayan modül "var" gibi sunulmaz.
@@ -12,6 +16,13 @@ export const metadata: Metadata = {
   description:
     "Vardiya, görev, giriş-çıkış, vardiya havuzu bugün; stok, tedarik ve hijyen yol haritasında. Shiftle'nin tüm modülleri tek sayfada.",
 };
+
+const JOURNEY = [
+  { when: "Pazar", title: "Hafta kurulur", text: "Vardiyalar takvime girer, çakışma ve saat limiti anında görünür, hafta yayınlanır.", href: "/moduller/vardiya" },
+  { when: "Sabah", title: "Kapı açılır", text: "Ekip telefonundan giriş yapar, açılış listesi madde madde işaretlenir.", href: "/moduller/gorev" },
+  { when: "Gün içi", title: "Plan bozulur", text: "Gelemeyen vardiyasını havuza bırakır, aynı roldeki biri alır.", href: "/moduller/vardiya-havuzu" },
+  { when: "Ay sonu", title: "Hesap hazır", text: "Giriş-çıkış kayıtları mesaiye dönüşür, onaylayıp CSV olarak indirirsin.", href: "/moduller/giris-cikis" },
+];
 
 function Status({ live, label }: { live: boolean; label: string }) {
   return (
@@ -27,30 +38,43 @@ function Status({ live, label }: { live: boolean; label: string }) {
 export default function ModulesIndexPage() {
   return (
     <main>
-      <Section className="pb-12 sm:pb-16">
-        <SectionHeading
-          as="h1"
-          title="Her iş için bir modül."
-          lead="Önce çekirdek: vardiya, görev, giriş-çıkış ve havuz bugün hazır. Stok ve hijyen yol haritasında; hangi modülün ne zaman geleceğini açıkça söylüyoruz."
-        />
+      <ModulesBoard />
+
+      <Section>
+        <SectionHeading title="Bir vardiyanın yolculuğu" lead="Modüller ayrı ayrı durmaz; bir günün sırasıyla birbirine bağlanır." />
+        <ol className="mt-12">
+          {JOURNEY.map((j) => (
+            <li key={j.title} data-rise className="border-t-2 border-espresso">
+              <Link href={j.href} className="journey group grid gap-2 py-7 md:grid-cols-[14rem_minmax(0,1fr)_auto] md:items-center md:gap-8">
+                <span className="font-display text-3xl font-extrabold tracking-tight">{j.when}</span>
+                <span>
+                  <span className="block font-display text-h3">{j.title}</span>
+                  <span className="mt-1 block max-w-[60ch] text-base">{j.text}</span>
+                </span>
+                <ArrowRight aria-hidden="true" className="size-9 transition-transform duration-300 group-hover:translate-x-2" />
+              </Link>
+            </li>
+          ))}
+        </ol>
       </Section>
 
       <Section className="pt-0 sm:pt-0">
-        <ul className="divide-y divide-line overflow-hidden rounded-xl border border-line">
+        <SectionHeading title="Her birinin içi" />
+        <ul className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {MODULE_PAGES.map((m) => (
-            <li key={m.slug}>
-              <Link
-                href={`/moduller/${m.slug}`}
-                className="group grid items-center gap-x-8 gap-y-2 px-5 py-6 transition-colors hover:bg-foam sm:grid-cols-[minmax(0,1fr)_auto_auto] sm:px-7"
-              >
-                <div>
-                  <h2 className="font-display text-h3 text-espresso">{m.name}</h2>
-                  <p className="mt-1 max-w-[62ch] text-base text-muted">{m.headline}</p>
+            <li key={m.slug} data-rise>
+              <Link href={`/moduller/${m.slug}`} className="card-tap group flex h-full flex-col rounded-3xl p-3">
+                <MiniVisual slug={m.slug} />
+                <div className="flex flex-1 items-end justify-between gap-3 px-2 pb-2 pt-4">
+                  <span>
+                    <span className="block font-display text-h3 text-espresso">{m.name}</span>
+                    <span className="mt-1 block text-base text-muted">{m.short}</span>
+                    <span className="mt-2 block">
+                      <Status live={!m.phase} label={m.phase ? "Yakında" : "Yayında"} />
+                    </span>
+                  </span>
+                  <ArrowRight size={18} aria-hidden="true" className="card-arrow shrink-0 text-espresso" />
                 </div>
-                <Status live={!m.phase} label={m.phase ? "Yakında" : "Yayında"} />
-                <span className="inline-flex items-center gap-1.5 text-sm font-semibold text-espresso group-hover:underline underline-offset-4">
-                  İncele
-                </span>
               </Link>
             </li>
           ))}
@@ -75,7 +99,9 @@ export default function ModulesIndexPage() {
         </ul>
       </Section>
 
-      <CtaBand />
+      <NextUp href="/neden-shift" title="Neden Shiftle?" text="bu modüller neyin yerini alıyor" />
+
+      <CtaBand title="Çekirdek modüller bugün hazır." />
     </main>
   );
 }

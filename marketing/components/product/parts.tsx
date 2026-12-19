@@ -113,9 +113,9 @@ export function ShiftChip({
 }) {
   const pos = name ? PEOPLE[name] : undefined;
   return (
-    <div
+    <span
       className={clsx(
-        "relative overflow-hidden rounded-md border bg-white py-1 pl-2.5 pr-1.5 shadow-[var(--shadow-chip)]",
+        "relative block overflow-hidden rounded-md border bg-white py-1 pl-2.5 pr-1.5 shadow-[var(--shadow-chip)]",
         pos ? "border-line" : "border-dashed border-[#d6cec3]",
         className,
       )}
@@ -137,6 +137,6 @@ export function ShiftChip({
         {start}–{end}
       </span>
       <span className="block truncate text-[10px] leading-tight text-[#7f756a]">{pos ?? "Komi"}</span>
-    </div>
+    </span>
   );
 }

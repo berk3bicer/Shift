@@ -2,7 +2,7 @@ import type { CSSProperties } from "react";
 import { ArrowRight } from "lucide-react";
 import { REGISTER_URL } from "@/lib/config";
 import { ButtonLink, Container } from "./ui";
-import { PanelFrame, ScheduleScreen } from "./product";
+import HeroPlanner from "./HeroPlanner";
 
 // Kahraman: sola hizalı başlık bloğu + foam masa üstünde canlı haftalık çizelge minyatürü.
 // Tek seferlik giriş koreografisi: başlık → açıklama → düğmeler → çerçeve (.anim-enter), ardından
@@ -35,9 +35,7 @@ export default function Hero() {
       <div className="relative z-10 bg-foam pt-8 sm:pt-12">
         <Container>
           <div style={{ "--d": "320ms" } as CSSProperties} className="anim-enter relative -mb-12">
-            <PanelFrame active="Çizelge" label="Shiftle haftalık çizelge: vardiyalar gün ve saat dilimine göre dizili">
-              <ScheduleScreen animate />
-            </PanelFrame>
+            <HeroPlanner />
           </div>
         </Container>
       </div>

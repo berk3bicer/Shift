@@ -1,8 +1,11 @@
+import ChaosOpening from "@/components/openings/ChaosOpening";
 import type { Metadata } from "next";
 import { COMPARISON_FULL, WHY_CARDS } from "@/lib/content";
 import { Section, SectionHeading } from "@/components/ui";
 import { ComparisonTable } from "@/components/WhyShift";
+import NextUp from "@/components/openings/NextUp";
 import CtaBand from "@/components/CtaBand";
+import { MessageCircle, CalendarDays, Receipt } from "lucide-react";
 
 // /neden-shift — rakipsiz anlatı: marka adı yok, iki araç KATEGORİSİNİN bıraktığı boşluk anlatılır.
 
@@ -14,18 +17,21 @@ export const metadata: Metadata = {
 
 const STORY = [
   {
+    icon: MessageCircle,
     name: "WhatsApp grubu ve kâğıt",
     story:
       "Başlamak kolay, büyümek zor. Vardiya bir mesajda, puantaj bir defterde, görev listesi başka bir klasörde yaşar. Aynı bilgi üç yerde durur; biri güncellenir, ikisi eski kalır.",
     gap: "Kayıt dağılır, kimse tek doğru kaynağı bilmez.",
   },
   {
+    icon: CalendarDays,
     name: "Genel amaçlı vardiya uygulaması",
     story:
       "Planlamada gerçekten iyidir. Ama iş kafenin mutfak tarafına gelince sayfa biter. Çoğu başka coğrafyanın mevzuatına göre yazılmıştır: mesai hesabı oranın kurallarıyla, arayüz oranın dilinde.",
     gap: "Mutfak tarafı ve Türkiye mevzuatı dışarıda kalır.",
   },
   {
+    icon: Receipt,
     name: "Satış ve adisyon sistemi",
     story:
       "Kasada güçlüdür: satış, rapor, e-Fatura. Ama vardiyayı kim planlıyor, açılış listesini kim dolduruyor, fazla mesai kaç saat oldu? Bu soruların cevabı sistemin dışında yaşar.",
@@ -36,23 +42,24 @@ const STORY = [
 export default function WhyShiftPage() {
   return (
     <main>
-      <Section className="pb-16 sm:pb-20">
-        <SectionHeading
-          as="h1"
-          title="Operasyonun tamamı burada."
-          lead="Her araç kendi işini iyi yapar. Soru şu: kafenin ekip operasyonu için, vardiyadan mesaiye her parçayı Türkiye'ye göre çözen eksiksiz bir araç var mı? Shiftle o sorunun cevabı olsun diye yazılıyor."
-        />
-      </Section>
+      <ChaosOpening />
 
-      <Section className="pt-0 sm:pt-0">
+      <Section>
         <SectionHeading title="Bugün ekipler neyle çalışıyor?" />
-        <div className="mt-12 divide-y divide-line border-y border-line">
-          {STORY.map((s) => (
-            <article key={s.name} className="grid gap-4 py-8 lg:grid-cols-[18rem_1fr] lg:gap-12">
-              <h3 className="font-display text-h3 text-espresso">{s.name}</h3>
-              <div className="max-w-[62ch]">
-                <p className="text-base text-muted">{s.story}</p>
-                <p className="mt-3 border-l-2 border-crema pl-4 text-base font-medium text-espresso">{s.gap}</p>
+        <div className="mt-12">
+          {STORY.map((s, i) => (
+            <article
+              key={s.name}
+              className={`mb-5 md:sticky grid gap-6 rounded-[2rem] p-7 sm:p-12 lg:grid-cols-[20rem_1fr] lg:gap-14 ${["bg-foam-2 text-espresso", "bg-crema text-espresso", "bg-terra text-milk"][i]}`}
+              style={{ top: `${6 + i * 1.25}rem` }}
+            >
+              <h3 className="font-display text-[clamp(1.75rem,3vw,2.5rem)] font-extrabold leading-tight tracking-[-0.02em]">
+                <s.icon aria-hidden="true" className="mb-4 size-12" strokeWidth={1.5} />
+                {s.name}
+              </h3>
+              <div className="max-w-[58ch]">
+                <p className="text-lead">{s.story}</p>
+                <p className="mt-6 border-t-2 border-current pt-4 font-display text-h3">{s.gap}</p>
               </div>
             </article>
           ))}
@@ -87,7 +94,9 @@ export default function WhyShiftPage() {
         </div>
       </Section>
 
-      <CtaBand />
+      <NextUp href="/fiyatlar" title="Fiyatlar" text="şube başına ne ödersin" />
+
+      <CtaBand title="Dağınıklığı bu hafta topla." />
     </main>
   );
 }

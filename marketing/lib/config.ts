@@ -18,3 +18,6 @@ export const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL ?? "https://shiftle.com
 export const PILOT_OPEN = false;
 export const CONTACT_EMAIL = ""; // gerçek iletişim adresi netleşince doldurulacak
 
+// Form ancak İKİSİ birden hazırsa yayınlanır: bayrak açık + alıcı adresi dolu
+// (aksi halde "mailto:?subject=…" alıcısız açılır). Ana sayfa, PilotCTA ve Pricing bunu kullanır.
+export const PILOT_READY = PILOT_OPEN && CONTACT_EMAIL !== "";

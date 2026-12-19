@@ -1,234 +1,274 @@
 @import "tailwindcss";
+/* taste-skill denetim klasörü (Chrome profili, soket dosyaları): Tailwind taramasın, Turbopack çöker. */
+@source not "../.taste-skill";
 
-/* ── Tasarım token'ları — Tur 8: PREMIUM SICAK EDİTÖRYEL yön ──
-   Taban Tur 4'ün aydınlık/sıcak yönü; bu turda DERİNLEŞTİRİLDİ: tek-amber monotonluğu
-   yerine sıcak ara tonlar (krem + toprak/terracotta + yumuşak adaçayı yeşili), kâğıt
-   dokusu (grain), el yazısı script vurgu fontu ve el-çizimi SVG karalamalar (scribble).
-   Koyu ton hâlâ yalnız metin + alttaki tek koyu bant (CTA/footer). */
+/* Shiftle pazarlama — tasarım sistemi v3 (bkz. marketing/TASARIM.md).
+   Fikir: ürünün kendisi vitrin. Beyaz zemin, espresso metin, crema yalnız aksan;
+   renk zenginliğini vardiya şeritlerinin pozisyon renkleri taşır (bilgi, süs değil). */
 @theme inline {
-  /* Koyu ton — SADECE metin + alttaki tek koyu vurgu bandı (CTA/footer) */
-  --color-ink: #2a2521;          /* sıcak antrasit: ana metin + koyu bant */
-  --color-ink-soft: #34302a;     /* koyu bantta kart yüzeyi */
-  --color-ink-softer: #423b32;   /* koyu bantta kaldırılmış kart */
-  --color-ink-line: #4b4239;     /* koyu bantta ince çizgi */
+  --color-milk: #ffffff;
+  --color-espresso: #24170f;
+  --color-espresso-2: #33241a;      /* koyu bantta kalkık yüzey / hover */
+  --color-espresso-line: #45342a;   /* koyu bantta çizgi */
+  --color-foam: #f4f2ef;            /* ürün masası */
+  --color-foam-2: #ebe7e2;          /* masa üstünde ikinci ton */
+  --color-foam-ink: #cfc6bc;        /* koyu bantta ikincil metin (AA: espresso üstünde 10.4) */
+  --color-line: #e6e1da;
+  --color-line-strong: #d4ccc2;
+  --color-muted: #554d46;           /* milk üstünde 8.3, foam üstünde 7.4 (gövde metni 7:1 hedefi) */
+  --color-crema: #f59e0b;           /* aksan — metin rengi DEĞİL */
+  --color-crema-soft: #fef3dc;
+  --color-crema-ink: #8a4b08;       /* crema bağlamında okunacak metin gerekirse */
+  --color-focus: #b45309;           /* odak halkası — milk üstünde 5.0, espresso üstünde 3.5 (WCAG 1.4.11 ≥ 3) */
 
-  /* Aydınlık taban — sayfanın %90'ı */
-  --color-paper: #faf7f2;        /* sıcak kağıt beyazı: ana zemin (soğuk gri DEĞİL) */
-  --color-paper-deep: #f2ece2;   /* sıcak ikinci ton */
-  --color-cream: #fdf3e7;        /* sıcak krem aksan zemini */
-  --color-cream-2: #fbeee0;      /* şeftali-krem aksan zemini (daha derin) */
-  --color-surface: #ffffff;      /* açık zeminde kart */
-  --color-line: #E7DCCE;         /* kahve tonlu hairline (eski #ece4d8: nötr bej) */
-  --color-line-strong: #E0D3C2;  /* daha belirgin çizgi (eski #ded3c2) */
-  --color-muted: #6d655b;        /* sıcak ikincil metin */
+  /* Pozisyon renkleri — ürün minyatürlerinde vardiya şeridi */
+  --color-pos-barista: #3b6fd8;
+  --color-pos-kasiyer: #2f9e5a;
+  --color-pos-komi: #e08a1e;
+  --color-pos-mudur: #7c5ce0;
 
-  /* Marka aksanları — amber + ikincil sıcak turuncu */
-  --color-signal: #f59e0b;       /* amber (CTA / vurgu) */
-  --color-signal-deep: #d97706;  /* amber hover / koyu amber metin */
-  --color-signal-soft: #fbbf4d;  /* açık amber (koyu zeminde) */
-  --color-warm: #f97316;         /* ikincil sıcak turuncu */
-  --color-warm-soft: #fdba74;    /* yumuşak şeftali */
+  /* Durum (ürün minyatürleri; panel ile aynı) */
+  --color-ok: #2f6b41;
+  --color-ok-soft: #e6f2e8;
+  --color-warn-soft: #fef3dc;
+  --color-warn-ink: #8a5200;
 
-  /* Tur 8 ara tonları — kafe/doğal his, tek-amber monotonluğunu kırar */
-  --color-sage: #64805a;         /* yumuşak adaçayı yeşili (dekoratif aksan) */
-  --color-sage-deep: #46603e;    /* AA uyumlu yeşil metin (eyebrow/rozet) */
-  --color-sage-soft: #e3ead9;    /* pastel adaçayı zemini */
-  --color-terra: #a8542f;        /* toprak/terracotta — AA uyumlu sıcak metin aksanı */
-  --color-terra-soft: #f3ddcd;   /* pastel toprak zemini */
+  /* Fontlar — next/font değişkenleri <html>'de (--ff-*); isimler çakışmasın diye ayrı */
+  --font-sans: var(--ff-inter), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--ff-bricolage), var(--ff-inter), ui-sans-serif, sans-serif;
 
-  /* Kahve ailesi (Tur: Dark Roast) — espresso çapa + kahve aksan. --color-ink'in YERİNE
-     DEĞİL, YANINA: ink hâlâ gövde metni + panel overlay'i, bu aile sadece koyu YÜZEYLER.
-     Kontrast: espresso/beyaz 15.99, espresso/amber 7.44, espresso/crema 11.20, roast/crema 9.49.
-     ⛔ coffee KOYU zeminde metin olamaz (espresso'da 2.15, roast'ta 1.82) — sadece açık
-     zeminde metin/kontur ya da blur'lu dekoratif glow katmanı olarak. */
-  --color-espresso: #2E1E16;       /* en derin: koyu bant zemini */
-  --color-roast: #3D2A1F;          /* espresso üstünde kalkık yüzey (kart) */
-  --color-espresso-line: #4A382C;  /* espresso üstünde ince çizgi */
-  --color-coffee: #6F4E37;         /* açık zeminde metin/kontur + dekoratif glow */
-  --color-crema: #E8D5C0;          /* açık zeminde yumuşak zemin; koyu zeminde metin */
+  /* Tip ölçeği */
+  --text-display: clamp(2.75rem, 6.2vw, 5.25rem);
+  --text-display--line-height: 0.98;
+  --text-display--letter-spacing: -0.032em;
+  --text-display--font-weight: 720;
+  --text-h2: clamp(2rem, 3.7vw, 3.125rem);
+  --text-h2--line-height: 1.04;
+  --text-h2--letter-spacing: -0.03em;
+  --text-h2--font-weight: 700;
+  --text-h3: 1.375rem;
+  --text-h3--line-height: 1.25;
+  --text-h3--letter-spacing: -0.015em;
+  --text-h3--font-weight: 650;
+  --text-lead: clamp(1.0625rem, 1.4vw, 1.25rem);
+  --text-lead--line-height: 1.6;
 
-  /* Sıcak beyaz merdiveni — koyu yüzeylerde `text-white/XX` YERİNE (Tur: Sıcak Kahve).
-     Alpha'lı beyaz espresso üstünde griye düşüyor (ölçüm: white/65 → #B6B0AD, R≈G≈B).
-     Bunlar SOLID ve sıcak; hepsi AA gövde eşiğini (4.5) geçer. */
-  --color-foam:  #FBF4EA;   /* birincil/başlık — espresso 14.64 · roast 12.41 */
-  --color-latte: #CDB49A;   /* üçüncül (etiket, nav idle) — espresso 8.06 · roast 6.84 */
-  --color-mocha: #A98F76;   /* en soluk, hâlâ AA — espresso 5.24 · roast 4.44 */
-
-  /* Açık zeminde kahve derinliği */
-  --color-surface-2: #F7EFE4;  /* kart gradyanının alt ucu — ink 13.30 · muted 5.03 */
-
-  /* Kart — solid krem + kahve hairline. Gradyan YOK: iki yönlü açık→koyu geçiş
-     (dikey krem + sağ-üst espresso radyal) üst üste binince göz bunu "fırçalanmış
-     metal" olarak okuyordu. Derinlik artık hairline + tek yumuşak gölgeden gelir. */
-  --color-card-cream: #FBF3E8;              /* kartların tek düz zemini (gradyan yok) */
-  --color-coffee-hairline: color-mix(in srgb, var(--color-coffee) 14%, transparent);
-  --color-muted-warm: #584f45;         /* SADECE kart içi gövde metni — krem zeminde 7.29 */
-
-  /* Çizelge veri paleti — açık zemine uygun canlı-ama-yumuşak tonlar */
-  --color-barista: #16a34a;
-  --color-kasiyer: #2563eb;
-  --color-komi: #e08a06;
-
-  --font-display: var(--font-jakarta);
-  --font-body: var(--font-plex-sans);
-  --font-mono: var(--font-plex-mono);
-  /* NOT: script fontu @theme'e BİLEREK eklenmedi — `--font-script` anahtarı Tailwind'in
-     kendi `font-script` utility'sini üretir ve (inline modda build anında çözülemeyen
-     next/font değişkeni yüzünden) varsayılan sans'a düşüp .font-script sınıfımızı ezer.
-     El yazısı fontu aşağıdaki .font-script sınıfından, doğrudan --font-caveat ile gelir. */
-
-  /* Sıcak-tonlu, yumuşak gölgeler — aydınlık zeminde derinlik.
-     Tur "Dark Roast": rgb üçlüleri kahveye kaydırıldı (opaklık/ofset/blur AYNEN korundu) —
-     yüzeyler "sıcak kahve ışığında" durur. web/app/globals.css ile BİREBİR AYNI kalmalı. */
-  --shadow-card: 0 1px 2px rgb(46 30 22 / 0.05), 0 2px 6px -2px rgb(46 30 22 / 0.06), 0 18px 40px -18px rgb(46 30 22 / 0.20);
-  --shadow-float: 0 36px 70px -24px rgb(46 30 22 / 0.34), 0 14px 30px -18px rgb(46 30 22 / 0.20);
-  --shadow-cta: 0 10px 24px -8px rgb(217 119 6 / 0.45), 0 2px 8px -3px rgb(46 30 22 / 0.20);
-  /* SADECE marketing — `--shadow-cta` gibi siteye özel, web'e girmez (parite yalnızca
-     --shadow-card ve --shadow-float için geçerli). */
-  --shadow-card-hover: 0 2px 6px -2px rgb(46 30 22 / 0.05), 0 16px 34px -14px rgb(46 30 22 / 0.16);
+  --shadow-frame: 0 1px 0 rgb(36 23 15 / 0.04), 0 24px 60px -28px rgb(36 23 15 / 0.28),
+    0 8px 24px -16px rgb(36 23 15 / 0.18);
+  --shadow-chip: 0 1px 2px rgb(36 23 15 / 0.06);
 }
 
+/* @theme inline yalnız yardımcı sınıfta KULLANILAN değişkenleri CSS'e yazar; özel kurallarda
+   var() ile okunanlar burada, :root'ta garanti tanımlanır (yoksa sessizce currentColor'a düşer). */
 :root {
-  color-scheme: light;
+  --focus-ring: #b45309;
+  --line: #e6e1da;
+  --milk: #ffffff;
+  --espresso: #24170f;
+  /* Hareket (Emil Kowalski / taste-skill): giriş ve yerleşme için ease-out, asla bounce. */
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-settle: cubic-bezier(0.22, 1, 0.36, 1);
+  interpolate-size: allow-keywords; /* <details> yükseklik animasyonu */
 }
 
-/* KATMAN ŞART: katmansız (unlayered) CSS, specificity'den bağımsız olarak Tailwind'in
-   katmanlı kurallarını ezer — bu kural @layer dışındayken `border-signal`,
-   `border-white/10` gibi TÜM border-* utility'leri sessizce etkisiz kalıyordu. */
 @layer base {
   * {
-    border-color: var(--color-line);
+    border-color: var(--line);
   }
-}
-
-html {
-  scroll-behavior: smooth;
-  scroll-padding-top: 5rem; /* sticky nav için ankraj boşluğu */
-}
-
-body {
-  background: var(--color-paper);
-  color: var(--color-ink);
-  font-family: var(--font-body), system-ui, sans-serif;
-  -webkit-font-smoothing: antialiased;
-  text-rendering: optimizeLegibility;
-}
-
-/* Kâğıt dokusu (grain) — flat dijital yüzey yerine çok hafif elde-işlenmiş doku.
-   SVG feTurbulence data-URI, fixed overlay; pointer-events yok, içerikle etkileşmez. */
-body::after {
-  content: "";
-  position: fixed;
-  inset: 0;
-  z-index: 90; /* nav (z-50) dahil her şeyin üstünde ince film; tıklamayı engellemez */
-  pointer-events: none;
-  opacity: 0.05;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
-}
-
-/* Display başlıklar — sıcak humanist sans, hafif sıkı tracking */
-.font-display {
-  font-family: var(--font-display), system-ui, sans-serif;
-  letter-spacing: -0.02em;
-}
-
-/* El yazısı vurgu — SADECE seçili kelimeler/kısa notlar, gövde metni ASLA.
-   Caveat x-yüksekliği küçük kaldığı için çevresindeki başlığa göre büyütülür. */
-.font-script {
-  font-family: var(--font-caveat), "Comic Sans MS", cursive;
-  font-weight: 600;
-  letter-spacing: 0;
-  font-size: 1.18em;
-  line-height: 1;
-}
-
-/* Görünür klavye focus'u — marka aksanıyla halka (kalite tabanı) */
-:where(a, button, input, textarea, [tabindex]):focus-visible {
-  outline: 2px solid var(--color-signal);
-  outline-offset: 2px;
-  border-radius: 6px;
-}
-
-/* Above-the-fold giriş animasyonları — SAF CSS keyframe (JS/hydration'a bağlı DEĞİL).
-   Neden CSS keyframe: framer mount-`animate` ve CSS transition arka planda yüklenen sekmede
-   (visibilityState=hidden) rAF durduğu için opacity:0'da takılıyor; keyframe + forwards ise
-   son kareye (görünür) çözülür. Yani içerik hiçbir koşulda görünmez kalmaz. (Gün 34 dersi.) */
-@keyframes rise-in {
-  from { opacity: 0; transform: translateY(16px); }
-  to { opacity: 1; transform: none; }
-}
-@keyframes settle-in {
-  from { opacity: 0; transform: translateY(8px) scale(0.95); }
-  to { opacity: 1; transform: none; }
-}
-@keyframes float-in {
-  from { opacity: 0; transform: translateY(20px) scale(0.97); }
-  to { opacity: 1; transform: none; }
-}
-.anim-rise {
-  opacity: 0;
-  animation: rise-in 0.6s cubic-bezier(0.22, 1, 0.36, 1) both;
-}
-.anim-settle {
-  opacity: 0;
-  animation: settle-in 0.5s cubic-bezier(0.22, 1, 0.36, 1) both;
-}
-.anim-float {
-  opacity: 0;
-  animation: float-in 0.7s cubic-bezier(0.22, 1, 0.36, 1) both;
-}
-
-/* El-çizimi karalama (scribble) "yazılıyor" efekti — path'ler pathLength=1 normalize,
-   dashoffset 1→0 akışıyla çizilir. Above-fold kullanım SAF CSS (arka plan sekme dersi);
-   scroll-tetikli kullanım Scribble bileşeninde framer whileInView ile. */
-@keyframes scribble-draw {
-  from { stroke-dashoffset: 1; }
-  to { stroke-dashoffset: 0; }
-}
-.scribble-css path {
-  stroke-dasharray: 1;
-  stroke-dashoffset: 1;
-  animation: scribble-draw 0.9s cubic-bezier(0.65, 0, 0.35, 1) both;
-}
-
-@media (prefers-reduced-motion: reduce) {
   html {
-    scroll-behavior: auto;
+    color-scheme: light;
+    -webkit-text-size-adjust: 100%;
   }
-  .anim-rise,
-  .anim-settle,
-  .anim-float {
+  body {
+    background: var(--milk);
+    color: var(--espresso);
+    font-family: var(--font-sans);
+    font-size: 1rem;
+    line-height: 1.65;
+    font-feature-settings: "cv05" 1, "ss03" 1;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
+  }
+  h1,
+  h2,
+  h3 {
+    text-wrap: balance;
+  }
+  p {
+    text-wrap: pretty;
+  }
+  :where(a, button, summary, [tabindex]):focus-visible {
+    outline: 2px solid var(--focus-ring);
+    outline-offset: 3px;
+    border-radius: 6px;
+  }
+  ::selection {
+    background: #fde2ad;
+    color: var(--espresso);
+  }
+}
+
+/* ── Hareket sistemi (TASARIM.md §5 + emil-design-eng, choreograph, taste-skill motion) ──
+   Kendiliğinden hareket YALNIZ kahramanda (tek seferlik giriş) ve "Bir kafe günü" bölümünde
+   (kaydırmaya bağlı, kendi bölümünde). Diğer her şey kullanıcı eylemine yanıt. Reduced-motion'da
+   hepsi durur ve her şey bitmiş hâlinde görünür. */
+
+/* Kahraman girişi: metin önce, çerçeve sonra, vardiyalar en son (gecikme --d ile). */
+@keyframes enter {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
     opacity: 1;
-    animation: none;
+    transform: none;
   }
-  /* Karalama direkt ÇİZİLİ görünür — içerik/dekor hiçbir koşulda gizli kalmaz */
-  .scribble-css path {
-    stroke-dashoffset: 0;
-    animation: none;
+}
+.anim-enter {
+  animation: enter 700ms var(--ease-settle) both;
+  animation-delay: var(--d, 0ms);
+}
+@keyframes slot-in {
+  from {
+    opacity: 0;
+    transform: translateY(-8px) scale(0.98);
   }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.anim-slot {
+  animation: slot-in 520ms var(--ease-settle) both;
+  animation-delay: var(--d, 0ms);
+}
+
+/* Açılır menü: tetikleyicisinden büyür (sıfırdan değil, 0.97'den), hızlı. */
+@keyframes pop {
+  from {
+    opacity: 0;
+    transform: translateY(-4px) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.anim-pop {
+  transform-origin: top left;
+  animation: pop 180ms var(--ease-out) both;
+}
+
+/* Sekme içeriği değişimi: hafif yukarı + bulanıklık çözülür (kusurları gizler, ağırlık vermez). */
+@keyframes swap {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+    filter: blur(3px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+    filter: none;
+  }
+}
+.anim-swap {
+  animation: swap 320ms var(--ease-out) both;
+}
+
+@keyframes fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+.anim-fade {
+  animation: fade 200ms ease-out both;
 }
 
 @layer components {
-  /* Premium sıcak kart: SOLID krem yüzey + kahve-tonlu hairline + tek yumuşak gölge.
-     Gradyan bilerek yok — bkz. --color-card-cream notu. Hover'da kart YERİNDE durur,
-     sadece gölge derinleşir (transform geçişi yok). Utility'ler (bg-*, border-*) bunu
-     hâlâ ezebilir: components katmanı utilities'in altında. */
-  .card-warm {
-    background: var(--color-card-cream);
-    border: 1px solid var(--color-coffee-hairline);
-    box-shadow: var(--shadow-card);
-    transition: box-shadow 300ms ease, border-color 300ms ease;
+  /* Alt çizgi soldan çizilerek belirir (yalnız gerçek hover cihazında). */
+  .link-draw {
+    background-image: linear-gradient(currentColor, currentColor);
+    background-size: 0% 1px;
+    background-position: 0 100%;
+    background-repeat: no-repeat;
+    padding-bottom: 1px;
+    transition: background-size 280ms var(--ease-out), color 150ms ease;
   }
-  .card-warm:hover {
-    box-shadow: var(--shadow-card-hover);
-    border-color: color-mix(in srgb, var(--color-coffee) 24%, transparent);
+  @media (hover: hover) and (pointer: fine) {
+    .link-draw:hover {
+      background-size: 100% 1px;
+    }
   }
-  /* Vurgulu kart (Pricing "Büyüme", ProblemSolution sağ panel) — radyal amber */
-  .card-warm-hi {
-    background-image:
-      radial-gradient(130% 90% at 100% 0%, color-mix(in srgb, var(--color-signal) 14%, transparent) 0%, transparent 62%),
-      linear-gradient(180deg, var(--color-cream) 0%, var(--color-surface) 100%);
-    border: 2px solid color-mix(in srgb, var(--color-signal) 55%, var(--color-line));
-    box-shadow: 0 24px 50px -24px rgb(217 119 6 / 0.42), 0 2px 6px -2px rgb(46 30 22 / 0.10);
+  .link-draw:focus-visible {
+    background-size: 100% 1px;
+  }
+
+  /* SSS: <details> içeriği yükseklikle açılır (interpolate-size; desteklemeyen tarayıcıda anında). */
+  .faq::details-content {
+    block-size: 0;
+    overflow: clip;
+    transition: block-size 320ms var(--ease-out), content-visibility 320ms allow-discrete;
+  }
+  .faq[open]::details-content {
+    block-size: auto;
+  }
+
+  /* İçeriğe atla: klavyenin ilk durağı, odakta görünür. */
+  .skip-link {
+    position: fixed;
+    left: 16px;
+    top: 12px;
+    z-index: 100;
+    transform: translateY(-160%);
+    border-radius: 9999px;
+    background: var(--espresso);
+    color: var(--milk);
+    padding: 10px 18px;
+    font-weight: 600;
+    font-size: 0.9375rem;
+    transition: transform 160ms var(--ease-out);
+  }
+  .skip-link:focus-visible {
+    transform: none;
+  }
+}
+
+/* "Bir kafe günü" kaydırma anı (DayProgress): JS çalışınca dolgu --f ile ölçeklenir, nokta yanar.
+   JS yoksa data-live yok → dolgu gizli, noktalar espresso (bitmiş, sade hâl). */
+.day-progress .day-fill {
+  opacity: 0;
+  transform-origin: top;
+}
+.day-progress[data-live] .day-fill {
+  opacity: 1;
+  scale: 1 var(--f, 0); /* Tailwind -translate-x-1/2 "translate" özelliğinde; transform ile çakışmaz */
+}
+.day-progress .day-dot {
+  transition: background-color 240ms var(--ease-out), scale 240ms var(--ease-out);
+}
+.day-progress[data-live] li[data-lit] .day-dot,
+.day-progress[data-live="false"] .day-dot {
+  background-color: var(--color-crema);
+  scale: 1.2;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .anim-enter,
+  .anim-slot,
+  .anim-pop,
+  .anim-swap,
+  .anim-fade {
+    animation: none;
+  }
+  .link-draw,
+  .faq::details-content,
+  .skip-link,
+  .day-progress .day-dot {
+    transition: none;
   }
 }

@@ -1,61 +1,71 @@
 import Link from "next/link";
-import { LOGIN_URL, REGISTER_URL } from "@/lib/config";
+import { MODULE_PAGES } from "@/lib/modules";
 import ShiftleMark from "@/components/ShiftleMark";
 import Wordmark from "@/components/Wordmark";
 
-// Footer — sayfanın kapanış koyu bölgesi (CTA ile birlikte alttaki tek koyu bant). Çok kolonlu
-// (Ürün / Başla / Yasal). KVKK/Gizlilik → /kvkk (Tur 16, gap #P2 kapandı). Mono KALDIRILDI.
+// Footer: kapanış bandının (CtaBand) devamı, aynı espresso zemin. Sola hizalı.
 export default function Footer() {
   return (
-    <footer className="border-t border-[var(--color-espresso-line)] bg-[var(--color-espresso)] pb-10 pt-16">
-      <div className="mx-auto max-w-6xl px-5 sm:px-8">
-        <div className="grid gap-10 border-b border-[var(--color-espresso-line)] pb-10 sm:grid-cols-2 lg:grid-cols-[1.4fr_1fr_1fr_1fr]">
+    <footer className="border-t border-espresso-line bg-espresso text-milk">
+      <div className="mx-auto w-full max-w-[1200px] px-5 pb-10 pt-16 sm:px-8">
+        <div className="grid gap-12 lg:grid-cols-[1.3fr_2fr]">
           <div className="max-w-xs">
-            <div className="flex items-center gap-2">
+            <Link href="/" className="inline-flex items-center gap-2" aria-label="Shiftle ana sayfa">
               <ShiftleMark className="h-8 w-8" variant="onDark" />
-              <Wordmark className="text-xl text-[var(--color-foam)]" />
-            </div>
-            <p className="mt-3 text-sm leading-relaxed text-[var(--color-latte)]">
-              Kafe ve restoran operasyonunu tek platformda dijitalleştir. Türkçe, İş Kanunu ve KVKK uyumlu.
+              <Wordmark className="text-xl text-milk" />
+            </Link>
+            <p className="mt-4 text-[0.9375rem] leading-relaxed text-foam-ink">
+              Kafe ve restoran ekibin için vardiya, görev ve mesai tek yerde. Türkçe, İş Kanunu ve KVKK uyumlu.
             </p>
           </div>
 
-          <FooterCol title="Ürün" links={[["Tüm modüller", "/moduller"], ["Vardiya & Planlama", "/moduller/vardiya"], ["Giriş-Çıkış & Mesai", "/moduller/giris-cikis"], ["Fiyatlar", "/fiyatlar"], ["Neden Shiftle", "/neden-shift"]]} />
-          <FooterCol title="Kaynaklar" links={[["Kafe Operasyon Rehberi", "/kaynaklar/kafe-rehberi"], ["Ücretsiz başla", REGISTER_URL]]} />
-          {/* "Gizlilik" şimdilik /kvkk'e gider — ayrı gizlilik politikası Faz 2 (gap #gizlilik-ayri-sayfa). */}
-          <FooterCol title="Yasal" links={[["KVKK Aydınlatma", "/kvkk"], ["Gizlilik", "/kvkk"], ["Giriş Yap", LOGIN_URL]]} />
+          <div className="grid gap-10 sm:grid-cols-3">
+            <Col title="Ürün">
+              {MODULE_PAGES.map((m) => (
+                <FooterLink key={m.slug} href={`/moduller/${m.slug}`}>
+                  {m.name}
+                </FooterLink>
+              ))}
+            </Col>
+            <Col title="Shiftle">
+              <FooterLink href="/neden-shift">Neden Shiftle</FooterLink>
+              <FooterLink href="/fiyatlar">Fiyatlar</FooterLink>
+              <FooterLink href="/kaynaklar/kafe-rehberi">Kafe rehberi</FooterLink>
+            </Col>
+            <Col title="Yasal">
+              <FooterLink href="/kvkk">KVKK aydınlatma metni</FooterLink>
+            </Col>
+          </div>
         </div>
 
-        <div className="flex flex-col gap-2 pt-6 sm:flex-row sm:items-center sm:justify-between">
-          <p className="text-xs text-[var(--color-mocha)]">
-            Shiftle — Kafe ve restoran operasyonunu dijitalleştir. © {new Date().getFullYear()}
-          </p>
-          <p className="text-xs text-[var(--color-mocha)]">Verileriniz Avrupa / Türkiye veri merkezinde</p>
+        <div className="mt-14 flex flex-col gap-2 border-t border-espresso-line pt-6 text-sm text-foam-ink sm:flex-row sm:justify-between">
+          <p>© 2026 Shiftle</p>
+          <p>Verilerin Avrupa ve Türkiye veri merkezlerinde tutulur.</p>
         </div>
       </div>
     </footer>
   );
 }
 
-function FooterCol({ title, links }: { title: string; links: [string, string][] }) {
+function Col({ title, children }: { title: string; children: React.ReactNode }) {
   return (
     <div>
-      <h3 className="text-xs font-bold uppercase tracking-wider text-[var(--color-latte)]">{title}</h3>
-      <ul className="mt-3 space-y-2">
-        {links.map(([label, href]) => (
-          <li key={label}>
-            {href.startsWith("/") ? (
-              <Link href={href} className="text-sm text-[var(--color-crema)] transition-colors hover:text-[var(--color-foam)]">
-                {label}
-              </Link>
-            ) : (
-              <a href={href} className="text-sm text-[var(--color-crema)] transition-colors hover:text-[var(--color-foam)]">
-                {label}
-              </a>
-            )}
-          </li>
-        ))}
-      </ul>
+      <h3 className="text-[0.9375rem] font-semibold text-milk">{title}</h3>
+      <ul className="mt-2 sm:mt-4 sm:space-y-2.5">{children}</ul>
     </div>
+  );
+}
+
+function FooterLink({ href, children }: { href: string; children: React.ReactNode }) {
+  return (
+    <li>
+      {/* Telefonda 44px dokunma alanı (taste-skill tap-size); alt çizgi metnin altında çizilir. */}
+      <Link
+        href={href}
+        className="inline-flex min-h-11 items-center text-[0.9375rem] text-foam-ink transition-colors hover:text-milk sm:min-h-0"
+      >
+        <span className="link-draw">{children}</span>
+      </Link>
+    </li>
   );
 }

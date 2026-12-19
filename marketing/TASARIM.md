@@ -1,0 +1,100 @@
+# Shiftle pazarlama sitesi — tasarım planı v3
+
+`marketing/` üzerinde çalışmadan önce bunu oku. Yöntem: Anthropic `frontend-design` skill'i
+(`/.claude/skills/frontend-design/SKILL.md`, Apache 2.0) — önce plan, plana karşı eleştiri, sonra kod.
+
+## 1. Brief
+
+- **Kime:** Türkiye'de 1–5 şubeli kafe/restoran işletmecisi ve müdürü.
+- **Sitenin işi:** "Vardiya WhatsApp'ta, hijyen kâğıtta, mesai hesap makinesinde" düzeninden çıkmak
+  isteyene ürünü GÖSTERMEK ve ücretsiz kayda (`REGISTER_URL`) götürmek.
+- **Konunun dünyası:** duvardaki haftalık vardiya panosu, açılış/kapanış listesi, giriş-çıkış,
+  vardiya devri notu, ay sonu mesai hesabı. Görsel kararlar buradan çıkar, süsten değil.
+
+## 2. Fikir
+
+**Ürünün kendisi vitrin.** Sitedeki tek cesur öğe kahramandaki canlı haftalık çizelge: gerçek
+panelin (`web/`) birebir minyatürü. Açılışta vardiyalar güne güne yerine oturur — sayfadaki TEK
+orkestre hareket. Geri kalan her şey sakin: güçlü tipografi, beyaz alan, sola hizalı düzen.
+
+## 3. Token'lar (`app/globals.css`)
+
+| Ad | Hex | Rol |
+|---|---|---|
+| `milk` | #FFFFFF | sayfa zemini |
+| `espresso` | #24170F | metin, birincil düğme, tek koyu bant (kapanış + footer) |
+| `foam` | #F4F2EF | ürün "masası": mockup'ların durduğu ikincil zemin |
+| `line` | #E6E1DA | çizgiler, çerçeveler |
+| `muted` | #554D46 | ikincil metin (milk 8.3:1, foam 7.4:1) |
+| `crema` | #F59E0B | aksan: logo noktası, "bugün". **Metin ve odak rengi değil** (beyazda 2.1:1). |
+| `pos-barista` / `pos-kasiyer` / `pos-komi` / `pos-mudur` | #3B6FD8 / #2F9E5A / #E08A1E / #7C5CE0 | vardiya şeritleri — bilgi taşır (pozisyon), süs değil |
+
+Koyu bantta metin: `text-milk` başlık, `text-foam-ink` (#CFC6BC) ikincil.
+
+**Tip:** `font-display` = Bricolage Grotesque (başlıklar, 700–800, sıkı aralık) ·
+`font-sans` = Inter (gövde, düğme, ürün ekranları — panel de Inter; mockup'lar gerçek ürünle aynı sesi verir).
+
+| Sınıf | Kullanım |
+|---|---|
+| `text-display` | yalnız sayfa H1 (kahraman) |
+| `text-h2` | bölüm başlığı |
+| `text-h3` | alt başlık |
+| `text-lead` | başlık altı açıklama (≤ 62ch) |
+| gövde | `text-base` (1rem/1.65) |
+
+## 4. Düzen
+
+- Kap: `Container` (max 1200px, `px-5 sm:px-8`). Metin satırı ≤ 62ch (`max-w-[62ch]`).
+- **Sola hizalı** her şey; ortalama yalnız kapanış bandında bile yok — o da sola.
+- Bölüm ritmi: `Section` (`py-20 sm:py-28`). Bölümler zemin rengiyle değil başlık ritmiyle ayrılır;
+  ürün görseli olan yerde `foam` masa.
+- Başlık bloğu: `SectionHeading` (H2 + lead). Üstüne etiket/eyebrow KONMAZ.
+
+```
+[Nav: logo  Modüller▾  Neden Shiftle  Fiyatlar  Kaynaklar▾ ............ Giriş yap (Ücretsiz başla)]
+
+H1  "Haftanın vardiyası, ekibin işleri,            (Ücretsiz başla) (Nasıl çalışır?)
+     ay sonu mesai. Hepsi tek yerde."              küçük not: 10 dakikada kurulum, kart gerekmez
+┌─ foam masa ─ panel çerçevesi: canlı haftalık çizelge (tam genişlik) ─────────────────────────┐
+│ Pzt 7  Sal 8  Çar 9  Per 10  [Cum 11]  Cmt 12  Paz 13   → vardiyalar güne güne düşer          │
+└───────────────────────────────────────────────────────────────────────────────────────────────┘
+Bir kafe günü    07:30 açılış listesi → 08:00 giriş → 11:00 görev → 15:30 devir notu → 16:00 havuz → ay sonu bordro
+Modül gezgini    solda modül listesi (sekme) | sağda o modülün ekranı (foam masa)
+Kurallar sistemde  mesai hesabı "fişi" (Elif, Aralık) + İş Kanunu / KVKK maddeleri
+Ekibin cebinde   telefon çerçevesinde personel "Bugün" ekranı + 3 kısa madde
+Fiyatlar         tek çerçeve, 4 sütun; önerilen sütun espresso
+[espresso bant]  büyük kapanış başlığı + CTA → footer aynı bantta devam
+```
+
+## 5. Yasaklar (skill'in "şablon işareti" listesi + marka kararları)
+
+- El yazısı / tek kelime vurgu YOK (Caveat, `ScriptWord`, `Scribble` emekli). Başlıkta tek kelimeyi
+  renk/italik/kalınla ayırmak YOK.
+- BÜYÜK HARF etiket, başlık üstü eyebrow YOK. (Ürün mockup'ı içindeki gerçek panel etiketleri hariç.)
+- "A · B · C" orta noktalı meta dizisi, "KELİME — parça" etiketi, düğme/link metnine "→" eklemek YOK
+  (ok gerekiyorsa lucide `ArrowRight` ikonu, düğmenin içinde, yalnız birincil eylemde).
+- Mono font YOK. Krem/terracotta/adaçayı/grain YOK. Stok fotoğraf YOK. Rakip marka adı YOK.
+- Aynı yuvarlak kart ızgarası + aynı gri gölge kalıbı YOK: paralel öğeler tek çerçeve içinde
+  sütun/satır olarak, ayırıcı çizgiyle. Gölge yalnız ürün çerçevesinde (yükseklik anlatır).
+- Her bölüme fade-up YOK. Kendiliğinden hareket iki yerde: kahramanın tek seferlik girişi
+  (`.anim-enter` başlık→metin→düğme→çerçeve, ardından `.anim-slot` vardiyalar) ve "Bir kafe günü"
+  kaydırma anı (`DayProgress`: zaman çizgisi crema ile dolar, saat noktası yanar; yalnız o bölümde).
+  Diğer hareketler kullanıcı eylemine yanıt: düğme hover'da 1px adım + basınca 0.97, ok 2px ilerler;
+  metin bağlantılarında alt çizgi soldan çizilir (`.link-draw`, yalnız hover cihazı); açılır menü
+  tetikleyicisinden büyür (`.anim-pop`, 180ms); sekme içeriği `.anim-swap` (320ms, hafif blur);
+  SSS `<details>` yükseklikle açılır (`.faq`). Eğri `--ease-out` / `--ease-settle`, bounce YOK,
+  300ms üstü yalnız giriş. Reduced-motion'da hepsi durur, her şey bitmiş hâlinde görünür.
+- 01/02/03 numaralandırma yalnız gerçek sıra/zaman varsa (kurulum adımları, gün akışı).
+
+## 6. Kalite tabanı
+
+375px'e kadar duyarlı · görünür klavye odağı (`focus` #B45309 halka — crema beyazda 2.1:1 kalır, kullanma) · `prefers-reduced-motion`'da hareket yok ·
+AA kontrast · hydration güvenli (render'da `Date`/`Math.random` yok; hareket mount sonrası) ·
+Türkçe "sen" dili, cümle düzeninde büyük harf, düğme ne yapacağını söyler ("Ücretsiz başla").
+Görsel kontrol: Browser paneli ekran dışı bölümleri basmayabilir → bölümü görünür alana kaydırıp bak.
+
+## 7. Ortak dosyalar (yalnız Müdür değiştirir)
+
+`app/globals.css`, `app/layout.tsx`, `components/ui.tsx`, `TASARIM.md`, `lib/config.ts`.
+Ürün minyatürleri `components/product/*` (tek ajan sahibi). İçerik `lib/content.ts`, `lib/modules.ts`
+(kopya yeniden yazılabilir; veri yapısı bozulmaz).

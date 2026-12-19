@@ -10,7 +10,7 @@
 //
 // viewBox yüksekliği tam 1em (1000 upm) → `height:1em` cap-height'ı 0.694em render eder,
 // yani eski `text-xl` span'iyle birebir aynı boyut. Gövde `currentColor` (className'deki
-// text-ink / text-white'ı miras alır — Nav açık zemin, Footer koyu bant); nokta sabit amber.
+// text-espresso / text-milk'ı miras alır — Nav açık zemin, Footer koyu bant); nokta sabit amber.
 //
 // Kaynak/yeniden üretim: marketing/scripts/extract-wordmark not — path'ler statiktir, Switzer
 // değişmedikçe yeniden çıkarmaya gerek yok.

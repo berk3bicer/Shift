@@ -1,13 +1,13 @@
-// TÜM ürün/fiyat iddiaları docs/spec/Shift_Spesifikasyon.md'den birebir alınmıştır.
+// Ürün/fiyat iddiaları dürüst tutulur: yayında olmayan modül "var" gibi anlatılmaz.
 // Her bloğun üstünde kaynak bölüm işaretlidir. Pazarlama abartısı YOK — spec ne diyorsa o.
 
 // Spec 1.3 — Temel Değer Önerisi tablosu (çekirdek satırlar; landing'de sadeleştirildi).
 export const PROBLEM_SOLUTION = [
-  { problem: "Vardiya planı dağınık", current: "Excel / kağıt vardiya", shift: "Sürükle-bırak çizelge" },
+  { problem: "Vardiya planı dağınık", current: "Excel / kâğıt vardiya", shift: "Sürükle-bırak çizelge" },
   { problem: "Görev takibi yok", current: "Sözlü görev dağıtımı", shift: "Kanban görev + foto kanıt" },
   { problem: "Ek mesai hesabı elle", current: "Hesap makinesiyle mesai", shift: "İş Kanunu'na göre otomatik mesai" },
   { problem: "Vardiya değişimi karmaşası", current: "WhatsApp'ta takas kaosu", shift: "Havuzla vardiya değişimi" },
-  { problem: "Hijyen denetimi kağıtta", current: "Deftere hijyen kaydı", shift: "Dijital checklist + HACCP" },
+  { problem: "Hijyen denetimi kâğıtta", current: "Deftere hijyen kaydı", shift: "Dijital checklist + HACCP" },
   { problem: "Ekip iletişimi dağınık", current: "WhatsApp grupları", shift: "Uygulama içi duyuru" },
 ];
 
@@ -68,10 +68,10 @@ export const STATS: {
   text?: string;
   label: string;
 }[] = [
-  { text: "Tek çatı", label: "WhatsApp, Excel ve kağıt yerine tek platform" },
+  { text: "Tek çatı", label: "WhatsApp, Excel ve kâğıt yerine tek platform" },
   { to: 10, suffix: " dk", label: "kurulum — teknik bilgi gerekmez" },
   { prefix: "5–", to: 50, label: "personelli kafeler için ölçeklenir" },
-  { to: 11, label: "modül, vardiyadan hijyene tek çatı" },
+  { to: 11, label: "modüllük yol haritası; çekirdek bugün yayında" },
 ];
 
 // Neden Shift — farklılaştırıcı kartlar (spec 1.5 / 2.3 / 2.4). Tur 8 kuralı: rakip ismi
@@ -85,9 +85,9 @@ export const WHY_CARDS = [
   },
   {
     icon: "ShieldCheck",
-    title: "KVKK, tedarik, hijyen",
-    detail: "Verilerin Avrupa / Türkiye'de. Stok, tedarik ve HACCP denetimi de aynı çatıda — ekip için ayrı, mutfak için ayrı araç gerekmez.",
-    badge: "Tek çatı",
+    title: "Veri ve mevzuat",
+    detail: "Verilerin Avrupa / Türkiye'de. Bugün çekirdek ekip operasyonu tek yerde; stok ve hijyen yol haritasında.",
+    badge: "Çekirdek tek yerde",
   },
   {
     icon: "MessagesSquare",
@@ -130,7 +130,7 @@ export const COMPARISON = {
     { feature: "Türkçe Destek", values: ["full", "none", "full"] },
   ],
   footnote:
-    "Marka değil kategori karşılaştırması: \"Tipik vardiya aracı\" = yurt dışı odaklı ekip/vardiya uygulamaları, \"Tipik POS / adisyon\" = satış odaklı sistemler. \"Faz 2/3\" = Shiftle yol haritasında, henüz yayında değil. Kaynak: Ürün Spesifikasyonu 1.5.",
+    "Marka değil kategori karşılaştırması: \"Tipik vardiya aracı\" = yurt dışı odaklı ekip/vardiya uygulamaları, \"Tipik POS / adisyon\" = satış odaklı sistemler. \"Yakında\" ve \"Planlanıyor\" = Shiftle yol haritasında, henüz yayında değil.",
 };
 
 // Spec 1.5 — TAM matris (/neden-shift sayfası). Landing'deki sade COMPARISON'ın genişletilmişi:
@@ -153,7 +153,7 @@ export const COMPARISON_FULL = {
     { feature: "Türkçe Destek", values: ["full", "none", "full"] },
   ],
   footnote:
-    "Marka değil kategori karşılaştırması — her kategori kendi işini iyi yapar; tablo kapsam farkını gösterir. \"Faz 2/3\" = Shiftle yol haritasında, henüz yayında değil — dürüst etiket. Kaynak: Ürün Spesifikasyonu 1.5.",
+    "Marka değil kategori karşılaştırması — her kategori kendi işini iyi yapar; tablo kapsam farkını gösterir. \"Yakında\" ve \"Planlanıyor\" = Shiftle yol haritasında, henüz yayında değil.",
 };
 
 // Spec 12.3 — Fiyatlandırma (referans). Kapsamlar tabloyla birebir.
@@ -191,6 +191,6 @@ export const PRICING = [
 // Spec 2.3 / 10.3 / 12.1 — güven unsurları.
 export const TRUST = [
   { title: "İş Kanunu uyumlu", detail: "Günlük 11s, haftalık 45s limiti; fazla mesai %50 zamlı — otomatik hesap ve uyarı." },
-  { title: "KVKK uyumlu", detail: "Verileriniz Avrupa / Türkiye veri merkezinde tutulur." },
-  { title: "Türkçe, kafe diliyle", detail: "Arayüz ve jargon kafe operasyonuna göre kalibre — 10 dakikada başlayın." },
+  { title: "KVKK uyumlu", detail: "Verilerin Avrupa / Türkiye veri merkezinde tutulur." },
+  { title: "Türkçe, kafe diliyle", detail: "Arayüz ve jargon kafe operasyonuna göre kalibre — 10 dakikada başla." },
 ];

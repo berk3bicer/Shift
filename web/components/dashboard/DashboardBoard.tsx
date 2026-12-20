@@ -1,19 +1,36 @@
-import type { BranchDto, ShiftDto, TimeOffRequestDto, ShiftNoteDto, StaffDto, PositionDto } from "@/lib/types";
-import { Clock, Calendar, MessageSquare, AlertCircle, Users, CheckCircle2 } from "lucide-react";
 import Link from "next/link";
+import { positionTone } from "@/lib/position-color";
+import { ShiftStatus } from "@/lib/types";
+import type { BranchDto, ShiftDto, TimeOffRequestDto, ShiftNoteDto, StaffDto, PositionDto } from "@/lib/types";
+import { ArrowRight, CalendarCheck, CircleCheck, Clock, MessageSquare, Users, CalendarX2 } from "lucide-react";
+import { Avatar, Card, CardHeader, ButtonLink, EmptyState, StatCard } from "@/components/ui";
+import { formatDayLong, formatDayRange, formatTime, greeting } from "@/lib/date";
+import { formatHours } from "@/lib/format";
+import { TIME_OFF_TYPE } from "@/lib/status";
+
+// createdAt gerçek UTC anı (duvar saati değil) → işletme saat dilimiyle biçimle.
+function noteTime(iso: string): string {
+  return new Intl.DateTimeFormat("tr-TR", { timeZone: "Europe/Istanbul", hour: "2-digit", minute: "2-digit" }).format(new Date(iso));
+}
+
+function shiftHours(s: ShiftDto): number {
+  return Math.max(0, (Date.parse(s.endTime) - Date.parse(s.startTime)) / 3_600_000);
+}
 
 export default function DashboardBoard({
   branch,
   todayShifts,
+  weekShifts,
   pendingTimeOffs,
   recentNotes,
   staffList,
   positions,
   userName,
-  todayStr
+  todayStr,
 }: {
   branch: BranchDto;
   todayShifts: ShiftDto[];
+  weekShifts: ShiftDto[];
   pendingTimeOffs: TimeOffRequestDto[];
   recentNotes: ShiftNoteDto[];
   staffList: StaffDto[];
@@ -21,141 +38,192 @@ export default function DashboardBoard({
   userName: string;
   todayStr: string;
 }) {
+  const firstName = userName.trim().split(/\s+/)[0] ?? "";
+  const sorted = [...todayShifts].sort((a, b) => formatTime(a.startTime).localeCompare(formatTime(b.startTime)));
+  const assignedCount = sorted.filter((s) => s.userId).length;
+  const openCount = sorted.length - assignedCount;
+  const plannedHours = sorted.reduce((sum, s) => sum + shiftHours(s), 0);
+
+  const drafts = weekShifts.filter((s) => s.status === ShiftStatus.Draft).length;
+  const weekOpen = weekShifts.filter((s) => !s.userId && s.startTime.slice(0, 10) >= todayStr).length;
+  const todo = [
+    drafts > 0 && { href: "/schedule", text: `${drafts} vardiya yayınlanmadı`, hint: "Ekip henüz görmüyor" },
+    weekOpen > 0 && { href: "/schedule", text: `${weekOpen} açık vardiya`, hint: "Bu hafta kimseye atanmadı" },
+    pendingTimeOffs.length > 0 && { href: "/timeoff", text: `${pendingTimeOffs.length} izin talebi bekliyor`, hint: "Onayla ya da reddet" },
+    weekShifts.length === 0 && { href: "/schedule", text: "Bu haftanın çizelgesi boş", hint: "Vardiya ekle ya da geçen haftayı kopyala" },
+  ].filter((x) => x !== false);
+
   return (
-    <div className="space-y-8">
-      {/* Karşılama */}
+    <div className="space-y-6">
       <div>
-        <h1 className="font-display text-3xl font-bold text-ink">Günaydın, {userName.split(" ")[0]}! ☀️</h1>
-        <p className="mt-2 text-muted font-medium">
-          {branch.name} için bugünün ({todayStr}) özeti.
+        <h1 className="text-display text-ink">
+          {greeting()}
+          {firstName ? `, ${firstName}` : ""}
+        </h1>
+        <p className="mt-1 text-sm text-muted">
+          {formatDayLong(todayStr)} · {branch.name}
         </p>
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        
-        {/* Sol Kolon: Bugün Kimler Çalışıyor? */}
-        <div className="lg:col-span-2 space-y-6">
-          <div className="bg-surface rounded-2xl shadow-card border border-line overflow-hidden">
-            <div className="p-5 border-b border-line flex items-center justify-between">
-              <h2 className="font-display text-lg font-bold text-ink flex items-center gap-2">
-                <Users className="h-5 w-5 text-signal-deep" />
-                Bugünkü Vardiyalar
-              </h2>
-              <Link href="/schedule" className="text-sm font-semibold text-signal-deep hover:text-ink">
-                Tüm Çizelgeyi Gör &rarr;
-              </Link>
-            </div>
-            <div className="divide-y divide-line">
-              {todayShifts.length === 0 ? (
-                <div className="p-8 text-center text-muted">Bugün için planlanmış bir vardiya bulunmuyor.</div>
-              ) : (
-                todayShifts.map(shift => {
-                  const staff = staffList.find(s => s.id === shift.userId);
-                  const pos = positions.find(p => p.id === shift.positionId);
-                  
-                  // startTime ve endTime sadece saat kısmı (ISO'dan)
-                  const formatTime = (iso: string) => {
-                    const d = new Date(iso);
-                    return d.toLocaleTimeString("tr-TR", { hour: "2-digit", minute: "2-digit" });
-                  };
+      {todo.length > 0 && (
+        <Card className="overflow-hidden">
+          <CardHeader title="Dikkat isteyenler" divider />
+          <ul className="divide-y divide-line">
+            {todo.map((t) => (
+              <li key={t.text}>
+                <Link href={t.href} className="group flex items-center gap-3 px-5 py-3.5 transition-colors hover:bg-subtle">
+                  <span aria-hidden="true" className="size-2 shrink-0 rounded-full bg-accent" />
+                  <span className="min-w-0 flex-1">
+                    <span className="block text-sm font-medium text-ink">{t.text}</span>
+                    <span className="block text-xs text-muted">{t.hint}</span>
+                  </span>
+                  <ArrowRight aria-hidden="true" className="size-4 shrink-0 text-faint transition-transform group-hover:translate-x-0.5" />
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </Card>
+      )}
 
+      <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+        <StatCard
+          label="Bugün vardiyada"
+          value={assignedCount}
+          hint={openCount > 0 ? `${openCount} açık vardiya` : undefined}
+          icon={<CalendarCheck />}
+        />
+        <StatCard label="Planlı saat" value={formatHours(plannedHours)} icon={<Clock />} />
+        <StatCard
+          label="Bekleyen izin"
+          value={pendingTimeOffs.length}
+          attention={pendingTimeOffs.length > 0}
+          href="/timeoff"
+          icon={<CalendarX2 />}
+        />
+        <StatCard label="Ekip" value={staffList.length} href="/ekip" icon={<Users />} />
+      </div>
+
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
+        <div className="space-y-6 lg:col-span-2">
+          <Card className="overflow-hidden">
+            <CardHeader
+              title="Bugünkü vardiyalar"
+              divider
+              actions={
+                <ButtonLink href="/schedule" variant="ghost" size="sm" rightIcon={<ArrowRight />}>
+                  Çizelgeye git
+                </ButtonLink>
+              }
+            />
+            {sorted.length === 0 ? (
+              <EmptyState
+                compact
+                icon={<CalendarX2 />}
+                title="Bugün vardiya yok"
+                description="Bugün için planlanmış bir vardiya bulunmuyor."
+              />
+            ) : (
+              <ul className="divide-y divide-line">
+                {sorted.map((shift) => {
+                  const staff = staffList.find((s) => s.id === shift.userId);
+                  const pos = positions.find((p) => p.id === shift.positionId);
+                  const name = staff?.fullName ?? shift.userFullName;
                   return (
-                    <div key={shift.id} className="p-4 flex items-center justify-between hover:bg-paper transition-colors">
-                      <div className="flex items-center gap-4">
-                        <div className="h-10 w-10 rounded-full bg-paper-deep flex items-center justify-center font-bold text-muted border border-line">
-                          {staff?.fullName.charAt(0) || "?"}
-                        </div>
-                        <div>
-                          <p className="font-bold text-ink">{staff?.fullName || "Açık Vardiya"}</p>
-                          <div className="flex items-center gap-2 text-xs font-medium mt-0.5">
-                            <span className="px-2 py-0.5 rounded-full text-white" style={{ backgroundColor: pos?.colorCode || '#a39889' }}>
-                              {pos?.name || "Bilinmiyor"}
-                            </span>
-                          </div>
+                    <li key={shift.id} className="flex items-center justify-between gap-4 px-5 py-3.5">
+                      <div className="flex min-w-0 items-center gap-3">
+                        <Avatar name={name} size="md" className={name ? undefined : "opacity-60"} />
+                        <div className="min-w-0">
+                          <p className={name ? "truncate text-sm font-medium text-ink" : "truncate text-sm font-medium text-faint"}>
+                            {name ?? "Açık vardiya"}
+                          </p>
+                          <p className="mt-0.5 flex items-center gap-1.5 text-xs text-muted">
+                            <span
+                              aria-hidden="true"
+                              className="size-2 shrink-0 rounded-full"
+                              style={{ backgroundColor: positionTone(pos?.colorCode ?? shift.positionColor) }}
+                            />
+                            <span className="truncate">{pos?.name ?? shift.positionName}</span>
+                          </p>
                         </div>
                       </div>
-                      <div className="flex items-center gap-2 bg-paper-deep px-3 py-1.5 rounded-lg text-sm font-bold text-muted">
-                        <Clock className="h-4 w-4 text-faint" />
-                        {formatTime(shift.startTime)} - {formatTime(shift.endTime)}
+                      <div className="shrink-0 text-right">
+                        <p className="text-sm font-medium tabular-nums text-ink">
+                          {formatTime(shift.startTime)}–{formatTime(shift.endTime)}
+                        </p>
+                        <p className="mt-0.5 text-xs tabular-nums text-muted">{formatHours(shiftHours(shift))}</p>
                       </div>
-                    </div>
+                    </li>
                   );
-                })
-              )}
-            </div>
-          </div>
-          
-          {/* Son Vardiya Notları */}
-          <div className="bg-surface rounded-2xl shadow-card border border-line overflow-hidden">
-            <div className="p-5 border-b border-line flex items-center justify-between">
-              <h2 className="font-display text-lg font-bold text-ink flex items-center gap-2">
-                <MessageSquare className="h-5 w-5 text-sage-deep" />
-                Son Vardiya Notları
-              </h2>
-              <Link href="/shift-notes" className="text-sm font-semibold text-signal-deep hover:text-ink">
-                Deftere Git &rarr;
-              </Link>
-            </div>
-            <div className="p-5 space-y-4 bg-paper">
-              {recentNotes.length === 0 ? (
-                <p className="text-muted text-sm text-center py-4">Yakın zamanda not bırakılmamış.</p>
-              ) : (
-                recentNotes.slice(0, 3).map(note => (
-                  <div key={note.id} className="bg-surface p-4 rounded-xl border border-line shadow-card relative">
-                    <div className="flex justify-between items-start mb-2">
-                      <span className="text-xs font-bold text-ink bg-paper-deep px-2 py-1 rounded">
-                        {note.createdByUserName ?? "Bilinmeyen"}
-                      </span>
-                      <span className="text-[11px] font-semibold text-faint">
-                        {new Date(note.createdAt).toLocaleTimeString("tr-TR", { hour: "2-digit", minute: "2-digit" })}
-                      </span>
-                    </div>
-                    <p className="text-sm text-muted line-clamp-2">{note.content}</p>
-                  </div>
-                ))
-              )}
-            </div>
-          </div>
-        </div>
+                })}
+              </ul>
+            )}
+          </Card>
 
-        {/* Sağ Kolon: Dikkat Gerektirenler */}
-        <div className="col-span-1 space-y-6">
-          <div className="bg-surface rounded-2xl shadow-card border border-signal/30 overflow-hidden">
-            <div className="p-5 border-b border-signal/20 bg-cream flex items-center gap-2">
-              <AlertCircle className="h-5 w-5 text-signal-deep" />
-              <h2 className="font-display text-lg font-bold text-ink">Bekleyen İzinler</h2>
-            </div>
-            <div className="p-1">
-              {pendingTimeOffs.length === 0 ? (
-                <div className="p-6 text-center">
-                  <CheckCircle2 className="h-8 w-8 text-sage mx-auto mb-2" />
-                  <p className="text-muted font-medium text-sm">Bekleyen işlem yok.</p>
-                </div>
-              ) : (
-                <div className="divide-y divide-line">
-                  {pendingTimeOffs.map(req => (
-                    <div key={req.id} className="p-4 flex flex-col gap-2 hover:bg-paper transition-colors">
-                      <div className="flex justify-between items-start">
-                        <span className="font-bold text-sm text-ink">{req.userFullName}</span>
-                        <span className={`text-[10px] uppercase font-bold px-1.5 py-0.5 rounded ${req.type === 0 ? 'bg-sage-soft text-sage-deep' : 'bg-terra-soft text-terra'}`}>
-                          {req.type === 0 ? "Yıllık İzin" : "Mazeret İzni"}
+          <Card className="overflow-hidden">
+            <CardHeader
+              title="Son vardiya notları"
+              divider
+              actions={
+                <ButtonLink href="/shift-notes" variant="ghost" size="sm" rightIcon={<ArrowRight />}>
+                  Deftere git
+                </ButtonLink>
+              }
+            />
+            {recentNotes.length === 0 ? (
+              <EmptyState compact icon={<MessageSquare />} title="Henüz not yok" description="Yakın zamanda not bırakılmamış." />
+            ) : (
+              <ul className="divide-y divide-line">
+                {recentNotes.slice(0, 3).map((note) => (
+                  <li key={note.id} className="px-5 py-3.5">
+                    <div className="flex items-center justify-between gap-3">
+                      <span className="flex min-w-0 items-center gap-2">
+                        <Avatar name={note.createdByUserName} size="xs" />
+                        <span className="truncate text-[13px] font-medium text-ink">
+                          {note.createdByUserName ?? "Bilinmeyen"}
                         </span>
-                      </div>
-                      <div className="flex items-center gap-1.5 text-xs font-medium text-muted">
-                        <Calendar className="h-3.5 w-3.5 text-faint" />
-                        {req.startDate} {req.startDate !== req.endDate ? ` - ${req.endDate}` : ""}
-                      </div>
-                      <Link href="/timeoff" className="mt-2 w-full rounded-lg bg-cream py-2 text-center text-xs font-bold text-signal-deep transition-colors hover:bg-signal hover:text-ink">
-                        İncele
-                      </Link>
+                      </span>
+                      <span className="shrink-0 text-xs tabular-nums text-faint">{noteTime(note.createdAt)}</span>
                     </div>
-                  ))}
-                </div>
-              )}
-            </div>
-          </div>
+                    <p className="mt-1.5 line-clamp-2 text-sm text-muted">{note.content}</p>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </Card>
         </div>
 
+        <div>
+          <Card className="overflow-hidden">
+            <CardHeader
+              title="Bekleyen izinler"
+              divider
+              actions={
+                pendingTimeOffs.length > 0 ? (
+                  <ButtonLink href="/timeoff" variant="ghost" size="sm" rightIcon={<ArrowRight />}>
+                    İncele
+                  </ButtonLink>
+                ) : undefined
+              }
+            />
+            {pendingTimeOffs.length === 0 ? (
+              <EmptyState compact icon={<CircleCheck />} title="Bekleyen talep yok" />
+            ) : (
+              <ul className="divide-y divide-line">
+                {pendingTimeOffs.map((req) => (
+                  <li key={req.id} className="flex items-center gap-3 px-5 py-3.5">
+                    <Avatar name={req.userFullName} size="md" />
+                    <div className="min-w-0">
+                      <p className="truncate text-sm font-medium text-ink">{req.userFullName}</p>
+                      <p className="mt-0.5 text-xs text-muted">
+                        {TIME_OFF_TYPE[req.type] ?? "İzin"} · {formatDayRange(req.startDate, req.endDate)}
+                      </p>
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </Card>
+        </div>
       </div>
     </div>
   );

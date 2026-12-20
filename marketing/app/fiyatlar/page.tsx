@@ -1,14 +1,14 @@
 import type { Metadata } from "next";
-import { ShieldCheck } from "lucide-react";
+import { Plus } from "lucide-react";
 import { TRUST } from "@/lib/content";
-import Pricing from "@/components/Pricing";
-import Reveal, { RevealStagger, RevealItem } from "@/components/Reveal";
-import ScriptWord from "@/components/ScriptWord";
+import { Section, SectionHeading } from "@/components/ui";
+import PlanPicker from "@/components/visuals/PlanPicker";
+import NextUp from "@/components/openings/NextUp";
 import CtaBand from "@/components/CtaBand";
 
 // /fiyatlar — landing'deki Pricing bileşeni (spec 12.3 birebir) + güven kartları + SSS (Tur 7).
 // SSS native <details>/<summary> — JS'siz, erişilebilir, reduced-motion sorunu yok.
-// Cevaplar DÜRÜST: Faz 2/3 modülleri "gelince pakete dahil olur" diye anlatılır, "var" denmez.
+// Cevaplar DÜRÜST: yakında/planlanan modüller "gelince pakete dahil olur" diye anlatılır, "var" denmez.
 
 export const metadata: Metadata = {
   title: "Fiyatlar — Shiftle",
@@ -27,11 +27,11 @@ const FAQ = [
   },
   {
     q: "Pilot programı nedir, gerçekten ücretsiz mi?",
-    a: "İlk kafelerle birebir çalışıyoruz: kurulumdan ilk vardiyaya kadar yanında oluruz. Pilot dönemi tamamen ücretsiz ve taahhütsüz — ana sayfadaki formdan başvurabilirsin.",
+    a: "İlk kafelerle birebir çalışıyoruz: kurulumdan ilk vardiyaya kadar yanında oluruz. Pilot dönemi tamamen ücretsiz ve taahhütsüz — Ücretsiz başla ile hesabını aç, kurulumda yanındayız.",
   },
   {
     q: "Stok, tedarik ve hijyen modülleri fiyata dahil mi?",
-    a: "Bu modüller henüz yayında değil — stok ve tedarik Faz 2'de, hijyen/HACCP Faz 3'te geliyor. Yayınlandıklarında tabloda göründükleri pakete ek ücretsiz dahil olacaklar. Bugün çalışan çekirdek: vardiya, görev/checklist, giriş-çıkış & mesai, vardiya havuzu ve duyurular.",
+    a: "Bu modüller henüz yayında değil — stok ve tedarik yakında, hijyen/HACCP ise planlanıyor. Yayınlandıklarında tabloda göründükleri pakete ek ücretsiz dahil olacaklar. Bugün çalışan çekirdek: vardiya, görev/checklist, giriş-çıkış & mesai, vardiya havuzu ve duyurular.",
   },
   {
     q: "Verilerim nerede tutuluyor?",
@@ -46,78 +46,41 @@ const FAQ = [
 export default function PricingPage() {
   return (
     <main>
-      <section className="relative overflow-hidden bg-[var(--color-paper)] pb-12 pt-28 lg:pt-36">
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute -top-24 right-[-8%] h-[24rem] w-[24rem] rounded-full opacity-50 blur-3xl"
-          style={{ background: "radial-gradient(circle, var(--color-warm-soft), transparent 65%)" }}
-        />
-        <div className="relative mx-auto max-w-6xl px-5 text-center sm:px-8">
-          <span className="anim-rise inline-block text-sm font-bold uppercase tracking-wider text-[var(--color-coffee)]" style={{ animationDelay: "40ms" }}>
-            Fiyatlandırma
-          </span>
-          <h1 className="anim-rise font-display mx-auto mt-3 max-w-3xl text-4xl font-extrabold leading-[1.08] text-[var(--color-ink)] sm:text-5xl" style={{ animationDelay: "120ms" }}>
-            Şube başına, aylık. <ScriptWord>Sürpriz yok.</ScriptWord>
-          </h1>
-          <p className="anim-rise mx-auto mt-5 max-w-2xl text-lg leading-relaxed text-[var(--color-muted)]" style={{ animationDelay: "200ms" }}>
-            Küçük kafeden büyüyen zincire — ihtiyacın kadar modül. Gizli ücret yok, zorunlu üst paket
-            yok, pilot dönemi ücretsiz.
-          </p>
+      <PlanPicker />
+
+      <Section className="pt-0 sm:pt-0">
+        <dl className="grid overflow-hidden rounded-xl border border-line md:grid-cols-3">
+          {TRUST.map((t) => (
+            <div key={t.title} className="border-b border-line p-6 last:border-b-0 md:border-b-0 md:border-r md:last:border-r-0">
+              <dt className="font-display text-lg font-bold text-espresso">{t.title}</dt>
+              <dd className="mt-2 text-base text-muted">{t.detail}</dd>
+            </div>
+          ))}
+        </dl>
+      </Section>
+
+      <Section className="pt-0 sm:pt-0">
+        <SectionHeading title="Sık sorulanlar" />
+        <div className="mt-10 max-w-[48rem] divide-y divide-line border-y border-line">
+          {FAQ.map((f) => (
+            <details key={f.q} className="faq group py-5 [&_summary::-webkit-details-marker]:hidden">
+              <summary className="flex cursor-pointer list-none items-center justify-between gap-4 font-display text-lg font-bold text-espresso">
+                {f.q}
+                <Plus
+                  size={18}
+                  aria-hidden="true"
+                  className="shrink-0 text-muted transition-transform duration-200 group-open:rotate-45"
+                />
+              </summary>
+              <p className="mt-3 max-w-[62ch] text-base text-muted">{f.a}</p>
+            </details>
+          ))}
         </div>
-      </section>
+      </Section>
 
-      <Pricing hideHeader />
+      <NextUp href="/kaynaklar/kafe-rehberi" title="Kafe rehberi" text="rakamlarla ekip yönetimi" />
 
-      {/* Güven şeridi */}
-      <section className="bg-[var(--color-paper-deep)] py-14 sm:py-20">
-        <div className="mx-auto max-w-6xl px-5 sm:px-8">
-          <RevealStagger className="grid gap-4 md:grid-cols-3" stagger={0.08}>
-            {TRUST.map((t) => (
-              <RevealItem key={t.title}>
-                <div className="flex h-full flex-col rounded-2xl card-warm p-6">
-                  <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-[var(--color-barista)]/12 text-[var(--color-barista)]">
-                    <ShieldCheck size={19} />
-                  </span>
-                  <h2 className="font-display mt-3 text-base font-bold text-[var(--color-ink)]">{t.title}</h2>
-                  <p className="mt-1.5 text-sm leading-relaxed text-[var(--color-muted)]">{t.detail}</p>
-                </div>
-              </RevealItem>
-            ))}
-          </RevealStagger>
-        </div>
-      </section>
-
-      {/* SSS */}
-      <section className="bg-[var(--color-paper)] py-16 sm:py-24">
-        <div className="mx-auto max-w-3xl px-5 sm:px-8">
-          <Reveal className="text-center">
-            <span className="text-sm font-bold uppercase tracking-wider text-[var(--color-coffee)]">SSS</span>
-            <h2 className="font-display mt-3 text-2xl font-extrabold leading-tight text-[var(--color-ink)] sm:text-3xl">
-              Sık sorulanlar
-            </h2>
-          </Reveal>
-          <RevealStagger className="mt-10 space-y-3" stagger={0.05}>
-            {FAQ.map((f) => (
-              <RevealItem key={f.q} y={20}>
-                <details className="group rounded-2xl card-warm px-6 py-4 open:pb-5 [&_summary::-webkit-details-marker]:hidden">
-                  <summary className="flex cursor-pointer list-none items-center justify-between gap-4 text-left font-display text-base font-bold text-[var(--color-ink)]">
-                    {f.q}
-                    <span
-                      aria-hidden="true"
-                      className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[var(--color-cream)] text-[var(--color-signal-deep)] transition-transform duration-200 group-open:rotate-45"
-                    >
-                      +
-                    </span>
-                  </summary>
-                  <p className="mt-3 text-sm leading-relaxed text-[var(--color-muted)]">{f.a}</p>
-                </details>
-              </RevealItem>
-            ))}
-          </RevealStagger>
-        </div>
-      </section>
-
-      <CtaBand title="Önce dene, sonra karar ver." sub="Pilot dönemi ücretsiz ve taahhütsüz — kurulumdan ilk vardiyaya birlikte geçelim." />
+      <CtaBand title="Paketini sonra seç, önce bir hafta kur." />
     </main>
   );
 }

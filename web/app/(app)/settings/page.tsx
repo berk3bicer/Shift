@@ -10,8 +10,6 @@ export default async function SettingsPage() {
   const settings = await getOvertimeSettings();
 
   return (
-    <div className="space-y-6">
-      <OvertimeSettingsForm initialSettings={settings} />
-    </div>
+    <OvertimeSettingsForm initialSettings={settings} />
   );
 }

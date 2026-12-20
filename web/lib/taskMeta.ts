@@ -3,11 +3,12 @@ export const STATUS_LABEL = ["Yapılacak", "Devam Ediyor", "Tamamlandı"];
 export const STATUS_ORDER = [0, 1, 2]; // ToDo, InProgress, Done
 
 export const PRIORITY_LABEL = ["Düşük", "Orta", "Yüksek", "Acil"];
+// Eski sınıf dizisi — yeni kodda lib/status.ts → TASK_PRIORITY + <Badge tone> kullan.
 export const PRIORITY_BADGE = [
-  "bg-paper-deep text-muted",
-  "bg-cream text-signal-deep",
-  "bg-terra-soft text-terra",
-  "bg-red-100 text-red-700",
+  "bg-subtle text-muted",
+  "bg-info-soft text-info-ink",
+  "bg-warning-soft text-warning-ink",
+  "bg-danger-soft text-danger-ink",
 ];
 
 export const CATEGORY_LABEL = ["Temizlik", "Servis", "Mutfak", "Tedarik", "Teknik", "Eğitim"];

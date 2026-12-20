@@ -7,7 +7,7 @@
 //
 // variant:
 //  - "default": koyu zemin (açık zeminli sayfalarda — shell/auth). Favicon ana hali.
-//  - "onDark":  amber zemin, koyu bloklar (koyu bant üstünde — kontrast için).
+//  - "onDark":  krem zemin, koyu bloklar, amber aktif blok (koyu bant üstünde — kontrast için).
 
 type MarkVariant = "default" | "onDark";
 
@@ -23,9 +23,9 @@ export default function ShiftleMark({
   variant?: MarkVariant;
 }) {
   const onDark = variant === "onDark";
-  const bg = onDark ? AMBER : INK;
+  const bg = onDark ? PAPER : INK;
   const block = onDark ? INK : PAPER; // ana bloklar + soluk kutucuklar
-  const active = onDark ? INK : AMBER; // ortadaki "aktif vardiya" bloğu
+  const active = AMBER; // ortadaki "aktif vardiya" bloğu, iki zeminde de tek turuncu
 
   return (
     <svg

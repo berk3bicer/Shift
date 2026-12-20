@@ -1,23 +1,15 @@
+import ModulesBoard from "@/components/openings/ModulesBoard";
 import type { Metadata } from "next";
 import Link from "next/link";
-import {
-  ArrowRight,
-  ArrowRightLeft,
-  CalendarDays,
-  Clock,
-  KanbanSquare,
-  Package,
-  SprayCan,
-} from "lucide-react";
-import type { LucideIcon } from "lucide-react";
-import { MODULE_PAGES, ROADMAP_MODULES } from "@/lib/modules";
-import Reveal, { RevealStagger, RevealItem } from "@/components/Reveal";
-import ScriptWord from "@/components/ScriptWord";
+import { MODULE_PAGES, ROADMAP_MODULES, phaseLabel } from "@/lib/modules";
+import { Section, SectionHeading } from "@/components/ui";
+import NextUp from "@/components/openings/NextUp";
 import CtaBand from "@/components/CtaBand";
+import MiniVisual from "@/components/visuals/MiniVisual";
+import { ArrowRight } from "lucide-react";
 
-// /moduller — tüm modüllerin özeti (Tur 7). Detay sayfası olan 6 modül büyük kart + link;
-// geri kalanı (spec Modül 7–11) "yol haritası" şeridinde faz etiketiyle, LİNKSİZ (dürüstlük:
-// sayfası olmayan modüle link verilmez, olmayan modül "var" gibi sunulmaz).
+// /moduller — detay sayfası olan modüller tek çerçevede satır satır; sayfası olmayanlar
+// linksiz, durumuyla. Henüz yayında olmayan modül "var" gibi sunulmaz.
 
 export const metadata: Metadata = {
   title: "Modüller — Shiftle",
@@ -25,107 +17,91 @@ export const metadata: Metadata = {
     "Vardiya, görev, giriş-çıkış, vardiya havuzu bugün; stok, tedarik ve hijyen yol haritasında. Shiftle'nin tüm modülleri tek sayfada.",
 };
 
-const ICONS: Record<string, LucideIcon> = {
-  CalendarDays,
-  KanbanSquare,
-  Clock,
-  ArrowRightLeft,
-  Package,
-  SprayCan,
-};
+const JOURNEY = [
+  { when: "Pazar", title: "Hafta kurulur", text: "Vardiyalar takvime girer, çakışma ve saat limiti anında görünür, hafta yayınlanır.", href: "/moduller/vardiya" },
+  { when: "Sabah", title: "Kapı açılır", text: "Ekip telefonundan giriş yapar, açılış listesi madde madde işaretlenir.", href: "/moduller/gorev" },
+  { when: "Gün içi", title: "Plan bozulur", text: "Gelemeyen vardiyasını havuza bırakır, aynı roldeki biri alır.", href: "/moduller/vardiya-havuzu" },
+  { when: "Ay sonu", title: "Hesap hazır", text: "Giriş-çıkış kayıtları mesaiye dönüşür, onaylayıp CSV olarak indirirsin.", href: "/moduller/giris-cikis" },
+];
+
+function Status({ live, label }: { live: boolean; label: string }) {
+  return (
+    <span
+      className={`inline-flex shrink-0 items-center gap-1.5 text-sm ${live ? "text-ok" : "text-muted"}`}
+    >
+      <span aria-hidden="true" className={`size-1.5 rounded-full ${live ? "bg-ok" : "bg-line-strong"}`} />
+      {label}
+    </span>
+  );
+}
 
 export default function ModulesIndexPage() {
   return (
     <main>
-      <section className="relative overflow-hidden bg-[var(--color-paper)] pb-14 pt-28 lg:pt-36">
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute -top-24 right-[-8%] h-[24rem] w-[24rem] rounded-full opacity-50 blur-3xl"
-          style={{ background: "radial-gradient(circle, var(--color-warm-soft), transparent 65%)" }}
+      <ModulesBoard />
+
+      <Section>
+        <SectionHeading title="Bir vardiyanın yolculuğu" lead="Modüller ayrı ayrı durmaz; bir günün sırasıyla birbirine bağlanır." />
+        <ol className="mt-12">
+          {JOURNEY.map((j) => (
+            <li key={j.title} data-rise className="border-t-2 border-espresso">
+              <Link href={j.href} className="journey group grid gap-2 py-7 md:grid-cols-[14rem_minmax(0,1fr)_auto] md:items-center md:gap-8">
+                <span className="font-display text-3xl font-extrabold tracking-tight">{j.when}</span>
+                <span>
+                  <span className="block font-display text-h3">{j.title}</span>
+                  <span className="mt-1 block max-w-[60ch] text-base">{j.text}</span>
+                </span>
+                <ArrowRight aria-hidden="true" className="size-9 transition-transform duration-300 group-hover:translate-x-2" />
+              </Link>
+            </li>
+          ))}
+        </ol>
+      </Section>
+
+      <Section className="pt-0 sm:pt-0">
+        <SectionHeading title="Her birinin içi" />
+        <ul className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          {MODULE_PAGES.map((m) => (
+            <li key={m.slug} data-rise>
+              <Link href={`/moduller/${m.slug}`} className="card-tap group flex h-full flex-col rounded-3xl p-3">
+                <MiniVisual slug={m.slug} />
+                <div className="flex flex-1 items-end justify-between gap-3 px-2 pb-2 pt-4">
+                  <span>
+                    <span className="block font-display text-h3 text-espresso">{m.name}</span>
+                    <span className="mt-1 block text-base text-muted">{m.short}</span>
+                    <span className="mt-2 block">
+                      <Status live={!m.phase} label={m.phase ? "Yakında" : "Yayında"} />
+                    </span>
+                  </span>
+                  <ArrowRight size={18} aria-hidden="true" className="card-arrow shrink-0 text-espresso" />
+                </div>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </Section>
+
+      <Section className="pt-0 sm:pt-0">
+        <SectionHeading
+          title="Yol haritasındakiler"
+          lead="Hepsini aynı anda değil, sırayla inşa ediyoruz; derinlik genişlikten önce gelir."
         />
-        <div className="relative mx-auto max-w-6xl px-5 sm:px-8">
-          <span className="anim-rise inline-block text-sm font-bold uppercase tracking-wider text-[var(--color-coffee)]" style={{ animationDelay: "40ms" }}>
-            Modüller
-          </span>
-          <h1 className="anim-rise font-display mt-3 max-w-3xl text-4xl font-extrabold leading-[1.08] text-[var(--color-ink)] sm:text-5xl" style={{ animationDelay: "120ms" }}>
-            Operasyonun <ScriptWord>her parçası</ScriptWord> için bir modül.
-          </h1>
-          <p className="anim-rise mt-5 max-w-2xl text-lg leading-relaxed text-[var(--color-muted)]" style={{ animationDelay: "200ms" }}>
-            Önce çekirdek: vardiya, görev, giriş-çıkış ve havuz bugün hazır. Stok, tedarik ve hijyen
-            yol haritasında — hangi modülün ne zaman geleceğini açıkça söylüyoruz.
-          </p>
-        </div>
-      </section>
+        <ul className="mt-10 divide-y divide-line overflow-hidden rounded-xl border border-line">
+          {ROADMAP_MODULES.map((m) => (
+            <li key={m.name} className="grid items-center gap-x-8 gap-y-1 px-5 py-5 sm:grid-cols-[minmax(0,1fr)_auto] sm:px-7">
+              <div>
+                <h3 className="font-display text-lg font-bold text-espresso">{m.name}</h3>
+                <p className="mt-0.5 max-w-[62ch] text-base text-muted">{m.desc}</p>
+              </div>
+              <Status live={m.tag === "Çekirdekte"} label={m.tag === "Çekirdekte" ? "Yayında" : phaseLabel(m.tag)} />
+            </li>
+          ))}
+        </ul>
+      </Section>
 
-      {/* Detay sayfalı 6 modül */}
-      <section className="bg-[var(--color-paper)] pb-16 sm:pb-24">
-        <div className="mx-auto max-w-6xl px-5 sm:px-8">
-          <RevealStagger className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3" stagger={0.08}>
-            {MODULE_PAGES.map((m) => {
-              const Icon = ICONS[m.icon] ?? CalendarDays;
-              return (
-                <RevealItem key={m.slug}>
-                  <Link
-                    href={`/moduller/${m.slug}`}
-                    className="group flex h-full flex-col rounded-2xl card-warm p-6 transition-all duration-300 hover:border-[var(--color-signal)]/60"
-                  >
-                    <div className="flex items-center justify-between">
-                      <span
-                        className="flex h-11 w-11 items-center justify-center rounded-xl"
-                        style={{ backgroundColor: "var(--color-espresso)", color: "var(--color-foam)" }}
-                      >
-                        <Icon size={20} />
-                      </span>
-                      {m.phase && (
-                        <span className="rounded-full bg-[var(--color-signal)]/15 px-2.5 py-1 text-[10px] font-bold text-[var(--color-signal-deep)]">
-                          {m.phase}
-                        </span>
-                      )}
-                    </div>
-                    <h2 className="font-display mt-4 text-lg font-bold text-[var(--color-ink)]">{m.name}</h2>
-                    <p className="mt-1.5 flex-1 text-sm leading-relaxed text-[var(--color-muted-warm)]">{m.headline} {m.short}.</p>
-                    <span className="mt-5 inline-flex items-center gap-1.5 text-sm font-bold text-[var(--color-signal-deep)] transition-colors group-hover:text-[var(--color-ink)]">
-                      İncele <ArrowRight size={14} className="transition-transform group-hover:translate-x-0.5" />
-                    </span>
-                  </Link>
-                </RevealItem>
-              );
-            })}
-          </RevealStagger>
+      <NextUp href="/neden-shift" title="Neden Shiftle?" text="bu modüller neyin yerini alıyor" />
 
-          {/* Yol haritası şeridi — sayfası olmayan modüller, faz etiketiyle */}
-          <Reveal className="mt-16">
-            <h2 className="font-display text-xl font-extrabold text-[var(--color-ink)]">…ve yol haritasındakiler</h2>
-            <p className="mt-2 max-w-2xl text-sm text-[var(--color-muted)]">
-              Spesifikasyonda 11 modül var; hepsini aynı anda değil, fazlara yayarak inşa ediyoruz —
-              derinlik genişlikten önce gelir.
-            </p>
-          </Reveal>
-          <RevealStagger className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3" stagger={0.06}>
-            {ROADMAP_MODULES.map((m) => (
-              <RevealItem key={m.name}>
-                <article className="flex h-full flex-col rounded-2xl border border-dashed border-[var(--color-line-strong)] bg-[var(--color-cream)]/40 p-5">
-                  <div className="flex items-center justify-between gap-3">
-                    <h3 className="font-display text-base font-bold text-[var(--color-ink)]">{m.name}</h3>
-                    <span
-                      className={`shrink-0 rounded-full px-2.5 py-1 text-[10px] font-bold ${
-                        m.tag === "Çekirdekte"
-                          ? "bg-[var(--color-barista)]/12 text-[var(--color-barista)]"
-                          : "bg-[var(--color-signal)]/15 text-[var(--color-signal-deep)]"
-                      }`}
-                    >
-                      {m.tag}
-                    </span>
-                  </div>
-                  <p className="mt-2 text-sm leading-relaxed text-[var(--color-muted)]">{m.desc}</p>
-                </article>
-              </RevealItem>
-            ))}
-          </RevealStagger>
-        </div>
-      </section>
-
-      <CtaBand />
+      <CtaBand title="Çekirdek modüller bugün hazır." />
     </main>
   );
 }

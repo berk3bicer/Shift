@@ -1,17 +1,26 @@
-import { getTimeClocks, getStaff, getBranches, getMe } from "@/lib/api-server";
+import { Building2 } from "lucide-react";
+import { EmptyState } from "@/components/ui";
+import { getTimeClocks, getBranches, getMe } from "@/lib/api-server";
 import { selectBranch } from "@/lib/branch";
 import TimeClockBoard from "@/components/timeclock/TimeClockBoard";
 import { Metadata } from "next";
 
 export const metadata: Metadata = {
-  title: "Puantaj Yönetimi | Shiftle",
+  title: "Puantaj | Shiftle",
 };
 
 export default async function TimeClockPage() {
-  const [branches, staff, me] = await Promise.all([getBranches(), getStaff(), getMe()]);
+  const [branches, me] = await Promise.all([getBranches(), getMe()]);
   const branch = await selectBranch(branches);
   if (!branch) {
-    return <p className="text-sm text-muted">Henüz şube yok.</p>;
+    return (
+      <EmptyState
+        bordered
+        icon={<Building2 />}
+        title="Önce bir şube ekle"
+        description="Bu ekranı kullanmak için en az bir şubeye ihtiyacın var."
+      />
+    );
   }
 
   // Şubenin tüm puantaj kayıtları (yönetici görünümü).
@@ -22,7 +31,6 @@ export default async function TimeClockPage() {
       initialClocks={clocks}
       branchId={branch.id}
       meId={me.userId}
-      meName={me.name ?? "Ben"}
     />
   );
 }

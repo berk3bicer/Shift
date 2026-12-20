@@ -4,7 +4,7 @@ import { useState } from "react";
 import type { BranchDto, PositionDto } from "@/lib/types";
 import { ASSIGNABLE_ROLES, RoleType } from "@/lib/types";
 import { createStaff, createPosition, ApiClientError } from "@/lib/api-client";
-import { X } from "lucide-react";
+import { Alert, Button, Field, Input, Modal, ModalBody, ModalFooter, Select } from "@/components/ui";
 
 // Pozisyon dropdown'unda "yeni yaz" moduna geçiren sentinel değer (gerçek bir id değil).
 const NEW_POSITION = "__new__";
@@ -79,118 +79,87 @@ export default function TeamModal({
     }
   }
 
-  const fieldClass =
-    "w-full rounded-xl border border-line-strong bg-surface px-3 py-2.5 text-sm text-ink focus:border-signal focus:outline-none focus:ring-2 focus:ring-signal/20 transition-all";
+  const roleDescription = ASSIGNABLE_ROLES.find((r) => r.value === role)?.description;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-ink/40 p-4 backdrop-blur-sm transition-opacity" onClick={onClose}>
-      <form
-        onClick={(e) => e.stopPropagation()}
-        onSubmit={onSubmit}
-        className="w-full max-w-md space-y-6 rounded-2xl bg-surface p-6 shadow-float ring-1 ring-ink/5 animate-in fade-in zoom-in-95 duration-200"
-      >
-        <div className="flex items-center justify-between">
-          <div>
-            <h2 className="font-display text-xl font-bold text-ink">Personel Ekle</h2>
-            <p className="text-sm text-muted mt-1">Davet e-postası gönderilir; personel şifresini kendi kurar.</p>
-          </div>
-          <button type="button" onClick={onClose} className="rounded-full p-1.5 text-faint hover:bg-paper-deep hover:text-ink transition-colors">
-            <X className="h-5 w-5" />
-          </button>
-        </div>
+    <Modal
+      title="Personel davet et"
+      description="Davet e-postası gönderilir; personel şifresini kendi kurar."
+      onClose={onClose}
+      dismissible={!saving}
+    >
+      <form onSubmit={onSubmit}>
+        <ModalBody>
+          {error && <Alert tone="danger">{error}</Alert>}
 
-        {error && <div className="rounded-lg bg-red-50 px-4 py-3 text-sm font-medium text-red-800 border border-red-200">{error}</div>}
-
-        <div className="space-y-4">
-          <div className="space-y-1.5">
-            <label className="text-sm font-semibold text-muted">Ad Soyad</label>
-            <input
+          <Field label="Ad soyad" htmlFor="team-name">
+            <Input
+              id="team-name"
               type="text"
               value={fullName}
               onChange={(e) => setFullName(e.target.value)}
               maxLength={200}
               placeholder="Örn: Ayşe Yılmaz"
-              className={`${fieldClass} placeholder:text-faint`}
             />
-          </div>
+          </Field>
 
-          <div className="space-y-1.5">
-            <label className="text-sm font-semibold text-muted">E-posta</label>
-            <input
+          <Field label="E-posta" htmlFor="team-email">
+            <Input
+              id="team-email"
               type="email"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               placeholder="ornek@isletme.com"
-              className={`${fieldClass} placeholder:text-faint`}
             />
-          </div>
+          </Field>
 
-          <div className="space-y-1.5">
-            <label className="text-sm font-semibold text-muted">Rol (Yetki)</label>
-            <select
-              value={role}
-              onChange={(e) => setRole(Number(e.target.value))}
-              className={`${fieldClass} cursor-pointer`}
-            >
+          <Field label="Rol" htmlFor="team-role" hint={roleDescription}>
+            <Select id="team-role" value={role} onChange={(e) => setRole(Number(e.target.value))}>
               {ASSIGNABLE_ROLES.map((r) => (
-                <option key={r.value} value={r.value}>{r.label} — {r.description}</option>
+                <option key={r.value} value={r.value}>{r.label}</option>
               ))}
-            </select>
-            {/* Seçili rolün açıklaması — kapalı select uzun metni kırpsa da tam okunur. */}
-            <p className="text-xs text-faint">
-              {ASSIGNABLE_ROLES.find((r) => r.value === role)?.description}
-            </p>
-          </div>
+            </Select>
+          </Field>
 
-          <div className="space-y-1.5">
-            <label className="text-sm font-semibold text-muted">Şube</label>
-            <select
-              value={branchId}
-              onChange={(e) => setBranchId(e.target.value)}
-              className={`${fieldClass} cursor-pointer`}
-            >
+          <Field label="Şube" htmlFor="team-branch">
+            <Select id="team-branch" value={branchId} onChange={(e) => setBranchId(e.target.value)}>
               {branches.map((b) => (
                 <option key={b.id} value={b.id}>{b.name}</option>
               ))}
-            </select>
-          </div>
+            </Select>
+          </Field>
 
-          <div className="space-y-1.5">
-            <label className="text-sm font-semibold text-muted">Pozisyon (Opsiyonel)</label>
-            <select
-              value={positionId}
-              onChange={(e) => setPositionId(e.target.value)}
-              className={`${fieldClass} cursor-pointer`}
-            >
-              <option value="">— Belirtilmedi —</option>
+          <Field label="Pozisyon" htmlFor="team-position" optional>
+            <Select id="team-position" value={positionId} onChange={(e) => setPositionId(e.target.value)}>
+              <option value="">Belirtilmedi</option>
               {positions.map((p) => (
                 <option key={p.id} value={p.id}>{p.name}</option>
               ))}
-              <option value={NEW_POSITION}>+ Yeni pozisyon ekle…</option>
-            </select>
+              <option value={NEW_POSITION}>Yeni pozisyon ekle…</option>
+            </Select>
             {positionId === NEW_POSITION && (
-              <input
+              <Input
                 type="text"
+                aria-label="Yeni pozisyon adı"
                 value={newPositionName}
                 onChange={(e) => setNewPositionName(e.target.value)}
                 maxLength={100}
                 autoFocus
                 placeholder="Örn: Vitrin Ustası"
-                className={`${fieldClass} placeholder:text-faint`}
+                className="mt-2"
               />
             )}
-          </div>
-        </div>
-
-        <div className="flex justify-end gap-3 pt-4 border-t border-line">
-          <button type="button" onClick={onClose} className="rounded-xl px-4 py-2.5 text-sm font-medium text-muted hover:bg-paper-deep transition-colors">
+          </Field>
+        </ModalBody>
+        <ModalFooter>
+          <Button type="button" variant="secondary" onClick={onClose} disabled={saving}>
             Vazgeç
-          </button>
-          <button type="submit" disabled={saving} className="rounded-xl bg-signal px-6 py-2.5 text-sm font-bold text-ink shadow-card hover:bg-signal-deep hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-signal transition-all disabled:opacity-60 disabled:cursor-not-allowed">
-            {saving ? "Gönderiliyor..." : "Davet Gönder"}
-          </button>
-        </div>
+          </Button>
+          <Button type="submit" loading={saving}>
+            Davet gönder
+          </Button>
+        </ModalFooter>
       </form>
-    </div>
+    </Modal>
   );
 }

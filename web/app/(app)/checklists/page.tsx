@@ -1,5 +1,8 @@
+import { todayIso } from "@/lib/date";
 import { getChecklists, getChecklistRuns, getChecklistRun, getBranches } from "@/lib/api-server";
 import { selectBranch } from "@/lib/branch";
+import { Building2 } from "lucide-react";
+import { EmptyState } from "@/components/ui";
 import ChecklistsBoard from "@/components/checklists/ChecklistsBoard";
 
 export const metadata = {
@@ -9,13 +12,20 @@ export const metadata = {
 export default async function ChecklistsPage() {
   const branches = await getBranches();
   if (branches.length === 0) {
-    return <div className="p-4 text-red-500">Önce bir şube eklemelisiniz.</div>;
+    return (
+      <EmptyState
+        bordered
+        icon={<Building2 />}
+        title="Önce bir şube ekle"
+        description="Bu ekranı kullanmak için en az bir şubeye ihtiyacın var."
+      />
+    );
   }
 
   const branch = (await selectBranch(branches))!;
 
   // Bugünün tarihi
-  const today = new Date().toISOString().split("T")[0];
+  const today = todayIso(); // İstanbul — gece 00–03 arası dünü vermesin
 
   // Liste ucu hafif özet döner (madde yok). Pano maddeleri inline işaretlediği için
   // her özet için tam detayı (madde + kim/ne zaman + foto) çekeriz — bounded N+1

@@ -1,18 +1,17 @@
-import Link from "next/link";
-import { ChevronLeft } from "lucide-react";
 import { getMe, getMyTimeOffRequests } from "@/lib/api-server";
+import { PageHeader } from "@/components/ui";
 import StaffTimeOff from "@/components/staff/StaffTimeOff";
 
-// Staff izin sayfası — kendi talep geçmişini server'da çeker (GET /mine), formu
+export const metadata = { title: "İzin talebi | Shiftle" };
+
+// Personel izin sayfası — kendi talep geçmişini server'da çeker (GET /mine), formu
 // client component yönetir. Layout guard 401/rol yönlendirmesini zaten yapıyor.
 export default async function StaffTimeOffPage() {
   const [me, requests] = await Promise.all([getMe(), getMyTimeOffRequests()]);
 
   return (
-    <div className="space-y-4">
-      <Link href="/today" className="inline-flex items-center gap-1 text-sm text-muted hover:text-ink">
-        <ChevronLeft className="h-4 w-4" /> Bugün
-      </Link>
+    <div>
+      <PageHeader title="İzin" description="Yeni izin talebi oluştur, önceki taleplerinin durumuna bak." />
       <StaffTimeOff userId={me.userId} initialRequests={requests} />
     </div>
   );

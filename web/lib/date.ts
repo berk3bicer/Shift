@@ -69,3 +69,114 @@ export function shiftIsoByDays(iso: string, deltaDays: number): string {
   const rest = iso.slice(10); // "THH:mm:ss" + varsa Z/offset
   return `${addDaysIso(datePart, deltaDays)}${rest}`;
 }
+
+// ── Görüntüleme yardımcıları (Panel Yeniden Tasarım) ─────────────────────────────
+// Tarihler "duvar takvimi" (yyyy-mm-dd) olarak ele alınır: Date.UTC + timeZone "UTC" ile
+// biçimlenir → tarayıcı/sunucu saat dilimi günü KAYDIRMAZ. ISO tarih (yyyy-mm-dd) kabul
+// eder; datetime verilirse ilk 10 karakteri kullanır.
+const BUSINESS_TZ = "Europe/Istanbul";
+
+function utcDate(dateIso: string): Date {
+  const [y, m, d] = dateIso.slice(0, 10).split("-").map(Number);
+  return new Date(Date.UTC(y, m - 1, d));
+}
+
+function fmt(dateIso: string, options: Intl.DateTimeFormatOptions): string {
+  const d = utcDate(dateIso);
+  if (Number.isNaN(d.getTime())) return ""; // boş/bozuk girdi render'ı çökertmesin
+  return new Intl.DateTimeFormat("tr-TR", { timeZone: "UTC", ...options }).format(d);
+}
+
+/** İşletmenin bugünü (yyyy-mm-dd, İstanbul). `new Date().toISOString()` gece yarısından
+ *  sonra 3 saat boyunca DÜNÜ verir — "bugün" hesabında bunu kullan. */
+export function todayIso(): string {
+  return new Intl.DateTimeFormat("en-CA", {
+    timeZone: BUSINESS_TZ,
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).format(new Date());
+}
+
+/** İstanbul saatine göre selamlama. */
+export function greeting(): string {
+  const hour = Number(
+    new Intl.DateTimeFormat("en-GB", { timeZone: BUSINESS_TZ, hour: "2-digit", hour12: false }).format(new Date()),
+  );
+  if (hour >= 5 && hour < 12) return "Günaydın";
+  if (hour >= 12 && hour < 18) return "İyi günler";
+  if (hour >= 18 && hour < 23) return "İyi akşamlar";
+  return "İyi geceler";
+}
+
+/** "11 Aralık Cuma" */
+export function formatDayLong(dateIso: string): string {
+  return fmt(dateIso, { day: "numeric", month: "long", weekday: "long" });
+}
+
+/** "11 Aralık 2026" */
+export function formatDate(dateIso: string): string {
+  return fmt(dateIso, { day: "numeric", month: "long", year: "numeric" });
+}
+
+/** "11 Ara" */
+export function formatDayShort(dateIso: string): string {
+  return fmt(dateIso, { day: "numeric", month: "short" });
+}
+
+/** "Cum" */
+export function formatWeekdayShort(dateIso: string): string {
+  return fmt(dateIso, { weekday: "short" });
+}
+
+/** "Aralık 2026" */
+export function formatMonthYear(dateIso: string): string {
+  return fmt(dateIso, { month: "long", year: "numeric" });
+}
+
+/** "11 Ara" · "11–13 Ara" · "28 Kas – 2 Ara" */
+export function formatDayRange(startIso: string, endIso: string): string {
+  const s = startIso.slice(0, 10);
+  const e = endIso.slice(0, 10);
+  if (s === e) return formatDayShort(s);
+  if (s.slice(0, 7) === e.slice(0, 7)) return `${Number(s.slice(8, 10))}–${formatDayShort(e)}`;
+  return `${formatDayShort(s)} – ${formatDayShort(e)}`;
+}
+
+/** GERÇEK bir an (createdAt, sentAt… — duvar saati DEĞİL) → İstanbul'a göre "11 Ara 09:42".
+ *  Vardiya saatleri duvar saatidir; onlar için `formatTime` kullan. */
+export function formatInstant(iso: string): string {
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return "";
+  const parts = new Intl.DateTimeFormat("tr-TR", {
+    timeZone: BUSINESS_TZ,
+    day: "numeric",
+    month: "short",
+    hour: "2-digit",
+    minute: "2-digit",
+  }).formatToParts(d);
+  const get = (t: string) => parts.find((p) => p.type === t)?.value ?? "";
+  return `${get("day")} ${get("month")} ${get("hour")}:${get("minute")}`;
+}
+
+/** İşletmenin (İstanbul) bu haftasının pazartesisi — `mondayOf(new Date())` gece 00–03
+ *  arası UTC'de önceki güne düşüp önceki haftayı verir. */
+export function thisMondayIso(): string {
+  return mondayOf(new Date(`${todayIso()}T00:00:00.000Z`));
+}
+
+/** Şu anın İstanbul duvar saati "yyyy-mm-ddTHH:mm" — vardiya saatleriyle (duvar saati)
+ *  karşılaştırmak için: `shift.startTime.slice(0, 16) > nowWallClock()` = henüz başlamadı. */
+export function nowWallClock(): string {
+  const parts = new Intl.DateTimeFormat("en-CA", {
+    timeZone: BUSINESS_TZ,
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit",
+    hourCycle: "h23",
+  }).formatToParts(new Date());
+  const get = (t: string) => parts.find((p) => p.type === t)?.value ?? "00";
+  return `${get("year")}-${get("month")}-${get("day")}T${get("hour")}:${get("minute")}`;
+}

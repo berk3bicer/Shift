@@ -1,38 +1,38 @@
 import type { ShiftDto } from "@/lib/types";
 import { ShiftStatus } from "@/lib/types";
 import { formatTime } from "@/lib/date";
+import { positionTone } from "@/lib/position-color";
+import { cn } from "@/lib/cn";
 
-// Tek vardiya kartı: kişi (başlık) + saat aralığı + pozisyon.
-// SADELEŞTİRME: kalın gölge + hover-yükselme kaldırıldı (kartlar "yüzmesin", sakin
-// dursun); pozisyon rengi yalnız SOL ŞERİT'te (alt satırdaki tekrar renk noktası
-// kaldırıldı — çift kodlama gürültüsü). Taslak durumu da tek kanaldan kodlanır:
-// bg-cream/50 (metin rozeti kaldırıldı — rozet shrink-0'dı ve ismi sistematik
-// kesiyordu, ayrıca arka planla çift kodlamaydı). Saat kendi satırında, pozisyon
-// kendi satırında → dar sütunda kesişmezler. font-mono kaldırıldı (slashed zero
-// istenmiyordu); tabular-nums kaldı → saatler hâlâ alt alta hizalı. Sol şerit tek
-// kimlik kanalı, isim başlık → net hiyerarşi.
+// Tek vardiya kartı: solda 3px pozisyon rengi şeridi, ad, saat aralığı, pozisyon adı.
+// Taslak = kesikli kenar + soluk. Pozisyon rengi (API colorCode) tek kimlik kanalı.
 export default function ShiftCard({ shift }: { shift: ShiftDto }) {
-  const color = shift.positionColor ?? "#7e7365"; // pozisyon rengi yoksa nötr sıcak gri
+  const color = positionTone(shift.positionColor);
   const isDraft = shift.status === ShiftStatus.Draft;
   const isUnassigned = !shift.userId;
 
   return (
     <div
-      className={`relative rounded-lg border border-l-[3px] px-2.5 py-2 text-sm transition-colors hover:bg-paper ${
-        isDraft ? "border-line bg-cream/50" : "border-line bg-surface"
-      }`}
-      style={{ borderLeftColor: color }}
+      className={cn(
+        "relative overflow-hidden rounded-lg border py-2 pl-3.5 pr-2.5 shadow-xs transition-colors hover:border-line-strong",
+        isDraft ? "border-dashed border-line-strong opacity-70" : "border-line",
+      )}
+      // Kartın zemini pozisyon tonundan çok hafif bir iz taşır.
+      style={{ backgroundColor: `color-mix(in oklab, ${color} 7%, var(--color-surface))` }}
     >
-      <span className={`block truncate font-medium leading-tight ${isUnassigned ? "italic text-faint" : "text-ink"}`}>
+      <span aria-hidden="true" className="absolute inset-y-0 left-0 w-1" style={{ backgroundColor: color }} />
+      <span
+        className={cn(
+          "block truncate text-[13px] font-medium leading-tight",
+          isUnassigned ? "text-faint" : "text-ink",
+        )}
+      >
         {shift.userFullName ?? "Açık vardiya"}
       </span>
-
-      <div className="mt-0.5 text-xs text-muted">
-        <span className="tabular-nums tracking-tight">
-          {formatTime(shift.startTime)}–{formatTime(shift.endTime)}
-        </span>
-      </div>
-      <div className="truncate text-xs text-muted">{shift.positionName}</div>
+      <span className="mt-0.5 block text-xs tabular-nums text-muted">
+        {formatTime(shift.startTime)}–{formatTime(shift.endTime)}
+      </span>
+      <span className="block truncate text-xs text-faint">{shift.positionName}</span>
     </div>
   );
 }

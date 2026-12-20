@@ -2,17 +2,33 @@
 
 import { useState } from "react";
 import type { TimeOffRequestDto } from "@/lib/types";
-import { TimeOffType, TimeOffStatus } from "@/lib/types";
+import { TimeOffStatus } from "@/lib/types";
 import { useOptimisticList } from "@/lib/useOptimisticList";
 import { decideTimeOffRequest } from "@/lib/api-client";
-import { CalendarRange, Plus, CheckCircle2, XCircle, Clock, UserRound } from "lucide-react";
+import { TIME_OFF_STATUS, TIME_OFF_TYPE, metaOr } from "@/lib/status";
+import { formatDayRange } from "@/lib/date";
+import { Check, Palmtree, Plus, X } from "lucide-react";
+import {
+  Alert,
+  Avatar,
+  Badge,
+  Button,
+  Card,
+  EmptyState,
+  PageHeader,
+  SegmentedControl,
+  useConfirm,
+} from "@/components/ui";
 import TimeOffModal from "./TimeOffModal";
 
-const TYPE_LABELS = {
-  [TimeOffType.Annual]: "Yıllık İzin",
-  [TimeOffType.Sick]: "Hastalık",
-  [TimeOffType.Excuse]: "Mazeret",
-};
+type Filter = TimeOffStatus | "all";
+
+// Başlangıç-bitiş arası gün sayısı (iki uç dahil).
+function dayCount(startIso: string, endIso: string): number {
+  const s = Date.parse(startIso.slice(0, 10) + "T00:00:00Z");
+  const e = Date.parse(endIso.slice(0, 10) + "T00:00:00Z");
+  return Math.max(1, Math.round((e - s) / 86_400_000) + 1);
+}
 
 export default function TimeOffBoard({
   initialRequests,
@@ -25,9 +41,10 @@ export default function TimeOffBoard({
 }) {
   const { items: requests, setItems: setRequests, feedback, setFeedback, pendingId, mutate } =
     useOptimisticList<TimeOffRequestDto>(initialRequests);
-  
+  const { confirm, confirmDialog } = useConfirm();
+
   const [modalOpen, setModalOpen] = useState(false);
-  const [activeTab, setActiveTab] = useState<TimeOffStatus>(TimeOffStatus.Pending);
+  const [activeTab, setActiveTab] = useState<Filter>(TimeOffStatus.Pending);
 
   function onCreated(req: TimeOffRequestDto) {
     setRequests((cur) => [req, ...cur]);
@@ -43,151 +60,120 @@ export default function TimeOffBoard({
     });
   }
 
-  const filteredRequests = requests.filter(r => r.status === activeTab);
-  
-  // Sort by startDate ascending
-  filteredRequests.sort((a, b) => a.startDate.localeCompare(b.startDate));
+  async function onReject(req: TimeOffRequestDto) {
+    const ok = await confirm({
+      title: "Talep reddedilsin mi?",
+      description: `${req.userFullName ?? "Personel"} için ${formatDayRange(req.startDate, req.endDate)} izin talebi reddedilir.`,
+      confirmLabel: "Reddet",
+      tone: "danger",
+    });
+    if (ok) onDecide(req.id, "Reject");
+  }
+
+  const countOf = (s: TimeOffStatus) => requests.filter((r) => r.status === s).length;
+
+  // Başlangıç tarihine göre artan
+  const filteredRequests = requests
+    .filter((r) => activeTab === "all" || r.status === activeTab)
+    .sort((a, b) => a.startDate.localeCompare(b.startDate));
 
   return (
-    <div className="space-y-6">
-      <div className="flex items-center justify-between">
-        <div className="space-y-1">
-          <h1 className="font-display text-2xl font-bold text-ink">İzin (Time Off) Yönetimi</h1>
-          <p className="text-sm text-muted">Personelin izin taleplerini inceleyin ve onaylayın.</p>
-        </div>
-        <button
-          onClick={() => setModalOpen(true)}
-          className="group flex items-center gap-1.5 rounded-lg bg-signal px-4 py-2.5 text-sm font-bold text-ink shadow-card hover:bg-signal-deep hover:text-white transition-all focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-signal"
-        >
-          <Plus className="h-4 w-4 transition-transform group-hover:scale-110" />
-          <span>Talep Oluştur</span>
-        </button>
-      </div>
+    <>
+      <PageHeader
+        title="İzinler"
+        description="Ekibin izin taleplerini incele ve yanıtla."
+        actions={
+          <Button type="button" leftIcon={<Plus />} onClick={() => setModalOpen(true)}>
+            İzin talebi oluştur
+          </Button>
+        }
+      >
+        <SegmentedControl<Filter>
+          label="Durum filtresi"
+          value={activeTab}
+          onChange={setActiveTab}
+          options={[
+            { value: TimeOffStatus.Pending, label: "Bekleyen", count: countOf(TimeOffStatus.Pending) },
+            { value: TimeOffStatus.Approved, label: "Onaylanan", count: countOf(TimeOffStatus.Approved) },
+            { value: TimeOffStatus.Rejected, label: "Reddedilen", count: countOf(TimeOffStatus.Rejected) },
+            { value: "all", label: "Tümü", count: requests.length },
+          ]}
+        />
+      </PageHeader>
 
-      {feedback && (
-        <div
-          className={`flex items-start justify-between gap-3 rounded-xl px-4 py-3 text-sm shadow-card border ${
-            feedback.type === "error" ? "bg-red-50/50 text-red-800 border-red-200" : "bg-cream/60 text-signal-deep border-signal/30"
-          }`}
-          role="status"
-        >
-          <span>
-            <span className="font-semibold">{feedback.type === "error" ? "İşlem geri alındı: " : "Uyarı: "}</span>
+      <div className="space-y-6">
+        {feedback && (
+          <Alert
+            tone={feedback.type === "error" ? "danger" : feedback.type === "success" ? "success" : "warning"}
+            title={feedback.type === "error" ? "İşlem geri alındı" : feedback.type === "warning" ? "Uyarı" : undefined}
+            onDismiss={() => setFeedback(null)}
+          >
             {feedback.text}
-          </span>
-          <button onClick={() => setFeedback(null)} className="shrink-0 opacity-60 hover:opacity-100 transition-opacity" aria-label="Kapat">✕</button>
-        </div>
-      )}
+          </Alert>
+        )}
 
-      <div className="flex gap-2 border-b border-line">
-        {[
-          { status: TimeOffStatus.Pending, label: "Bekleyenler" },
-          { status: TimeOffStatus.Approved, label: "Onaylananlar" },
-          { status: TimeOffStatus.Rejected, label: "Reddedilenler" },
-        ].map(tab => {
-          const count = requests.filter(r => r.status === tab.status).length;
-          const isActive = activeTab === tab.status;
-          return (
-            <button
-              key={tab.status}
-              onClick={() => setActiveTab(tab.status)}
-              className={`flex items-center gap-2 border-b-2 px-4 py-3 text-sm font-medium transition-colors ${
-                isActive 
-                  ? "border-signal font-semibold text-ink" 
-                  : "border-transparent text-muted hover:border-line-strong hover:text-ink"
-              }`}
-            >
-              {tab.label}
-              <span className={`rounded-full px-2 py-0.5 text-xs font-semibold ${
-                isActive ? "bg-cream text-signal-deep" : "bg-paper-deep text-muted"
-              }`}>
-                {count}
-              </span>
-            </button>
-          );
-        })}
+        <Card className="overflow-hidden">
+          {filteredRequests.length === 0 ? (
+            <EmptyState
+              icon={<Palmtree />}
+              title="Talep yok"
+              description="Bu filtrede izin talebi bulunmuyor."
+            />
+          ) : (
+            <ul className="divide-y divide-line">
+              {filteredRequests.map((req) => {
+                const status = metaOr(TIME_OFF_STATUS, req.status);
+                const days = dayCount(req.startDate, req.endDate);
+                return (
+                  <li
+                    key={req.id}
+                    className={`flex flex-col gap-3 px-5 py-3.5 sm:flex-row sm:items-center sm:gap-4 ${
+                      pendingId === req.id ? "pointer-events-none opacity-60" : ""
+                    }`}
+                  >
+                    <div className="flex min-w-0 flex-1 items-start gap-3">
+                      <Avatar name={req.userFullName} />
+                      <div className="min-w-0">
+                        <p className="truncate text-sm font-medium text-ink">{req.userFullName ?? "—"}</p>
+                        <p className="text-[13px] text-muted">
+                          {TIME_OFF_TYPE[req.type] ?? "İzin"} · {formatDayRange(req.startDate, req.endDate)} ·{" "}
+                          <span className="tabular-nums">{days} gün</span>
+                        </p>
+                        {req.reason && <p className="mt-1 line-clamp-2 text-[13px] text-muted">{req.reason}</p>}
+                      </div>
+                    </div>
+                    <div className="flex shrink-0 items-center gap-2 pl-11 sm:pl-0">
+                      <Badge tone={status.tone} dot>{status.label}</Badge>
+                      {req.status === TimeOffStatus.Pending && (
+                        <>
+                          <Button
+                            type="button"
+                            variant="danger-soft"
+                            size="sm"
+                            leftIcon={<X />}
+                            onClick={() => onReject(req)}
+                          >
+                            Reddet
+                          </Button>
+                          <Button
+                            type="button"
+                            variant="success"
+                            size="sm"
+                            leftIcon={<Check />}
+                            onClick={() => onDecide(req.id, "Approve")}
+                          >
+                            Onayla
+                          </Button>
+                        </>
+                      )}
+                    </div>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+        </Card>
       </div>
-
-      {filteredRequests.length === 0 ? (
-        <div className="flex min-h-[40vh] flex-col items-center justify-center rounded-2xl border border-dashed border-line-strong bg-paper">
-          <CalendarRange className="mb-4 h-12 w-12 text-faint" />
-          <h3 className="text-sm font-semibold text-ink">Talep Bulunmuyor</h3>
-          <p className="mt-1 text-xs text-muted">Bu statüde herhangi bir izin talebi yok.</p>
-        </div>
-      ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-          {filteredRequests.map(req => (
-            <div
-              key={req.id}
-              className={`flex flex-col justify-between rounded-xl border border-line bg-surface p-5 shadow-card transition-all hover:shadow-card ${pendingId === req.id ? "opacity-50 pointer-events-none" : ""}`}
-            >
-              <div className="space-y-4">
-                <div className="flex items-start justify-between">
-                  <div className="flex items-center gap-2">
-                    <div className="flex h-10 w-10 items-center justify-center rounded-full bg-paper-deep text-muted">
-                      <UserRound className="h-5 w-5" />
-                    </div>
-                    <div>
-                      <h3 className="text-sm font-bold text-ink">{req.userFullName}</h3>
-                      <span className="text-xs font-medium text-muted">{TYPE_LABELS[req.type]}</span>
-                    </div>
-                  </div>
-                  {req.status === TimeOffStatus.Pending && (
-                    <span className="flex items-center gap-1 rounded-full bg-cream px-2 py-1 text-xs font-semibold text-signal-deep ring-1 ring-inset ring-signal/30">
-                      <Clock className="h-3 w-3" />
-                      Bekliyor
-                    </span>
-                  )}
-                  {req.status === TimeOffStatus.Approved && (
-                    <span className="flex items-center gap-1 rounded-full bg-sage-soft px-2 py-1 text-xs font-semibold text-sage-deep ring-1 ring-inset ring-sage/30">
-                      <CheckCircle2 className="h-3 w-3" />
-                      Onaylandı
-                    </span>
-                  )}
-                  {req.status === TimeOffStatus.Rejected && (
-                    <span className="flex items-center gap-1 rounded-full bg-red-50 px-2 py-1 text-xs font-semibold text-red-700 ring-1 ring-inset ring-red-600/20">
-                      <XCircle className="h-3 w-3" />
-                      Reddedildi
-                    </span>
-                  )}
-                </div>
-
-                <div className="rounded-lg bg-paper p-3 text-sm">
-                  <div className="flex justify-between text-muted font-medium">
-                    <span>{new Date(req.startDate).toLocaleDateString('tr-TR')}</span>
-                    <span className="text-faint">→</span>
-                    <span>{new Date(req.endDate).toLocaleDateString('tr-TR')}</span>
-                  </div>
-                </div>
-
-                {req.reason && (
-                  <p className="text-sm text-muted">
-                    <span className="font-semibold text-muted">Not: </span>
-                    {req.reason}
-                  </p>
-                )}
-              </div>
-
-              {req.status === TimeOffStatus.Pending && (
-                <div className="mt-5 flex gap-2 border-t border-line pt-4">
-                  <button
-                    onClick={() => onDecide(req.id, "Reject")}
-                    className="flex-1 rounded-lg border border-line bg-surface px-3 py-2 text-sm font-semibold text-muted hover:bg-paper transition-colors"
-                  >
-                    Reddet
-                  </button>
-                  <button
-                    onClick={() => onDecide(req.id, "Approve")}
-                    className="flex-1 rounded-lg bg-sage-deep px-3 py-2 text-sm font-semibold text-white shadow-card hover:bg-sage transition-colors"
-                  >
-                    Onayla
-                  </button>
-                </div>
-              )}
-            </div>
-          ))}
-        </div>
-      )}
 
       {modalOpen && (
         <TimeOffModal
@@ -197,6 +183,7 @@ export default function TimeOffBoard({
           onCreated={onCreated}
         />
       )}
-    </div>
+      {confirmDialog}
+    </>
   );
 }

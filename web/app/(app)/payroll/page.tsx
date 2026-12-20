@@ -13,8 +13,6 @@ export default async function PayrollPage() {
   ]);
 
   return (
-    <div className="space-y-6">
-      <PayrollBoard initialRecords={records} staff={staff} />
-    </div>
+    <PayrollBoard initialRecords={records} staff={staff} />
   );
 }

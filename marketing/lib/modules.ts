@@ -1,7 +1,13 @@
-// Modül detay sayfalarının içeriği — TAMAMI docs/spec/Shift_Spesifikasyon.md'den (Bölüm 4,
-// Modül 1/1.4/2/3/4+5/6). Uydurma özellik YOK; her özellik spec'teki MVP/Faz/TR etiketiyle
-// birlikte taşınır. DÜRÜSTLÜK: henüz inşa edilmemiş modüller (stok-tedarik Faz 2, hijyen Faz 3)
+// Modül detay sayfalarının içeriği. Uydurma özellik YOK; her özellik MVP/Faz/TR etiketiyle
+// birlikte taşınır. DÜRÜSTLÜK: henüz inşa edilmemiş modüller (stok-tedarik yakında, hijyen planlanıyor)
 // `phase` alanı taşır ve sayfada "Yakında" rozetiyle sunulur — "var" gibi anlatılmaz.
+
+/** Dahili faz etiketini müşteri diline çevirir: Faz 2 → Yakında, Faz 3+ → Planlanıyor. */
+export function phaseLabel(tag: string): string {
+  if (/^Faz 2/.test(tag)) return "Yakında";
+  if (/^Faz [3-9]/.test(tag)) return "Planlanıyor";
+  return tag;
+}
 
 export type ModuleFeature = { title: string; desc: string; tag: "MVP" | "Faz 2" | "Faz 3" | "TR" };
 export type ModuleStep = { title: string; desc: string };
@@ -22,6 +28,8 @@ export type ModulePage = {
   how: ModuleStep[];
   /** Türkiye'ye özgü fark (varsa) */
   tr?: { title: string; body: string };
+  /** Sayfadaki küçük sahne: aynı an, bugün ve Shiftle ile. Temsili anlatı, müşteri hikâyesi değil. */
+  story: { when: string; before: string; after: string };
   /** FeatureMocks / ShiftGrid görsel anahtarı */
   visual: "shiftgrid" | "kanban" | "timeclock" | "pool" | "stock" | "hygiene";
 };
@@ -30,35 +38,41 @@ export const MODULE_PAGES: ModulePage[] = [
   {
     slug: "vardiya",
     name: "Vardiya & Planlama",
-    short: "Sürükle-bırak çizelge, şablon, yayınla + bildirim",
+    short: "Haftalık çizelgeyi kur, tek tuşla ekibe yayınla.",
     icon: "CalendarDays",
     accent: "barista",
     headline: "Haftalık programı dakikalar içinde kur.",
-    sub: "Vardiya WhatsApp gruplarında ve kağıtta dönmesin. Sürükle-bırak takvimle programı kur, tek tuşla yayınla — ekip anında haberdar olur.",
+    sub: "Vardiya WhatsApp gruplarında ve kâğıtta dönmesin. Haftayı tek takvimde kur, tek tuşla yayınla; ekibe bildirim gider.",
     features: [
-      { title: "Sürükle-bırak haftalık takvim", desc: "Gün, hafta ve ay görünümüyle vardiyaları takvim üzerinde sürükleyerek planla.", tag: "MVP" },
+      { title: "Sürükle-bırak haftalık takvim", desc: "Vardiyayı sürükleyip başka güne taşı, karta tıklayıp kişi ata.", tag: "MVP" },
       { title: "Pozisyon bazlı renk kodu", desc: "Barista, kasiyer, komi — her pozisyon kendi renginde; kim nerede tek bakışta.", tag: "MVP" },
-      { title: "Şablondan kur, geçen haftayı klonla", desc: "Haftalık rutinini şablon olarak kaydet; geçen haftanın programını tek tuşla bu haftaya kopyala.", tag: "MVP" },
-      { title: "Açık vardiya", desc: "Kimseye atanmamış vardiyayı havuza aç — uygun roldeki personel teklif verir, sen seçersin.", tag: "MVP" },
-      { title: "Yayınla + otomatik bildirim", desc: "Program yayınlandığında tüm personele anında bildirim gider; \"görmedim\" bahanesi biter.", tag: "MVP" },
-      { title: "Müsaitlik / izin ayrımı", desc: "Tekrar eden müsaitlik (\"pazartesi okul var\") ile tek seferlik izin (\"15–20 Temmuz tatil\") ayrı yönetilir, takvime otomatik yansır.", tag: "MVP" },
+      { title: "Geçen haftayı kopyala", desc: "Boş haftaya geçen haftanın vardiyalarını taslak olarak ekle; düzenle, sonra yayınla.", tag: "MVP" },
+      { title: "Hafta şablonları", desc: "Haftalık rutini şablon olarak kaydetme henüz yayında değil.", tag: "Faz 2" },
+      { title: "Açık vardiya", desc: "Kimseye atanmamış vardiyayı yayınla; aynı pozisyondaki personel havuzdan alır.", tag: "MVP" },
+      { title: "Yayınla, ekip görsün", desc: "Hafta yayınlandığında vardiyası olan personele uygulama içi bildirim gider.", tag: "MVP" },
+      { title: "Müsaitlik / izin ayrımı", desc: "Tekrar eden müsaitlik (\"pazartesi okul var\") ile tek seferlik izin ayrı yönetilir.", tag: "MVP" },
       { title: "Çakışma ve İş Kanunu uyarıları", desc: "Çift atama, günlük 11 saat ve haftalık 45 saat aşımı, dinlenme süresi ihlali — planlarken otomatik uyarı.", tag: "TR" },
     ],
     how: [
-      { title: "Şablonu seç ya da boş haftayla başla", desc: "Haftalık rutinin varsa tek tuşla yükle; yoksa boş takvimde başla." },
-      { title: "Sürükle, bırak, uyarıları gör", desc: "Personeli vardiyalara sürükle; çakışma ve limit uyarıları anında görünür." },
-      { title: "Yayınla — ekip haberdar", desc: "Tek tuşla yayınla; tüm ekip bildirimle programını görür." },
+      { title: "Haftayı aç, vardiyaları ekle", desc: "Gün, saat ve pozisyonu seç; kişiyi hemen ata ya da açık bırak." },
+      { title: "Taşı, ata, uyarıları gör", desc: "Vardiyayı başka güne sürükle; çakışma engellenir, limit aşımı uyarı verir." },
+      { title: "Yayınla, ekip haberdar", desc: "Tek tuşla yayınla; vardiyası olanlar bildirimle programını görür." },
     ],
     tr: {
       title: "İş Kanunu'na göre planlama",
       body: "Shiftle, 4857 sayılı İş Kanunu limitlerini planlama anında denetler: günlük 11 saat, haftalık 45 saat ve iki vardiya arası dinlenme süresi. ABD kurallarına göre yazılmış araçlarda bu kontroller yoktur — burada planın daha yayınlanmadan uyumlu olur.",
+    },
+    story: {
+      when: "Pazar akşamı, 22:40",
+      before: "Gelecek haftanın programı hâlâ kafanda. Kim sınavda, kim izinde diye mesajları geri sarıyorsun. Sonunda bir fotoğraf atıyorsun; sabah biri “bulanık” yazıyor.",
+      after: "Haftayı tek takvimde kuruyorsun. Çakışma engelleniyor, saat aşımı uyarıyor. Yayınla diyorsun, vardiyası olan herkese bildirim gidiyor.",
     },
     visual: "shiftgrid",
   },
   {
     slug: "gorev",
     name: "Görev & Checklist",
-    short: "Kanban pano, foto kanıt, açılış/kapanış listeleri",
+    short: "Görevleri ata, açılış ve kapanış listelerini takip et.",
     icon: "KanbanSquare",
     accent: "kasiyer",
     headline: "Hiçbir iş unutulmasın.",
@@ -67,7 +81,7 @@ export const MODULE_PAGES: ModulePage[] = [
       { title: "Kanban görev panosu", desc: "Yapılacak → Devam Ediyor → Tamamlandı. Görevler sürükle-bırak ilerler; öncelik ve son tarih üzerinde.", tag: "MVP" },
       { title: "Fotoğraf kanıtı", desc: "Tamamlanan göreve kanıt fotoğrafı eklenir — \"temizledim\" demek yetmez, görürsün.", tag: "MVP" },
       { title: "Kişiye ya da pozisyona atama", desc: "Tek kişiye ya da \"tüm baristalar\" gibi pozisyona ata; vardiyadaki herkes görevini bilir.", tag: "MVP" },
-      { title: "Açılış / kapanış checklist'leri", desc: "Espresso makinesi ısındı mı, kasa sayıldı mı, vitrin hazır mı — kafeye özel hazır şablonlarla dijital kontrol listesi.", tag: "MVP" },
+      { title: "Açılış / kapanış listeleri", desc: "Espresso makinesi ısındı mı, kasa sayıldı mı, vitrin hazır mı: listeni bir kez oluştur, her gün başlat.", tag: "MVP" },
       { title: "Vardiya notları", desc: "\"Badem sütü bitti, 14:00 rezervasyon var\" — bir vardiyadan diğerine operasyonel not bırak.", tag: "MVP" },
       { title: "Tekrarlayan görevler", desc: "Günlük, haftalık, aylık görevler otomatik oluşur — her sabah elle girmezsin.", tag: "Faz 2" },
     ],
@@ -77,42 +91,53 @@ export const MODULE_PAGES: ModulePage[] = [
       { title: "Sen anında görürsün", desc: "Tamamlanma bildirimi atayan yöneticiye düşer; tamamlayan kişi ve saat otomatik kayıtlı." },
     ],
     tr: {
-      title: "Kafe diliyle hazır şablonlar",
-      body: "Açılış ve kapanış checklist şablonları Türkçe ve kafe operasyonuna göre hazır gelir: vitrin hazırlığı, süt stoğu, kasa açılışı, makine temizliği. Sıfırdan liste yazmakla uğraşmazsın.",
+      title: "Listeler kendi kafenin diliyle",
+      body: "Açılış ve kapanış listelerini kendi cümlelerinle bir kez yazarsın: vitrin hazırlığı, süt stoğu, kasa açılışı, makine temizliği. Sonra her gün aynı listeyi başlatırsın.",
+    },
+    story: {
+      when: "Sabah 07:10, açılış",
+      before: "Süt siparişi verildi mi, makine temizlendi mi belli değil. “Ben yaptım sanıyordum” cümlesi kapı açılmadan geliyor.",
+      after: "Açılış listesi telefonda hazır. İşaretlenen her madde kimin, ne zaman yaptığını yazıyor; istersen fotoğraf da ekleniyor.",
     },
     visual: "kanban",
   },
   {
     slug: "giris-cikis",
     name: "Giriş-Çıkış & Mesai",
-    short: "QR/PIN kiosk, İş Kanunu mesaisi, bordro export",
+    short: "Telefondan giriş-çıkış, ay sonunda hazır mesai hesabı.",
     icon: "Clock",
     accent: "komi",
     headline: "Mesai hesabı elle bitsin.",
-    sub: "Giriş-çıkış QR ya da PIN'le saniyeler içinde; puantaj zaman damgalı, mesai İş Kanunu'na göre otomatik. Ay sonunda hesap makinesi yok.",
+    sub: "Personel telefonundan giriş ve çıkış yapar; puantaj zaman damgalı, mesai İş Kanunu'na göre otomatik. Ay sonunda hesap makinesi yok.",
     features: [
-      { title: "QR kod ile giriş-çıkış", desc: "Personel telefonunu kameraya tutar — giriş saniyeler içinde, zaman damgalı.", tag: "MVP" },
-      { title: "PIN + Kiosk modu", desc: "Tezgah arkasındaki paylaşılan tablet merkezi giriş istasyonu olur; herkes PIN'iyle giriş-çıkış yapar.", tag: "MVP" },
-      { title: "Geç giriş / erken çıkış bildirimi", desc: "Planlanan vardiyadan sapma olduğunda yöneticiye anında bildirim.", tag: "MVP" },
+      { title: "Telefondan giriş-çıkış", desc: "Personel kendi telefonundan tek dokunuşla giriş ve çıkış yapar; kayıt zaman damgalı.", tag: "MVP" },
+      { title: "QR okutma ve kiosk modu", desc: "QR kodu kameraya okutma ve tezgahtaki paylaşılan tablette PIN ile giriş henüz yayında değil.", tag: "Faz 2" },
+      { title: "Geç giriş bildirimi", desc: "Planlanan vardiyadan geç giriş olduğunda yöneticiye bildirim düşer.", tag: "MVP" },
       { title: "Haftalık 45 saat üzeri %50 zamlı", desc: "Fazla mesai İş Kanunu'na göre otomatik işaretlenir ve %50 zamlı hesaplanır.", tag: "TR" },
-      { title: "Gece, hafta sonu ve resmi tatil çarpanı", desc: "Türkiye resmi tatil takvimi entegre; tatil günü otomatik tanınır, çarpan işletme bazlı tanımlanır.", tag: "TR" },
-      { title: "Bordroya hazır dışa aktarma", desc: "Aylık çalışma ve mesai özeti Excel/CSV olarak dışa aktarılır — yaygın muhasebe yazılımlarıyla uyumlu format.", tag: "Faz 2" },
+      { title: "Gece ve hafta sonu çarpanı", desc: "Gece penceresi ve çarpanlar işletme bazında tanımlanır.", tag: "TR" },
+      { title: "Resmi tatil takvimi", desc: "Tatil gününün otomatik tanınması henüz yayında değil.", tag: "Faz 2" },
+      { title: "Bordro özetini dışa aktarma", desc: "Onaylanan dönemin mesai özetini CSV olarak indir.", tag: "MVP" },
     ],
     how: [
-      { title: "QR okut ya da PIN gir", desc: "Vardiyaya gelen personel tabletten ya da telefonundan giriş yapar." },
+      { title: "Telefondan giriş yap", desc: "Vardiyaya gelen personel kendi telefonundan giriş yapar." },
       { title: "Puantaj kendiliğinden oluşur", desc: "Her giriş-çıkış zaman damgalı kaydedilir; günlük ve haftalık toplamlar otomatik." },
-      { title: "Ay sonu bordroya hazır", desc: "Normal saat, fazla mesai, çarpanlar — hesaplanmış özet tek tıkla dışa aktarılır." },
+      { title: "Ay sonu bordroya hazır", desc: "Dönemi onayla; normal saat, fazla mesai ve çarpanlar CSV olarak iner." },
     ],
     tr: {
       title: "4857 sayılı İş Kanunu'na göre hesap",
       body: "Shiftle'nin mesai motoru Türkiye mevzuatına göre çalışır: haftalık 45 saati aşan çalışma %50 zamlı fazla mesaidir, günlük çalışma 11 saati aşamaz. Sonradan çevrilmiş bir hesap değil — motor baştan 4857'ye göre kurgulandı ve hesabı otomatik yapar.",
+    },
+    story: {
+      when: "Ayın son günü",
+      before: "Defterdeki saatler, mesajlardaki “geç çıktım”lar ve hesap makinesi. Bir rakam tutmayınca herkes hafızasına güveniyor.",
+      after: "Her giriş ve çıkış zaten kayıtlı. 45 saati aşan kısım ayrılmış; dönemi onaylayıp CSV dosyasını indiriyorsun.",
     },
     visual: "timeclock",
   },
   {
     slug: "vardiya-havuzu",
     name: "Vardiya Havuzu",
-    short: "Sun / kap / takas — WhatsApp karmaşası bitmeden onaylı",
+    short: "Gelemeyen vardiyasını bırakır, uygun biri alır.",
     icon: "ArrowRightLeft",
     accent: "barista",
     headline: "“Bugün gelemiyorum” krize dönüşmesin.",
@@ -122,7 +147,7 @@ export const MODULE_PAGES: ModulePage[] = [
       { title: "Vardiya Kap (Take)", desc: "Açık ya da sunulmuş vardiyayı uygun roldeki personel üstlenir.", tag: "MVP" },
       { title: "Rol bazlı görünürlük", desc: "Barista yalnızca barista vardiyalarını görür — yanlış role vardiya kapılamaz.", tag: "MVP" },
       { title: "Onay modu sen seçersin", desc: "Açık (ekip kendi arasında halleder), Onay Gerekli (her devir senden geçer) ya da Kapalı — kontrol seviyesi işletmenin kararı.", tag: "MVP" },
-      { title: "Teklife bildirim + seçim", desc: "Açık vardiyaya teklif gelince yöneticiye bildirim düşer; kime atanacağını sen seçersin.", tag: "MVP" },
+      { title: "Onay bekleyene bildirim", desc: "Havuzda onay bekleyen bir devir olduğunda yöneticiye bildirim düşer.", tag: "MVP" },
       { title: "Vardiya Takası (Trade)", desc: "İki personel doğrudan vardiya değiştirir — onay akışı aynı şekilde işler.", tag: "Faz 2" },
     ],
     how: [
@@ -134,12 +159,17 @@ export const MODULE_PAGES: ModulePage[] = [
       title: "Her devirde limit yeniden kontrol",
       body: "Vardiyayı kapan kişinin haftalık toplamı İş Kanunu limitlerini aşacaksa Shiftle devri onaylamadan önce uyarır. Takas serbestliği, yasal uyumdan taviz vermez.",
     },
+    story: {
+      when: "Cumartesi 09:15",
+      before: "“Bugün gelemiyorum.” Sen gruba yazıyorsun, üç kişi görüyor, kimse cevap vermiyor. Vardiya sana kalıyor.",
+      after: "Vardiya havuza düşüyor, aynı roldekiler görüyor, biri alıyor. İstersen son sözü sen söylüyorsun.",
+    },
     visual: "pool",
   },
   {
     slug: "stok-tedarik",
     name: "Stok & Tedarik",
-    short: "PAR uyarısı, dijital sipariş, tedarikçi rehberi",
+    short: "Stok azalınca uyarı, tedarikçiye dijital sipariş.",
     icon: "Package",
     accent: "komi",
     headline: "Göz kararı biter.",
@@ -160,14 +190,19 @@ export const MODULE_PAGES: ModulePage[] = [
     ],
     tr: {
       title: "Ekip + tedarik aynı çatıda",
-      body: "Vardiya araçları stok ve tedariğe hiç girmez; satış sistemleri ise kasada kalır. Shiftle, ekip operasyonuyla tedariği aynı çatıda birleştirmeyi hedefliyor. Bu modül Faz 2'de geliyor — bugün satın alma kararını çekirdek modüller üzerinden verebilirsin.",
+      body: "Vardiya araçları stok ve tedariğe hiç girmez; satış sistemleri ise kasada kalır. Shiftle, ekip operasyonuyla tedariği aynı çatıda birleştirmeyi hedefliyor. Bu modül yakında geliyor — bugün satın alma kararını çekirdek modüller üzerinden verebilirsin.",
+    },
+    story: {
+      when: "Yoğun bir öğle arası",
+      before: "Süt bitmiş. Kim sipariş verecekti, verildi mi, ne zaman gelecek: üç ayrı telefon görüşmesi.",
+      after: "Bu modül yakında. Hedef: kritik seviyede uyarı, tek yerden sipariş ve teslimat kaydı.",
     },
     visual: "stock",
   },
   {
     slug: "hijyen",
     name: "Hijyen & HACCP",
-    short: "HACCP checklist, sıcaklık kaydı, denetim raporu",
+    short: "Sıcaklık kayıtları ve denetime hazır hijyen listeleri.",
     icon: "SprayCan",
     accent: "kasiyer",
     headline: "Denetime her an hazır.",
@@ -188,7 +223,12 @@ export const MODULE_PAGES: ModulePage[] = [
     ],
     tr: {
       title: "Türkiye'de yasal zorunluluk",
-      body: "HACCP kayıtları gıda işletmeleri için yasal gerekliliktir ve bugün çoğu kafede kağıt formlarda tutulur. Shiftle'nin hijyen modülü Faz 3'te geliyor — kağıt dosyayı rafa kaldırmak için.",
+      body: "HACCP kayıtları gıda işletmeleri için yasal gerekliliktir ve bugün çoğu kafede kâğıt formlarda tutulur. Shiftle'nin hijyen modülü planlama aşamasında — kâğıt dosyayı rafa kaldırmak için.",
+    },
+    story: {
+      when: "Denetim günü",
+      before: "Sıcaklık formu rafta, bazı günler boş. Temizlendiğini biliyorsun ama gösteremiyorsun.",
+      after: "Bu modül planlanıyor. Hedef: günlük kayıt, eksikte uyarı ve tek tıkla rapor.",
     },
     visual: "hygiene",
   },
@@ -199,12 +239,12 @@ export function getModule(slug: string) {
 }
 
 // /moduller genel bakış sayfasındaki "yol haritası" şeridi — detay sayfası OLMAYAN modüller
-// (spec Modül 7–11 + Mesajlaşma). Dürüstlük: faz etiketiyle, link YOK.
+// (Mesajlaşma, İK vb.). Dürüstlük: durum etiketiyle, link YOK.
 export const ROADMAP_MODULES = [
-  { name: "Duyuru & Bildirim", desc: "Tek yönlü duyuru + anlık bildirim — çekirdekte bugün var.", tag: "Çekirdekte" },
+  { name: "Duyuru & Bildirim", desc: "Tek yönlü duyuru ve uygulama içi bildirim, çekirdekte bugün var.", tag: "Çekirdekte" },
   { name: "Mesajlaşma", desc: "Yönetici-personel birebir ve grup mesajlaşması.", tag: "Faz 2" },
-  { name: "Analitik & Raporlama", desc: "İşgücü maliyeti, devamsızlık, operasyon skoru.", tag: "Faz 2–3" },
+  { name: "Analitik & Raporlama", desc: "Raporlar bugün hazır; işgücü maliyeti, devamsızlık ve operasyon skoru derinleşiyor.", tag: "Faz 2–3" },
   { name: "İK & Personel Dosyası", desc: "Dijital özlük, belge saklama, onboarding.", tag: "Faz 3" },
-  { name: "Çok Şube", desc: "Merkezi yönetim, konsolide rapor, şubeler arası transfer.", tag: "Faz 3" },
+  { name: "Çok Şube", desc: "Şube seçici bugün hazır; merkezi yönetim, konsolide rapor ve şubeler arası transfer planlanıyor.", tag: "Faz 3" },
   { name: "Entegrasyonlar", desc: "POS/adisyon, muhasebe ve e-Fatura entegrasyonları.", tag: "Faz 3–4" },
 ];

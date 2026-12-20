@@ -4,8 +4,8 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { MARKETING_URL } from "@/lib/config";
-import ShiftleMark from "@/components/brand/ShiftleMark";
-import Wordmark from "@/components/brand/Wordmark";
+import { AuthShell, authLinkClass } from "@/components/shell/AuthShell";
+import { Alert, Button, Checkbox, Field, Input, Select } from "@/components/ui";
 
 // İşletme tipleri backend BusinessType enum'una birebir (Cafe=0..FastFood=3).
 // Register kafe odaklı MVP → Kafe varsayılan seçili.
@@ -75,118 +75,99 @@ export default function RegisterPage() {
   }
 
   return (
-    <main className="flex min-h-screen items-center justify-center bg-paper p-4">
-      <form
-        onSubmit={onSubmit}
-        className="w-full max-w-sm space-y-5 rounded-xl border border-line bg-surface p-8 shadow-card"
-      >
-        <div>
-          <h1 className="flex items-center gap-2">
-            <ShiftleMark className="h-8 w-8" />
-            <Wordmark className="text-xl text-ink" />
-          </h1>
-          <p className="text-sm text-muted">İşletmeni kaydet, birkaç dakikada kur.</p>
-        </div>
+    <AuthShell
+      title="İşletmeni kaydet"
+      description="Birkaç dakikada ekibini planlamaya başla."
+      footer={
+        <>
+          Zaten hesabın var mı?{" "}
+          <Link href="/login" className={authLinkClass}>
+            Giriş yap
+          </Link>
+        </>
+      }
+    >
+      <form onSubmit={onSubmit} className="space-y-4">
+        {error && <Alert tone="danger">{error}</Alert>}
 
-        {error && (
-          <div className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{error}</div>
-        )}
-
-        <div className="space-y-1">
-          <label htmlFor="businessName" className="text-sm font-medium text-muted">
-            İşletme adı
-          </label>
-          <input
+        <Field label="İşletme adı" htmlFor="businessName">
+          <Input
             id="businessName"
             type="text"
             required
             maxLength={150}
+            controlSize="lg"
             value={businessName}
             onChange={(e) => setBusinessName(e.target.value)}
-            className="w-full rounded-lg border border-line-strong bg-surface px-3 py-2 text-sm text-ink outline-none focus:border-signal placeholder:text-faint"
             placeholder="Berke Kahve"
           />
-        </div>
+        </Field>
 
-        <div className="space-y-1">
-          <label htmlFor="businessType" className="text-sm font-medium text-muted">
-            İşletme tipi
-          </label>
-          <select
+        <Field label="İşletme tipi" htmlFor="businessType">
+          <Select
             id="businessType"
+            controlSize="lg"
             value={businessType}
             onChange={(e) => setBusinessType(Number(e.target.value))}
-            className="w-full rounded-lg border border-line-strong bg-surface px-3 py-2 text-sm text-ink outline-none focus:border-signal"
           >
             {BUSINESS_TYPES.map((t) => (
               <option key={t.value} value={t.value}>
                 {t.label}
               </option>
             ))}
-          </select>
-        </div>
+          </Select>
+        </Field>
 
-        <div className="space-y-1">
-          <label htmlFor="fullName" className="text-sm font-medium text-muted">
-            Ad soyad
-          </label>
-          <input
+        <Field label="Ad soyad" htmlFor="fullName">
+          <Input
             id="fullName"
             type="text"
             required
             maxLength={150}
+            autoComplete="name"
+            controlSize="lg"
             value={fullName}
             onChange={(e) => setFullName(e.target.value)}
-            className="w-full rounded-lg border border-line-strong bg-surface px-3 py-2 text-sm text-ink outline-none focus:border-signal placeholder:text-faint"
             placeholder="Berke Biçer"
           />
-        </div>
+        </Field>
 
-        <div className="space-y-1">
-          <label htmlFor="email" className="text-sm font-medium text-muted">
-            E-posta
-          </label>
-          <input
+        <Field label="E-posta" htmlFor="email">
+          <Input
             id="email"
             type="email"
             required
+            autoComplete="email"
+            controlSize="lg"
             value={email}
             onChange={(e) => setEmail(e.target.value)}
-            className="w-full rounded-lg border border-line-strong bg-surface px-3 py-2 text-sm text-ink outline-none focus:border-signal placeholder:text-faint"
             placeholder="ornek@kafe.com"
           />
-        </div>
+        </Field>
 
-        <div className="space-y-1">
-          <label htmlFor="password" className="text-sm font-medium text-muted">
-            Şifre
-          </label>
-          <input
+        <Field label="Şifre" htmlFor="password">
+          <Input
             id="password"
             type="password"
             required
             minLength={8}
+            autoComplete="new-password"
+            controlSize="lg"
             value={password}
             onChange={(e) => setPassword(e.target.value)}
-            className="w-full rounded-lg border border-line-strong bg-surface px-3 py-2 text-sm text-ink outline-none focus:border-signal placeholder:text-faint"
             placeholder="En az 8 karakter"
           />
-        </div>
+        </Field>
 
         {/* KVKK rızası — metin marketing sitesinde (/kvkk), ayrı origin olduğu için env-driven URL. */}
-        <label className="flex items-start gap-2 text-sm text-muted">
-          <input
-            type="checkbox"
-            checked={consent}
-            onChange={(e) => setConsent(e.target.checked)}
-            className="mt-0.5"
-          />
+        <label className="flex items-start gap-2.5 text-[13px] text-muted">
+          <Checkbox className="mt-0.5" checked={consent} onChange={(e) => setConsent(e.target.checked)} />
           <span>
             <a
               href={`${MARKETING_URL}/kvkk`}
               target="_blank"
               rel="noopener noreferrer"
-              className="font-semibold text-signal-deep hover:underline"
+              className="font-medium text-ink underline-offset-4 hover:underline"
             >
               KVKK Aydınlatma Metni
             </a>
@@ -194,21 +175,10 @@ export default function RegisterPage() {
           </span>
         </label>
 
-        <button
-          type="submit"
-          disabled={loading}
-          className="w-full rounded-lg bg-signal px-4 py-2.5 text-sm font-bold text-ink shadow-card transition-colors hover:bg-signal-deep hover:text-white disabled:opacity-60"
-        >
-          {loading ? "Kayıt oluşturuluyor…" : "Kayıt ol"}
-        </button>
-
-        <p className="text-center text-sm text-muted">
-          Zaten hesabın var mı?{" "}
-          <Link href="/login" className="font-semibold text-signal-deep hover:underline">
-            Giriş yap
-          </Link>
-        </p>
+        <Button type="submit" size="lg" fullWidth loading={loading}>
+          Kayıt ol
+        </Button>
       </form>
-    </main>
+    </AuthShell>
   );
 }

@@ -1,34 +1,19 @@
 import type { Metadata, Viewport } from "next";
-import { Plus_Jakarta_Sans, IBM_Plex_Sans, IBM_Plex_Mono } from "next/font/google";
+import { Inter } from "next/font/google";
 import "./globals.css";
 import PwaRegistrar from "@/components/PwaRegistrar";
 
-// Pazarlama sitesiyle aynı font ailesi (Tur 9 hizalama). Caveat (script) BİLEREK yok:
-// panel iş aracı, el yazısı vurgu siteye özgü. latin-ext = Türkçe ş/ğ/ı/İ/ö/ü/ç tam.
-const jakarta = Plus_Jakarta_Sans({
-  variable: "--font-jakarta",
+// Tek yazı ailesi: Inter (Panel Yeniden Tasarım turu). Neden: yoğun veri ekranlarında
+// (çizelge, puantaj, bordro) küçük puntoda en okunaklı arayüz fontlarından biri; tablo
+// rakamları (tabular-nums) ve tam Türkçe glif seti (latin-ext: ş ğ ı İ ö ü ç) var.
+// `opsz` ekseni: başlıklar büyüdükçe font kendi "display" kesimine geçer — ikinci bir
+// başlık fontuna gerek kalmaz. Eski Jakarta + Plex Sans + Plex Mono üçlüsü kaldırıldı.
+const inter = Inter({
+  variable: "--font-inter",
   subsets: ["latin", "latin-ext"],
-  weight: ["500", "600", "700", "800"],
+  axes: ["opsz"],
   display: "swap",
 });
-
-const plexSans = IBM_Plex_Sans({
-  variable: "--font-plex-sans",
-  subsets: ["latin", "latin-ext"],
-  weight: ["400", "500", "600", "700"],
-  display: "swap",
-});
-
-// Mono yalnız veri etiketlerinde (saat/tutar rakamları) — başlık/gövdede kullanılmaz.
-const plexMono = IBM_Plex_Mono({
-  variable: "--font-plex-mono",
-  subsets: ["latin"],
-  weight: ["400", "500"],
-  display: "swap",
-});
-
-// Marka wordmark artık font değil — Wordmark bileşeni outline SVG path (Switzer-Extrabold'dan
-// çıkarılmış "Shiftle"). Bu yüzden Switzer localFont'u kaldırıldı; panelde font kullanıcısı yok.
 
 export const metadata: Metadata = {
   title: "Shiftle",
@@ -39,10 +24,11 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#faf7f2",
+  themeColor: "#faf8f5",
   // Panel tek tema: açık. CSS'ten önce/bağımsız <meta name="color-scheme"> ile sabitlenir —
-  // stil yüklemesi gecikse bile tarayıcı UA-dark'a düşüp siyah ekran göstermesin (Tur 9 fix).
+  // stil yüklemesi gecikse bile tarayıcı UA-dark'a düşüp siyah ekran göstermesin.
   colorScheme: "light",
+  viewportFit: "cover",
 };
 
 export default function RootLayout({
@@ -51,10 +37,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html
-      lang="tr"
-      className={`${jakarta.variable} ${plexSans.variable} ${plexMono.variable} h-full antialiased`}
-    >
+    <html lang="tr" className={`${inter.variable} h-full`}>
       <body className="min-h-full flex flex-col">
         <PwaRegistrar />
         {children}

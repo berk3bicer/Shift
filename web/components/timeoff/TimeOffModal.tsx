@@ -3,8 +3,9 @@
 import { useState } from "react";
 import type { TimeOffRequestDto } from "@/lib/types";
 import { TimeOffType, TimeOffStatus } from "@/lib/types";
+import { todayIso } from "@/lib/date";
 import { createTimeOffRequest, ApiClientError } from "@/lib/api-client";
-import { UserRound, X } from "lucide-react";
+import { Alert, Avatar, Button, Field, Input, Modal, ModalBody, ModalFooter, Select, Textarea } from "@/components/ui";
 
 // Personel SEÇİCİ YOK — bilinçli. Backend izin talebini HER ZAMAN login olan kullanıcı
 // adına kaydeder (token'dan; gövdedeki userId yok sayılır). Seçici olsaydı "Ayşe için
@@ -22,8 +23,8 @@ export default function TimeOffModal({
   onClose: () => void;
   onCreated: (req: TimeOffRequestDto) => void;
 }) {
-  const [startDate, setStartDate] = useState(new Date().toISOString().split("T")[0]);
-  const [endDate, setEndDate] = useState(new Date().toISOString().split("T")[0]);
+  const [startDate, setStartDate] = useState(todayIso());
+  const [endDate, setEndDate] = useState(todayIso());
   const [type, setType] = useState<number>(TimeOffType.Annual);
   const [note, setNote] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -70,91 +71,59 @@ export default function TimeOffModal({
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-ink/40 p-4 backdrop-blur-sm transition-opacity" onClick={onClose}>
-      <form
-        onClick={(e) => e.stopPropagation()}
-        onSubmit={onSubmit}
-        className="w-full max-w-md space-y-6 rounded-2xl bg-surface p-6 shadow-float ring-1 ring-ink/5 animate-in fade-in zoom-in-95 duration-200"
-      >
-        <div className="flex items-center justify-between">
-          <div>
-            <h2 className="font-display text-xl font-bold text-ink">İzin Talebi Ekle</h2>
-            <p className="text-sm text-muted mt-1">Kendi adınıza yeni bir izin (Time Off) talebi oluşturun.</p>
-          </div>
-          <button type="button" onClick={onClose} className="rounded-full p-1.5 text-faint hover:bg-paper-deep hover:text-ink transition-colors">
-            <X className="h-5 w-5" />
-          </button>
-        </div>
+    <Modal
+      title="İzin talebi oluştur"
+      description="Kendi adına yeni bir izin talebi oluştur."
+      onClose={onClose}
+      dismissible={!saving}
+    >
+      <form onSubmit={onSubmit}>
+        <ModalBody>
+          {error && <Alert tone="danger">{error}</Alert>}
 
-        {error && <div className="rounded-lg bg-red-50 px-4 py-3 text-sm font-medium text-red-800 border border-red-200">{error}</div>}
-
-        <div className="space-y-4">
-          <div className="space-y-1.5">
-            <label className="text-sm font-semibold text-muted">Talep Sahibi</label>
-            <div className="flex items-center gap-2 rounded-xl border border-line bg-paper px-3 py-2.5 text-sm text-ink">
-              <span className="flex h-7 w-7 items-center justify-center rounded-full bg-cream text-xs font-bold text-signal-deep">
-                {currentUserName ? currentUserName.charAt(0) : <UserRound className="h-4 w-4" />}
-              </span>
-              <span className="font-medium">{currentUserName ?? "Siz"}</span>
+          <Field label="Talep sahibi" hint="İzin talebi kendi adına oluşturulur.">
+            <div className="flex h-9 items-center gap-2 rounded-lg border border-line bg-subtle px-3 text-sm text-ink">
+              <Avatar name={currentUserName} size="xs" />
+              <span className="font-medium">{currentUserName ?? "Sen"}</span>
             </div>
-            <p className="text-xs text-faint">İzin talebi kendi adınıza oluşturulur.</p>
+          </Field>
+
+          <Field label="İzin türü" htmlFor="timeoff-type">
+            <Select id="timeoff-type" value={type} onChange={(e) => setType(Number(e.target.value))}>
+              <option value={TimeOffType.Annual}>Yıllık izin</option>
+              <option value={TimeOffType.Sick}>Hastalık izni</option>
+              <option value={TimeOffType.Excuse}>Mazeret izni</option>
+            </Select>
+          </Field>
+
+          <div className="grid grid-cols-2 gap-3">
+            <Field label="Başlangıç" htmlFor="timeoff-start">
+              <Input id="timeoff-start" type="date" value={startDate} onChange={(e) => setStartDate(e.target.value)} />
+            </Field>
+            <Field label="Bitiş" htmlFor="timeoff-end">
+              <Input id="timeoff-end" type="date" value={endDate} onChange={(e) => setEndDate(e.target.value)} />
+            </Field>
           </div>
 
-          <div className="space-y-1.5">
-            <label className="text-sm font-semibold text-muted">İzin Tipi</label>
-            <select
-              value={type}
-              onChange={(e) => setType(Number(e.target.value))}
-              className="w-full rounded-xl border border-line-strong bg-surface px-3 py-2.5 text-sm text-ink focus:border-signal focus:outline-none focus:ring-2 focus:ring-signal/20 transition-all cursor-pointer"
-            >
-              <option value={TimeOffType.Annual}>Yıllık İzin</option>
-              <option value={TimeOffType.Sick}>Hastalık</option>
-              <option value={TimeOffType.Excuse}>Mazeret</option>
-            </select>
-          </div>
-
-          <div className="flex gap-4">
-            <div className="flex-1 space-y-1.5">
-              <label className="text-sm font-semibold text-muted">Başlangıç Tarihi</label>
-              <input
-                type="date"
-                value={startDate}
-                onChange={(e) => setStartDate(e.target.value)}
-                className="w-full rounded-xl border border-line-strong bg-surface px-3 py-2 text-sm text-ink focus:border-signal focus:outline-none focus:ring-2 focus:ring-signal/20 transition-all cursor-pointer"
-              />
-            </div>
-            <div className="flex-1 space-y-1.5">
-              <label className="text-sm font-semibold text-muted">Bitiş Tarihi</label>
-              <input
-                type="date"
-                value={endDate}
-                onChange={(e) => setEndDate(e.target.value)}
-                className="w-full rounded-xl border border-line-strong bg-surface px-3 py-2 text-sm text-ink focus:border-signal focus:outline-none focus:ring-2 focus:ring-signal/20 transition-all cursor-pointer"
-              />
-            </div>
-          </div>
-
-          <div className="space-y-1.5">
-            <label className="text-sm font-semibold text-muted">Not (Opsiyonel)</label>
-            <textarea
+          <Field label="Not" htmlFor="timeoff-note" optional>
+            <Textarea
+              id="timeoff-note"
               value={note}
               onChange={(e) => setNote(e.target.value)}
               rows={2}
-              placeholder="Örn: Hastane randevusu..."
-              className="w-full rounded-xl border border-line-strong px-4 py-2.5 text-sm text-ink placeholder:text-faint focus:border-signal focus:outline-none focus:ring-2 focus:ring-signal/20 transition-all resize-none"
+              placeholder="Örn: Hastane randevusu"
             />
-          </div>
-        </div>
-
-        <div className="flex justify-end gap-3 pt-4 border-t border-line">
-          <button type="button" onClick={onClose} className="rounded-xl px-4 py-2.5 text-sm font-medium text-muted hover:bg-paper-deep transition-colors">
+          </Field>
+        </ModalBody>
+        <ModalFooter>
+          <Button type="button" variant="secondary" onClick={onClose} disabled={saving}>
             Vazgeç
-          </button>
-          <button type="submit" disabled={saving} className="rounded-xl bg-signal px-6 py-2.5 text-sm font-bold text-ink shadow-card hover:bg-signal-deep hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-signal transition-all disabled:opacity-60 disabled:cursor-not-allowed">
-            {saving ? "Kaydediliyor..." : "Talep Oluştur"}
-          </button>
-        </div>
+          </Button>
+          <Button type="submit" loading={saving}>
+            Talep oluştur
+          </Button>
+        </ModalFooter>
       </form>
-    </div>
+    </Modal>
   );
 }

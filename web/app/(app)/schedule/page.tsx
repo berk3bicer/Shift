@@ -1,7 +1,7 @@
 import { Building2 } from "lucide-react";
 import { EmptyState } from "@/components/ui";
 import { redirect } from "next/navigation";
-import { getBranches, getShifts, getStaff, getPositions, ApiError } from "@/lib/api-server";
+import { getBranches, getShifts, getStaff, getPositions, getAvailabilities, ApiError } from "@/lib/api-server";
 import { selectBranch } from "@/lib/branch";
 import { mondayOf, addDaysIso, rangeForWeek, todayIso } from "@/lib/date";
 import ScheduleBoard from "@/components/schedule/ScheduleBoard";
@@ -58,6 +58,16 @@ export default async function SchedulePage({
     throw e;
   }
 
+  // Müsaitlik ucu kişi başına çalışır (userId zorunlu); uyarıda notu gösterebilmek için hepsi çekilir.
+  const availabilities = (await Promise.all(staff.map((s) => getAvailabilities(s.id)))).flat();
+
+  // Hafta boşsa "geçen haftayı kopyala" için önceki haftayı da çek.
+  let previousShifts: typeof shifts = [];
+  if (shifts.length === 0) {
+    const prev = rangeForWeek(addDaysIso(weekStart, -7));
+    previousShifts = await getShifts(branchId, prev.startIso, prev.endIso);
+  }
+
   const hrefFor = (week: string) => `/schedule?week=${week}`;
   const prevWeek = addDaysIso(weekStart, -7);
   const nextWeek = addDaysIso(weekStart, 7);
@@ -74,6 +84,8 @@ export default async function SchedulePage({
       hrefs={{ prev: hrefFor(prevWeek), next: hrefFor(nextWeek), current: hrefFor(thisMonday) }}
       staff={staff}
       positions={positions}
+      previousShifts={previousShifts}
+      availabilities={availabilities}
     />
   );
 }

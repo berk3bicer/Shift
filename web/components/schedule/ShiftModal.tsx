@@ -1,10 +1,11 @@
 "use client";
 
 import { useState } from "react";
-import type { PositionDto, ShiftDto, StaffDto } from "@/lib/types";
+import type { AvailabilityDto, PositionDto, ShiftDto, StaffDto } from "@/lib/types";
 import { ShiftStatus } from "@/lib/types";
 import { createShift, ApiClientError } from "@/lib/api-client";
 import { formatDayLong } from "@/lib/date";
+import { describeUnavailability, unavailabilityFor } from "@/lib/availability";
 import { Alert, Button, Field, Input, Modal, ModalBody, ModalFooter, Select } from "@/components/ui";
 
 // Yeni vardiya modal'ı. Gün sütunundaki "+" ile açılır (dayIso önceden dolu).
@@ -15,6 +16,7 @@ export default function ShiftModal({
   branchId,
   positions,
   staff,
+  availabilities,
   onClose,
   onCreated,
 }: {
@@ -22,6 +24,7 @@ export default function ShiftModal({
   branchId: string;
   positions: PositionDto[];
   staff: StaffDto[];
+  availabilities: AvailabilityDto[];
   onClose: () => void;
   onCreated: (shift: ShiftDto, warnings: string[]) => void;
 }) {
@@ -31,6 +34,10 @@ export default function ShiftModal({
   const [end, setEnd] = useState("17:00");
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+
+  // Yalnız seçilen pozisyondaki kişiler.
+  const candidates = staff.filter((m) => m.positionId === positionId);
+  const conflicts = userId ? unavailabilityFor(availabilities, userId, dayIso, start, end) : [];
 
   async function onSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -80,7 +87,7 @@ export default function ShiftModal({
           {error && <Alert tone="danger">{error}</Alert>}
 
           <Field label="Pozisyon" htmlFor="shift-position">
-            <Select id="shift-position" value={positionId} onChange={(e) => setPositionId(e.target.value)}>
+            <Select id="shift-position" value={positionId} onChange={(e) => { setPositionId(e.target.value); setUserId(""); }}>
               {positions.map((p) => (
                 <option key={p.id} value={p.id}>{p.name}</option>
               ))}
@@ -96,16 +103,29 @@ export default function ShiftModal({
             </Field>
           </div>
 
-          <Field label="Kişi" htmlFor="shift-user">
+          <Field
+            label="Kişi"
+            htmlFor="shift-user"
+            hint={candidates.length === 0 ? "Bu pozisyonda kayıtlı kimse yok. Vardiyayı açık bırakabilirsin." : undefined}
+          >
             <Select id="shift-user" value={userId} onChange={(e) => setUserId(e.target.value)}>
               <option value="">Açık vardiya (atama yok)</option>
-              {staff.map((m) => (
+              {candidates.map((m) => (
                 <option key={m.id} value={m.id}>
-                  {m.fullName}{m.positionName ? ` — ${m.positionName}` : ""}
+                  {m.fullName}
+                  {unavailabilityFor(availabilities, m.id, dayIso, start, end).length ? " (bu saatte müsait değil)" : ""}
                 </option>
               ))}
             </Select>
           </Field>
+
+          {conflicts.length > 0 && (
+            <Alert tone="warning" title="Bu saatte müsait değil">
+              {conflicts.map((c) => (
+                <span key={c.id} className="block">{describeUnavailability(c)}</span>
+              ))}
+            </Alert>
+          )}
         </ModalBody>
         <ModalFooter>
           <Button type="button" variant="secondary" onClick={onClose} disabled={saving}>Vazgeç</Button>

@@ -15,7 +15,7 @@ function NavLink({ item, active, onNavigate }: { item: NavItem; active: boolean;
       onClick={onNavigate}
       aria-current={active ? "page" : undefined}
       className={cn(
-        "group flex h-9 items-center gap-2.5 rounded-lg px-2.5 text-sm font-medium transition-colors",
+        "group flex h-9 [@media(max-height:860px)]:h-8 items-center gap-2.5 rounded-lg px-2.5 text-sm font-medium transition-colors",
         active
           ? "bg-surface text-ink shadow-xs ring-1 ring-ink/[0.07]"
           : "text-ink-soft hover:bg-ink/[0.045] hover:text-ink",
@@ -35,7 +35,7 @@ export function SidebarNav({ onNavigate }: { onNavigate?: () => void }) {
   const pathname = usePathname();
   return (
     <div className="flex min-h-full flex-col">
-      <nav aria-label="Ana menü" className="space-y-5">
+      <nav aria-label="Ana menü" className="space-y-5 [@media(max-height:860px)]:space-y-3">
         {MANAGER_NAV.map((group, i) => (
           <div key={group.label ?? i}>
             {group.label && (

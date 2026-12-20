@@ -33,14 +33,15 @@ const VARIANTS: Record<ButtonVariant, string> = {
 };
 
 const SIZES: Record<ButtonSize, string> = {
-  sm: "h-8 px-3 text-[13px] [&_svg]:size-3.5",
+  sm: "h-10 sm:h-8 px-3 text-[13px] [&_svg]:size-3.5",
   md: "h-9 px-3.5 text-sm [&_svg]:size-4",
   lg: "h-11 px-5 text-[15px] [&_svg]:size-[18px]",
 };
 
 const ICON_SIZES: Record<ButtonSize, string> = {
-  sm: "size-8 [&_svg]:size-4",
-  md: "size-9 [&_svg]:size-[18px]",
+  // Telefonda dokunma hedefi en az 40px (TASARIM.md §7).
+  sm: "size-10 sm:size-8 [&_svg]:size-4",
+  md: "size-10 sm:size-9 [&_svg]:size-[18px]",
   lg: "size-11 [&_svg]:size-5",
 };
 

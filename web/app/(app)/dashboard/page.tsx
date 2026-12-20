@@ -2,7 +2,7 @@ import { Building2 } from "lucide-react";
 import { EmptyState } from "@/components/ui";
 import { getBranches, getMe, getShifts, getTimeOffRequests, getShiftNotes, getStaff, getPositions } from "@/lib/api-server";
 import { selectBranch } from "@/lib/branch";
-import { addDaysIso, todayIso } from "@/lib/date";
+import { addDaysIso, mondayOf, rangeForWeek, todayIso } from "@/lib/date";
 import DashboardBoard from "@/components/dashboard/DashboardBoard";
 
 export const metadata = {
@@ -30,8 +30,13 @@ export default async function DashboardPage() {
   const startOfDay = `${today}T00:00:00.000Z`;
   const endOfDay = `${addDaysIso(today, 1)}T00:00:00.000Z`;
 
+  // Haftanın tamamı: "dikkat isteyenler" kartı taslak ve açık vardiyaları sayar.
+  const monday = mondayOf(new Date(`${today}T00:00:00.000Z`));
+  const week = rangeForWeek(monday);
+
   // Paralel Veri Çekimi
-  const [shifts, timeOffs, notes, staff, positions] = await Promise.all([
+  const [weekShifts, shifts, timeOffs, notes, staff, positions] = await Promise.all([
+    getShifts(branch.id, week.startIso, week.endIso),
     getShifts(branch.id, startOfDay, endOfDay),
     getTimeOffRequests(),
     getShiftNotes(branch.id, today),
@@ -46,6 +51,7 @@ export default async function DashboardPage() {
     <DashboardBoard 
       branch={branch}
       todayShifts={shifts}
+      weekShifts={weekShifts}
       pendingTimeOffs={pendingTimeOffs}
       recentNotes={notes}
       staffList={staff}

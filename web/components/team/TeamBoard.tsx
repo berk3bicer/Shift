@@ -13,6 +13,7 @@ import {
   Button,
   Card,
   EmptyState,
+  Input,
   PageHeader,
   SegmentedControl,
   Table,
@@ -49,10 +50,14 @@ export default function TeamBoard({
   const [feedback, setFeedback] = useState<Feedback>(null);
   const [pendingId, setPendingId] = useState<string | null>(null);
   const [filter, setFilter] = useState<Filter>("all");
+  const [query, setQuery] = useState("");
 
   const activeCount = staff.filter((s) => s.isActive).length;
-  const visible = staff.filter((s) =>
-    filter === "all" ? true : filter === "active" ? s.isActive : !s.isActive,
+  const needle = query.trim().toLocaleLowerCase("tr-TR");
+  const visible = staff.filter(
+    (s) =>
+      (filter === "all" || (filter === "active" ? s.isActive : !s.isActive)) &&
+      `${s.fullName} ${s.email} ${s.positionName ?? ""}`.toLocaleLowerCase("tr-TR").includes(needle),
   );
 
   function onInvited(email: string) {
@@ -109,6 +114,7 @@ export default function TeamBoard({
         actions={staff.length > 0 ? inviteButton : undefined}
       >
         {staff.length > 0 && (
+          <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
           <SegmentedControl<Filter>
             label="Durum filtresi"
             value={filter}
@@ -119,6 +125,15 @@ export default function TeamBoard({
               { value: "pending", label: "Beklemede / Pasif", count: staff.length - activeCount },
             ]}
           />
+            <Input
+              type="search"
+              aria-label="Personel ara"
+              placeholder="İsim, e-posta ya da pozisyon ara"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              className="sm:w-72!"
+            />
+          </div>
         )}
       </PageHeader>
 
@@ -146,9 +161,8 @@ export default function TeamBoard({
               <THead>
                 <TR className="hover:bg-transparent">
                   <TH>Personel</TH>
-                  <TH>Rol</TH>
-                  <TH className="hidden md:table-cell">Pozisyon</TH>
-                  <TH>Durum</TH>
+                  <TH className="hidden sm:table-cell">Rol ve pozisyon</TH>
+                  <TH className="hidden sm:table-cell">Durum</TH>
                   <TH align="right">
                     <span className="sr-only">Eylemler</span>
                   </TH>
@@ -160,17 +174,24 @@ export default function TeamBoard({
                   return (
                     <TR key={member.id} className={busy ? "opacity-60" : undefined}>
                       <TD>
-                        <div className="flex items-center gap-3">
+                        <div className="flex max-w-[13rem] items-center gap-3 sm:max-w-none">
                           <Avatar name={member.fullName} />
                           <div className="min-w-0">
                             <p className="truncate font-medium text-ink">{member.fullName}</p>
                             <p className="truncate text-xs text-muted">{member.email}</p>
+                            {/* Telefonda rol ve durum sütunları gizli; burada gösterilir. */}
+                            <p className="text-xs text-muted sm:hidden">
+                              {roleLabel(member.roles)}
+                              {!member.isActive && <span className="text-warning-ink">, beklemede</span>}
+                            </p>
                           </div>
                         </div>
                       </TD>
-                      <TD className="text-ink-soft">{roleLabel(member.roles)}</TD>
-                      <TD className="hidden text-muted md:table-cell">{member.positionName ?? "—"}</TD>
-                      <TD>
+                      <TD className="hidden sm:table-cell">
+                        <p className="text-ink-soft">{roleLabel(member.roles)}</p>
+                        <p className="text-xs text-muted">{member.positionName ?? "Pozisyon yok"}</p>
+                      </TD>
+                      <TD className="hidden sm:table-cell">
                         {member.isActive ? (
                           <Badge tone="success" dot>Aktif</Badge>
                         ) : (
@@ -187,7 +208,7 @@ export default function TeamBoard({
                             disabled={busy}
                             onClick={() => onDeactivate(member)}
                           >
-                            Pasifleştir
+                            <span className="sr-only sm:not-sr-only">Pasifleştir</span>
                           </Button>
                         ) : (
                           <Button
@@ -198,7 +219,7 @@ export default function TeamBoard({
                             disabled={busy}
                             onClick={() => onResend(member)}
                           >
-                            Daveti yeniden gönder
+                            <span className="sr-only sm:not-sr-only">Yeniden davet et</span>
                           </Button>
                         )}
                       </TD>
@@ -208,7 +229,7 @@ export default function TeamBoard({
               </TBody>
             </Table>
             {visible.length === 0 && (
-              <EmptyState compact icon={<Users />} title="Bu filtrede kimse yok" />
+              <EmptyState compact icon={<Users />} title={needle ? "Aramayla eşleşen kimse yok" : "Bu filtrede kimse yok"} />
             )}
           </Card>
         )}

@@ -91,7 +91,7 @@ export function SegmentedControl<T extends string | number>({
             onClick={() => onChange(o.value)}
             onKeyDown={(e) => onKeyDown(e, i)}
             className={cn(
-              "relative inline-flex h-7 shrink-0 items-center gap-1.5 rounded-md px-2.5 text-[13px] font-medium transition-colors",
+              "relative inline-flex h-9 sm:h-7 shrink-0 items-center gap-1.5 rounded-md px-2.5 text-[13px] font-medium transition-colors",
               // Kutu ölçülmeden (ilk SSR karesi) seçili seçenek kendi zeminini taşır; sonra kayan kutu devralır.
               active ? cn("text-ink", !pill && "bg-surface shadow-xs ring-1 ring-ink/5") : "text-muted hover:text-ink",
             )}

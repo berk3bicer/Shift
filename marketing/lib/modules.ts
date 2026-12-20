@@ -46,7 +46,8 @@ export const MODULE_PAGES: ModulePage[] = [
     features: [
       { title: "Sürükle-bırak haftalık takvim", desc: "Vardiyayı sürükleyip başka güne taşı, karta tıklayıp kişi ata.", tag: "MVP" },
       { title: "Pozisyon bazlı renk kodu", desc: "Barista, kasiyer, komi — her pozisyon kendi renginde; kim nerede tek bakışta.", tag: "MVP" },
-      { title: "Şablondan kur, geçen haftayı klonla", desc: "Haftalık rutini şablon olarak kaydetme ve geçen haftayı kopyalama henüz yayında değil.", tag: "Faz 2" },
+      { title: "Geçen haftayı kopyala", desc: "Boş haftaya geçen haftanın vardiyalarını taslak olarak ekle; düzenle, sonra yayınla.", tag: "MVP" },
+      { title: "Hafta şablonları", desc: "Haftalık rutini şablon olarak kaydetme henüz yayında değil.", tag: "Faz 2" },
       { title: "Açık vardiya", desc: "Kimseye atanmamış vardiyayı yayınla; aynı pozisyondaki personel havuzdan alır.", tag: "MVP" },
       { title: "Yayınla, ekip görsün", desc: "Hafta yayınlandığında vardiyası olan personele uygulama içi bildirim gider.", tag: "MVP" },
       { title: "Müsaitlik / izin ayrımı", desc: "Tekrar eden müsaitlik (\"pazartesi okul var\") ile tek seferlik izin ayrı yönetilir.", tag: "MVP" },

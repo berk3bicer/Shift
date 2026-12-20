@@ -21,8 +21,10 @@ import {
   THead,
   TR,
 } from "@/components/ui";
-import { formatDayShort, formatTime } from "@/lib/date";
+import { formatDayShort, formatTime, thisMondayIso, todayIso } from "@/lib/date";
 import { formatDuration } from "@/lib/format";
+
+type Period = "today" | "week" | "month" | "all";
 
 // Puantaj (yönetici görünümü). Listede şubenin TÜM kayıtları. Giriş/Çıkış butonu
 // GİRİŞ YAPAN KULLANICIYI (token, meId) damgalar — backend clock-in token-user'dır.
@@ -43,6 +45,22 @@ export default function TimeClockBoard({
   const [method, setMethod] = useState<number>(0); // 0=QR, 1=PIN
   const [loading, setLoading] = useState<"in" | "out" | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [period, setPeriod] = useState<Period>("all");
+
+  // Dönem süzgeci: giriş saatinin günü (duvar saati) üzerinden.
+  const today = todayIso();
+  const monday = thisMondayIso();
+  const inPeriod = (c: TimeClockDto, p: Period) => {
+    const day = c.checkInTime.slice(0, 10);
+    if (p === "today") return day === today;
+    if (p === "week") return day >= monday && day <= today;
+    if (p === "month") return day.slice(0, 7) === today.slice(0, 7);
+    return true;
+  };
+  const visible = clocks.filter((c) => inPeriod(c, period));
+  const totalMinutes = visible.reduce((sum, c) => sum + (c.workedMinutes ?? 0), 0);
+  const insideCount = visible.filter((c) => c.checkOutTime === null).length;
+  const lateCount = visible.filter((c) => c.isLate).length;
 
   // Giriş yapan kullanıcının açık kaydı (token user = meId).
   const myOpenRecord = clocks.find((c) => c.userId === meId && c.checkOutTime === null);
@@ -77,7 +95,7 @@ export default function TimeClockBoard({
     <>
       <PageHeader
         title="Puantaj"
-        description="Ekibin giriş-çıkış kayıtları."
+        description="Ekibin giriş-çıkış kayıtları. Giriş ve Çıkış düğmeleri kendi mesaini kaydeder."
         actions={
           <>
             <SegmentedControl
@@ -97,7 +115,7 @@ export default function TimeClockBoard({
               loading={loading === "in"}
               disabled={!!myOpenRecord || loading !== null}
             >
-              Giriş
+              Giriş yap
             </Button>
             <Button
               type="button"
@@ -107,11 +125,27 @@ export default function TimeClockBoard({
               loading={loading === "out"}
               disabled={!myOpenRecord || loading !== null}
             >
-              Çıkış
+              Çıkış yap
             </Button>
           </>
         }
-      />
+      >
+        {clocks.length > 0 && (
+          <SegmentedControl<Period>
+            label="Dönem"
+            value={period}
+            onChange={setPeriod}
+            options={(
+              [
+                ["today", "Bugün"],
+                ["week", "Bu hafta"],
+                ["month", "Bu ay"],
+                ["all", "Tümü"],
+              ] as const
+            ).map(([value, label]) => ({ value, label, count: clocks.filter((c) => inPeriod(c, value)).length }))}
+          />
+        )}
+      </PageHeader>
 
       <div className="space-y-4">
         {error && (
@@ -127,8 +161,31 @@ export default function TimeClockBoard({
             title="Henüz kayıt yok"
             description="Giriş yapıldığında kayıtlar burada görünür."
           />
+        ) : visible.length === 0 ? (
+          <EmptyState
+            bordered
+            icon={<Clock />}
+            title="Bu dönemde kayıt yok"
+            description="Daha eski kayıtlar için dönemi genişlet."
+            action={
+              <Button type="button" variant="secondary" onClick={() => setPeriod("all")}>
+                Tümünü göster
+              </Button>
+            }
+          />
         ) : (
           <Card className="overflow-hidden">
+            <p className="flex flex-wrap gap-x-5 gap-y-1 border-b border-line px-5 py-3 text-sm text-muted">
+              <span>
+                Toplam süre <strong className="font-semibold tabular-nums text-ink">{formatDuration(totalMinutes)}</strong>
+              </span>
+              <span>
+                İçeride <strong className="font-semibold tabular-nums text-ink">{insideCount}</strong>
+              </span>
+              <span>
+                Geç giriş <strong className="font-semibold tabular-nums text-ink">{lateCount}</strong>
+              </span>
+            </p>
             <Table>
               <THead>
                 <TR className="hover:bg-transparent">
@@ -142,7 +199,7 @@ export default function TimeClockBoard({
                 </TR>
               </THead>
               <TBody>
-                {clocks.map((clock) => (
+                {visible.map((clock) => (
                   <TR key={clock.id}>
                     <TD>
                       <div className="flex items-center gap-2.5">

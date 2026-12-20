@@ -1,3 +1,6 @@
+import Link from "next/link";
+import { positionTone } from "@/lib/position-color";
+import { ShiftStatus } from "@/lib/types";
 import type { BranchDto, ShiftDto, TimeOffRequestDto, ShiftNoteDto, StaffDto, PositionDto } from "@/lib/types";
 import { ArrowRight, CalendarCheck, CircleCheck, Clock, MessageSquare, Users, CalendarX2 } from "lucide-react";
 import { Avatar, Card, CardHeader, ButtonLink, EmptyState, StatCard } from "@/components/ui";
@@ -17,6 +20,7 @@ function shiftHours(s: ShiftDto): number {
 export default function DashboardBoard({
   branch,
   todayShifts,
+  weekShifts,
   pendingTimeOffs,
   recentNotes,
   staffList,
@@ -26,6 +30,7 @@ export default function DashboardBoard({
 }: {
   branch: BranchDto;
   todayShifts: ShiftDto[];
+  weekShifts: ShiftDto[];
   pendingTimeOffs: TimeOffRequestDto[];
   recentNotes: ShiftNoteDto[];
   staffList: StaffDto[];
@@ -39,6 +44,15 @@ export default function DashboardBoard({
   const openCount = sorted.length - assignedCount;
   const plannedHours = sorted.reduce((sum, s) => sum + shiftHours(s), 0);
 
+  const drafts = weekShifts.filter((s) => s.status === ShiftStatus.Draft).length;
+  const weekOpen = weekShifts.filter((s) => !s.userId && s.startTime.slice(0, 10) >= todayStr).length;
+  const todo = [
+    drafts > 0 && { href: "/schedule", text: `${drafts} vardiya yayınlanmadı`, hint: "Ekip henüz görmüyor" },
+    weekOpen > 0 && { href: "/schedule", text: `${weekOpen} açık vardiya`, hint: "Bu hafta kimseye atanmadı" },
+    pendingTimeOffs.length > 0 && { href: "/timeoff", text: `${pendingTimeOffs.length} izin talebi bekliyor`, hint: "Onayla ya da reddet" },
+    weekShifts.length === 0 && { href: "/schedule", text: "Bu haftanın çizelgesi boş", hint: "Vardiya ekle ya da geçen haftayı kopyala" },
+  ].filter((x) => x !== false);
+
   return (
     <div className="space-y-6">
       <div>
@@ -50,6 +64,26 @@ export default function DashboardBoard({
           {formatDayLong(todayStr)} · {branch.name}
         </p>
       </div>
+
+      {todo.length > 0 && (
+        <Card className="overflow-hidden">
+          <CardHeader title="Dikkat isteyenler" divider />
+          <ul className="divide-y divide-line">
+            {todo.map((t) => (
+              <li key={t.text}>
+                <Link href={t.href} className="group flex items-center gap-3 px-5 py-3.5 transition-colors hover:bg-subtle">
+                  <span aria-hidden="true" className="size-2 shrink-0 rounded-full bg-accent" />
+                  <span className="min-w-0 flex-1">
+                    <span className="block text-sm font-medium text-ink">{t.text}</span>
+                    <span className="block text-xs text-muted">{t.hint}</span>
+                  </span>
+                  <ArrowRight aria-hidden="true" className="size-4 shrink-0 text-faint transition-transform group-hover:translate-x-0.5" />
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </Card>
+      )}
 
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
         <StatCard
@@ -106,7 +140,7 @@ export default function DashboardBoard({
                             <span
                               aria-hidden="true"
                               className="size-2 shrink-0 rounded-full"
-                              style={{ backgroundColor: pos?.colorCode ?? shift.positionColor ?? "#7e7365" }}
+                              style={{ backgroundColor: positionTone(pos?.colorCode ?? shift.positionColor) }}
                             />
                             <span className="truncate">{pos?.name ?? shift.positionName}</span>
                           </p>

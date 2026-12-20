@@ -9,6 +9,7 @@ import ShiftleMark from "@/components/brand/ShiftleMark";
 import Wordmark from "@/components/brand/Wordmark";
 import { SidebarNav } from "@/components/shell/SidebarNav";
 import { MobileNav } from "@/components/shell/MobileNav";
+import { CommandMenu } from "@/components/shell/CommandMenu";
 import { UserCard } from "@/components/shell/UserCard";
 import { roleLabel } from "@/components/shell/nav";
 import type { BranchDto, NotificationDto } from "@/lib/types";
@@ -78,6 +79,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
       <aside className="fixed bottom-0 left-0 top-14 z-30 hidden w-64 flex-col border-r border-line bg-sidebar lg:flex">
         <div className="shrink-0 px-3 pt-3">
           <BranchSwitcher branches={branches} currentId={currentBranchId} />
+          <CommandMenu />
         </div>
         <div className="min-h-0 flex-1 overflow-y-auto px-3 pb-3 pt-5">
           <SidebarNav />

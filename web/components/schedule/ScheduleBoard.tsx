@@ -1,8 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { ChevronLeft, ChevronRight, Plus, Send } from "lucide-react";
-import type { PositionDto, ShiftDto, StaffDto } from "@/lib/types";
+import { ChevronLeft, ChevronRight, Copy, Plus, Send } from "lucide-react";
+import type { AvailabilityDto, PositionDto, ShiftDto, StaffDto } from "@/lib/types";
 import { ShiftStatus } from "@/lib/types";
 import {
   weekDays,
@@ -20,7 +20,11 @@ import { cn } from "@/lib/cn";
 import { Alert, Badge, Button, ButtonLink, Card, IconButton, PageHeader, Select, useConfirm } from "@/components/ui";
 import ShiftCard from "./ShiftCard";
 import ShiftModal from "./ShiftModal";
+import WeekSummary from "./WeekSummary";
+import WeekPicker from "./WeekPicker";
+import { unavailabilityFor } from "@/lib/availability";
 import {
+  createShift,
   updateShift,
   deleteShift,
   publishWeek,
@@ -56,7 +60,11 @@ export default function ScheduleBoard({
   branchName,
   todayStr,
   hrefs,
+  previousShifts,
+  availabilities,
 }: {
+  availabilities: AvailabilityDto[];
+  previousShifts: ShiftDto[];
   branchName: string;
   todayStr: string;
   hrefs: { prev: string; next: string; current: string };
@@ -74,6 +82,7 @@ export default function ScheduleBoard({
   const [assigningId, setAssigningId] = useState<string | null>(null);
   const [modalDay, setModalDay] = useState<string | null>(null);
   const [publishing, setPublishing] = useState(false);
+  const [copying, setCopying] = useState(false);
   const { confirm, confirmDialog } = useConfirm();
 
   const days = weekDays(weekStartIso);
@@ -147,6 +156,46 @@ export default function ScheduleBoard({
     setFeedback(warnings.length > 0 ? { type: "warning", text: warnings.join("  •  ") } : null);
   }
 
+  // Geçen haftanın vardiyaları 7 gün ileriye TASLAK olarak açılır; yayınlamak ayrı adım.
+  // Sırayla: her kayıt sunucunun çakışma ve sınır kontrolünden geçer.
+  async function onCopyPrevious() {
+    const ok = await confirm({
+      title: "Geçen hafta kopyalansın mı?",
+      description: `${previousShifts.length} vardiya bu haftaya taslak olarak eklenecek. Ekip, sen yayınlayana kadar bildirim almaz.`,
+      confirmLabel: "Kopyala",
+    });
+    if (!ok) return;
+    setCopying(true);
+    setFeedback(null);
+    let added = 0;
+    let failed = 0;
+    const warnings = new Set<string>();
+    for (const s of previousShifts) {
+      const startTime = shiftIsoByDays(s.startTime, 7);
+      const endTime = shiftIsoByDays(s.endTime, 7);
+      try {
+        const res = await createShift({
+          branchId,
+          positionId: s.positionId,
+          userId: s.userId,
+          startTime,
+          endTime,
+          notes: s.notes,
+        });
+        res.warnings.forEach((w) => warnings.add(w));
+        setShifts((cur) => [...cur, { ...s, id: res.shiftId, startTime, endTime, status: ShiftStatus.Draft }]);
+        added++;
+      } catch {
+        failed++;
+      }
+    }
+    setCopying(false);
+    const parts = [`${added} vardiya taslak olarak eklendi.`];
+    if (failed) parts.push(`${failed} vardiya eklenemedi.`);
+    parts.push(...warnings);
+    setFeedback({ type: failed || warnings.size ? "warning" : "success", text: parts.join("  •  ") });
+  }
+
   async function onPublishWeek() {
     if (draftCount === 0) return;
     setPublishing(true);
@@ -198,11 +247,18 @@ export default function ScheduleBoard({
               className="h-8! text-xs!"
             >
               <option value="">Açık vardiya (atama yok)</option>
-              {staff.map((m) => (
-                <option key={m.id} value={m.id}>
-                  {m.fullName}{m.positionName ? ` — ${m.positionName}` : ""}
-                </option>
-              ))}
+              {/* Vardiyanın pozisyonundaki kişiler; atanmış kişi her durumda listede kalır. */}
+              {staff
+                .filter((m) => m.positionId === s.positionId || m.id === s.userId)
+                .map((m) => {
+                  const busy = unavailabilityFor(availabilities, m.id, s.startTime, formatTime(s.startTime), formatTime(s.endTime));
+                  return (
+                    <option key={m.id} value={m.id}>
+                      {m.fullName}
+                      {busy.length ? ` (müsait değil${busy[0].reason ? `: ${busy[0].reason}` : ""})` : ""}
+                    </option>
+                  );
+                })}
             </Select>
             <Button type="button" variant="danger-soft" size="sm" fullWidth onClick={() => onDelete(s)}>
               Vardiyayı sil
@@ -236,7 +292,7 @@ export default function ScheduleBoard({
               </ButtonLink>
             </div>
             <ButtonLink href={hrefs.current} variant="secondary" size="sm">Bu hafta</ButtonLink>
-            <span className="min-w-[88px] text-sm font-medium tabular-nums text-ink">{weekLabel}</span>
+            <WeekPicker weekStartIso={weekStartIso} todayIso={todayStr} label={weekLabel} />
             <Button
               type="button"
               onClick={onPublishWeek}
@@ -259,6 +315,24 @@ export default function ScheduleBoard({
           >
             {feedback.text}
           </Alert>
+        )}
+
+        {shifts.length === 0 && (
+          <Card className="flex flex-col gap-3 px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
+            <div>
+              <h2 className="text-heading text-ink">Bu hafta henüz boş</h2>
+              <p className="mt-0.5 text-sm text-muted">
+                {previousShifts.length
+                  ? `Geçen haftada ${previousShifts.length} vardiya var. Kopyalayıp üzerinde oynayabilirsin.`
+                  : "Gün başlığındaki artı ile ilk vardiyayı ekle."}
+              </p>
+            </div>
+            {previousShifts.length > 0 && (
+              <Button type="button" variant="secondary" leftIcon={<Copy />} loading={copying} onClick={onCopyPrevious}>
+                Geçen haftayı kopyala
+              </Button>
+            )}
+          </Card>
         )}
 
         <Card className="divide-y divide-line md:hidden">
@@ -347,6 +421,8 @@ export default function ScheduleBoard({
           İpucu: kartı sürükleyerek başka güne taşı, karta tıklayarak kişi ata.
         </p>
         <p className="text-xs text-muted md:hidden">İpucu: karta dokunarak kişi ata.</p>
+
+        {shifts.length > 0 && <WeekSummary shifts={shifts} />}
       </div>
 
       {modalDay && (
@@ -355,6 +431,7 @@ export default function ScheduleBoard({
           branchId={branchId}
           positions={positions}
           staff={staff}
+          availabilities={availabilities}
           onClose={() => setModalDay(null)}
           onCreated={onCreated}
         />

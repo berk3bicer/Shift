@@ -1,68 +1,108 @@
+import { CalendarPlus, ChevronRight, Clock, ListChecks, Repeat } from "lucide-react";
 import Link from "next/link";
-import { CalendarDays, Clock, ListChecks, CalendarPlus, Repeat } from "lucide-react";
+import type { ReactNode } from "react";
+import { getMe, getMyShifts } from "@/lib/api-server";
+import { addDaysIso, formatDayLong, formatDayShort, formatTime, greeting, todayIso, thisMondayIso } from "@/lib/date";
+import { SHIFT_STATUS } from "@/lib/status";
+import { Badge, ButtonLink, Card, CardBody } from "@/components/ui";
 import InstallHint from "@/components/staff/InstallHint";
 
-// Staff ana ekranı — büyük dokunmatik kartlar. Hazır olan aksiyonlar aktif link;
-// backend self-read ucu bekleyenler "yakında" (gated) olarak pasif gösterilir.
-type Card = {
-  href: string;
-  title: string;
-  desc: string;
-  icon: React.ComponentType<{ className?: string }>;
-  ready: boolean;
-};
+export const metadata = { title: "Bugün | Shiftle" };
 
-const CARDS: Card[] = [
-  { href: "/today/shifts", title: "Vardiyalarım", desc: "Programın", icon: CalendarDays, ready: true },
-  { href: "/today/tasks", title: "Görevlerim", desc: "Atanan işler", icon: ListChecks, ready: true },
-  { href: "/today/pool", title: "Vardiya Havuzu", desc: "Vardiya ver / al", icon: Repeat, ready: true },
-  { href: "/today/timeoff", title: "İzin Talebi", desc: "Yeni talep + geçmişin", icon: CalendarPlus, ready: true },
-  { href: "/today/clock", title: "Giriş / Çıkış", desc: "Puantaj", icon: Clock, ready: true },
+// Personel ana ekranı: selamlama + bugünün vardiyası + hızlı erişim.
+// Pencere: bu haftanın Pazartesi'sinden +4 hafta (Vardiyalarım ile aynı).
+const QUICK: { href: string; title: string; desc: string; icon: ReactNode }[] = [
+  { href: "/today/pool", title: "Vardiya havuzu", desc: "Vardiya bırak ya da al", icon: <Repeat /> },
+  { href: "/today/timeoff", title: "İzin talebi", desc: "Yeni talep oluştur, geçmişine bak", icon: <CalendarPlus /> },
+  { href: "/today/tasks", title: "Görevlerim", desc: "Sana atanan işler", icon: <ListChecks /> },
 ];
 
-export default function StaffTodayPage() {
+export default async function StaffTodayPage() {
+  const weekStart = thisMondayIso();
+  const rangeStart = `${weekStart}T00:00:00.000Z`;
+  const rangeEnd = `${addDaysIso(weekStart, 28)}T00:00:00.000Z`;
+  const [me, shifts] = await Promise.all([getMe(), getMyShifts(rangeStart, rangeEnd)]);
+
+  const today = todayIso();
+  const sorted = [...shifts].sort((a, b) => a.startTime.localeCompare(b.startTime));
+  const todayShift = sorted.find((s) => s.startTime.slice(0, 10) === today) ?? null;
+  const nextShift = sorted.find((s) => s.startTime.slice(0, 10) > today) ?? null;
+  const firstName = me.name?.trim().split(/\s+/)[0] ?? "";
+
   return (
-    <div className="space-y-4">
-      <InstallHint />
-      <h1 className="font-display text-xl font-bold text-ink">Bugün</h1>
-      <div className="grid grid-cols-2 gap-3">
-        {CARDS.map((c) => {
-          const Icon = c.icon;
-          const inner = (
-            <>
-              <div className="flex items-center justify-between">
-                <Icon className="h-6 w-6 text-signal-deep" />
-                {!c.ready && (
-                  <span className="rounded-full bg-paper-deep px-2 py-0.5 text-[10px] font-medium text-faint">
-                    yakında
-                  </span>
-                )}
-              </div>
-              <div className="mt-3">
-                <p className="text-sm font-semibold text-ink">{c.title}</p>
-                <p className="mt-0.5 text-xs text-muted">{c.desc}</p>
-              </div>
-            </>
-          );
-          return c.ready ? (
-            <Link
-              key={c.href}
-              href={c.href}
-              className="rounded-xl border border-line bg-surface p-4 shadow-card transition-colors hover:border-signal hover:bg-cream"
-            >
-              {inner}
-            </Link>
-          ) : (
-            <div
-              key={c.href}
-              aria-disabled
-              className="cursor-not-allowed rounded-xl border border-line bg-surface p-4 opacity-60"
-            >
-              {inner}
+    <div className="space-y-6">
+      <header>
+        <h1 className="text-display text-ink">
+          {greeting()}
+          {firstName && `, ${firstName}`}
+        </h1>
+        <p className="mt-1 text-sm text-muted">{formatDayLong(today)}</p>
+      </header>
+
+      <Card>
+        <CardBody className="space-y-4 p-5">
+          <p className="text-label uppercase text-faint">Bugünkü vardiyan</p>
+          {todayShift ? (
+            <div>
+              <p className="text-2xl font-semibold tabular-nums text-ink">
+                {formatTime(todayShift.startTime)} – {formatTime(todayShift.endTime)}
+              </p>
+              <p className="mt-1.5 flex items-center gap-2 text-sm text-muted">
+                <span
+                  aria-hidden="true"
+                  className="size-2 rounded-full bg-faint"
+                  style={{ backgroundColor: todayShift.positionColor ?? undefined }}
+                />
+                {todayShift.positionName}
+              </p>
+              {SHIFT_STATUS[todayShift.status] && (
+                <Badge tone={SHIFT_STATUS[todayShift.status].tone} className="mt-2">
+                  {SHIFT_STATUS[todayShift.status].label}
+                </Badge>
+              )}
             </div>
-          );
-        })}
-      </div>
+          ) : (
+            <div>
+              <p className="text-lg font-semibold text-ink">Bugün vardiyan yok</p>
+              {nextShift && (
+                <p className="mt-1 text-sm text-muted">
+                  Sıradaki vardiyan:{" "}
+                  <span className="font-medium tabular-nums text-ink-soft">
+                    {formatDayShort(nextShift.startTime)}, {formatTime(nextShift.startTime)} – {formatTime(nextShift.endTime)}
+                  </span>
+                </p>
+              )}
+            </div>
+          )}
+          <ButtonLink href="/today/clock" size="lg" fullWidth leftIcon={<Clock />}>
+            Giriş / çıkış yap
+          </ButtonLink>
+        </CardBody>
+      </Card>
+
+      <Card>
+        <ul className="divide-y divide-line">
+          {QUICK.map((q) => (
+            <li key={q.href}>
+              <Link
+                href={q.href}
+                className="flex items-center gap-3 px-5 py-3.5 transition-colors hover:bg-subtle"
+              >
+                <span className="flex size-9 shrink-0 items-center justify-center rounded-lg border border-line bg-subtle text-muted [&_svg]:size-4">
+                  {q.icon}
+                </span>
+                <span className="min-w-0 flex-1">
+                  <span className="block text-sm font-medium text-ink">{q.title}</span>
+                  <span className="block text-[13px] text-muted">{q.desc}</span>
+                </span>
+                <ChevronRight className="size-4 shrink-0 text-faint" aria-hidden="true" />
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </Card>
+
+      <InstallHint />
     </div>
   );
 }

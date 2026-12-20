@@ -1,62 +1,24 @@
+import ModuleOpening from "@/components/openings/ModuleOpening";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import Link from "next/link";
-import {
-  ArrowRight,
-  ArrowRightLeft,
-  CalendarDays,
-  Clock,
-  KanbanSquare,
-  Package,
-  Scale,
-  SprayCan,
-} from "lucide-react";
-import type { LucideIcon } from "lucide-react";
-import type { ReactNode } from "react";
-import { MODULE_PAGES, getModule } from "@/lib/modules";
-import { REGISTER_URL } from "@/lib/config";
-import Reveal, { RevealX, RevealStagger, RevealItem } from "@/components/Reveal";
-import Scribble from "@/components/Scribble";
+import { ArrowRight } from "lucide-react";
+import { MODULE_PAGES, getModule, phaseLabel } from "@/lib/modules";
+import { Container, Section, SectionHeading } from "@/components/ui";
+import Scene from "@/components/openings/Scene";
+import NextUp from "@/components/openings/NextUp";
 import CtaBand from "@/components/CtaBand";
-import ShiftGrid from "@/components/ShiftGrid";
-import { KanbanMock, TimeclockMock, PoolMock, StockMock, HygieneMock } from "@/components/FeatureMocks";
+import { PanelFrame, PayrollScreen, PoolScreen, ScheduleScreen } from "@/components/product";
+import ModuleIcon from "@/components/ModuleIcon";
+import RestRule from "@/components/visuals/RestRule";
+import TaskFlow from "@/components/visuals/TaskFlow";
+import ClockFlow from "@/components/visuals/ClockFlow";
+import PoolFlow from "@/components/visuals/PoolFlow";
+import HairlineFigure from "@/components/visuals/HairlineFigure";
 
-// Modül detay sayfaları — ORTAK ŞABLON (Tur 7): hero (fayda başlığı + mock) → özellikler
-// (spec'ten, MVP/Faz/TR etiketli) → nasıl çalışır (3 adım) → TR farkı → CTA bandı.
-// İçerik lib/modules.ts'te (spec'ten birebir); tüm slug'lar SSG ile statik prerender edilir.
-
-const ICONS: Record<string, LucideIcon> = {
-  CalendarDays,
-  KanbanSquare,
-  Clock,
-  ArrowRightLeft,
-  Package,
-  SprayCan,
-};
-
-const ACCENT: Record<string, string> = {
-  barista: "var(--color-barista)",
-  kasiyer: "var(--color-kasiyer)",
-  komi: "var(--color-komi)",
-};
-
-const VISUALS: Record<string, ReactNode> = {
-  shiftgrid: <ShiftGrid className="w-full" />,
-  kanban: <KanbanMock />,
-  timeclock: <TimeclockMock />,
-  pool: <PoolMock />,
-  stock: <StockMock />,
-  hygiene: <HygieneMock />,
-};
-
-// Özellik etiketi renkleri — dürüst faz iletişimi: MVP yeşil (çekirdek), Faz amber (yol
-// haritası), TR mavi (Türkiye'ye özgü).
-const TAG_STYLE: Record<string, string> = {
-  MVP: "bg-[var(--color-barista)]/12 text-[var(--color-barista)]",
-  "Faz 2": "bg-[var(--color-signal)]/15 text-[var(--color-signal-deep)]",
-  "Faz 3": "bg-[var(--color-signal)]/15 text-[var(--color-signal-deep)]",
-  TR: "bg-[var(--color-kasiyer)]/12 text-[var(--color-kasiyer)]",
-};
+// Modül detay sayfaları — ortak şablon: modüle özel renkli açılış, ürün görseli (foam masa),
+// özellikler (tek çerçeve), nasıl çalışır (numaralı adımlar), Türkiye farkı, diğer modüller.
+// İçerik lib/modules.ts'te; tüm slug'lar SSG ile statik prerender edilir.
 
 export function generateStaticParams() {
   return MODULE_PAGES.map((m) => ({ slug: m.slug }));
@@ -72,175 +34,152 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   };
 }
 
+/** Her modülün kendi görseli ve denemesi. Yayında olmayan modülde arayüz yok: çizgi figür. */
+function Visual({ visual }: { visual: string }) {
+  switch (visual) {
+    case "shiftgrid":
+      return (
+        <div className="space-y-4">
+          <div className="rounded-3xl bg-foam p-3 sm:p-6">
+            <PanelFrame active="Çizelge">
+              <ScheduleScreen />
+            </PanelFrame>
+          </div>
+          <RestRule />
+        </div>
+      );
+    case "kanban":
+      return <TaskFlow />;
+    case "timeclock":
+      return (
+        <div className="space-y-4">
+          <ClockFlow />
+          <div className="rounded-3xl bg-foam p-3 sm:p-6">
+            <PanelFrame active="Bordro">
+              <PayrollScreen />
+            </PanelFrame>
+          </div>
+        </div>
+      );
+    case "pool":
+      return (
+        <div className="space-y-4">
+          <PoolFlow />
+          <div className="rounded-3xl bg-foam p-3 sm:p-6">
+            <PanelFrame active="Çizelge">
+              <PoolScreen />
+            </PanelFrame>
+          </div>
+        </div>
+      );
+    default:
+      return (
+        <div className="rounded-3xl bg-foam px-3 py-8">
+          <HairlineFigure name={visual === "stock" ? "raf" : "dolap"} />
+        </div>
+      );
+  }
+}
+
+const CLOSING: Record<string, string> = {
+  vardiya: "Gelecek haftayı şimdi kur.",
+  gorev: "Yarının açılış listesini bugün yaz.",
+  "giris-cikis": "Bu ayın mesaisini elle sayma.",
+  "vardiya-havuzu": "Bir sonraki “gelemiyorum”a hazır ol.",
+  "stok-tedarik": "Stok gelene kadar ekibini düzene koy.",
+  hijyen: "Listelerinle bugünden başla.",
+};
+
 export default async function ModuleDetailPage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
   const mod = getModule(slug);
   if (!mod) notFound();
 
-  const Icon = ICONS[mod.icon] ?? CalendarDays;
-  const accent = ACCENT[mod.accent];
+  const others = MODULE_PAGES.filter((m) => m.slug !== mod.slug);
 
   return (
     <main>
-      {/* ── Hero: fayda başlığı + ürün mock'u ── */}
-      <section className="relative overflow-hidden bg-[var(--color-paper)] pb-16 pt-28 sm:pb-20 lg:pt-36">
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute -top-24 right-[-10%] h-[26rem] w-[26rem] rounded-full opacity-50 blur-3xl"
-          style={{ background: "radial-gradient(circle, var(--color-warm-soft), transparent 65%)" }}
-        />
-        <div className="relative mx-auto grid max-w-6xl items-center gap-12 px-5 sm:px-8 lg:grid-cols-[1.05fr_1fr] lg:gap-16">
-          <div>
-            <div className="anim-rise flex flex-wrap items-center gap-2.5" style={{ animationDelay: "40ms" }}>
-              <span
-                className="inline-flex items-center gap-2 rounded-full border border-[var(--color-line-strong)] bg-[var(--color-surface)] px-3.5 py-1.5 text-xs font-semibold text-[var(--color-muted)] shadow-sm"
-              >
-                <Icon size={14} style={{ color: accent }} />
-                {mod.name}
-              </span>
-              {mod.phase && (
-                <span className="rounded-full bg-[var(--color-signal)]/15 px-3.5 py-1.5 text-xs font-bold text-[var(--color-signal-deep)]">
-                  {mod.phase}
-                </span>
-              )}
-            </div>
-            <h1
-              className="anim-rise font-display mt-5 text-4xl font-extrabold leading-[1.08] text-[var(--color-ink)] sm:text-5xl"
-              style={{ animationDelay: "120ms" }}
+      <ModuleOpening mod={mod} />
+
+      <Scene {...mod.story} soon={!!mod.phase} />
+
+      <Section className="pt-0 sm:pt-0" bleed>
+        <Container>
+          <Visual visual={mod.visual} />
+        </Container>
+      </Section>
+
+      <Section>
+        <SectionHeading title={mod.phase ? "Neler geliyor?" : "Neler var?"} />
+        <ul className="mt-10 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          {mod.features.map((f) => (
+            <li
+              key={f.title}
+              data-rise
+              className="lift rounded-3xl bg-foam p-6 sm:p-8"
             >
-              {mod.headline}
-            </h1>
-            <p className="anim-rise mt-5 max-w-xl text-lg leading-relaxed text-[var(--color-muted)]" style={{ animationDelay: "200ms" }}>
-              {mod.sub}
-            </p>
-            <div className="anim-rise mt-8 flex flex-col gap-3 sm:flex-row" style={{ animationDelay: "280ms" }}>
-              <a
-                href={REGISTER_URL}
-                className="group inline-flex items-center justify-center gap-2 rounded-xl bg-[var(--color-signal)] px-6 py-3.5 text-base font-bold text-[var(--color-ink)] shadow-[var(--shadow-cta)] transition-all hover:-translate-y-0.5 hover:bg-[var(--color-espresso)] hover:text-[var(--color-foam)]"
-              >
-                Ücretsiz Başla
-                <ArrowRight size={18} className="transition-transform group-hover:translate-x-0.5" />
-              </a>
-              <Link
-                href="/moduller"
-                className="inline-flex items-center justify-center rounded-xl border border-[var(--color-line-strong)] bg-[var(--color-surface)] px-6 py-3.5 text-base font-semibold text-[var(--color-ink)] shadow-sm transition-all hover:-translate-y-0.5 hover:border-[var(--color-signal)]"
-              >
-                Tüm modüller
-              </Link>
-            </div>
-          </div>
+              <h3 className="font-display text-h3 text-espresso">{f.title}</h3>
+              <p className="mt-2 max-w-[62ch] text-base text-muted">{f.desc}</p>
+              {f.tag === "TR" && <p className="mt-3 text-sm font-medium text-espresso">Türkiye&apos;ye özel</p>}
+              {(f.tag === "Faz 2" || f.tag === "Faz 3") && (
+                <p className="mt-3 text-sm font-medium text-muted">{phaseLabel(f.tag)}</p>
+              )}
+            </li>
+          ))}
+        </ul>
+      </Section>
 
-          {/* Mock — above-fold: CSS keyframe (framer whileInView DEĞİL — arka plan sekme dersi) */}
-          <div className="anim-float relative" style={{ animationDelay: "160ms" }}>
-            <div className="relative rounded-[2rem] bg-[var(--color-cream)]/70 p-4 sm:p-8">
-              <div
-                aria-hidden="true"
-                className="pointer-events-none absolute inset-0 rounded-[2rem] opacity-50"
-                style={{ background: "radial-gradient(circle at 30% 20%, var(--color-warm-soft), transparent 60%)" }}
-              />
-              <div className="relative">{VISUALS[mod.visual]}</div>
-            </div>
-          </div>
-        </div>
-      </section>
+      <Section className="pt-0 sm:pt-0">
+        <SectionHeading title="Üç adımda" />
+        <ol className="mt-10">
+          {mod.how.map((s, i) => (
+            <li
+              key={s.title}
+              className={`mb-4 md:sticky grid gap-3 rounded-[2rem] p-7 sm:grid-cols-[9rem_1fr] sm:items-center sm:p-10 ${["bg-foam-2 text-espresso", "bg-crema text-espresso", "bg-night text-milk"][i % 3]}`}
+              style={{ top: `${6 + i * 1.25}rem` }}
+            >
+              <span className="font-display text-8xl font-extrabold leading-none tracking-tight">{i + 1}</span>
+              <span>
+                <h3 className="font-display text-[clamp(1.5rem,3vw,2.5rem)] font-bold leading-tight">{s.title}</h3>
+                <p className="mt-2 max-w-[56ch] text-lead">{s.desc}</p>
+              </span>
+            </li>
+          ))}
+        </ol>
+      </Section>
 
-      {/* ── Özellikler (spec'ten, etiketli) ── */}
-      <section className="bg-[var(--color-paper-deep)] py-16 sm:py-24">
-        <div className="mx-auto max-w-6xl px-5 sm:px-8">
-          <Reveal className="max-w-2xl">
-            <span className="text-sm font-bold uppercase tracking-wider text-[var(--color-coffee)]">Özellikler</span>
-            <h2 className="font-display mt-3 text-2xl font-extrabold leading-tight text-[var(--color-ink)] sm:text-3xl">
-              Neler var{mod.phase ? ", neler geliyor" : ""}?
-            </h2>
-          </Reveal>
-          <RevealStagger className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-3" stagger={0.07}>
-            {mod.features.map((f) => (
-              <RevealItem key={f.title}>
-                <article className="flex h-full flex-col rounded-2xl card-warm p-6 transition-all duration-300 hover:border-[var(--color-signal)]/50">
-                  <div className="flex items-start justify-between gap-3">
-                    <h3 className="font-display text-base font-bold text-[var(--color-ink)]">{f.title}</h3>
-                    <span className={`shrink-0 rounded-full px-2 py-0.5 text-[10px] font-bold ${TAG_STYLE[f.tag]}`}>
-                      {f.tag}
-                    </span>
-                  </div>
-                  <p className="mt-2 text-sm leading-relaxed text-[var(--color-muted-warm)]">{f.desc}</p>
-                </article>
-              </RevealItem>
-            ))}
-          </RevealStagger>
-          <p className="mt-5 text-xs text-[var(--color-muted)]">
-            Etiketler ürün spesifikasyonundan: <strong>MVP</strong>{" "}= çekirdek sürümde, <strong>Faz 2/3</strong>{" "}= yol
-            haritasında (henüz yayında değil), <strong>TR</strong>{" "}= Türkiye&apos;ye özgü gereksinim.
-          </p>
-        </div>
-      </section>
-
-      {/* ── Nasıl çalışır: 3 adım ── */}
-      <section className="bg-[var(--color-paper)] py-16 sm:py-24">
-        <div className="mx-auto max-w-6xl px-5 sm:px-8">
-          <Reveal className="max-w-2xl">
-            <span className="text-sm font-bold uppercase tracking-wider text-[var(--color-sage-deep)]">Nasıl çalışır</span>
-            <h2 className="font-display mt-3 text-2xl font-extrabold leading-tight text-[var(--color-ink)] sm:text-3xl">
-              <span className="relative inline-block whitespace-nowrap">
-                <span className="font-script font-bold text-[var(--color-signal-deep)]">Üç adımda</span>
-                <Scribble shape="underline" className="absolute -bottom-1.5 left-0 w-full" delay={0.35} />
-              </span>{" "}
-              iş başında.
-            </h2>
-          </Reveal>
-          <RevealStagger className="mt-10 grid gap-4 md:grid-cols-3" stagger={0.1}>
-            {mod.how.map((s, i) => (
-              <RevealItem key={s.title}>
-                <div className="relative h-full rounded-2xl card-warm p-6 pt-8">
-                  <span
-                    className="absolute -top-4 left-6 flex h-9 w-9 items-center justify-center rounded-xl font-display text-sm font-extrabold text-[var(--color-ink)] shadow-[var(--shadow-cta)]"
-                    style={{ backgroundColor: "var(--color-signal)" }}
-                  >
-                    {i + 1}
-                  </span>
-                  <h3 className="font-display text-base font-bold text-[var(--color-ink)]">{s.title}</h3>
-                  <p className="mt-2 text-sm leading-relaxed text-[var(--color-muted)]">{s.desc}</p>
-                </div>
-              </RevealItem>
-            ))}
-          </RevealStagger>
-        </div>
-      </section>
-
-      {/* ── Türkiye farkı ── */}
       {mod.tr && (
-        <section className="bg-[var(--color-paper)] pb-16 sm:pb-24">
-          <div className="mx-auto max-w-6xl px-5 sm:px-8">
-            <RevealX from="left">
-              <div className="relative overflow-hidden rounded-3xl bg-[var(--color-cream)] p-8 sm:p-12">
-                <div
-                  aria-hidden="true"
-                  className="pointer-events-none absolute inset-0 opacity-60"
-                  style={{ background: "radial-gradient(circle at 85% 15%, var(--color-warm-soft), transparent 55%)" }}
-                />
-                <div className="relative max-w-3xl">
-                  <span className="inline-flex items-center gap-2 rounded-full bg-[var(--color-surface)] px-3.5 py-1.5 text-xs font-bold text-[var(--color-signal-deep)] shadow-sm">
-                    <Scale size={14} /> Türkiye farkı
-                  </span>
-                  <h2 className="font-display mt-4 text-2xl font-extrabold leading-tight text-[var(--color-ink)] sm:text-3xl">
-                    {mod.tr.title}
-                  </h2>
-                  <p className="mt-4 text-base leading-relaxed text-[var(--color-muted)] sm:text-lg">{mod.tr.body}</p>
-                </div>
-              </div>
-            </RevealX>
-          </div>
+        <section className="bg-foam py-20 sm:py-28">
+          <Container>
+            <div className="max-w-[44rem] border-l-2 border-espresso pl-6 sm:pl-8">
+              <h2 className="font-display text-h2 text-espresso">{mod.tr.title}</h2>
+              <p className="mt-5 max-w-[62ch] text-lead text-muted">{mod.tr.body}</p>
+            </div>
+          </Container>
         </section>
       )}
 
-      <CtaBand
-        title={mod.phase ? "Çekirdek modüllerle bugün başla." : `${mod.name} bugün kafende çalışsın.`}
-        sub={
-          mod.phase
-            ? "Bu modül yol haritasında — vardiya, görev ve mesai bugün hazır. Kur, kullan; yeni modüller geldikçe aynı hesapta açılır."
-            : "10 dakikada kur, ekibini davet et, ilk programını bugün yayınla. Ücretsiz, taahhütsüz."
-        }
-      />
+      <Section>
+        <SectionHeading title="Diğer modüller" />
+        <ul className="mt-8 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          {others.map((m) => (
+            <li key={m.slug}>
+              <Link href={`/moduller/${m.slug}`} className="card-tap flex h-full items-start gap-3 rounded-2xl p-4">
+                <ModuleIcon name={m.icon} className="mt-1 size-5 shrink-0 text-espresso" />
+                <span className="min-w-0 flex-1">
+                  <span className="font-display text-lg font-bold text-espresso">{m.name}</span>
+                  <span className="mt-0.5 block text-sm text-muted">{m.short}</span>
+                </span>
+                <ArrowRight size={16} aria-hidden="true" className="card-arrow mt-1.5 shrink-0 text-espresso" />
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </Section>
+
+      <NextUp href={`/moduller/${others[MODULE_PAGES.indexOf(mod) % others.length].slug}`} title={others[MODULE_PAGES.indexOf(mod) % others.length].name} text="bir sonraki modül" />
+
+      <CtaBand title={CLOSING[mod.slug]} />
     </main>
   );
 }

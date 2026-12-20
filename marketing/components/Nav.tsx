@@ -1,306 +1,261 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
-import {
-  ArrowRight,
-  ArrowRightLeft,
-  BookOpen,
-  CalendarDays,
-  ChevronDown,
-  Clock,
-  KanbanSquare,
-  Menu,
-  Newspaper,
-  Package,
-  SprayCan,
-  X,
-} from "lucide-react";
-import type { LucideIcon } from "lucide-react";
+import { ArrowRight, ChevronDown, Menu, X } from "lucide-react";
 import clsx from "clsx";
 import { LOGIN_URL, REGISTER_URL } from "@/lib/config";
 import { MODULE_PAGES } from "@/lib/modules";
+import { ButtonLink } from "@/components/ui";
+import ModuleIcon from "@/components/ModuleIcon";
 import ShiftleMark from "@/components/ShiftleMark";
 import Wordmark from "@/components/Wordmark";
 
-// Tur 7: mega-menü nav. Anchor-scroll YOK — tüm linkler GERÇEK route geçişi.
-// Masaüstü: "Modüller" ve "Kaynaklar" hover/tıkla açılan panel; "Neden Shift" ve "Fiyatlar"
-// direkt link. Mobil: hamburger → tam ekran menü, gruplar accordion. Route değişince menü
-// otomatik kapanır (usePathname). prefers-reduced-motion'da panel animasyonsuz açılır.
-
-const MODULE_ICONS: Record<string, LucideIcon> = {
-  CalendarDays,
-  KanbanSquare,
-  Clock,
-  ArrowRightLeft,
-  Package,
-  SprayCan,
-};
+// Nav (TASARIM.md v5): yüzen koyu kapsül, altında kaydırma ilerlemesi. Tüm linkler gerçek route.
+// Açılır menüler: tıkla ya da üstüne gel; Esc, dışarı tıklama ve odak çıkışı kapatır.
+// Hareket yalnız açılıp kapanma: açılır menü tetikleyicisinden büyür (anim-pop), mobil menü
+// solarak gelir (anim-fade); reduced-motion'da globals'tan kapalı.
+// Konum `fixed`: sayfa açılışları nav yüksekliği (4.5rem) kadar üst boşluk taşır.
 
 const RESOURCES = [
-  {
-    href: "/kaynaklar/kafe-rehberi",
-    icon: BookOpen,
-    title: "Kafe Operasyon Rehberi",
-    desc: "Verilerle ekip yönetimi — kaynaklı sektör verileri",
-  },
+  { href: "/kaynaklar/kafe-rehberi", title: "Kafe operasyon rehberi", desc: "Verilerle ekip yönetimi, kaynaklı sektör verileri" },
 ];
 
 type PanelKey = "moduller" | "kaynaklar";
 
 export default function Nav() {
   const [scrolled, setScrolled] = useState(false);
-  const [open, setOpen] = useState(false); // mobil menü
-  const [panel, setPanel] = useState<PanelKey | null>(null); // masaüstü mega panel
-  const [accordion, setAccordion] = useState<PanelKey | null>("moduller"); // mobil grup
+  const [open, setOpen] = useState(false);
+  const [panel, setPanel] = useState<PanelKey | null>(null);
   const closeTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const reduce = useReducedMotion();
+  const barRef = useRef<HTMLDivElement>(null);
+  const headerRef = useRef<HTMLElement>(null);
+  const burgerRef = useRef<HTMLButtonElement>(null);
+  // Olay işleyicileri güncel değeri ref'ten okur (yan etkiler state güncelleyicisine konmaz).
+  const panelRef = useRef<PanelKey | null>(null);
+  const openRef = useRef(false);
+  useEffect(() => {
+    panelRef.current = panel;
+    openRef.current = open;
+  }, [panel, open]);
   const pathname = usePathname();
 
   useEffect(() => {
-    const onScroll = () => setScrolled(window.scrollY > 12);
+    const onScroll = () => setScrolled(window.scrollY > 8);
     onScroll();
     window.addEventListener("scroll", onScroll, { passive: true });
     return () => window.removeEventListener("scroll", onScroll);
   }, []);
 
-  // Route değişince tüm menüleri kapat
-  useEffect(() => {
+  // Route değişince menüleri kapat (render sırasında durum ayarı; effect gerekmez)
+  const [lastPath, setLastPath] = useState(pathname);
+  if (lastPath !== pathname) {
+    setLastPath(pathname);
     setOpen(false);
     setPanel(null);
-  }, [pathname]);
+  }
 
-  // Escape ile paneli kapat (klavye erişilebilirliği)
+  // Esc kapatır ve odağı tetikleyiciye geri verir; dışarı tıklama kapatır.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setPanel(null);
+      if (e.key !== "Escape") return;
+      const p = panelRef.current;
+      if (p) barRef.current?.querySelector<HTMLButtonElement>(`[data-trigger="${p}"]`)?.focus();
+      else if (openRef.current) burgerRef.current?.focus();
+      setPanel(null);
+      setOpen(false);
+    };
+    const onDown = (e: MouseEvent) => {
+      if (barRef.current && !barRef.current.contains(e.target as Node)) setPanel(null);
     };
     window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
+    window.addEventListener("mousedown", onDown);
+    return () => {
+      window.removeEventListener("keydown", onKey);
+      window.removeEventListener("mousedown", onDown);
+    };
   }, []);
 
-  // Hover ile aç/kapa — kapanışa küçük gecikme (panele inen imleç düşmesin)
+  // Mobil menü açıkken sayfa kaymasın
+  // Arka içerik inert: Tab menüden dışarı kaçmaz, ekran okuyucu arkayı okumaz.
+  useEffect(() => {
+    document.body.style.overflow = open ? "hidden" : "";
+    const others = Array.from(document.body.children).filter(
+      (el): el is HTMLElement => el instanceof HTMLElement && !el.contains(headerRef.current),
+    );
+    others.forEach((el) => (el.inert = open));
+    return () => {
+      document.body.style.overflow = "";
+      others.forEach((el) => (el.inert = false));
+    };
+  }, [open]);
+
+  // Menü md altında var; ekran genişlerse (tablet döndürme) açık kalıp kaydırmayı kilitlemesin.
+  useEffect(() => {
+    const mq = window.matchMedia("(min-width: 1024px)");
+    const onChange = () => mq.matches && setOpen(false);
+    mq.addEventListener("change", onChange);
+    return () => mq.removeEventListener("change", onChange);
+  }, []);
+
+  // Fareyle üzerine gelince açılan menüye hemen ardından gelen tıklama menüyü KAPATMAMALI
+  // (hover açar → click toggle kapatırdı). Hover'la açılıştan sonraki 500ms içinde tıklama açık tutar.
+  const hoverOpenedAt = useRef(0);
   function openPanel(key: PanelKey) {
     if (closeTimer.current) clearTimeout(closeTimer.current);
+    if (panelRef.current !== key) hoverOpenedAt.current = Date.now();
     setPanel(key);
+  }
+  function togglePanel(key: PanelKey) {
+    const justHovered = Date.now() - hoverOpenedAt.current < 500;
+    hoverOpenedAt.current = 0;
+    setPanel((p) => (p === key && !justHovered ? null : key));
   }
   function scheduleClose() {
     if (closeTimer.current) clearTimeout(closeTimer.current);
     closeTimer.current = setTimeout(() => setPanel(null), 140);
   }
 
-  const solid = scrolled || panel !== null || open;
-
   return (
-    <header
-      className={clsx(
-        "fixed inset-x-0 top-0 z-50 transition-all duration-300",
-        solid
-          ? "border-b border-[var(--color-line)] bg-[var(--color-paper)]/90 backdrop-blur-lg"
-          : "border-b border-transparent bg-transparent",
-      )}
-    >
-      <nav className="mx-auto flex max-w-6xl items-center justify-between px-5 py-3.5 sm:px-8">
-        <Link href="/" className="flex items-center gap-2" aria-label="Shiftle ana sayfa">
-          <ShiftleMark className="h-8 w-8" />
-          <Wordmark className="text-xl text-[var(--color-ink)]" />
-        </Link>
+    <header ref={headerRef} className="site-header pointer-events-none fixed inset-x-0 top-0 z-50 px-2 pt-2 sm:px-3">
+      <a href="#icerik" className="skip-link pointer-events-auto">
+        İçeriğe atla
+      </a>
+      <nav
+        className={clsx(
+          "pointer-events-auto relative z-10 mx-auto flex h-14 w-full max-w-[1200px] items-center justify-between gap-2 rounded-full border border-espresso-line bg-night pl-3 pr-1.5 text-milk transition-shadow duration-300 sm:gap-6 sm:pl-5",
+          scrolled && !open && "shadow-frame",
+        )}
+      >
+        <div className="flex items-center gap-8">
+          <Link href="/" className="flex min-h-11 items-center gap-2" aria-label="Shiftle ana sayfa">
+            <ShiftleMark className="h-8 w-8" variant="onDark" />
+            <Wordmark className="text-xl text-milk" />
+          </Link>
 
-        {/* Masaüstü menü */}
-        <div className="hidden items-center gap-1 md:flex">
-          <PanelTrigger
-            label="Modüller"
-            active={panel === "moduller" || pathname.startsWith("/moduller")}
-            expanded={panel === "moduller"}
-            onEnter={() => openPanel("moduller")}
-            onLeave={scheduleClose}
-            onClick={() => setPanel((p) => (p === "moduller" ? null : "moduller"))}
-          />
-          <TopLink href="/neden-shift" label="Neden Shiftle" active={pathname === "/neden-shift"} />
-          <TopLink href="/fiyatlar" label="Fiyatlar" active={pathname === "/fiyatlar"} />
-          <PanelTrigger
-            label="Kaynaklar"
-            active={panel === "kaynaklar" || pathname.startsWith("/kaynaklar")}
-            expanded={panel === "kaynaklar"}
-            onEnter={() => openPanel("kaynaklar")}
-            onLeave={scheduleClose}
-            onClick={() => setPanel((p) => (p === "kaynaklar" ? null : "kaynaklar"))}
-          />
+          <div ref={barRef} className="hidden items-center gap-1 lg:flex">
+            <Dropdown
+              id="moduller"
+              label="Modüller"
+              active={pathname.startsWith("/moduller")}
+              open={panel === "moduller"}
+              onOpen={() => openPanel("moduller")}
+              onLeave={scheduleClose}
+              onToggle={() => togglePanel("moduller")}
+              onBlurOut={() => setPanel(null)}
+              width="w-[min(40rem,calc(100vw-13rem))]"
+            >
+              <div className="grid grid-cols-2 gap-1">
+                {MODULE_PAGES.map((m) => (
+                  <MenuItem key={m.slug} href={`/moduller/${m.slug}`} title={m.name} desc={m.short} soon={!!m.phase} icon={m.icon} />
+                ))}
+              </div>
+              <Link
+                href="/moduller"
+                className="mt-1 flex items-center justify-between rounded-xl bg-foam px-3 py-3 text-[0.9375rem] font-semibold text-espresso hover:bg-foam-2"
+              >
+                Tüm modüller
+                <ArrowRight size={16} aria-hidden="true" />
+              </Link>
+            </Dropdown>
+            <TopLink href="/neden-shift" label="Neden Shiftle" active={pathname === "/neden-shift"} />
+            <TopLink href="/fiyatlar" label="Fiyatlar" active={pathname === "/fiyatlar"} />
+            <Dropdown
+              id="kaynaklar"
+              label="Kaynaklar"
+              active={pathname.startsWith("/kaynaklar")}
+              open={panel === "kaynaklar"}
+              onOpen={() => openPanel("kaynaklar")}
+              onLeave={scheduleClose}
+              onToggle={() => togglePanel("kaynaklar")}
+              onBlurOut={() => setPanel(null)}
+              width="w-[22rem]"
+            >
+              {RESOURCES.map((r) => (
+                <MenuItem key={r.href} href={r.href} title={r.title} desc={r.desc} />
+              ))}
+            </Dropdown>
+          </div>
         </div>
 
-        <div className="flex items-center gap-2 sm:gap-3">
+        <div className="flex items-center gap-1 sm:gap-3">
           <a
             href={LOGIN_URL}
-            className="hidden rounded-lg px-3 py-2 text-sm font-semibold text-[var(--color-ink)] transition-colors hover:text-[var(--color-signal-deep)] sm:inline-block"
+            className="hidden whitespace-nowrap rounded-full px-2 py-2 text-[0.9375rem] font-medium text-milk sm:inline-block"
           >
-            Giriş Yap
+            <span className="link-draw">Giriş yap</span>
           </a>
-          <a
-            href={REGISTER_URL}
-            className="rounded-lg bg-[var(--color-signal)] px-4 py-2 text-sm font-bold text-[var(--color-ink)] shadow-[var(--shadow-cta)] transition-all hover:-translate-y-0.5 hover:bg-[var(--color-espresso)] hover:text-[var(--color-foam)]"
-          >
-            Ücretsiz Başla
-          </a>
+          <ButtonLink href={REGISTER_URL} variant="on-dark" size="md" className="max-[359px]:px-3!">
+            Ücretsiz başla
+          </ButtonLink>
           <button
             type="button"
+            ref={burgerRef}
             onClick={() => setOpen((v) => !v)}
-            className="ml-1 inline-flex h-9 w-9 items-center justify-center rounded-lg text-[var(--color-ink)] hover:bg-[var(--color-paper-deep)] md:hidden"
+            className="inline-flex size-11 items-center justify-center rounded-full text-milk hover:bg-espresso-2 lg:hidden"
             aria-label={open ? "Menüyü kapat" : "Menüyü aç"}
             aria-expanded={open}
+            aria-controls="mobil-menu"
           >
             {open ? <X size={20} /> : <Menu size={20} />}
           </button>
         </div>
+        <span aria-hidden="true" className="nav-progress" />
       </nav>
 
-      {/* Masaüstü mega panel — nav'ın hemen altında, aydınlık kart.
-          Giriş animasyonu SAF CSS keyframe (.anim-settle): framer mount-animate arka plan/
-          headless sekmede rAF durunca yarı-saydam takılıyordu (Gün 34 dersi) — keyframe her
-          koşulda son kareye çözülür. Kapanış animasyonsuz (hover menüde anında kapanış doğal). */}
-      {panel && (
+      {open && (
         <div
-          key={panel}
-          onMouseEnter={() => openPanel(panel)}
-          onMouseLeave={scheduleClose}
-          className="anim-settle absolute inset-x-0 top-full hidden justify-center px-5 pt-2 md:flex"
-          style={{ animationDuration: "0.2s" }}
+          id="mobil-menu"
+          className="menu-sheet pointer-events-auto fixed inset-0 overflow-y-auto bg-night pt-20 text-milk lg:hidden"
+          // Aynı sayfaya giden bağlantıda da kapansın (route değişmezse pathname kapatmaz)
+          onClick={(e) => {
+            if ((e.target as HTMLElement).closest("a")) setOpen(false);
+          }}
         >
-          <div className="w-full max-w-4xl overflow-hidden rounded-2xl border border-[var(--color-line)] bg-[var(--color-surface)] shadow-[var(--shadow-float)]">
-            {panel === "moduller" ? <ModulesPanel /> : <ResourcesPanel />}
+          <div className="mx-auto flex min-h-full max-w-[1200px] flex-col px-5 pb-8 pt-2">
+            <ul>
+              {[
+                { href: "/moduller", label: "Modüller" },
+                { href: "/neden-shift", label: "Neden Shiftle" },
+                { href: "/fiyatlar", label: "Fiyatlar" },
+                { href: "/kaynaklar/kafe-rehberi", label: "Kafe rehberi" },
+              ].map((l, i) => (
+                <li key={l.href} className="anim-item border-b border-espresso-line" style={{ "--i": i } as CSSProperties}>
+                  <Link
+                    href={l.href}
+                    aria-current={pathname === l.href ? "page" : undefined}
+                    className="group flex items-center justify-between py-4 font-display text-[clamp(1.75rem,9vw,2.5rem)] font-bold leading-tight tracking-[-0.03em] text-milk aria-[current=page]:text-crema"
+                  >
+                    {l.label}
+                    <ArrowRight size={22} aria-hidden="true" className="opacity-40 group-aria-[current=page]:opacity-100" />
+                  </Link>
+                </li>
+              ))}
+            </ul>
+            <ul className="mt-4 grid grid-cols-2 gap-2">
+              {MODULE_PAGES.map((m, i) => (
+                <li key={m.slug} className="anim-item" style={{ "--i": i + 4 } as CSSProperties}>
+                  <Link href={`/moduller/${m.slug}`} className="flex h-full flex-col gap-2 rounded-2xl bg-espresso-2 p-3 text-sm font-semibold leading-snug text-milk">
+                    <ModuleIcon name={m.icon} className="size-5 text-crema" />
+                    <span>{m.name}</span>
+                    {m.phase && <span className="text-xs font-medium text-foam-ink">Yakında</span>}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+            <div className="anim-item mt-auto flex flex-col gap-2 pt-8" style={{ "--i": 10 } as CSSProperties}>
+              <ButtonLink href={REGISTER_URL} variant="on-dark" size="lg">
+                Ücretsiz başla
+              </ButtonLink>
+              <ButtonLink href={LOGIN_URL} variant="on-dark-secondary" size="lg">
+                Giriş yap
+              </ButtonLink>
+            </div>
           </div>
         </div>
       )}
-
-      {/* Mobil tam menü — gruplar accordion */}
-      <AnimatePresence>
-        {open && (
-          <motion.div
-            initial={reduce ? false : { opacity: 0, height: 0 }}
-            animate={{ opacity: 1, height: "auto" }}
-            exit={reduce ? { opacity: 0 } : { opacity: 0, height: 0 }}
-            transition={{ duration: 0.25 }}
-            className="max-h-[calc(100dvh-3.75rem)] overflow-y-auto border-t border-[var(--color-line)] bg-[var(--color-paper)]/97 backdrop-blur-lg md:hidden"
-          >
-            <div className="flex flex-col px-5 py-4">
-              <MobileGroup
-                label="Modüller"
-                expanded={accordion === "moduller"}
-                onToggle={() => setAccordion((a) => (a === "moduller" ? null : "moduller"))}
-              >
-                {MODULE_PAGES.map((m) => {
-                  const Icon = MODULE_ICONS[m.icon] ?? CalendarDays;
-                  return (
-                    <Link
-                      key={m.slug}
-                      href={`/moduller/${m.slug}`}
-                      className="flex items-center gap-3 rounded-lg px-3 py-2.5 hover:bg-[var(--color-paper-deep)]"
-                    >
-                      <Icon size={17} className="shrink-0 text-[var(--color-signal-deep)]" />
-                      <span className="text-[15px] font-medium text-[var(--color-ink)]">{m.name}</span>
-                      {m.phase && (
-                        <span className="ml-auto rounded-full bg-[var(--color-cream)] px-2 py-0.5 text-[10px] font-bold text-[var(--color-signal-deep)]">
-                          Yakında
-                        </span>
-                      )}
-                    </Link>
-                  );
-                })}
-                <Link
-                  href="/moduller"
-                  className="flex items-center gap-1.5 rounded-lg px-3 py-2.5 text-sm font-bold text-[var(--color-signal-deep)] hover:bg-[var(--color-paper-deep)]"
-                >
-                  Tüm modüller <ArrowRight size={14} />
-                </Link>
-              </MobileGroup>
-
-              <Link
-                href="/neden-shift"
-                className="rounded-lg px-3 py-3 text-base font-medium text-[var(--color-ink)] hover:bg-[var(--color-paper-deep)]"
-              >
-                Neden Shiftle
-              </Link>
-              <Link
-                href="/fiyatlar"
-                className="rounded-lg px-3 py-3 text-base font-medium text-[var(--color-ink)] hover:bg-[var(--color-paper-deep)]"
-              >
-                Fiyatlar
-              </Link>
-
-              <MobileGroup
-                label="Kaynaklar"
-                expanded={accordion === "kaynaklar"}
-                onToggle={() => setAccordion((a) => (a === "kaynaklar" ? null : "kaynaklar"))}
-              >
-                {RESOURCES.map((r) => (
-                  <Link
-                    key={r.href}
-                    href={r.href}
-                    className="flex items-center gap-3 rounded-lg px-3 py-2.5 hover:bg-[var(--color-paper-deep)]"
-                  >
-                    <r.icon size={17} className="shrink-0 text-[var(--color-signal-deep)]" />
-                    <span className="text-[15px] font-medium text-[var(--color-ink)]">{r.title}</span>
-                  </Link>
-                ))}
-                <span className="flex items-center gap-3 rounded-lg px-3 py-2.5 opacity-60">
-                  <Newspaper size={17} className="shrink-0 text-[var(--color-muted)]" />
-                  <span className="text-[15px] font-medium text-[var(--color-muted)]">Blog — yakında</span>
-                </span>
-              </MobileGroup>
-
-              <a
-                href={LOGIN_URL}
-                className="mt-1 rounded-lg border-t border-[var(--color-line)] px-3 pb-2 pt-4 text-base font-medium text-[var(--color-ink)]"
-              >
-                Giriş Yap
-              </a>
-            </div>
-          </motion.div>
-        )}
-      </AnimatePresence>
     </header>
-  );
-}
-
-// Mobil accordion grubu — başlığa dokununca alt linkler açılır (tek grup açık kalır).
-function MobileGroup({
-  label,
-  expanded,
-  onToggle,
-  children,
-}: {
-  label: string;
-  expanded: boolean;
-  onToggle: () => void;
-  children: React.ReactNode;
-}) {
-  const reduce = useReducedMotion();
-  return (
-    <div className="border-b border-[var(--color-line)] last:border-b-0">
-      <button
-        type="button"
-        onClick={onToggle}
-        aria-expanded={expanded}
-        className="flex w-full items-center justify-between rounded-lg px-3 py-3 text-base font-medium text-[var(--color-ink)] hover:bg-[var(--color-paper-deep)]"
-      >
-        {label}
-        <ChevronDown size={16} className={clsx("transition-transform duration-200", expanded && "rotate-180")} />
-      </button>
-      <AnimatePresence initial={false}>
-        {expanded && (
-          <motion.div
-            initial={reduce ? false : { opacity: 0, height: 0 }}
-            animate={{ opacity: 1, height: "auto" }}
-            exit={reduce ? { opacity: 0 } : { opacity: 0, height: 0 }}
-            transition={{ duration: 0.2 }}
-            className="overflow-hidden"
-          >
-            <div className="pb-2 pl-2">{children}</div>
-          </motion.div>
-        )}
-      </AnimatePresence>
-    </div>
   );
 }
 
@@ -309,8 +264,8 @@ function TopLink({ href, label, active }: { href: string; label: string; active:
     <Link
       href={href}
       className={clsx(
-        "rounded-lg px-3 py-2 text-sm font-medium transition-colors hover:text-[var(--color-ink)]",
-        active ? "text-[var(--color-ink)]" : "text-[var(--color-muted)]",
+        "whitespace-nowrap rounded-full px-3 py-2 text-[0.9375rem] font-medium transition-colors hover:bg-espresso-2 hover:text-milk",
+        active ? "bg-espresso-2 text-milk" : "text-foam-ink",
       )}
     >
       {label}
@@ -318,112 +273,76 @@ function TopLink({ href, label, active }: { href: string; label: string; active:
   );
 }
 
-function PanelTrigger({
+function Dropdown({
+  id,
   label,
   active,
-  expanded,
-  onEnter,
+  open,
+  onOpen,
   onLeave,
-  onClick,
+  onToggle,
+  onBlurOut,
+  width,
+  children,
 }: {
+  id: PanelKey;
   label: string;
   active: boolean;
-  expanded: boolean;
-  onEnter: () => void;
+  open: boolean;
+  onOpen: () => void;
   onLeave: () => void;
-  onClick: () => void;
+  onToggle: () => void;
+  onBlurOut: () => void;
+  width: string;
+  children: React.ReactNode;
 }) {
   return (
-    <button
-      type="button"
-      onMouseEnter={onEnter}
+    <div
+      className="relative"
+      onMouseEnter={onOpen}
       onMouseLeave={onLeave}
-      onClick={onClick}
-      aria-expanded={expanded}
-      aria-haspopup="true"
-      className={clsx(
-        "flex items-center gap-1 rounded-lg px-3 py-2 text-sm font-medium transition-colors hover:text-[var(--color-ink)]",
-        active ? "text-[var(--color-ink)]" : "text-[var(--color-muted)]",
-      )}
+      onBlur={(e) => {
+        if (!e.currentTarget.contains(e.relatedTarget as Node | null)) onBlurOut();
+      }}
     >
-      {label}
-      <ChevronDown size={14} className={clsx("transition-transform duration-200", expanded && "rotate-180")} />
-    </button>
-  );
-}
-
-function ModulesPanel() {
-  return (
-    <div>
-      <div className="grid grid-cols-2 gap-1 p-3 lg:grid-cols-3">
-        {MODULE_PAGES.map((m) => {
-          const Icon = MODULE_ICONS[m.icon] ?? CalendarDays;
-          return (
-            <Link
-              key={m.slug}
-              href={`/moduller/${m.slug}`}
-              className="group flex items-start gap-3 rounded-xl p-3 transition-colors hover:bg-[var(--color-cream)]/60"
-            >
-              <span className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[var(--color-cream)] text-[var(--color-signal-deep)] transition-colors group-hover:bg-[var(--color-signal)] group-hover:text-[var(--color-ink)]">
-                <Icon size={17} />
-              </span>
-              <span>
-                <span className="flex items-center gap-2 text-sm font-bold text-[var(--color-ink)]">
-                  {m.name}
-                  {m.phase && (
-                    <span className="rounded-full bg-[var(--color-cream)] px-1.5 py-0.5 text-[9px] font-bold text-[var(--color-signal-deep)]">
-                      Yakında
-                    </span>
-                  )}
-                </span>
-                <span className="mt-0.5 block text-xs leading-snug text-[var(--color-muted)]">{m.short}</span>
-              </span>
-            </Link>
-          );
-        })}
-      </div>
-      <div className="border-t border-[var(--color-line)] bg-[var(--color-paper)] px-6 py-3">
-        <Link
-          href="/moduller"
-          className="inline-flex items-center gap-1.5 text-sm font-bold text-[var(--color-signal-deep)] transition-colors hover:text-[var(--color-ink)]"
-        >
-          Tüm modüller <ArrowRight size={14} />
-        </Link>
-      </div>
+      <button
+        type="button"
+        data-trigger={id}
+        onClick={onToggle}
+        aria-expanded={open}
+        aria-haspopup="true"
+        className={clsx(
+          "inline-flex items-center gap-1 rounded-full px-3 py-2 text-[0.9375rem] font-medium transition-colors hover:bg-espresso-2 hover:text-milk",
+          active || open ? "bg-espresso-2 text-milk" : "text-foam-ink",
+        )}
+      >
+        {label}
+        <ChevronDown size={15} className={clsx("transition-transform", open && "rotate-180")} />
+      </button>
+      {open && (
+        <div className={clsx("anim-pop absolute left-0 top-full z-50 pt-4", width)}>
+          <div className="menu-panel rounded-3xl border border-line bg-milk p-2 text-espresso shadow-frame">{children}</div>
+        </div>
+      )}
     </div>
   );
 }
 
-function ResourcesPanel() {
+function MenuItem({ href, title, desc, soon = false, icon }: { href: string; title: string; desc: string; soon?: boolean; icon?: string }) {
   return (
-    <div className="grid gap-1 p-3 sm:grid-cols-2">
-      {RESOURCES.map((r) => (
-        <Link
-          key={r.href}
-          href={r.href}
-          className="group flex items-start gap-3 rounded-xl p-3 transition-colors hover:bg-[var(--color-cream)]/60"
-        >
-          <span className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[var(--color-cream)] text-[var(--color-signal-deep)] transition-colors group-hover:bg-[var(--color-signal)] group-hover:text-[var(--color-ink)]">
-            <r.icon size={17} />
-          </span>
-          <span>
-            <span className="block text-sm font-bold text-[var(--color-ink)]">{r.title}</span>
-            <span className="mt-0.5 block text-xs leading-snug text-[var(--color-muted)]">{r.desc}</span>
-          </span>
-        </Link>
-      ))}
-      {/* Blog placeholder — link YOK, dürüst "yakında" */}
-      <div className="flex items-start gap-3 rounded-xl p-3 opacity-60">
-        <span className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[var(--color-paper-deep)] text-[var(--color-muted)]">
-          <Newspaper size={17} />
+    <Link href={href} className="group flex gap-3 rounded-xl px-3 py-2.5 transition-colors hover:bg-foam">
+      {icon && (
+        <span className="mt-0.5 flex size-9 shrink-0 items-center justify-center rounded-lg border border-line bg-milk text-espresso transition-colors group-hover:border-espresso group-hover:bg-espresso group-hover:text-milk">
+          <ModuleIcon name={icon} className="size-[18px]" />
         </span>
-        <span>
-          <span className="block text-sm font-bold text-[var(--color-muted)]">Blog — yakında</span>
-          <span className="mt-0.5 block text-xs leading-snug text-[var(--color-muted)]">
-            Kafe operasyonu üzerine yazılar hazırlanıyor
-          </span>
-        </span>
-      </div>
-    </div>
+      )}
+      <span className="min-w-0 flex-1">
+      <span className="flex items-center justify-between gap-3 text-[0.9375rem] font-semibold text-espresso">
+        {title}
+        {soon && <span className="text-xs font-medium text-muted">Yakında</span>}
+      </span>
+      <span className="mt-0.5 block text-sm leading-snug text-muted">{desc}</span>
+      </span>
+    </Link>
   );
 }

@@ -1,12 +1,12 @@
 // Shiftle marka işareti — koyu yuvarlak kare içinde vardiya çizelgesi blokları
 // (3 açık blok + soluk gri kutucuklar + ortada amber "aktif vardiya" bloğu). Renkler
-// globals.css tokenlarıyla birebir: #2a2521=ink, #faf7f2=paper, #f59e0b=signal.
+// Marka renkleri: #2a2521 koyu gövde, #faf7f2 açık zemin, #f59e0b amber (logo varlıklarıyla birebir).
 // TEK kaynak: Nav, Footer ve her yer bunu import eder (tekrar yok). Favicon/PWA/OG
 // PNG'leri de aynı geometriyi scripts/gen-icons.mjs üzerinden app/icon.svg'den üretir.
 //
 // variant:
 //  - "default": koyu zemin (açık zeminli sayfalarda — Nav). Favicon ana hali.
-//  - "onDark":  amber zemin, koyu bloklar (koyu bant üstünde — Footer; kontrast için).
+//  - "onDark":  krem zemin, koyu bloklar, amber aktif blok (koyu menü ve footer üstünde).
 
 type MarkVariant = "default" | "onDark";
 
@@ -22,9 +22,9 @@ export default function ShiftleMark({
   variant?: MarkVariant;
 }) {
   const onDark = variant === "onDark";
-  const bg = onDark ? AMBER : INK;
+  const bg = onDark ? PAPER : INK;
   const block = onDark ? INK : PAPER; // ana bloklar + soluk kutucuklar
-  const active = onDark ? INK : AMBER; // ortadaki "aktif vardiya" bloğu
+  const active = AMBER; // ortadaki "aktif vardiya" bloğu, iki zeminde de tek turuncu
 
   return (
     <svg

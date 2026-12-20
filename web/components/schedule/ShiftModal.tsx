@@ -1,9 +1,12 @@
 "use client";
 
 import { useState } from "react";
-import type { PositionDto, ShiftDto, StaffDto } from "@/lib/types";
+import type { AvailabilityDto, PositionDto, ShiftDto, StaffDto } from "@/lib/types";
 import { ShiftStatus } from "@/lib/types";
 import { createShift, ApiClientError } from "@/lib/api-client";
+import { formatDayLong } from "@/lib/date";
+import { describeUnavailability, unavailabilityFor } from "@/lib/availability";
+import { Alert, Button, Field, Input, Modal, ModalBody, ModalFooter, Select } from "@/components/ui";
 
 // Yeni vardiya modal'ı. Gün sütunundaki "+" ile açılır (dayIso önceden dolu).
 // Pozisyon (zorunlu), saat aralığı, kişi (opsiyonel = açık vardiya). POST sonrası
@@ -13,6 +16,7 @@ export default function ShiftModal({
   branchId,
   positions,
   staff,
+  availabilities,
   onClose,
   onCreated,
 }: {
@@ -20,6 +24,7 @@ export default function ShiftModal({
   branchId: string;
   positions: PositionDto[];
   staff: StaffDto[];
+  availabilities: AvailabilityDto[];
   onClose: () => void;
   onCreated: (shift: ShiftDto, warnings: string[]) => void;
 }) {
@@ -29,6 +34,10 @@ export default function ShiftModal({
   const [end, setEnd] = useState("17:00");
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+
+  // Yalnız seçilen pozisyondaki kişiler.
+  const candidates = staff.filter((m) => m.positionId === positionId);
+  const conflicts = userId ? unavailabilityFor(availabilities, userId, dayIso, start, end) : [];
 
   async function onSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -72,91 +81,57 @@ export default function ShiftModal({
   }
 
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-ink/40 p-4"
-      onClick={onClose}
-    >
-      <form
-        onClick={(e) => e.stopPropagation()}
-        onSubmit={onSubmit}
-        className="w-full max-w-sm space-y-4 rounded-2xl border border-line bg-surface p-6 shadow-float"
-      >
-        <div className="flex items-baseline justify-between">
-          <h2 className="font-display text-base font-bold text-ink">Yeni Vardiya</h2>
-          <span className="font-mono text-xs text-faint">{dayIso}</span>
-        </div>
+    <Modal title="Yeni vardiya" description={formatDayLong(dayIso)} onClose={onClose} dismissible={!saving}>
+      <form onSubmit={onSubmit}>
+        <ModalBody>
+          {error && <Alert tone="danger">{error}</Alert>}
 
-        {error && (
-          <div className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{error}</div>
-        )}
+          <Field label="Pozisyon" htmlFor="shift-position">
+            <Select id="shift-position" value={positionId} onChange={(e) => { setPositionId(e.target.value); setUserId(""); }}>
+              {positions.map((p) => (
+                <option key={p.id} value={p.id}>{p.name}</option>
+              ))}
+            </Select>
+          </Field>
 
-        <div className="space-y-1">
-          <label className="text-sm font-medium text-ink">Pozisyon</label>
-          <select
-            value={positionId}
-            onChange={(e) => setPositionId(e.target.value)}
-            className="w-full rounded-lg border border-line-strong bg-surface px-2 py-2 text-sm text-ink outline-none focus:border-signal"
-          >
-            {positions.map((p) => (
-              <option key={p.id} value={p.id}>{p.name}</option>
-            ))}
-          </select>
-        </div>
-
-        <div className="flex gap-3">
-          <div className="flex-1 space-y-1">
-            <label className="text-sm font-medium text-ink">Başlangıç</label>
-            <input
-              type="time"
-              value={start}
-              onChange={(e) => setStart(e.target.value)}
-              className="w-full rounded-lg border border-line-strong bg-surface px-2 py-2 text-sm text-ink outline-none focus:border-signal"
-            />
+          <div className="grid grid-cols-2 gap-3">
+            <Field label="Başlangıç" htmlFor="shift-start">
+              <Input id="shift-start" type="time" value={start} onChange={(e) => setStart(e.target.value)} />
+            </Field>
+            <Field label="Bitiş" htmlFor="shift-end">
+              <Input id="shift-end" type="time" value={end} onChange={(e) => setEnd(e.target.value)} />
+            </Field>
           </div>
-          <div className="flex-1 space-y-1">
-            <label className="text-sm font-medium text-ink">Bitiş</label>
-            <input
-              type="time"
-              value={end}
-              onChange={(e) => setEnd(e.target.value)}
-              className="w-full rounded-lg border border-line-strong bg-surface px-2 py-2 text-sm text-ink outline-none focus:border-signal"
-            />
-          </div>
-        </div>
 
-        <div className="space-y-1">
-          <label className="text-sm font-medium text-ink">Kişi</label>
-          <select
-            value={userId}
-            onChange={(e) => setUserId(e.target.value)}
-            className="w-full rounded-lg border border-line-strong bg-surface px-2 py-2 text-sm text-ink outline-none focus:border-signal"
+          <Field
+            label="Kişi"
+            htmlFor="shift-user"
+            hint={candidates.length === 0 ? "Bu pozisyonda kayıtlı kimse yok. Vardiyayı açık bırakabilirsin." : undefined}
           >
-            <option value="">Açık vardiya (atama yok)</option>
-            {staff.map((m) => (
-              <option key={m.id} value={m.id}>
-                {m.fullName}{m.positionName ? ` — ${m.positionName}` : ""}
-              </option>
-            ))}
-          </select>
-        </div>
+            <Select id="shift-user" value={userId} onChange={(e) => setUserId(e.target.value)}>
+              <option value="">Açık vardiya (atama yok)</option>
+              {candidates.map((m) => (
+                <option key={m.id} value={m.id}>
+                  {m.fullName}
+                  {unavailabilityFor(availabilities, m.id, dayIso, start, end).length ? " (bu saatte müsait değil)" : ""}
+                </option>
+              ))}
+            </Select>
+          </Field>
 
-        <div className="flex justify-end gap-2 pt-2">
-          <button
-            type="button"
-            onClick={onClose}
-            className="rounded-lg border border-line-strong px-3 py-2 text-sm font-medium text-muted transition-colors hover:bg-paper-deep hover:text-ink"
-          >
-            Vazgeç
-          </button>
-          <button
-            type="submit"
-            disabled={saving}
-            className="rounded-lg bg-signal px-4 py-2 text-sm font-bold text-ink shadow-card transition-colors hover:bg-signal-deep hover:text-white disabled:opacity-60"
-          >
-            {saving ? "Ekleniyor…" : "Ekle"}
-          </button>
-        </div>
+          {conflicts.length > 0 && (
+            <Alert tone="warning" title="Bu saatte müsait değil">
+              {conflicts.map((c) => (
+                <span key={c.id} className="block">{describeUnavailability(c)}</span>
+              ))}
+            </Alert>
+          )}
+        </ModalBody>
+        <ModalFooter>
+          <Button type="button" variant="secondary" onClick={onClose} disabled={saving}>Vazgeç</Button>
+          <Button type="submit" loading={saving}>Ekle</Button>
+        </ModalFooter>
       </form>
-    </div>
+    </Modal>
   );
 }

@@ -3,7 +3,7 @@ import TimeOffBoard from "@/components/timeoff/TimeOffBoard";
 import { Metadata } from "next";
 
 export const metadata: Metadata = {
-  title: "İzin Yönetimi | Shiftle",
+  title: "İzinler | Shiftle",
 };
 
 // Sunucu tarafında izin taleplerini + oturum sahibini çeker.

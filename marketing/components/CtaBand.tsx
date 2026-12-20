@@ -1,46 +1,45 @@
 import { ArrowRight } from "lucide-react";
-import Link from "next/link";
-import { REGISTER_URL } from "@/lib/config";
-import Reveal from "./Reveal";
+import { ButtonLink, Container } from "@/components/ui";
+import { LOGIN_URL, REGISTER_URL } from "@/lib/config";
 
-// Derin sayfa kapanış CTA bandı (Tur 7) — her modül/tema sayfasının altında tekrarlanır
-// (dönüşüm). PilotCTA'nın form'lu büyük hali ANA SAYFADA kalır; bu kompakt bant "Ücretsiz
-// Başla" (app register) + "Pilot iste" (ana sayfadaki forma) yönlendirir. Koyu-sıcak bant,
-// sayfa başına tek koyu bölge ilkesi footer'la birleşerek korunur.
+// Kapanış: crema kart, dev başlık ve dönen mühür. Altındaki koyu footer'dan ayrışır.
+// `sub`, eski çağrılarla uyum için `lead`'in takma adı.
 export default function CtaBand({
-  title = "Kafeni Shiftle ile tanıştır.",
-  sub = "10 dakikada kur, ilk vardiya programını bugün yayınla. Ücretsiz, taahhütsüz.",
+  title = "Bu haftanın çizelgesini bugün kur.",
+  lead,
+  sub,
 }: {
   title?: string;
+  lead?: string;
   sub?: string;
 }) {
+  const text = lead ?? sub ?? "İlk şubeni ve ekibini ekle; çizelge, görevler ve giriş-çıkış hemen çalışsın.";
   return (
-    <section className="relative overflow-hidden bg-[var(--color-espresso)] py-16 sm:py-20">
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute -bottom-24 left-1/2 h-72 w-[36rem] -translate-x-1/2 rounded-full opacity-25 blur-3xl"
-        style={{ background: "radial-gradient(circle, var(--color-signal) 0%, var(--color-coffee) 45%, transparent 70%)" }}
-      />
-      <Reveal className="relative mx-auto flex max-w-4xl flex-col items-center px-5 text-center sm:px-8">
-        <span className="font-script -rotate-1 text-2xl text-[var(--color-signal-soft)]">hadi, birlikte kuralım</span>
-        <h2 className="font-display mt-3 text-2xl font-extrabold leading-tight text-[var(--color-foam)] sm:text-3xl">{title}</h2>
-        <p className="mt-3 max-w-xl text-base leading-relaxed text-[var(--color-crema)]">{sub}</p>
-        <div className="mt-7 flex flex-col gap-3 sm:flex-row">
-          <a
-            href={REGISTER_URL}
-            className="group inline-flex items-center justify-center gap-2 rounded-xl bg-[var(--color-signal)] px-6 py-3 text-base font-bold text-[var(--color-ink)] shadow-[var(--shadow-cta)] transition-all hover:-translate-y-0.5 hover:bg-[var(--color-espresso)] hover:text-[var(--color-foam)]"
-          >
-            Ücretsiz Başla
-            <ArrowRight size={17} className="transition-transform group-hover:translate-x-0.5" />
-          </a>
-          <Link
-            href="/#pilot"
-            className="inline-flex items-center justify-center rounded-xl border border-[var(--color-espresso-line)] px-6 py-3 text-base font-semibold text-[var(--color-foam)] transition-all hover:-translate-y-0.5 hover:border-[var(--color-signal)]"
-          >
-            Ücretsiz pilot iste
-          </Link>
-        </div>
-      </Reveal>
+    <section className="px-2 pb-2 pt-10 sm:px-3 sm:pb-3">
+      <div data-rise className="relative overflow-clip rounded-[1.75rem] bg-crema py-20 sm:rounded-[2.5rem] sm:py-32">
+        <span aria-hidden="true" className="cta-rings" />
+        <Container className="relative">
+          <h2 className="max-w-[14ch] break-words font-display text-mega text-espresso">{title}</h2>
+          <p className="mt-6 max-w-[52ch] text-lead font-medium text-espresso">{text}</p>
+          <div className="mt-10 flex flex-col gap-3 sm:flex-row">
+            <ButtonLink href={REGISTER_URL} variant="primary" size="lg">
+              Ücretsiz başla
+              <ArrowRight aria-hidden="true" />
+            </ButtonLink>
+            <ButtonLink href={LOGIN_URL} variant="secondary" size="lg">
+              Giriş yap
+            </ButtonLink>
+          </div>
+          <svg aria-hidden="true" viewBox="0 0 200 200" className="spin absolute right-8 top-1/2 hidden size-56 -translate-y-1/2 text-espresso xl:block">
+            <defs>
+              <path id="seal" d="M100 100m-78 0a78 78 0 1 1 156 0a78 78 0 1 1-156 0" />
+            </defs>
+            <text fontSize="17" fontWeight="700" fill="currentColor">
+              <textPath href="#seal" textLength="485">vardiya · görev · mesai · havuz · duyuru ·</textPath>
+            </text>
+          </svg>
+        </Container>
+      </div>
     </section>
   );
 }

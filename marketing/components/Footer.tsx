@@ -1,58 +1,67 @@
 import Link from "next/link";
+import { MODULE_PAGES } from "@/lib/modules";
 import { LOGIN_URL, REGISTER_URL } from "@/lib/config";
 import ShiftleMark from "@/components/ShiftleMark";
 import Wordmark from "@/components/Wordmark";
 
-// Footer — sayfanın kapanış koyu bölgesi (CTA ile birlikte alttaki tek koyu bant). Çok kolonlu
-// (Ürün / Başla / Yasal). KVKK/Gizlilik → /kvkk (Tur 16, gap #P2 kapandı). Mono KALDIRILDI.
+// Footer: alışılmış düzen. Marka + kısa tanım, üç bağlantı sütunu, alt satır.
 export default function Footer() {
   return (
-    <footer className="border-t border-[var(--color-espresso-line)] bg-[var(--color-espresso)] pb-10 pt-16">
-      <div className="mx-auto max-w-6xl px-5 sm:px-8">
-        <div className="grid gap-10 border-b border-[var(--color-espresso-line)] pb-10 sm:grid-cols-2 lg:grid-cols-[1.4fr_1fr_1fr_1fr]">
-          <div className="max-w-xs">
-            <div className="flex items-center gap-2">
-              <ShiftleMark className="h-8 w-8" variant="onDark" />
-              <Wordmark className="text-xl text-[var(--color-foam)]" />
+    <footer className="stage px-2 pb-2 text-milk sm:px-3 sm:pb-3">
+      <div className="rounded-[1.75rem] bg-night sm:rounded-[2.5rem]">
+        <div className="mx-auto w-full max-w-[1200px] px-5 py-12 sm:px-8 sm:py-16">
+          <div className="grid gap-10 lg:grid-cols-[1.4fr_2fr]">
+            <div className="max-w-xs">
+              <Link href="/" className="inline-flex min-h-11 items-center gap-2" aria-label="Shiftle ana sayfa">
+                <ShiftleMark className="h-8 w-8" variant="onDark" />
+                <Wordmark className="text-xl text-milk" />
+              </Link>
+              <p className="mt-3 text-[0.9375rem] leading-relaxed text-foam-ink">
+                Kafe ve restoran ekibin için vardiya, görev ve mesai tek yerde.
+              </p>
             </div>
-            <p className="mt-3 text-sm leading-relaxed text-[var(--color-latte)]">
-              Kafe ve restoran operasyonunu tek platformda dijitalleştir. Türkçe, İş Kanunu ve KVKK uyumlu.
-            </p>
+            <nav aria-label="Alt menü" className="grid gap-8 sm:grid-cols-3">
+              <Col title="Modüller" links={MODULE_PAGES.map((m) => [m.name, `/moduller/${m.slug}`])} />
+              <Col
+                title="Shiftle"
+                links={[
+                  ["Tüm modüller", "/moduller"],
+                  ["Neden Shiftle", "/neden-shift"],
+                  ["Fiyatlar", "/fiyatlar"],
+                  ["Kafe rehberi", "/kaynaklar/kafe-rehberi"],
+                ]}
+              />
+              <Col
+                title="Hesap"
+                links={[
+                  ["Giriş yap", LOGIN_URL],
+                  ["Ücretsiz başla", REGISTER_URL],
+                  ["KVKK aydınlatma metni", "/kvkk"],
+                ]}
+              />
+            </nav>
           </div>
-
-          <FooterCol title="Ürün" links={[["Tüm modüller", "/moduller"], ["Vardiya & Planlama", "/moduller/vardiya"], ["Giriş-Çıkış & Mesai", "/moduller/giris-cikis"], ["Fiyatlar", "/fiyatlar"], ["Neden Shiftle", "/neden-shift"]]} />
-          <FooterCol title="Kaynaklar" links={[["Kafe Operasyon Rehberi", "/kaynaklar/kafe-rehberi"], ["Ücretsiz başla", REGISTER_URL]]} />
-          {/* "Gizlilik" şimdilik /kvkk'e gider — ayrı gizlilik politikası Faz 2 (gap #gizlilik-ayri-sayfa). */}
-          <FooterCol title="Yasal" links={[["KVKK Aydınlatma", "/kvkk"], ["Gizlilik", "/kvkk"], ["Giriş Yap", LOGIN_URL]]} />
-        </div>
-
-        <div className="flex flex-col gap-2 pt-6 sm:flex-row sm:items-center sm:justify-between">
-          <p className="text-xs text-[var(--color-mocha)]">
-            Shiftle — Kafe ve restoran operasyonunu dijitalleştir. © {new Date().getFullYear()}
-          </p>
-          <p className="text-xs text-[var(--color-mocha)]">Verileriniz Avrupa / Türkiye veri merkezinde</p>
+          <div className="mt-12 flex flex-col gap-2 border-t border-espresso-line pt-6 text-sm text-foam-ink sm:flex-row sm:justify-between">
+            <p>© 2026 Shiftle</p>
+            <p>Verilerin Avrupa ve Türkiye veri merkezlerinde tutulur.</p>
+          </div>
         </div>
       </div>
     </footer>
   );
 }
 
-function FooterCol({ title, links }: { title: string; links: [string, string][] }) {
+function Col({ title, links }: { title: string; links: string[][] }) {
   return (
     <div>
-      <h3 className="text-xs font-bold uppercase tracking-wider text-[var(--color-latte)]">{title}</h3>
-      <ul className="mt-3 space-y-2">
+      <h3 className="text-[0.9375rem] font-semibold text-milk">{title}</h3>
+      <ul className="mt-2 sm:mt-4 sm:space-y-2.5">
         {links.map(([label, href]) => (
-          <li key={label}>
-            {href.startsWith("/") ? (
-              <Link href={href} className="text-sm text-[var(--color-crema)] transition-colors hover:text-[var(--color-foam)]">
-                {label}
-              </Link>
-            ) : (
-              <a href={href} className="text-sm text-[var(--color-crema)] transition-colors hover:text-[var(--color-foam)]">
-                {label}
-              </a>
-            )}
+          <li key={href}>
+            {/* Telefonda 44px dokunma alanı. */}
+            <Link href={href} className="inline-flex min-h-11 items-center text-[0.9375rem] text-foam-ink transition-colors hover:text-milk sm:min-h-0">
+              <span className="link-draw">{label}</span>
+            </Link>
           </li>
         ))}
       </ul>

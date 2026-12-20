@@ -1,0 +1,53 @@
+import type { ReactNode } from "react";
+import { CircleAlert, CircleCheck, Info, TriangleAlert, X } from "lucide-react";
+import { cn } from "@/lib/cn";
+
+// Satır içi geri bildirim bandı (işlem sonucu, form hatası, uyarı).
+// danger → role="alert" (ekran okuyucu hemen okur), diğerleri role="status".
+export type AlertTone = "info" | "success" | "warning" | "danger";
+
+const TONES: Record<AlertTone, { box: string; icon: ReactNode }> = {
+  info: { box: "border-info/20 bg-info-soft text-info-ink", icon: <Info /> },
+  success: { box: "border-success/20 bg-success-soft text-success-ink", icon: <CircleCheck /> },
+  warning: { box: "border-warning/30 bg-warning-soft text-warning-ink", icon: <TriangleAlert /> },
+  danger: { box: "border-danger/20 bg-danger-soft text-danger-ink", icon: <CircleAlert /> },
+};
+
+export function Alert({
+  tone = "info",
+  title,
+  children,
+  onDismiss,
+  className,
+}: {
+  tone?: AlertTone;
+  title?: ReactNode;
+  children?: ReactNode;
+  /** Verilirse sağda kapat butonu çıkar. */
+  onDismiss?: () => void;
+  className?: string;
+}) {
+  const t = TONES[tone];
+  return (
+    <div
+      role={tone === "danger" ? "alert" : "status"}
+      className={cn("flex animate-rise-in items-start gap-2.5 rounded-lg border px-3.5 py-3 text-sm", t.box, className)}
+    >
+      <span className="mt-px shrink-0 [&_svg]:size-4">{t.icon}</span>
+      <div className="min-w-0 flex-1 leading-5">
+        {title && <p className="font-semibold">{title}</p>}
+        {children && <div className={cn(title ? "mt-0.5" : undefined)}>{children}</div>}
+      </div>
+      {onDismiss && (
+        <button
+          type="button"
+          onClick={onDismiss}
+          aria-label="Kapat"
+          className="-m-2 shrink-0 rounded-md p-2 opacity-70 transition-opacity hover:opacity-100 [&_svg]:size-4"
+        >
+          <X />
+        </button>
+      )}
+    </div>
+  );
+}

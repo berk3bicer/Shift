@@ -1,4 +1,7 @@
 import type { Metadata } from "next";
+import { Info } from "lucide-react";
+import { Container } from "@/components/ui";
+import CtaBand from "@/components/CtaBand";
 
 // /kvkk — KVKK m.10 aydınlatma metni (Tur 16, gap #P2 kapanışı).
 //
@@ -135,41 +138,59 @@ const SECTIONS: { title: string; body: React.ReactNode }[] = [
   },
 ];
 
+const slugOf = (i: number) => `madde-${i + 1}`;
+
 export default function KvkkPage() {
   return (
     <main>
-      <section className="bg-[var(--color-paper)] pb-10 pt-28 lg:pt-36">
-        <div className="mx-auto max-w-3xl px-5 sm:px-8">
-          <span className="text-sm font-bold uppercase tracking-wider text-[var(--color-coffee)]">
-            Yasal
-          </span>
-          <h1 className="font-display mt-3 text-3xl font-extrabold leading-[1.1] text-[var(--color-ink)] sm:text-4xl">
+      <Container className="pb-24 pt-20 sm:pb-32 sm:pt-28">
+        <header className="max-w-[44rem]">
+          <h1 className="font-display text-h2 text-espresso sm:text-[clamp(2.25rem,4.4vw,3.5rem)]">
             KVKK Aydınlatma Metni
           </h1>
-          <p className="mt-4 text-base leading-relaxed text-[var(--color-muted)]">
+          <p className="mt-5 max-w-[62ch] text-lead text-muted">
             6698 sayılı Kişisel Verilerin Korunması Kanunu m.10 kapsamında, Shiftle platformunu
             kullanan işletme sahipleri ve çalışanlarına yönelik aydınlatma metnidir.
           </p>
+        </header>
 
-          {/* Avukat onayı sonrası Berke tarafından kaldırılacak görünür taslak notu. */}
-          <div className="mt-6 rounded-2xl border border-[var(--color-signal)]/40 bg-[var(--color-cream)] px-5 py-4 text-sm leading-relaxed text-[var(--color-ink)]">
-            <strong>Not:</strong> Bu metin taslaktır; nihai yayın öncesi hukuki inceleme gerekir.
-          </div>
+        {/* Avukat onayı sonrası Berke tarafından kaldırılacak görünür taslak notu. */}
+        <div className="mt-10 flex max-w-[68ch] items-start gap-3 border-l-2 border-crema bg-foam py-4 pl-5 pr-5">
+          <Info size={18} aria-hidden="true" className="mt-1 shrink-0 text-espresso" />
+          <p className="text-base text-espresso">
+            <strong className="font-semibold">Not:</strong> Bu metin taslaktır; nihai yayın öncesi
+            hukuki inceleme gerekir.
+          </p>
         </div>
-      </section>
 
-      <section className="bg-[var(--color-paper)] pb-24">
-        <div className="mx-auto max-w-3xl space-y-10 px-5 sm:px-8">
-          {SECTIONS.map((s) => (
-            <section key={s.title}>
-              <h2 className="font-display text-xl font-bold text-[var(--color-ink)]">{s.title}</h2>
-              <div className="mt-3 space-y-3 text-sm leading-relaxed text-[var(--color-muted)] [&_li]:mt-1.5 [&_strong]:text-[var(--color-ink)] [&_ul]:list-disc [&_ul]:space-y-1.5 [&_ul]:pl-5">
+        <div className="lg:grid lg:grid-cols-[minmax(0,68ch)_minmax(0,1fr)] lg:gap-12">
+        <nav aria-label="İçindekiler" className="mt-12 lg:sticky lg:top-24 lg:order-2 lg:mt-16 lg:self-start">
+          <h2 className="font-display text-h3 text-espresso">İçindekiler</h2>
+          <ol className="mt-4 space-y-1.5 text-base">
+            {SECTIONS.map((s, i) => (
+              <li key={s.title}>
+                <a href={`#${slugOf(i)}`} className="text-muted underline decoration-line-strong underline-offset-4 hover:text-espresso">
+                  {s.title}
+                </a>
+              </li>
+            ))}
+          </ol>
+        </nav>
+
+        <div className="mt-16 max-w-[68ch] space-y-14 lg:order-1">
+          {SECTIONS.map((s, i) => (
+            <section key={s.title} id={slugOf(i)} className="scroll-mt-24">
+              <h2 className="font-display text-h3 text-espresso">{s.title}</h2>
+              <div className="mt-4 space-y-4 text-[1.0625rem] leading-[1.75] text-espresso/90 [&_li]:mt-2 [&_strong]:font-semibold [&_strong]:text-espresso [&_ul]:list-disc [&_ul]:pl-5">
                 {s.body}
               </div>
             </section>
           ))}
         </div>
-      </section>
+        </div>
+      </Container>
+
+      <CtaBand title="Sorun yoksa ekibini eklemeye başla." />
     </main>
   );
 }

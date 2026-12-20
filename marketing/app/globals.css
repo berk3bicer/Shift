@@ -1,234 +1,956 @@
 @import "tailwindcss";
+/* taste-skill denetim klasörü (Chrome profili, soket dosyaları): Tailwind taramasın, Turbopack çöker. */
+@source not "../.taste-skill";
 
-/* ── Tasarım token'ları — Tur 8: PREMIUM SICAK EDİTÖRYEL yön ──
-   Taban Tur 4'ün aydınlık/sıcak yönü; bu turda DERİNLEŞTİRİLDİ: tek-amber monotonluğu
-   yerine sıcak ara tonlar (krem + toprak/terracotta + yumuşak adaçayı yeşili), kâğıt
-   dokusu (grain), el yazısı script vurgu fontu ve el-çizimi SVG karalamalar (scribble).
-   Koyu ton hâlâ yalnız metin + alttaki tek koyu bant (CTA/footer). */
+/* Shiftle pazarlama — tasarım sistemi v3 (bkz. marketing/TASARIM.md).
+   Fikir: ürünün kendisi vitrin. Beyaz zemin, espresso metin, crema yalnız aksan;
+   renk zenginliğini vardiya şeritlerinin pozisyon renkleri taşır (bilgi, süs değil). */
 @theme inline {
-  /* Koyu ton — SADECE metin + alttaki tek koyu vurgu bandı (CTA/footer) */
-  --color-ink: #2a2521;          /* sıcak antrasit: ana metin + koyu bant */
-  --color-ink-soft: #34302a;     /* koyu bantta kart yüzeyi */
-  --color-ink-softer: #423b32;   /* koyu bantta kaldırılmış kart */
-  --color-ink-line: #4b4239;     /* koyu bantta ince çizgi */
+  --color-milk: #ffffff;
+  --color-espresso: #24170f;
+  --color-espresso-2: #33241a;      /* koyu bantta kalkık yüzey / hover */
+  --color-espresso-line: #45342a;   /* koyu bantta çizgi */
+  --color-foam: #f4f2ef;            /* ürün masası */
+  --color-foam-2: #ebe7e2;          /* masa üstünde ikinci ton */
+  --color-foam-ink: #cfc6bc;        /* koyu bantta ikincil metin (AA: espresso üstünde 10.4) */
+  --color-line: #e6e1da;
+  --color-line-strong: #d4ccc2;
+  --color-muted: #554d46;           /* milk üstünde 8.3, foam üstünde 7.4 (gövde metni 7:1 hedefi) */
+  --color-crema: #f59e0b;           /* aksan — metin rengi DEĞİL */
+  --color-crema-soft: #fef3dc;
+  --color-crema-ink: #8a4b08;       /* crema bağlamında okunacak metin gerekirse */
+  --color-focus: #b45309;           /* odak halkası — milk üstünde 5.0, espresso üstünde 3.5 (WCAG 1.4.11 ≥ 3) */
 
-  /* Aydınlık taban — sayfanın %90'ı */
-  --color-paper: #faf7f2;        /* sıcak kağıt beyazı: ana zemin (soğuk gri DEĞİL) */
-  --color-paper-deep: #f2ece2;   /* sıcak ikinci ton */
-  --color-cream: #fdf3e7;        /* sıcak krem aksan zemini */
-  --color-cream-2: #fbeee0;      /* şeftali-krem aksan zemini (daha derin) */
-  --color-surface: #ffffff;      /* açık zeminde kart */
-  --color-line: #E7DCCE;         /* kahve tonlu hairline (eski #ece4d8: nötr bej) */
-  --color-line-strong: #E0D3C2;  /* daha belirgin çizgi (eski #ded3c2) */
-  --color-muted: #6d655b;        /* sıcak ikincil metin */
+  /* Pozisyon renkleri — ürün minyatürlerinde vardiya şeridi */
+  --color-pos-barista: #3b6fd8;
+  --color-pos-kasiyer: #2f9e5a;
+  --color-pos-komi: #e08a1e;
+  --color-pos-mudur: #7c5ce0;
 
-  /* Marka aksanları — amber + ikincil sıcak turuncu */
-  --color-signal: #f59e0b;       /* amber (CTA / vurgu) */
-  --color-signal-deep: #d97706;  /* amber hover / koyu amber metin */
-  --color-signal-soft: #fbbf4d;  /* açık amber (koyu zeminde) */
-  --color-warm: #f97316;         /* ikincil sıcak turuncu */
-  --color-warm-soft: #fdba74;    /* yumuşak şeftali */
+  /* Durum (ürün minyatürleri; panel ile aynı) */
+  --color-ok: #2f6b41;
+  --color-ok-soft: #e6f2e8;
+  --color-warn-soft: #fef3dc;
+  --color-warn-ink: #8a5200;
 
-  /* Tur 8 ara tonları — kafe/doğal his, tek-amber monotonluğunu kırar */
-  --color-sage: #64805a;         /* yumuşak adaçayı yeşili (dekoratif aksan) */
-  --color-sage-deep: #46603e;    /* AA uyumlu yeşil metin (eyebrow/rozet) */
-  --color-sage-soft: #e3ead9;    /* pastel adaçayı zemini */
-  --color-terra: #a8542f;        /* toprak/terracotta — AA uyumlu sıcak metin aksanı */
-  --color-terra-soft: #f3ddcd;   /* pastel toprak zemini */
+  /* Fontlar — next/font değişkenleri <html>'de (--ff-*); isimler çakışmasın diye ayrı */
+  --font-sans: var(--ff-inter), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--ff-bricolage), var(--ff-inter), ui-sans-serif, sans-serif;
 
-  /* Kahve ailesi (Tur: Dark Roast) — espresso çapa + kahve aksan. --color-ink'in YERİNE
-     DEĞİL, YANINA: ink hâlâ gövde metni + panel overlay'i, bu aile sadece koyu YÜZEYLER.
-     Kontrast: espresso/beyaz 15.99, espresso/amber 7.44, espresso/crema 11.20, roast/crema 9.49.
-     ⛔ coffee KOYU zeminde metin olamaz (espresso'da 2.15, roast'ta 1.82) — sadece açık
-     zeminde metin/kontur ya da blur'lu dekoratif glow katmanı olarak. */
-  --color-espresso: #2E1E16;       /* en derin: koyu bant zemini */
-  --color-roast: #3D2A1F;          /* espresso üstünde kalkık yüzey (kart) */
-  --color-espresso-line: #4A382C;  /* espresso üstünde ince çizgi */
-  --color-coffee: #6F4E37;         /* açık zeminde metin/kontur + dekoratif glow */
-  --color-crema: #E8D5C0;          /* açık zeminde yumuşak zemin; koyu zeminde metin */
+  /* Tip ölçeği */
+  --text-display: clamp(2.75rem, 6.2vw, 5.25rem);
+  --text-display--line-height: 0.98;
+  --text-display--letter-spacing: -0.032em;
+  --text-display--font-weight: 720;
+  --text-h2: clamp(2rem, 3.7vw, 3.125rem);
+  --text-h2--line-height: 1.04;
+  --text-h2--letter-spacing: -0.03em;
+  --text-h2--font-weight: 700;
+  --text-h3: 1.375rem;
+  --text-h3--line-height: 1.25;
+  --text-h3--letter-spacing: -0.015em;
+  --text-h3--font-weight: 650;
+  --text-lead: clamp(1.0625rem, 1.4vw, 1.25rem);
+  --text-lead--line-height: 1.6;
 
-  /* Sıcak beyaz merdiveni — koyu yüzeylerde `text-white/XX` YERİNE (Tur: Sıcak Kahve).
-     Alpha'lı beyaz espresso üstünde griye düşüyor (ölçüm: white/65 → #B6B0AD, R≈G≈B).
-     Bunlar SOLID ve sıcak; hepsi AA gövde eşiğini (4.5) geçer. */
-  --color-foam:  #FBF4EA;   /* birincil/başlık — espresso 14.64 · roast 12.41 */
-  --color-latte: #CDB49A;   /* üçüncül (etiket, nav idle) — espresso 8.06 · roast 6.84 */
-  --color-mocha: #A98F76;   /* en soluk, hâlâ AA — espresso 5.24 · roast 4.44 */
-
-  /* Açık zeminde kahve derinliği */
-  --color-surface-2: #F7EFE4;  /* kart gradyanının alt ucu — ink 13.30 · muted 5.03 */
-
-  /* Kart — solid krem + kahve hairline. Gradyan YOK: iki yönlü açık→koyu geçiş
-     (dikey krem + sağ-üst espresso radyal) üst üste binince göz bunu "fırçalanmış
-     metal" olarak okuyordu. Derinlik artık hairline + tek yumuşak gölgeden gelir. */
-  --color-card-cream: #FBF3E8;              /* kartların tek düz zemini (gradyan yok) */
-  --color-coffee-hairline: color-mix(in srgb, var(--color-coffee) 14%, transparent);
-  --color-muted-warm: #584f45;         /* SADECE kart içi gövde metni — krem zeminde 7.29 */
-
-  /* Çizelge veri paleti — açık zemine uygun canlı-ama-yumuşak tonlar */
-  --color-barista: #16a34a;
-  --color-kasiyer: #2563eb;
-  --color-komi: #e08a06;
-
-  --font-display: var(--font-jakarta);
-  --font-body: var(--font-plex-sans);
-  --font-mono: var(--font-plex-mono);
-  /* NOT: script fontu @theme'e BİLEREK eklenmedi — `--font-script` anahtarı Tailwind'in
-     kendi `font-script` utility'sini üretir ve (inline modda build anında çözülemeyen
-     next/font değişkeni yüzünden) varsayılan sans'a düşüp .font-script sınıfımızı ezer.
-     El yazısı fontu aşağıdaki .font-script sınıfından, doğrudan --font-caveat ile gelir. */
-
-  /* Sıcak-tonlu, yumuşak gölgeler — aydınlık zeminde derinlik.
-     Tur "Dark Roast": rgb üçlüleri kahveye kaydırıldı (opaklık/ofset/blur AYNEN korundu) —
-     yüzeyler "sıcak kahve ışığında" durur. web/app/globals.css ile BİREBİR AYNI kalmalı. */
-  --shadow-card: 0 1px 2px rgb(46 30 22 / 0.05), 0 2px 6px -2px rgb(46 30 22 / 0.06), 0 18px 40px -18px rgb(46 30 22 / 0.20);
-  --shadow-float: 0 36px 70px -24px rgb(46 30 22 / 0.34), 0 14px 30px -18px rgb(46 30 22 / 0.20);
-  --shadow-cta: 0 10px 24px -8px rgb(217 119 6 / 0.45), 0 2px 8px -3px rgb(46 30 22 / 0.20);
-  /* SADECE marketing — `--shadow-cta` gibi siteye özel, web'e girmez (parite yalnızca
-     --shadow-card ve --shadow-float için geçerli). */
-  --shadow-card-hover: 0 2px 6px -2px rgb(46 30 22 / 0.05), 0 16px 34px -14px rgb(46 30 22 / 0.16);
+  --shadow-frame: 0 1px 0 rgb(36 23 15 / 0.04), 0 24px 60px -28px rgb(36 23 15 / 0.28),
+    0 8px 24px -16px rgb(36 23 15 / 0.18);
+  --shadow-chip: 0 1px 2px rgb(36 23 15 / 0.06);
 }
 
+/* @theme inline yalnız yardımcı sınıfta KULLANILAN değişkenleri CSS'e yazar; özel kurallarda
+   var() ile okunanlar burada, :root'ta garanti tanımlanır (yoksa sessizce currentColor'a düşer). */
 :root {
-  color-scheme: light;
+  --focus-ring: #b45309;
+  --line: #e6e1da;
+  --milk: #ffffff;
+  --espresso: #24170f;
+  /* Hareket (Emil Kowalski / taste-skill): giriş ve yerleşme için ease-out, asla bounce. */
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-settle: cubic-bezier(0.22, 1, 0.36, 1);
+  interpolate-size: allow-keywords; /* <details> yükseklik animasyonu */
 }
 
-/* KATMAN ŞART: katmansız (unlayered) CSS, specificity'den bağımsız olarak Tailwind'in
-   katmanlı kurallarını ezer — bu kural @layer dışındayken `border-signal`,
-   `border-white/10` gibi TÜM border-* utility'leri sessizce etkisiz kalıyordu. */
 @layer base {
   * {
-    border-color: var(--color-line);
+    border-color: var(--line);
   }
-}
-
-html {
-  scroll-behavior: smooth;
-  scroll-padding-top: 5rem; /* sticky nav için ankraj boşluğu */
-}
-
-body {
-  background: var(--color-paper);
-  color: var(--color-ink);
-  font-family: var(--font-body), system-ui, sans-serif;
-  -webkit-font-smoothing: antialiased;
-  text-rendering: optimizeLegibility;
-}
-
-/* Kâğıt dokusu (grain) — flat dijital yüzey yerine çok hafif elde-işlenmiş doku.
-   SVG feTurbulence data-URI, fixed overlay; pointer-events yok, içerikle etkileşmez. */
-body::after {
-  content: "";
-  position: fixed;
-  inset: 0;
-  z-index: 90; /* nav (z-50) dahil her şeyin üstünde ince film; tıklamayı engellemez */
-  pointer-events: none;
-  opacity: 0.05;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
-}
-
-/* Display başlıklar — sıcak humanist sans, hafif sıkı tracking */
-.font-display {
-  font-family: var(--font-display), system-ui, sans-serif;
-  letter-spacing: -0.02em;
-}
-
-/* El yazısı vurgu — SADECE seçili kelimeler/kısa notlar, gövde metni ASLA.
-   Caveat x-yüksekliği küçük kaldığı için çevresindeki başlığa göre büyütülür. */
-.font-script {
-  font-family: var(--font-caveat), "Comic Sans MS", cursive;
-  font-weight: 600;
-  letter-spacing: 0;
-  font-size: 1.18em;
-  line-height: 1;
-}
-
-/* Görünür klavye focus'u — marka aksanıyla halka (kalite tabanı) */
-:where(a, button, input, textarea, [tabindex]):focus-visible {
-  outline: 2px solid var(--color-signal);
-  outline-offset: 2px;
-  border-radius: 6px;
-}
-
-/* Above-the-fold giriş animasyonları — SAF CSS keyframe (JS/hydration'a bağlı DEĞİL).
-   Neden CSS keyframe: framer mount-`animate` ve CSS transition arka planda yüklenen sekmede
-   (visibilityState=hidden) rAF durduğu için opacity:0'da takılıyor; keyframe + forwards ise
-   son kareye (görünür) çözülür. Yani içerik hiçbir koşulda görünmez kalmaz. (Gün 34 dersi.) */
-@keyframes rise-in {
-  from { opacity: 0; transform: translateY(16px); }
-  to { opacity: 1; transform: none; }
-}
-@keyframes settle-in {
-  from { opacity: 0; transform: translateY(8px) scale(0.95); }
-  to { opacity: 1; transform: none; }
-}
-@keyframes float-in {
-  from { opacity: 0; transform: translateY(20px) scale(0.97); }
-  to { opacity: 1; transform: none; }
-}
-.anim-rise {
-  opacity: 0;
-  animation: rise-in 0.6s cubic-bezier(0.22, 1, 0.36, 1) both;
-}
-.anim-settle {
-  opacity: 0;
-  animation: settle-in 0.5s cubic-bezier(0.22, 1, 0.36, 1) both;
-}
-.anim-float {
-  opacity: 0;
-  animation: float-in 0.7s cubic-bezier(0.22, 1, 0.36, 1) both;
-}
-
-/* El-çizimi karalama (scribble) "yazılıyor" efekti — path'ler pathLength=1 normalize,
-   dashoffset 1→0 akışıyla çizilir. Above-fold kullanım SAF CSS (arka plan sekme dersi);
-   scroll-tetikli kullanım Scribble bileşeninde framer whileInView ile. */
-@keyframes scribble-draw {
-  from { stroke-dashoffset: 1; }
-  to { stroke-dashoffset: 0; }
-}
-.scribble-css path {
-  stroke-dasharray: 1;
-  stroke-dashoffset: 1;
-  animation: scribble-draw 0.9s cubic-bezier(0.65, 0, 0.35, 1) both;
-}
-
-@media (prefers-reduced-motion: reduce) {
   html {
-    scroll-behavior: auto;
+    color-scheme: light;
+    -webkit-text-size-adjust: 100%;
   }
-  .anim-rise,
-  .anim-settle,
-  .anim-float {
+  body {
+    background: var(--milk);
+    color: var(--espresso);
+    font-family: var(--font-sans);
+    font-size: 1rem;
+    line-height: 1.65;
+    font-feature-settings: "cv05" 1, "ss03" 1;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
+  }
+  h1,
+  h2,
+  h3 {
+    text-wrap: balance;
+  }
+  p {
+    text-wrap: pretty;
+  }
+  :where(a, button, summary, [tabindex]):focus-visible {
+    outline: 2px solid var(--focus-ring);
+    outline-offset: 3px;
+    border-radius: 6px;
+  }
+  ::selection {
+    background: #fde2ad;
+    color: var(--espresso);
+  }
+}
+
+/* ── Hareket sistemi (TASARIM.md §5 + emil-design-eng, choreograph, taste-skill motion) ──
+   Kendiliğinden hareket YALNIZ kahramanda (tek seferlik giriş) ve "Bir kafe günü" bölümünde
+   (kaydırmaya bağlı, kendi bölümünde). Diğer her şey kullanıcı eylemine yanıt. Reduced-motion'da
+   hepsi durur ve her şey bitmiş hâlinde görünür. */
+
+/* Kahraman girişi: metin önce, çerçeve sonra, vardiyalar en son (gecikme --d ile). */
+@keyframes enter {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
     opacity: 1;
-    animation: none;
+    transform: none;
   }
-  /* Karalama direkt ÇİZİLİ görünür — içerik/dekor hiçbir koşulda gizli kalmaz */
-  .scribble-css path {
-    stroke-dashoffset: 0;
-    animation: none;
+}
+.anim-enter {
+  animation: enter 700ms var(--ease-settle) both;
+  animation-delay: var(--d, 0ms);
+}
+@keyframes slot-in {
+  from {
+    opacity: 0;
+    transform: translateY(-8px) scale(0.98);
   }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.anim-slot {
+  animation: slot-in 520ms var(--ease-settle) both;
+  animation-delay: var(--d, 0ms);
+}
+
+/* Açılır menü: tetikleyicisinden büyür (sıfırdan değil, 0.97'den), hızlı. */
+@keyframes pop {
+  from {
+    opacity: 0;
+    transform: translateY(-4px) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.anim-pop {
+  transform-origin: top left;
+  animation: pop 180ms var(--ease-out) both;
+}
+
+/* Sekme içeriği değişimi: hafif yukarı + bulanıklık çözülür (kusurları gizler, ağırlık vermez). */
+@keyframes swap {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+    filter: blur(3px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+    filter: none;
+  }
+}
+.anim-swap {
+  animation: swap 320ms var(--ease-out) both;
+}
+
+@keyframes fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+.anim-fade {
+  animation: fade 200ms ease-out both;
+}
+
+/* Sayfa geçişi (app/template.tsx). `backwards`: bittikten sonra transform kalmaz (fixed çocuklar bozulmaz). */
+@keyframes page {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+.anim-page {
+  animation: page 280ms var(--ease-out) backwards;
+}
+/* Tam ekran menü satırları sırayla gelir (--i). */
+.anim-item {
+  animation: enter 320ms var(--ease-out) backwards;
+  animation-delay: calc(var(--i, 0) * 28ms + 40ms);
 }
 
 @layer components {
-  /* Premium sıcak kart: SOLID krem yüzey + kahve-tonlu hairline + tek yumuşak gölge.
-     Gradyan bilerek yok — bkz. --color-card-cream notu. Hover'da kart YERİNDE durur,
-     sadece gölge derinleşir (transform geçişi yok). Utility'ler (bg-*, border-*) bunu
-     hâlâ ezebilir: components katmanı utilities'in altında. */
-  .card-warm {
-    background: var(--color-card-cream);
-    border: 1px solid var(--color-coffee-hairline);
-    box-shadow: var(--shadow-card);
-    transition: box-shadow 300ms ease, border-color 300ms ease;
+  /* Tıklanabilir/dokunulur kart: zemin ve çizgi tepkisi, ikon 3px ilerler; gölge yükselmesi yok. */
+  .card-tap {
+    border: 1px solid var(--line);
+    background: var(--milk);
+    transition: background-color 180ms var(--ease-out), border-color 180ms var(--ease-out);
   }
-  .card-warm:hover {
-    box-shadow: var(--shadow-card-hover);
-    border-color: color-mix(in srgb, var(--color-coffee) 24%, transparent);
+  .card-tap .card-arrow {
+    transition: translate 180ms var(--ease-out);
   }
-  /* Vurgulu kart (Pricing "Büyüme", ProblemSolution sağ panel) — radyal amber */
-  .card-warm-hi {
-    background-image:
-      radial-gradient(130% 90% at 100% 0%, color-mix(in srgb, var(--color-signal) 14%, transparent) 0%, transparent 62%),
-      linear-gradient(180deg, var(--color-cream) 0%, var(--color-surface) 100%);
-    border: 2px solid color-mix(in srgb, var(--color-signal) 55%, var(--color-line));
-    box-shadow: 0 24px 50px -24px rgb(217 119 6 / 0.42), 0 2px 6px -2px rgb(46 30 22 / 0.10);
+  @media (hover: hover) and (pointer: fine) {
+    .card-tap:hover {
+      border-color: var(--espresso);
+      background: #faf9f7;
+    }
+    .card-tap:hover .card-arrow {
+      translate: 3px 0;
+    }
+  }
+  .card-tap:focus-visible {
+    border-color: var(--espresso);
+  }
+
+  /* Alt çizgi soldan çizilerek belirir (yalnız gerçek hover cihazında). */
+  .link-draw {
+    background-image: linear-gradient(currentColor, currentColor);
+    background-size: 0% 1px;
+    background-position: 0 100%;
+    background-repeat: no-repeat;
+    padding-bottom: 1px;
+    transition: background-size 280ms var(--ease-out), color 150ms ease;
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .link-draw:hover {
+      background-size: 100% 1px;
+    }
+  }
+  .link-draw:focus-visible {
+    background-size: 100% 1px;
+  }
+
+  /* SSS: <details> içeriği yükseklikle açılır (interpolate-size; desteklemeyen tarayıcıda anında). */
+  .faq::details-content {
+    block-size: 0;
+    overflow: clip;
+    transition: block-size 320ms var(--ease-out), content-visibility 320ms allow-discrete;
+  }
+  .faq[open]::details-content {
+    block-size: auto;
+  }
+
+  /* İçeriğe atla: klavyenin ilk durağı, odakta görünür. */
+  .skip-link {
+    position: fixed;
+    left: 16px;
+    top: 12px;
+    z-index: 100;
+    transform: translateY(-160%);
+    border-radius: 9999px;
+    background: var(--espresso);
+    color: var(--milk);
+    padding: 10px 18px;
+    font-weight: 600;
+    font-size: 0.9375rem;
+    transition: transform 160ms var(--ease-out);
+  }
+  .skip-link:focus-visible {
+    transform: none;
+  }
+}
+
+/* "Bir kafe günü" kaydırma anı (DayProgress): JS çalışınca dolgu --f ile ölçeklenir, nokta yanar.
+   JS yoksa data-live yok → dolgu gizli, noktalar espresso (bitmiş, sade hâl). */
+.day-progress .day-fill {
+  opacity: 0;
+  transform-origin: top;
+}
+.day-progress[data-live] .day-fill {
+  opacity: 1;
+  scale: 1 var(--f, 0); /* Tailwind -translate-x-1/2 "translate" özelliğinde; transform ile çakışmaz */
+}
+.day-progress .day-dot {
+  transition: background-color 240ms var(--ease-out), scale 240ms var(--ease-out);
+}
+.day-progress[data-live] li[data-lit] .day-dot,
+.day-progress[data-live="false"] .day-dot {
+  background-color: var(--color-crema);
+  scale: 1.2;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .anim-enter,
+  .anim-slot,
+  .anim-pop,
+  .anim-swap,
+  .anim-fade,
+  .anim-page,
+  .anim-item {
+    animation: none;
+  }
+  .card-tap,
+  .card-tap .card-arrow {
+    transition: none;
+  }
+  .link-draw,
+  .faq::details-content,
+  .skip-link,
+  .day-progress .day-dot {
+    transition: none;
+  }
+}
+
+/* Çizgi figürler: çekirdeğin soluk tonları yerine marka kahvesi (vurgu espresso). */
+.hairline[data-hairline] {
+  --hairline-plate: #f4f2ee;
+  --hairline-lo: #cbbfb0;
+  --hairline-mid: #9a8a79;
+  --hairline-edge: #6d5c4c;
+  --hairline-hi: #22170f;
+  --hairline-stroke: 1.1;
+}
+
+/* ── Sinematik katman (TASARIM.md v5) ─────────────────────────────────────── */
+@theme inline {
+  --color-night: #170e08;
+  --color-terra: #9a3f1d;
+  --text-mega: clamp(2.875rem, 7.4vw, 6.75rem);
+  --text-mega--line-height: 0.96;
+  --text-mega--letter-spacing: -0.04em;
+  --text-mega--font-weight: 750;
+}
+
+.stage :where(a, button):focus-visible {
+  outline-color: var(--color-crema);
+}
+/* Panel koyu sahnede: kendi odak rengi ve metin rengi korunur. */
+.stage .tilt-board {
+  color: var(--espresso);
+}
+.stage .tilt-board :where(a, button, select):focus-visible {
+  outline-color: var(--focus-ring);
+}
+
+.glow {
+  position: absolute;
+  width: 60rem;
+  height: 60rem;
+  border-radius: 9999px;
+  animation: drift 16s ease-in-out infinite alternate;
+}
+.glow-a {
+  left: -20rem;
+  top: -30rem;
+  background: radial-gradient(closest-side, rgb(178 84 30 / 0.55), transparent);
+}
+.glow-b {
+  right: -24rem;
+  top: -10rem;
+  background: radial-gradient(closest-side, rgb(245 158 11 / 0.3), transparent);
+  animation-duration: 21s;
+}
+.glow-c {
+  left: 20%;
+  bottom: -38rem;
+  background: radial-gradient(closest-side, rgb(154 63 29 / 0.6), transparent);
+  animation-duration: 26s;
+}
+@keyframes drift {
+  to {
+    transform: translate(14rem, 9rem) scale(1.2);
+  }
+}
+.glow-spot {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(28rem circle at var(--mx, -40rem) var(--my, -40rem), rgb(245 158 11 / 0.16), transparent 70%);
+}
+.stage-grid {
+  position: absolute;
+  inset: 0;
+  background-image: linear-gradient(rgb(255 255 255 / 0.05) 1px, transparent 1px),
+    linear-gradient(90deg, rgb(255 255 255 / 0.05) 1px, transparent 1px);
+  background-size: 64px 64px;
+  mask-image: radial-gradient(80% 60% at 50% 0%, #000, transparent);
+}
+
+.word-mask {
+  display: inline-block;
+  overflow: clip;
+  padding: 0.08em 0.02em 0.14em;
+  margin: -0.08em -0.02em -0.14em;
+  vertical-align: top;
+}
+.word {
+  display: inline-block;
+  animation: word-up 900ms var(--ease-settle) both;
+  animation-delay: calc(var(--i) * 70ms);
+}
+@keyframes word-up {
+  from {
+    transform: translateY(115%) rotate(4deg);
+  }
+}
+
+.tilt-stage {
+  perspective: 1400px;
+}
+.tilt-board {
+  transform-origin: 50% 0;
+  transform: rotateX(calc((1 - var(--p, 1)) * 26deg)) scale(calc(0.9 + var(--p, 1) * 0.1));
+}
+
+.float {
+  animation: float 5s ease-in-out infinite alternate;
+  animation-delay: calc(var(--i) * -1.3s);
+}
+@keyframes float {
+  to {
+    transform: translate(-10px, -8px);
+  }
+}
+
+.shine {
+  position: relative;
+  overflow: clip;
+}
+.shine::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(105deg, transparent 35%, rgb(245 158 11 / 0.5) 50%, transparent 65%);
+  translate: -110% 0;
+  animation: shine 4s ease-in-out 1.6s infinite;
+}
+@keyframes shine {
+  40%,
+  100% {
+    translate: 110% 0;
+  }
+}
+
+.marquee {
+  display: flex;
+  width: max-content;
+  animation: marquee 36s linear infinite;
+}
+.marquee-back {
+  animation-direction: reverse;
+}
+.marquee-paused {
+  animation-play-state: paused;
+}
+@keyframes marquee {
+  to {
+    transform: translateX(-50%);
+  }
+}
+.marquee-outline {
+  color: transparent;
+  -webkit-text-stroke: 1.5px var(--espresso);
+}
+
+.story-copy,
+.story-screen {
+  transition: opacity 500ms var(--ease-out), transform 700ms var(--ease-settle), visibility 500ms;
+  opacity: 0;
+  visibility: hidden;
+}
+.story-copy {
+  transform: translateY(48px);
+}
+.story-copy.is-past {
+  transform: translateY(-48px);
+}
+.story-screen {
+  transform: translateY(70px) rotateX(-14deg) scale(0.92);
+}
+.story-screen.is-past {
+  transform: translateY(-50px) rotateX(10deg) scale(0.94);
+}
+.story-copy.is-on,
+.story-screen.is-on {
+  opacity: 1;
+  visibility: visible;
+  transform: none;
+}
+.story-bar {
+  transform: scaleX(var(--p, 0));
+}
+
+[data-rise] {
+  transition: opacity 700ms var(--ease-out), translate 900ms var(--ease-settle);
+}
+[data-wait] {
+  opacity: 0;
+  translate: 0 56px;
+}
+
+/* Kartlar ekrana girerken büyür (destekleyen tarayıcıda, kaydırmaya bağlı). */
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .stack-card > article {
+      animation: card-in linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 70%;
+    }
+  }
+}
+@keyframes card-in {
+  from {
+    transform: scale(0.88) rotate(-2deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .glow,
+  .word,
+  .float,
+  .marquee,
+  .shine::after {
+    animation: none;
+  }
+  .marquee {
+    width: auto;
+    flex-wrap: wrap;
+  }
+  .marquee > span {
+    flex-wrap: wrap;
+    flex-shrink: 1;
+  }
+  .marquee > span + span {
+    display: none;
+  }
+  .tilt-board {
+    transform: none;
+  }
+}
+
+/* ── Butonlar: zemin alttan dolar, ok döner ─────────────────────────────── */
+.btn {
+  position: relative;
+  isolation: isolate;
+  overflow: clip;
+  transition: color 260ms var(--ease-out), scale 150ms var(--ease-out), translate 200ms var(--ease-out);
+}
+.btn::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  left: -10%;
+  right: -10%;
+  top: 0;
+  height: 220%;
+  border-radius: 50%;
+  background: var(--fill);
+  translate: 0 101%;
+  transition: translate 420ms var(--ease-settle);
+}
+.btn svg {
+  transition: rotate 260ms var(--ease-out);
+}
+.btn:active {
+  scale: 0.96;
+}
+.btn-primary {
+  background: #170e08;
+  color: #fff;
+  --fill: #f59e0b;
+  --hover-ink: #24170f;
+}
+.btn-secondary {
+  box-shadow: inset 0 0 0 1.5px #24170f;
+  color: #24170f;
+  --fill: #24170f;
+  --hover-ink: #fff;
+}
+.btn-ondark {
+  background: #f59e0b;
+  color: #24170f;
+  --fill: #fff;
+  --hover-ink: #24170f;
+}
+.btn-ghost {
+  box-shadow: inset 0 0 0 1.5px rgb(255 255 255 / 0.35);
+  color: #fff;
+  --fill: #fff;
+  --hover-ink: #24170f;
+}
+@media (hover: hover) and (pointer: fine) {
+  .btn:hover {
+    color: var(--hover-ink);
+    translate: 0 -2px;
+  }
+  .btn:hover::before {
+    translate: 0 -18%;
+  }
+  .btn:hover svg {
+    rotate: -45deg;
+  }
+}
+
+/* ── Menü, alt bölüm, kapanış ───────────────────────────────────────────── */
+.site-header :where(a, button):focus-visible {
+  outline-color: var(--color-crema);
+}
+.site-header .menu-panel :where(a, button):focus-visible {
+  outline-color: var(--focus-ring);
+}
+.nav-progress {
+  position: absolute;
+  left: 1.75rem;
+  right: 1.75rem;
+  bottom: -1px;
+  height: 2px;
+  transform-origin: left;
+  transform: scaleX(0);
+  background: var(--color-crema);
+}
+@supports (animation-timeline: scroll()) {
+  .nav-progress {
+    animation: progress linear both;
+    animation-timeline: scroll();
+  }
+}
+@keyframes progress {
+  to {
+    transform: scaleX(1);
+  }
+}
+.menu-sheet {
+  animation: sheet 420ms var(--ease-settle) both;
+}
+@keyframes sheet {
+  from {
+    clip-path: circle(0 at calc(100% - 2.5rem) 2.5rem);
+  }
+  to {
+    clip-path: circle(160% at calc(100% - 2.5rem) 2.5rem);
+  }
+}
+.cta-rings {
+  position: absolute;
+  right: -20rem;
+  top: 50%;
+  width: 60rem;
+  height: 60rem;
+  translate: 0 -50%;
+  border-radius: 50%;
+  background: repeating-radial-gradient(circle, transparent 0 58px, rgb(36 23 15 / 0.09) 58px 60px);
+  animation: breathe 9s ease-in-out infinite alternate;
+}
+@keyframes breathe {
+  to {
+    scale: 1.12;
+  }
+}
+.spin {
+  animation: spin 24s linear infinite;
+}
+@keyframes spin {
+  to {
+    rotate: 360deg;
+  }
+}
+.lift {
+  transition: translate 300ms var(--ease-settle), box-shadow 300ms var(--ease-out);
+}
+@media (hover: hover) and (pointer: fine) {
+  .lift:hover {
+    translate: 0 -8px;
+    box-shadow: var(--shadow-frame);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .btn,
+  .btn::before,
+  .btn svg,
+  .lift {
+    transition: none;
+  }
+  .menu-sheet,
+  .cta-rings,
+  .spin,
+  .nav-progress {
+    animation: none;
+  }
+}
+
+/* ── Sayfa açılışları ───────────────────────────────────────────────────── */
+.deal {
+  animation: deal 800ms var(--ease-settle) both;
+  animation-delay: calc(200ms + var(--i) * 90ms);
+  rotate: var(--r);
+  transition: rotate 300ms var(--ease-settle), translate 300ms var(--ease-settle);
+}
+@keyframes deal {
+  from {
+    opacity: 0;
+    transform: translateY(8rem) rotate(14deg);
+  }
+}
+.deal:hover,
+.deal:focus-within {
+  rotate: 0deg;
+  translate: 0 -8px;
+}
+.drop {
+  animation: drop 600ms var(--ease-settle) both;
+}
+@keyframes drop {
+  from {
+    opacity: 0;
+    transform: translateY(-1.5rem) scale(0.9);
+  }
+}
+.pop {
+  animation: pop 500ms var(--ease-settle) both;
+}
+@keyframes pop {
+  from {
+    opacity: 0;
+    scale: 0.4;
+  }
+}
+.ring-draw {
+  stroke-dasharray: 100;
+  animation: ring 2.6s var(--ease-settle) both;
+}
+@keyframes ring {
+  from {
+    stroke-dashoffset: 100;
+  }
+}
+.sweep {
+  transform-origin: 60px 60px;
+  animation: sweep 2.6s var(--ease-settle) both;
+}
+@keyframes sweep {
+  from {
+    transform: rotate(-360deg);
+  }
+}
+.travel {
+  left: calc(100% - 10rem);
+  animation: travel 1.4s var(--ease-settle) 900ms both;
+}
+@keyframes travel {
+  from {
+    left: 0;
+    rotate: -6deg;
+  }
+}
+.grow-y {
+  transform-origin: bottom;
+  animation: grow-y 900ms var(--ease-settle) both;
+}
+@keyframes grow-y {
+  from {
+    transform: scaleY(0);
+  }
+}
+.ghost-icon {
+  animation: float-ghost 9s ease-in-out 3 alternate;
+}
+@keyframes float-ghost {
+  to {
+    rotate: 8deg;
+    translate: 1rem -1rem;
+  }
+}
+.chaos {
+  transition: left 800ms var(--ease-settle), top 800ms var(--ease-settle), width 800ms var(--ease-settle),
+    rotate 800ms var(--ease-settle), background-color 400ms;
+  transition-delay: calc(var(--i) * 70ms);
+}
+.arc45 {
+  animation: arc 1.8s var(--ease-settle) 300ms both;
+}
+@keyframes arc {
+  from {
+    stroke-dasharray: 0 168;
+  }
+}
+.guide-link {
+  transition: background-color 200ms, color 200ms;
+}
+.guide-link:hover {
+  background: var(--espresso);
+  color: #fff;
+}
+.team-range {
+  appearance: none;
+  height: 2.75rem;
+  background: transparent;
+  cursor: pointer;
+}
+.team-range::-webkit-slider-runnable-track {
+  height: 1rem;
+  border-radius: 9999px;
+  background: linear-gradient(90deg, #f59e0b var(--v), rgb(255 255 255 / 0.3) var(--v));
+}
+.team-range::-moz-range-track {
+  height: 1rem;
+  border-radius: 9999px;
+  background: rgb(255 255 255 / 0.3);
+}
+.team-range::-moz-range-progress {
+  height: 1rem;
+  border-radius: 9999px;
+  background: #f59e0b;
+}
+.team-range::-webkit-slider-thumb {
+  appearance: none;
+  width: 2.75rem;
+  height: 2.75rem;
+  margin-top: -0.875rem;
+  border-radius: 9999px;
+  background: #fff;
+  border: 0.5rem solid #170e08;
+}
+.team-range::-moz-range-thumb {
+  width: 1.75rem;
+  height: 1.75rem;
+  border-radius: 9999px;
+  background: #fff;
+  border: 0.5rem solid #170e08;
+}
+@media (prefers-reduced-motion: reduce) {
+  .deal,
+  .drop,
+  .pop,
+  .ring-draw,
+  .sweep,
+  .travel,
+  .grow-y,
+  .ghost-icon,
+  .arc45 {
+    animation: none;
+  }
+  .chaos,
+  .deal {
+    transition: none;
+  }
+}
+.journey {
+  color: var(--espresso);
+  transition: background-color 250ms var(--ease-out), color 250ms var(--ease-out), padding 300ms var(--ease-settle);
+}
+@media (hover: hover) and (pointer: fine) {
+  .journey:hover {
+    background: var(--espresso);
+    color: #fff;
+    padding-inline: 1.5rem;
+  }
+}
+.manifesto span {
+  opacity: clamp(0.14, calc(var(--p, 1) * var(--n) - var(--i) + 1), 1);
+}
+.compare-top {
+  clip-path: inset(0 calc(100% - var(--v)) 0 0);
+}
+.compare-line {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: var(--v);
+  width: 4px;
+  translate: -50% 0;
+  background: var(--color-crema);
+  pointer-events: none;
+}
+.compare-knob {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  display: flex;
+  width: 3.25rem;
+  height: 3.25rem;
+  translate: -50% -50%;
+  align-items: center;
+  justify-content: center;
+  border-radius: 9999px;
+  background: var(--color-crema);
+  color: var(--espresso);
+}
+.compare-range {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  appearance: none;
+  background: transparent;
+  opacity: 0;
+  cursor: ew-resize;
+  touch-action: pan-y;
+}
+.compare:has(.compare-range:focus-visible) {
+  outline: 3px solid var(--focus-ring);
+  outline-offset: 3px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .manifesto span {
+    opacity: 1;
+  }
+}
+
+/* ── Akış: bölümler tek sayfa gibi aksın ────────────────────────────────── */
+.thread-line {
+  width: 3px;
+  height: 6rem;
+  border-radius: 9999px;
+  background: linear-gradient(transparent, var(--color-crema));
+  transform-origin: top;
+}
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .thread-line {
+      animation: thread linear both;
+      animation-timeline: view();
+      animation-range: entry 0% cover 45%;
+    }
+  }
+}
+@keyframes thread {
+  from {
+    transform: scaleY(0);
+  }
+}
+/* İpe komşu bölümler boşluğu iki kez saymasın. */
+.flow section:has(+ .thread),
+.flow div:has(+ .thread) > section {
+  padding-bottom: 3rem;
+}
+.flow .thread + section,
+.flow .thread + div > section {
+  padding-top: 2.5rem;
+}
+/* Açık tonlu bölümler de koyu sahnelerle aynı yuvarlak çerçevede. */
+main section.bg-foam {
+  margin-inline: 0.5rem;
+  border-radius: 1.75rem;
+}
+@media (min-width: 640px) {
+  main section.bg-foam {
+    margin-inline: 0.75rem;
+    border-radius: 2.5rem;
   }
 }

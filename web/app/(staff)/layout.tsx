@@ -9,7 +9,8 @@ import NotificationBell from "@/components/NotificationBell";
 import ShiftleMark from "@/components/brand/ShiftleMark";
 import Wordmark from "@/components/brand/Wordmark";
 import { StaffTabBar } from "@/components/shell/StaffTabBar";
-import type { NotificationDto } from "@/lib/types";
+import { AccountNotices } from "@/components/shell/AccountNotices";
+import type { MeResponse, NotificationDto } from "@/lib/types";
 
 // Personel (Staff) kabuğu — mobil uygulama gibi: üstte sade başlık (logo + zil + çıkış),
 // altta 5 sekmeli gezinme çubuğu. Bu düzen M/O-only uçları (getBranches/getStaff)
@@ -18,12 +19,14 @@ export default async function StaffLayout({ children }: { children: React.ReactN
   let notifications: NotificationDto[] = [];
   let owner = false;
   let roles: string[] = [];
+  let account: MeResponse | null = null;
   try {
     const me = await getMe();
     // GUARD: Yönetici bu Staff grubuna düşmemeli → kendi paneline.
     if (isOwner(me.roles)) {
       owner = true;
     } else {
+      account = me;
       roles = me.roles;
       notifications = await getNotifications();
     }
@@ -53,6 +56,7 @@ export default async function StaffLayout({ children }: { children: React.ReactN
         </div>
       </header>
       <main className="mx-auto w-full max-w-lg px-4 pb-[calc(6rem+env(safe-area-inset-bottom))] pt-5">
+        {account && <AccountNotices me={account} />}
         {children}
       </main>
       <StaffTabBar />

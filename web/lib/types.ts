@@ -15,6 +15,78 @@ export interface MeResponse {
   roles: string[]; // ["Owner"] | ["Manager"] ...
   branchId: string | null; // birincil şube (Staff clock-in için); Owner'da null
   branches: { id: string; name: string }[]; // çalıştığı şubeler; Owner'da boş
+  email: string;
+  emailVerified: boolean;
+  subscription: SubscriptionStatus;
+}
+
+// Backend SubscriptionState (int) ile aynı sıra.
+export const SubscriptionState = { Trial: 0, Active: 1, Grace: 2, ReadOnly: 3, Suspended: 4 } as const;
+export type SubscriptionState = (typeof SubscriptionState)[keyof typeof SubscriptionState];
+
+export interface SubscriptionStatus {
+  state: SubscriptionState;
+  endsAt: string; // gerçek UTC an
+  daysLeft: number;
+  canWrite: boolean;
+}
+
+export interface SubscriptionDto {
+  businessName: string;
+  status: SubscriptionStatus;
+  branches: { id: string; name: string; people: number; monthly: number }[];
+  monthlyTotal: number;
+  tiers: { maxPeople: number | null; monthly: number }[];
+  billing: { accountName: string | null; iban: string | null; contactEmail: string | null; contactPhone: string | null };
+}
+
+// Kurucunun yönetim ekranı (/yonetim). İşletmelerin ücret verisi bilerek YOK.
+export interface AdminTenantDto {
+  id: string;
+  name: string;
+  type: number;
+  createdAt: string;
+  ownerName: string | null;
+  ownerEmail: string | null;
+  ownerVerified: boolean;
+  ownerPhone: string | null;
+  branches: number;
+  people: number;
+  monthly: number;
+  lastSeenAt: string | null;
+  status: SubscriptionStatus;
+  setup: { emailVerified: boolean; branch: boolean; team: boolean; schedule: boolean; clockIn: boolean; done: boolean };
+  callBackOn: string | null; // yyyy-mm-dd
+  attention: number[]; // AttentionReason, öncelik sırasıyla; metinleri lib/attention.ts
+}
+
+export interface AdminMessageDto {
+  id: string;
+  tenantId: string;
+  tenantName: string;
+  from: string;
+  kind: 0 | 1 | 2; // sorun · öneri · soru
+  text: string;
+  createdAt: string;
+  handledAt: string | null;
+}
+
+export interface AdminHistoryDto {
+  events: AdminEventDto[];
+  notes: { id: string; text: string; by: string; createdAt: string }[];
+  messages: AdminMessageDto[];
+}
+
+export interface AdminEventDto {
+  id: string;
+  type: number; // 0 süre · 1 ödeme · 2 askıya alındı · 3 açıldı
+  days: number | null;
+  months: number | null;
+  amount: number | null;
+  endsAt: string;
+  note: string | null;
+  by: string;
+  createdAt: string;
 }
 
 export interface BranchDto {

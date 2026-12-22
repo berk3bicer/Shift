@@ -22,7 +22,19 @@ openssl rand -base64 48
 | `FileStorage__PublicBaseUrl` | evet | API'nin adresi (fotoğraf yükleme) |
 | `FileStorage__LocalBasePath` | önerilir | Kalıcı diskteki klasör (aşağıya bak) |
 | `Push__PublicKey`, `Push__PrivateKey`, `Push__Subject` | önerilir | Telefon bildirimi anahtarları. Verilmezse her yeni sunucuda abonelikler geçersiz kalır. `Subject`: `mailto:` ile başlayan adres |
-| `Email__Host`, `Email__Port`, `Email__User`, `Email__Pass`, `Email__FromAddress` | önerilir | Verilmezse davet ve şifre e-postaları **gönderilmez**, linkleri günlüğe yazılır |
+| `Email__Host`, `Email__Port`, `Email__User`, `Email__Pass`, `Email__FromAddress` | önerilir | Verilmezse davet ve şifre e-postaları **gönderilmez**, linkleri günlüğe yazılır. Yeni sahip e-postasını doğrulayamaz, ekibini davet edemez |
+| `Admin__Email`, `Admin__PasswordHash` | önerilir | Yönetim ekranının (`/yonetim`) girişi. Verilmezse ekran kapalı kalır, süre ve ödeme işlenemez |
+| `Billing__AccountName`, `Billing__Iban` | önerilir | Sahibin **Abonelik** sayfasında görünen havale bilgisi |
+| `Billing__ContactEmail`, `Billing__ContactPhone` | önerilir | Aynı sayfadaki iletişim bilgisi. En az biri olmalı |
+
+`Admin__PasswordHash` şifrenin kendisi değil, özetidir. Şifreyi soran şu komut üretir (en az 12
+karakter); çıktıda `$` olduğu için ortam dosyasında **tek tırnak** içinde yazın:
+
+```bash
+dotnet run --project src/Shift.API -- yonetim-sifresi
+```
+
+Şifre değişince açık yönetim oturumları kapanır.
 
 ## 2. Panel ve site ortam değişkenleri
 
@@ -45,11 +57,28 @@ dotnet ef database update -p src/Shift.Infrastructure -s src/Shift.API --connect
 Önce yedek alın. `HolidayPremiumAndOneOpenClock` geçişi, bir kişinin iki açık giriş kaydı varsa
 durur; önce fazla kayıtları Puantaj'dan düzeltin.
 
+`TrialSubscriptionAndEmailVerification` geçişi, var olan işletmelere geçişin çalıştığı günden
+başlayan 30 günlük deneme verir ve şifresi olan hesapları doğrulanmış sayar.
+
 ## 4. Sağlık kontrolü
 
 `GET /health`: API ayakta ve veritabanına ulaşıyorsa `200 Healthy`, ulaşamıyorsa `503 Unhealthy`.
 
-## 5. Bilinen sınırlar
+## 5. Deneme ve abonelik nasıl işler
+
+- Kayıt olan işletme 30 gün her şeyi kullanır; kart istenmez. Bitişe 7 ve 1 gün kala sahibe e-posta gider.
+- Ödenmeyen denemede ve ek süresi (7 gün) biten abonelikte panel **salt okunur** olur: kayıtlar görülür
+  ve indirilir, değişiklik yapılamaz. İçerideki personel çıkışını yapabilir. Hiçbir kayıt silinmez.
+- `/yonetim` dört bölümdür: Genel bakış, Denemeler, İşletmeler, Mesajlar. **Denemeler** kimin süresinin ne zaman bittiğini sütunlarla gösterir (bu hafta, 8–14 gün, sonrası, süresi biten).
+- Genel bakıştaki **İlgi isteyenler** listesi kimi aramanız gerektiğini gösterir. Görüşme notu yazınca işletme listeden iner; "Tekrar ara" günü verirseniz o gün geri gelir.
+- İşletme sahiplerinin panelde **Bize yaz** sayfasından gönderdiği mesajlar **Mesajlar** bölümüne düşer. E-posta bildirimi yoktur, ekranı açıp bakmanız gerekir.
+- Ücretsiz süreyi uzatmak için **Denemeler** bölümündeki kartta **30 gün ver** düğmesine basın ya da işletmeyi açıp **Süre ve ödeme** bölümünde **30 gün ücretsiz ver** düğmesine basın.
+  Kalan sürenin üstüne eklenir; süre bitmişse bugünden başlar.
+- Ödeme elle alınır: havale gelince `/yonetim` ekranında işletmeyi açıp **Süre ve ödeme** bölümünde **Ödeme al** ile işleyin.
+- Fiyatlar iki yerde yazılı, birlikte değişmeli: `SubscriptionRules.cs` (`Pricing`) ve
+  `marketing/lib/content.ts` (`PRICING`).
+
+## 6. Bilinen sınırlar
 
 - **Fotoğraflar sunucunun diskinde.** Kalıcı disk bağlanmazsa her yayında silinirler ve birden çok
   API sunucusu aynı fotoğrafları göremez. Bulut depolama (R2/S3) hesabı gerekir; bağlantı noktası
@@ -57,13 +86,13 @@ durur; önce fazla kayıtları Puantaj'dan düzeltin.
 - Panel ve API **HTTPS** arkasında olmalı: telefon bildirimi, ana ekrana ekleme ve kamera ister.
 - .NET çalışma zamanının en güncel 10.0 yaması kurulmalı.
 
-## 6. Karar bekleyenler (yayından önce)
+## 7. Karar bekleyenler (yayından önce)
 
 - KVKK sayfasındaki şirket unvanı ve adresi boş; metin avukat onayı bekliyor.
 - KVKK sayfasında `[BARINDIRMA KONUMU]` boş. Barındırma seçilince doldurulmalı; veri konumu iddiası
   siteden kaldırıldı, istenirse o zaman doğrusuyla geri eklenebilir.
 
-## 7. Her yıl
+## 8. Her yıl
 
 Sonbaharda gelecek yılın Ramazan ve Kurban bayramı tarihlerini
 `src/Shift.Application/Common/Services/Overtime/HolidayCalendar.cs` dosyasına ekleyin. Unutulursa

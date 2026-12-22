@@ -18,7 +18,7 @@ const DEFAULT_SETTINGS = {
   autoBreakMinutes: 30, requireOvertimeApproval: false, premiumOnlyAffectedHours: false,
 };
 
-export default async function TimeClockPage() {
+export default async function TimeClockPage({ searchParams }: { searchParams: Promise<{ qr?: string }> }) {
   const [branches, me] = await Promise.all([getBranches(), getMe()]);
   const branch = await selectBranch(branches);
   if (!branch) {
@@ -42,6 +42,7 @@ export default async function TimeClockPage() {
       branchName={branch.name}
       settings={settings}
       meId={me.userId}
+      openQr={(await searchParams).qr === "1"}
       decidableIds={staff.filter((s) => canDecideFor(me, s)).map((s) => s.id)}
     />
   );

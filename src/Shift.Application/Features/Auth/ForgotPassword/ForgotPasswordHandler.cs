@@ -3,6 +3,7 @@ using Microsoft.EntityFrameworkCore;
 using Shift.Application.Common;
 using Shift.Application.Common.Interfaces;
 using Shift.Application.Common.Security;
+using Shift.Application.Common.Services;
 using Shift.Domain.Entities;
 
 namespace Shift.Application.Features.Auth.ForgotPassword;
@@ -27,10 +28,11 @@ public class ForgotPasswordHandler : IRequestHandler<ForgotPasswordCommand>
 
     public async Task Handle(ForgotPasswordCommand request, CancellationToken ct)
     {
+        var email = EmailText.Clean(request.Email);
         // Anonim uç: tenant context yok → global ara (login deseni).
         var user = await _db.Users
             .IgnoreQueryFilters()
-            .FirstOrDefaultAsync(u => u.Email == request.Email, ct);
+            .FirstOrDefaultAsync(u => u.Email.ToLower() == email, ct);
 
         if (user is null)
             return; // sessiz: cevap "varsa gönderildi"den farklılaşmaz

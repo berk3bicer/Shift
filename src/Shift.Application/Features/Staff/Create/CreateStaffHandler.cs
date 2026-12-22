@@ -1,6 +1,7 @@
 using MediatR;
 using Microsoft.EntityFrameworkCore;
 using Shift.Application.Common.Interfaces;
+using Shift.Application.Common.Services;
 using Shift.Domain.Entities;
 
 namespace Shift.Application.Features.Staff.Create;
@@ -24,9 +25,10 @@ public class CreateStaffHandler : IRequestHandler<CreateStaffCommand, CreateStaf
     {
         // E-posta GLOBAL benzersiz olmalı: login e-postayı tenant'tan bağımsız (global)
         // arar → tekil olmalı. Bu yüzden IgnoreQueryFilters (Register'daki gibi).
+        var email = EmailText.Clean(request.Email);
         var emailExists = await _db.Users
             .IgnoreQueryFilters()
-            .AnyAsync(u => u.Email == request.Email, ct);
+            .AnyAsync(u => u.Email.ToLower() == email, ct);
         if (emailExists)
             throw new InvalidOperationException("Bu e-posta zaten kayıtlı.");
 
@@ -51,7 +53,7 @@ public class CreateStaffHandler : IRequestHandler<CreateStaffCommand, CreateStaf
         {
             // TenantId YOK — interceptor damgalar (tüm ITenantEntity'ler için).
             FullName = request.FullName,
-            Email = request.Email,
+            Email = email,
             PasswordHash = string.Empty, // şifre yok — davet kabulünde personel koyar
             PositionId = request.PositionId,
             IsActive = false,            // davet bekliyor; login IsActive kontrolüyle kapalı

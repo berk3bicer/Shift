@@ -1,10 +1,10 @@
 import { Building2 } from "lucide-react";
 import { EmptyState } from "@/components/ui";
-import { getBranches, getMe, getShifts, getTimeOffRequests, getOpenNotes, getShiftNotes, getStaff, getPositions, getPendingAvailabilities, getPendingShiftSwaps, getPendingShiftTrades, getOpenCovers, getChecklistRuns, getPublishReminder, getPulseWeek } from "@/lib/api-server";
+import { getBranches, getMe, getShifts, getTimeOffRequests, getOpenNotes, getShiftNotes, getStaff, getPositions, getPendingAvailabilities, getPendingShiftSwaps, getPendingShiftTrades, getOpenCovers, getChecklistRuns, getPublishReminder, getPulseWeek, getSetupGuide } from "@/lib/api-server";
 import { selectBranch } from "@/lib/branch";
 import { addDaysIso, mondayOf, nowWallClock, rangeForWeek, todayIso } from "@/lib/date";
 import { isLate } from "@/lib/checklist";
-import { isManager } from "@/lib/roles";
+import { isManager, isOwner } from "@/lib/roles";
 import { firstUnpublishedWeek, weeksToRemind } from "@/lib/publish-reminder";
 import DashboardBoard from "@/components/dashboard/DashboardBoard";
 
@@ -48,7 +48,7 @@ export default async function DashboardPage() {
   })().catch(() => null);
 
   // Paralel Veri Çekimi
-  const [weekShifts, shifts, timeOffs, notes, staff, positions, poolRequests, tradeRequests, availabilityRequests, unpublishedWeek, covers, checklistRuns, openNotes, pulse] = await Promise.all([
+  const [weekShifts, shifts, timeOffs, notes, staff, positions, poolRequests, tradeRequests, availabilityRequests, unpublishedWeek, covers, checklistRuns, openNotes, pulse, guide] = await Promise.all([
     getShifts(branch.id, week.startIso, week.endIso),
     getShifts(branch.id, startOfDay, endOfDay),
     canApprove ? getTimeOffRequests() : [],
@@ -63,6 +63,7 @@ export default async function DashboardPage() {
     getChecklistRuns(branch.id, today).catch(() => []),
     getOpenNotes(branch.id).catch(() => []),
     canApprove ? getPulseWeek(branch.id, monday).catch(() => null) : null,
+    isOwner(me.roles) ? getSetupGuide().catch(() => null) : null,
   ]);
 
   // Sadece bekleyen (status === 0) izinleri filtrele
@@ -86,6 +87,7 @@ export default async function DashboardPage() {
       pendingAvailabilities={availabilityRequests.length}
       poolRequests={poolRequests}
       tradeRequests={tradeRequests}
+      guide={guide?.show ? guide : null}
       canApprove={canApprove}
       userName={me.name ?? ""}
       todayStr={today}

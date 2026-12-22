@@ -3,6 +3,8 @@ using System.Threading.Channels;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
 using Shift.Application.Common.Services;
 using Shift.Domain.Entities;
 using Shift.Infrastructure.Persistence;
@@ -76,11 +78,13 @@ public class PushDispatcher
 {
     private readonly IServiceScopeFactory _scopes;
     private readonly VapidKeys _keys;
+    private readonly ILogger<PushDispatcher> _log;
 
-    public PushDispatcher(IServiceScopeFactory scopes, VapidKeys keys)
+    public PushDispatcher(IServiceScopeFactory scopes, VapidKeys keys, ILogger<PushDispatcher>? log = null)
     {
         _scopes = scopes;
         _keys = keys;
+        _log = log ?? NullLogger<PushDispatcher>.Instance;
     }
 
     // Test için değiştirilebilir gönderici.
@@ -109,9 +113,13 @@ public class PushDispatcher
             {
                 gone.Add(s); // cihaz aboneliği iptal etmiş
             }
-            catch (Exception)
+            catch (Exception ex)
             {
-                // Geçici hata: bildirim kaydı zaten kalıcı, push kaybı kritik değil.
+                // Bildirim kaydı zaten kalıcı, push kaybı işi durdurmaz; ama nedeni görünsün.
+                // Adresin tamamı cihazı tanıtır, yalnız sunucu adı yazılır.
+                var host = Uri.TryCreate(s.Endpoint, UriKind.Absolute, out var uri) ? uri.Host : "bilinmiyor";
+                _log.LogWarning("Push gönderilemedi: {Host} {Status} {Error}",
+                    host, (ex as WebPushException)?.StatusCode, ex.Message);
             }
         }
         if (gone.Count > 0)

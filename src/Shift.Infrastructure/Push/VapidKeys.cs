@@ -17,7 +17,7 @@ public class VapidKeys : IVapidKeys
 
     public VapidKeys(IConfiguration config)
     {
-        Subject = config["Push:Subject"] ?? "mailto:noreply@shiftle.local";
+        Subject = config["Push:Subject"] ?? "mailto:noreply@example.com"; // Apple yerel (.local/localhost) adresleri reddedebilir
         var pub = config["Push:PublicKey"];
         var priv = config["Push:PrivateKey"];
         if (string.IsNullOrWhiteSpace(pub) || string.IsNullOrWhiteSpace(priv))

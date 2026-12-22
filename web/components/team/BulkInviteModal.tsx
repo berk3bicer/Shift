@@ -1,0 +1,233 @@
+"use client";
+
+import { useId, useState } from "react";
+import { Plus, Trash2 } from "lucide-react";
+import type { BranchDto, PositionDto } from "@/lib/types";
+import { StaffRowOutcome } from "@/lib/types";
+import { inviteStaffList, ApiClientError } from "@/lib/api-client";
+import { isNewPosition, parseStaffList, rowProblem, type StaffRowInput } from "@/lib/staff-list";
+import { Alert, Button, Field, IconButton, Input, Modal, ModalBody, ModalFooter, Select, Textarea } from "@/components/ui";
+
+type Row = StaffRowInput & { key: number; rejected: string | null };
+const CHUNK = 10; // e-postalar sırayla gider: küçük parçalar ilerlemeyi gösterir ve istek uzamaz
+
+let nextKey = 0;
+const toRow = (r: StaffRowInput): Row => ({ ...r, key: nextKey++, rejected: null });
+const EMPTY: StaffRowInput = { fullName: "", email: "", position: "" };
+
+// Listeden toplu davet: yapıştır → tabloda düzelt → gönder. Gönderilemeyen satır nedeniyle birlikte
+// tabloda kalır, giden satır çıkar; aynı kişiye ikinci davet gitmez.
+export default function BulkInviteModal({
+  branches,
+  positions,
+  teamEmails,
+  emailVerified,
+  onClose,
+  onSent,
+}: {
+  branches: BranchDto[];
+  positions: PositionDto[];
+  teamEmails: string[];
+  emailVerified: boolean;
+  onClose: () => void;
+  /** En az bir davet gidince çağrılır; mailFailed: eklendi ama e-postası gitmedi. */
+  onSent: (invited: number, mailFailed: string[], allDone: boolean) => void;
+}) {
+  const listId = useId();
+  const [text, setText] = useState("");
+  const [rows, setRows] = useState<Row[] | null>(null); // null = yapıştırma adımı
+  const [branchId, setBranchId] = useState(branches[0]?.id ?? "");
+  const [checked, setChecked] = useState(false); // sorunlar ilk gönderme denemesinden sonra da, yapıştırınca hemen de görünür
+  const [sent, setSent] = useState<{ invited: number; mailFailed: string[] }>({ invited: 0, mailFailed: [] }); // önceki gönderimler dahil
+  const [progress, setProgress] = useState<number | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const names = positions.filter((p) => p.isActive).map((p) => p.name);
+  const sending = progress !== null;
+
+  const problemOf = (row: Row, all: Row[]) => rowProblem(row, all, teamEmails) ?? row.rejected;
+  const problems = rows?.filter((r) => problemOf(r, rows)).length ?? 0;
+
+  function openTable(parsed: StaffRowInput[]) {
+    setError(null);
+    setChecked(parsed.length > 0);
+    setRows((parsed.length > 0 ? parsed : [EMPTY, EMPTY, EMPTY]).map(toRow));
+  }
+
+  function readText() {
+    const parsed = parseStaffList(text, names);
+    if (parsed.length === 0) { setError("Listeyi buraya yapıştır ya da elle yaz."); return; }
+    openTable(parsed);
+  }
+
+  const edit = (key: number, patch: Partial<StaffRowInput>) =>
+    setRows((cur) => cur!.map((r) => (r.key === key ? { ...r, ...patch, rejected: null } : r)));
+
+  async function send(e: React.FormEvent) {
+    e.preventDefault();
+    if (!rows) return;
+    setError(null);
+    setChecked(true);
+    // Elle yazarken boş kalan satır eksik sayılmaz.
+    const filled = rows.filter((r) => r.fullName.trim() || r.email.trim() || r.position.trim());
+    setRows(filled.length > 0 ? filled : rows);
+    if (filled.length === 0) { setError("En az bir kişi yaz."); return; }
+    if (filled.some((r) => problemOf(r, filled))) { setError("Kırmızı satırları düzelt ya da çıkar, sonra gönder."); return; }
+
+    let left = filled;
+    let invited = sent.invited;
+    const mailFailed = [...sent.mailFailed];
+    setProgress(0);
+    try {
+      for (let i = 0; i < filled.length; i += CHUNK) {
+        const part = filled.slice(i, i + CHUNK);
+        const results = await inviteStaffList(branchId, part);
+        const rejected = new Map<number, string>();
+        part.forEach((row, n) => {
+          const r = results[n];
+          if (r.outcome === StaffRowOutcome.Rejected) rejected.set(row.key, r.message ?? "Eklenemedi.");
+          else if (r.outcome === StaffRowOutcome.MailFailed) mailFailed.push(row.fullName.trim());
+          else invited++;
+        });
+        const done = new Set(part.filter((r) => !rejected.has(r.key)).map((r) => r.key));
+        left = left.filter((r) => !done.has(r.key)).map((r) => ({ ...r, rejected: rejected.get(r.key) ?? r.rejected }));
+        setRows(left);
+        setProgress(i + part.length);
+      }
+      if (left.length > 0) setError("Kalan satırlar eklenemedi. Nedeni altlarında yazıyor.");
+    } catch (err) {
+      setError(err instanceof ApiClientError ? err.message : "Bağlantı koptu. Listede kalanları yeniden gönder.");
+    } finally {
+      setProgress(null);
+      setSent({ invited, mailFailed });
+      if (invited + mailFailed.length > 0) onSent(invited, mailFailed, left.length === 0);
+    }
+  }
+
+  const count = rows?.filter((r) => r.fullName.trim() || r.email.trim()).length ?? 0;
+
+  return (
+    <Modal
+      title="Listeden davet et"
+      description={rows ? "Satırları kontrol et. Herkes personel rolüyle davet edilir, şifresini kendi kurar." : "Excel'den, WhatsApp'tan ya da bir nottan yapıştır. Ad, e-posta ve pozisyon ayrılır."}
+      size="xl"
+      onClose={onClose}
+      dismissible={!sending}
+    >
+      <form onSubmit={send} className="flex min-h-0 flex-1 flex-col" noValidate>
+        <ModalBody>
+          {!emailVerified && (
+            <Alert tone="warning">Davet göndermek için önce e-postanı doğrula. Sana gönderdiğimiz bağlantıya tıkla.</Alert>
+          )}
+          {error && <Alert tone="danger">{error}</Alert>}
+
+          {rows === null ? (
+            <Field label="Personel listesi" htmlFor="bulk-text" hint="Her satıra bir kişi. Sıra önemli değil; e-postası olmayanı sonraki adımda tamamlarsın.">
+              <Textarea
+                id="bulk-text"
+                data-autofocus
+                rows={9}
+                value={text}
+                onChange={(e) => setText(e.target.value)}
+                placeholder={"Ayşe Yılmaz, ayse@ornek.com, Barista\nCan Er, can@ornek.com, Kasiyer"}
+                spellCheck={false}
+              />
+            </Field>
+          ) : (
+            <>
+              {branches.length > 1 && (
+                <Field label="Şube" htmlFor="bulk-branch">
+                  <Select id="bulk-branch" wrapperClassName="sm:w-64!" value={branchId} disabled={sending} onChange={(e) => setBranchId(e.target.value)}>
+                    {branches.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}
+                  </Select>
+                </Field>
+              )}
+
+              <datalist id={listId}>{names.map((n) => <option key={n} value={n} />)}</datalist>
+              <ul className="space-y-3 sm:space-y-2">
+                {rows.map((row, i) => {
+                  const problem = checked ? problemOf(row, rows) : null;
+                  const isNew = isNewPosition(row.position, names);
+                  const noteId = `${listId}-${row.key}`;
+                  const who = row.fullName.trim() || `${i + 1}. satır`;
+                  return (
+                    <li key={row.key} className="border-b border-line pb-3 last:border-0 sm:border-0 sm:pb-0">
+                      <div className="grid grid-cols-[1fr_auto] gap-2 sm:grid-cols-[1.1fr_1.3fr_0.9fr_auto]">
+                        <Input
+                          aria-label={`${i + 1}. satır, ad soyad`}
+                          placeholder="Ad soyad"
+                          value={row.fullName}
+                          maxLength={200}
+                          disabled={sending}
+                          aria-invalid={!!problem && !row.fullName.trim()}
+                          onChange={(e) => edit(row.key, { fullName: e.target.value })}
+                        />
+                        <Input
+                          type="email"
+                          aria-label={`${i + 1}. satır, e-posta`}
+                          placeholder="E-posta"
+                          className="col-span-2 sm:col-span-1"
+                          value={row.email}
+                          disabled={sending}
+                          aria-invalid={!!problem && !!row.fullName.trim()}
+                          aria-describedby={problem || isNew ? noteId : undefined}
+                          onChange={(e) => edit(row.key, { email: e.target.value })}
+                        />
+                        <Input
+                          list={listId}
+                          aria-label={`${i + 1}. satır, pozisyon`}
+                          placeholder="Pozisyon"
+                          className="col-span-2 sm:col-span-1"
+                          value={row.position}
+                          maxLength={100}
+                          disabled={sending}
+                          onChange={(e) => edit(row.key, { position: e.target.value })}
+                        />
+                        <IconButton
+                          type="button"
+                          label={`${who} satırını çıkar`}
+                          className="col-start-2 row-start-1 sm:col-start-auto sm:row-start-auto"
+                          disabled={sending}
+                          onClick={() => setRows(rows.filter((r) => r.key !== row.key))}
+                        >
+                          <Trash2 />
+                        </IconButton>
+                      </div>
+                      {(problem || isNew) && (
+                        <p id={noteId} className={problem ? "mt-1 text-xs text-danger" : "mt-1 text-xs text-muted"}>
+                          {problem ?? `"${row.position.trim()}" yeni pozisyon olarak eklenecek.`}
+                        </p>
+                      )}
+                    </li>
+                  );
+                })}
+              </ul>
+              <Button type="button" variant="ghost" size="sm" leftIcon={<Plus />} disabled={sending} onClick={() => setRows([...rows, toRow(EMPTY)])}>
+                Satır ekle
+              </Button>
+            </>
+          )}
+        </ModalBody>
+        <ModalFooter>
+          {rows === null ? (
+            <>
+              <Button type="button" variant="secondary" onClick={() => openTable([])}>Elle yaz</Button>
+              <Button type="button" onClick={readText}>Listeyi oku</Button>
+            </>
+          ) : (
+            <>
+              <p role="status" className="text-xs text-muted sm:mr-auto">
+                {sending ? `${progress} / ${count} kişi işlendi` : checked && problems > 0 ? `${problems} satır düzeltme bekliyor` : ""}
+              </p>
+              <Button type="button" variant="secondary" disabled={sending} onClick={() => { setRows(null); setError(null); }}>
+                Geri
+              </Button>
+              <Button type="submit" loading={sending} disabled={count === 0 || !emailVerified}>
+                {count > 0 ? `${count} kişiyi davet et` : "Davet et"}
+              </Button>
+            </>
+          )}
+        </ModalFooter>
+      </form>
+    </Modal>
+  );
+}

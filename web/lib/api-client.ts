@@ -1,4 +1,6 @@
-import type { ChecklistInput, CoverDto, OpenCoverDto, ScheduleTemplateDto, LaborCheckSettingsDto, ScheduleIssueDto, ShiftDto, NotificationDto, TradeShiftDto, CopyWeekResultDto, ShiftSwapDto, MyPulseDto, PulseSettingsDto, SaveTrainingCardInput, ScheduleDocumentDto, SkillGapDto, TipPreviewDto } from "./types";
+import type { ChecklistInput, CoverDto, OpenCoverDto, ScheduleTemplateDto, LaborCheckSettingsDto, ScheduleIssueDto, ShiftDto, NotificationDto, TradeShiftDto, CopyWeekResultDto, ShiftSwapDto, MyPulseDto, PulseSettingsDto, SaveTrainingCardInput, ScheduleDocumentDto, SkillGapDto, StaffRowResult, TipPreviewDto } from "./types";
+import type { StaffRowInput } from "./staff-list";
+import type { PlanItem } from "./week-plan";
 
 // Client (tarayıcı) tarafı mutation'lar — hepsi BFF proxy üzerinden (same-origin → CORS
 // yok; token sunucuda eklenir). Server'daki api-server.ts'in client kardeşi.
@@ -138,6 +140,21 @@ export async function sendFeedback(kind: number, text: string): Promise<void> {
     body: JSON.stringify({ kind, text }),
   });
   await ensureOk(res, "Mesaj gönderilemedi");
+}
+
+// Listeden toplu davet (hepsi personel rolüyle). Sonuçlar satırlarla aynı sırada döner.
+export async function inviteStaffList(branchId: string, rows: StaffRowInput[]): Promise<StaffRowResult[]> {
+  const res = await fetch(`/api/proxy/api/staff/bulk`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ branchId, rows: rows.map((r) => ({ ...r, position: r.position.trim() || null })) }),
+  });
+  await ensureOk(res, "Davetler gönderilemedi");
+  return res.json();
+}
+
+export async function closeSetupGuide(): Promise<void> {
+  await ensureOk(await fetch(`/api/proxy/api/setup/close`, { method: "POST" }), "Kart kapatılamadı");
 }
 
 // ── Vardiya (Shift) ──
@@ -568,6 +585,11 @@ export async function renameTemplate(id: string, name: string): Promise<void> {
 
 export async function deleteTemplate(id: string): Promise<void> {
   await templateRequest(`/${id}`, "DELETE", undefined, "Şablon silinemedi");
+}
+
+// İhtiyaçtan hafta kurar: kişisiz taslaklar açılır, düzen şablon olarak da saklanır.
+export async function planWeek(branchId: string, weekStart: string, name: string, items: PlanItem[]): Promise<CopyWeekResultDto> {
+  return (await templateRequest("/plan", "POST", { branchId, weekStart, name, items }, "Hafta kurulamadı")).json();
 }
 
 export async function applyTemplate(id: string, weekStart: string): Promise<CopyWeekResultDto> {

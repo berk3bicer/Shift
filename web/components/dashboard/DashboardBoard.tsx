@@ -2,7 +2,7 @@ import Link from "next/link";
 import { positionTone } from "@/lib/position-color";
 import { NOTE_CATEGORY, dayLabel } from "@/lib/notes";
 import { NoteCategory, ShiftStatus } from "@/lib/types";
-import type { BranchDto, OpenCoverDto, ShiftDto, TimeOffRequestDto, ShiftNoteDto, StaffDto, PositionDto, PendingShiftSwapDto, ShiftTradeDto } from "@/lib/types";
+import type { BranchDto, OpenCoverDto, ShiftDto, TimeOffRequestDto, ShiftNoteDto, StaffDto, PositionDto, PendingShiftSwapDto, ShiftTradeDto, SetupGuideDto } from "@/lib/types";
 import { ArrowRight, CalendarCheck, CircleCheck, Clock, MessageSquare, Users, CalendarX2 } from "lucide-react";
 import { Avatar, Badge, Card, CardHeader, ButtonLink, EmptyState, StatCard } from "@/components/ui";
 import { addDaysIso, formatDayLong, formatDayRange, formatInstantTime, formatTime, greeting, mondayOf } from "@/lib/date";
@@ -10,6 +10,7 @@ import { formatHours } from "@/lib/format";
 import { TIME_OFF_TYPE } from "@/lib/status";
 import PoolRequests from "./PoolRequests";
 import TradeRequests from "./TradeRequests";
+import SetupGuide from "./SetupGuide";
 
 function shiftHours(s: ShiftDto): number {
   return Math.max(0, (Date.parse(s.endTime) - Date.parse(s.startTime)) / 3_600_000);
@@ -32,6 +33,7 @@ export default function DashboardBoard({
   positions,
   poolRequests,
   tradeRequests,
+  guide,
   canApprove,
   userName,
   todayStr,
@@ -52,6 +54,7 @@ export default function DashboardBoard({
   positions: PositionDto[];
   poolRequests: PendingShiftSwapDto[];
   tradeRequests: ShiftTradeDto[];
+  guide: SetupGuideDto | null; // yalnız sahip, kurulum bitene kadar
   canApprove: boolean;
   userName: string;
   todayStr: string;
@@ -105,7 +108,7 @@ export default function DashboardBoard({
     weekOpen > 0 && { href: "/schedule", text: `${weekOpen} açık vardiya`, hint: "Bu hafta kimseye atanmadı" },
     pendingTimeOffs.length > 0 && { href: "/timeoff", text: `${pendingTimeOffs.length} izin talebi bekliyor`, hint: "Onayla ya da reddet" },
     pendingAvailabilities > 0 && { href: "/availability", text: `${pendingAvailabilities} müsaitlik talebi bekliyor`, hint: "Onaylarsan müsaitliğe yazılır" },
-    weekShifts.length === 0 && { href: "/schedule", text: "Bu haftanın çizelgesi boş", hint: "Vardiya ekle ya da geçen haftayı kopyala" },
+    weekShifts.length === 0 && !guide && { href: "/schedule", text: "Bu haftanın çizelgesi boş", hint: "Vardiya ekle ya da geçen haftayı kopyala" },
   ].filter((x) => !!x);
 
   return (
@@ -119,6 +122,15 @@ export default function DashboardBoard({
           {formatDayLong(todayStr)} · {branch.name}
         </p>
       </div>
+
+      {guide && (
+        <SetupGuide
+          guide={guide}
+          branchId={branch.id}
+          monday={mondayOf(new Date(`${todayStr}T00:00:00.000Z`))}
+          positions={positions.filter((p) => p.isActive)}
+        />
+      )}
 
       {todo.length > 0 && (
         <Card className="overflow-hidden">

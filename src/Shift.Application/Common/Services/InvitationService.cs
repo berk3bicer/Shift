@@ -1,5 +1,7 @@
 using System.Net;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
 using Shift.Application.Common.Interfaces;
 using Shift.Application.Common.Security;
 using Shift.Domain.Entities;
@@ -18,15 +20,46 @@ public class InvitationService : IInvitationService
     private readonly IShiftDbContext _db;
     private readonly IEmailSender _email;
     private readonly AppUrlOptions _appUrl;
+    private readonly ILogger<InvitationService> _log;
 
-    public InvitationService(IShiftDbContext db, IEmailSender email, AppUrlOptions appUrl)
+    public InvitationService(IShiftDbContext db, IEmailSender email, AppUrlOptions appUrl, ILogger<InvitationService>? log = null)
     {
+        _log = log ?? NullLogger<InvitationService>.Instance;
         _db = db;
         _email = email;
         _appUrl = appUrl;
     }
 
     public async Task SendInviteAsync(User user, CancellationToken ct)
+    {
+        var token = await AddTokenAsync(user, ct);
+        await _db.SaveChangesAsync(ct);
+        // E-posta kayıttan SONRA: gönderim patlarsa kayıt durur, davet yeniden gönderilebilir.
+        await MailAsync(user, token, await TenantNameAsync(user, ct), ct);
+    }
+
+    public async Task<IReadOnlySet<Guid>> SendInvitesAsync(IReadOnlyList<User> users, CancellationToken ct)
+    {
+        var tokens = new List<string>();
+        foreach (var user in users) tokens.Add(await AddTokenAsync(user, ct));
+        await _db.SaveChangesAsync(ct);
+
+        var failed = new HashSet<Guid>();
+        if (users.Count == 0) return failed;
+        var tenantName = await TenantNameAsync(users[0], ct);
+        for (var i = 0; i < users.Count; i++)
+        {
+            try { await MailAsync(users[i], tokens[i], tenantName, ct); }
+            catch (Exception ex) when (ex is not OperationCanceledException)
+            {
+                _log.LogWarning("Davet e-postası gönderilemedi ({UserId}): {Error}", users[i].Id, ex.Message);
+                failed.Add(users[i].Id);
+            }
+        }
+        return failed;
+    }
+
+    private async Task<string> AddTokenAsync(User user, CancellationToken ct)
     {
         // Eski aktif davet token'larını iptal et: token doğrulama hash üzerinden tek tek
         // bakar, iptal edilmezse her resend bir çalışan davet linki daha bırakır.
@@ -41,21 +74,23 @@ public class InvitationService : IInvitationService
         var rawToken = TokenGenerator.Generate();
         _db.OneTimeTokens.Add(new OneTimeToken
         {
-            // TenantId YOK — iki çağıran da (CreateStaff, resend) tenant bağlamında,
-            // interceptor damgalar.
+            // TenantId YOK — çağıranların hepsi tenant bağlamında, interceptor damgalar.
             UserId = user.Id,
             TokenHash = TokenHasher.Hash(rawToken),
             Purpose = TokenPurpose.Invite,
             ExpiresAt = now.Add(InviteLifetime),
         });
+        return rawToken;
+    }
 
-        await _db.SaveChangesAsync(ct);
+    // Tenant tablosunda global filtre YOK → işletme açıkça kişinin TenantId'siyle bulunur.
+    private Task<string?> TenantNameAsync(User user, CancellationToken ct)
+        => _db.Tenants.Where(t => t.Id == user.TenantId).Select(t => t.Name).FirstOrDefaultAsync(ct);
 
-        // E-posta kayıttan SONRA: gönderim patlarsa kayıt durur, davet yeniden gönderilebilir.
-        // Tenant tablosunda global filtre YOK → işletme açıkça kişinin TenantId'siyle bulunur.
-        var tenantName = await _db.Tenants.Where(t => t.Id == user.TenantId).Select(t => t.Name).FirstOrDefaultAsync(ct);
+    private Task MailAsync(User user, string rawToken, string? tenantName, CancellationToken ct)
+    {
         var link = _appUrl.InviteLink(rawToken);
-        await _email.SendAsync(
+        return _email.SendAsync(
             user.Email,
             $"{tenantName ?? "Shiftle"} — ekibe davet edildiniz",
             $"""

@@ -9,7 +9,10 @@ public record WeeklyOvertimeBreakdown(
     DateOnly WeekStart,          // Haftanın Pazartesi'si (deterministik)
     decimal TotalHours,          // O hafta çalışılan ham toplam saat
     decimal NormalHours,         // Eşiğe (45) kadar olan kısım
-    decimal OvertimeHours        // Eşik üstü (fazla mesai)
+    decimal OvertimeHours,       // Eşik üstü (fazla mesai)
+    // Fazla mesai yönetici onayı: ayar kapalıysa veya fazla mesai yoksa true. Ayar açıkken
+    // onaysız haftası olan dönem kapatılamaz.
+    bool Approved = true
 );
 
 // Bir personelin TÜM dönemdeki (ör. bir ay) mesai özeti.
@@ -35,6 +38,7 @@ public record StaffOvertimeSummary(
     // Ücret varsa ama çarpan 1.0 ise prim = 0 (gerçek sıfır), ücret yoksa null.
     decimal? NightPremium,       // Gece primi (çarpan−1 farkı)
     decimal? WeekendPremium,     // Hafta sonu primi (çarpan−1 farkı)
+    decimal? HolidayPremium,     // Resmi tatil primi (çarpan−1 farkı; HolidayCalendar)
 
-    decimal? GrossAmount         // Brüt = normal×ücret + fazla×ücret×fazlaÇarpan + gecePrim + haftaSonuPrim
+    decimal? GrossAmount         // Brüt = normal×ücret + fazla×ücret×fazlaÇarpan + gecePrim + haftaSonuPrim + tatilPrim
 );

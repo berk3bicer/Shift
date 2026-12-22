@@ -4,7 +4,7 @@ using Shift.Domain.Entities;
 namespace Shift.Application.Features.Announcements.List;
 
 // Duyuruları listeler (yönetim görünümü). Şube/rol hedefine göre opsiyonel daraltma.
-// Yeni → eski. (Personel duyuruları bildirim inbox'undan görür; bu yönetim listesi.)
+// Yeni → eski. (Personelin listesi ayrı: MyAnnouncementsQuery.)
 public record ListAnnouncementsQuery(
     Guid? BranchId,
     int? TargetRole

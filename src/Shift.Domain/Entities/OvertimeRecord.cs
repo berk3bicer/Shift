@@ -49,8 +49,9 @@ public class OvertimeRecord : BaseEntity, ITenantEntity
     // bordro değişmez (Gün 13 snapshot felsefesi). null = ücret tanımsızdı, 0 = prim yoktu.
     public decimal? NightPremium { get; set; }        // gece primi (snapshot)
     public decimal? WeekendPremium { get; set; }      // hafta sonu primi (snapshot)
+    public decimal? HolidayPremium { get; set; }      // resmi tatil primi (snapshot); eski kayıtlarda null
 
-    public decimal? GrossAmount { get; set; }         // brüt = taban + gece + hafta sonu primi
+    public decimal? GrossAmount { get; set; }         // brüt = taban + gece + hafta sonu + tatil primi
 
     // ── Haftalık kırılım snapshot'ı (jsonb) ──
     // Calculator'ın ürettiği hafta hafta kırılımın donmuş kopyası. Denetim/itiraz

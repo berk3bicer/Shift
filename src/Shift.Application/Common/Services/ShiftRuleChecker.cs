@@ -137,41 +137,33 @@ public class ShiftRuleChecker : IShiftRuleChecker
         }
 
         // ── Müsaitlik kontrolü (UYARI) ──
-        // Personelin, vardiyanın düştüğü GÜNE ait "müsait değil" kayıtları var mı?
-        // Vardiyanın saat aralığı, müsaitsizlik aralığıyla çakışıyorsa uyar.
+        // Yalnız onaylı kayıtlar sayılır; onay bekleyen talep henüz müsaitliğe yazılmamıştır.
         // Engellemiyoruz: yönetici acil durumda yine de atayabilmeli (7shifts modeli).
-        var shiftDay = startTime.DayOfWeek;                    // vardiyanın haftalık günü
-        var shiftStartTod = TimeOnly.FromDateTime(startTime);  // sadece saat kısmı
-        var shiftEndTod = TimeOnly.FromDateTime(endTime);
-
-        var dayUnavailabilities = await _db.Availabilities
-            .Where(a => a.UserId == uid && a.DayOfWeek == shiftDay)
-            .Select(a => new { a.StartTime, a.EndTime, a.Reason })
+        var unavailabilities = await _db.Availabilities
+            .Where(a => a.UserId == uid && a.Status == AvailabilityStatus.Approved)
             .ToListAsync(ct);
 
-        foreach (var ua in dayUnavailabilities)
+        foreach (var ua in unavailabilities.Where(a => a.Blocks(startTime, endTime)))
         {
-            // Saat aralığı kesişimi: ua.Start < shiftEnd && ua.End > shiftStart.
-            if (ua.StartTime < shiftEndTod && ua.EndTime > shiftStartTod)
-            {
-                var reasonText = string.IsNullOrWhiteSpace(ua.Reason) ? "" : $" (sebep: {ua.Reason})";
-                warnings.Add(
-                    $"Personel bu saatte müsait değil: {ua.StartTime:HH\\:mm}–{ua.EndTime:HH\\:mm}{reasonText}.");
-            }
+            var reasonText = string.IsNullOrWhiteSpace(ua.Reason) ? "" : $" (sebep: {ua.Reason})";
+            warnings.Add(
+                $"Personel bu saatte müsait değil: {ua.StartTime:HH\\:mm}–{ua.EndTime:HH\\:mm}{reasonText}.");
         }
 
+        // Vardiyanın değdiği takvim günleri. Gece yarısını aşan vardiya iki güne değer;
+        // tam 00:00'da biten vardiya ertesi güne değmez.
+        var firstDay = DateOnly.FromDateTime(startTime);
+        var lastDay = DateOnly.FromDateTime(endTime.AddTicks(-1));
+
         // ── Onaylı izin kontrolü (UYARI) ──
-        // Personelin, vardiyanın düştüğü GÜNE denk gelen ONAYLI (Approved) izni var mı?
-        // İzin gün-bazlı: StartDate <= vardiyaGünü <= EndDate ise o gün izinli.
+        // Vardiyanın değdiği günlerden biri ONAYLI (Approved) izne denk geliyor mu?
         // Sadece Approved'a bakarız: Pending henüz taahhüt değil, Rejected geçersiz.
         // Engellemiyoruz — yönetici override edebilir (7shifts modeli).
-        var shiftDate = DateOnly.FromDateTime(startTime);
-
         var approvedLeaves = await _db.TimeOffRequests
             .Where(t => t.UserId == uid
                      && t.Status == TimeOffStatus.Approved
-                     && t.StartDate <= shiftDate
-                     && t.EndDate >= shiftDate)
+                     && t.StartDate <= lastDay
+                     && t.EndDate >= firstDay)
             .Select(t => new { t.StartDate, t.EndDate, t.Type })
             .ToListAsync(ct);
 

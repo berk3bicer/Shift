@@ -24,5 +24,17 @@ public record TimeClockDto(
     DateTime? CheckOutTime,
     string Method,
     bool IsLate,
-    double? WorkedMinutes
+    double? WorkedMinutes,
+    DateTime? ScheduledStart,
+    DateTime? ScheduledEnd,
+    bool LateApproved,
+    bool EarlyLeaveApproved,
+    // Bordroya esas süre (tolerans + onay uygulanmış). Açık kayıtta null.
+    double? PaidMinutes,
+    // Yönetici düzeltmesi (denetim): düzeltildiyse neden + orijinal saatler.
+    bool Corrected,
+    string? CorrectionNote,
+    DateTime? OriginalCheckInTime,
+    DateTime? OriginalCheckOutTime,
+    int BreakMinutes
 );

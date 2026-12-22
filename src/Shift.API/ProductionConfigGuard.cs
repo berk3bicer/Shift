@@ -1,0 +1,48 @@
+namespace Shift.API;
+
+// Canlıda geliştirme ayarlarıyla açılmayı engeller. Depodaki anahtarlar herkesçe bilinir: canlıda
+// kullanılırsa başkası oturum ya da dosya bağlantısı imzalayabilir. Eksik ayarda API hiç açılmaz.
+public static class ProductionConfigGuard
+{
+    private const int MinSecretLength = 32;
+
+    // Bir zamanlar depoya yazılmış değerler. Git geçmişinde kaldıkları için bir daha kullanılamaz.
+    private static readonly string[] LeakedSecrets =
+    [
+        "bu-cok-gizli-bir-anahtar-en-az-32-karakter-olmali-2026",
+        "dev-local-storage-signing-secret-change-me",
+    ];
+
+    public static IReadOnlyList<string> Problems(IConfiguration config)
+    {
+        var problems = new List<string>();
+
+        foreach (var key in new[] { "Jwt:Key", "FileStorage:SigningSecret", "Bff:SharedSecret" })
+        {
+            var value = config[key];
+            if (string.IsNullOrWhiteSpace(value) || value.Length < MinSecretLength)
+                problems.Add($"{key}: en az {MinSecretLength} karakterlik rastgele bir değer verin.");
+            else if (LeakedSecrets.Contains(value))
+                problems.Add($"{key}: geliştirme anahtarı canlıda kullanılamaz, yenisini üretin.");
+        }
+
+        if (string.IsNullOrWhiteSpace(config.GetConnectionString("DefaultConnection")))
+            problems.Add("ConnectionStrings:DefaultConnection: veritabanı bağlantısını verin.");
+
+        // Davet ve şifre e-postalarındaki linkler ile fotoğraf adresleri buradan kurulur.
+        foreach (var key in new[] { "App:BaseUrl", "FileStorage:PublicBaseUrl" })
+            if (!Uri.TryCreate(config[key], UriKind.Absolute, out var url) || url.IsLoopback)
+                problems.Add($"{key}: herkese açık adresi verin (https://…).");
+
+        return problems;
+    }
+
+    public static void EnsureReady(IConfiguration config)
+    {
+        var problems = Problems(config);
+        if (problems.Count > 0)
+            throw new InvalidOperationException(
+                "Canlı ayarları eksik, API açılmadı. Ortam değişkeninde ':' yerine '__' yazın (Jwt__Key gibi).\n- "
+                + string.Join("\n- ", problems));
+    }
+}

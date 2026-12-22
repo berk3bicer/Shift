@@ -1,6 +1,7 @@
 using MediatR;
 using Microsoft.EntityFrameworkCore;
 using Shift.Application.Common.Interfaces;
+using Shift.Application.Common.Services;
 using Shift.Application.Common.Security;
 using Shift.Domain.Entities;
 
@@ -35,6 +36,16 @@ public class AcceptInviteHandler : IRequestHandler<AcceptInviteCommand, AcceptIn
         token.User.PasswordHash = BCrypt.Net.BCrypt.HashPassword(request.Password);
         token.User.IsActive = true; // artık login olabilir
         token.IsUsed = true;        // tek kullanım — link ikinci kez çalışmaz
+
+        // Oturumsuz akış: tenant sağlayıcısı yok → hedef tenant'ın sahip/yöneticilerini filtresiz bul,
+        // TenantId'yi açıkça yaz.
+        var tenantId = token.User.TenantId;
+        var managerIds = await _db.UserRoles.IgnoreQueryFilters()
+            .Where(ur => ur.TenantId == tenantId && (ur.Role.Type == RoleType.Owner || ur.Role.Type == RoleType.Manager))
+            .Select(ur => ur.UserId).Distinct().ToListAsync(ct);
+        foreach (var id in managerIds.Where(id => id != token.User.Id))
+            Notifier.Add(_db, id, NotificationType.StaffJoined,
+                $"{token.User.FullName} davetini kabul etti, artık giriş yapabilir.", token.User.Id, tenantId);
 
         await _db.SaveChangesAsync(ct);
 

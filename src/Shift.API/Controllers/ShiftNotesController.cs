@@ -21,7 +21,7 @@ public class ShiftNotesController : ControllerBase
     }
 
     // Not bırak: vardiyayı kapatan kişi (personel dahil).
-    [Authorize(Roles = "Owner,Manager,Staff")]
+    [Authorize(Roles = Roles.Team)]
     [HttpPost]
     public async Task<IActionResult> Create([FromBody] CreateShiftNoteCommand command)
     {
@@ -30,7 +30,7 @@ public class ShiftNotesController : ControllerBase
     }
 
     // Not akışını oku: sonraki vardiya görsün (personel dahil).
-    [Authorize(Roles = "Owner,Manager,Staff")]
+    [Authorize(Roles = Roles.Team)]
     [HttpGet]
     public async Task<IActionResult> List(
         [FromQuery] Guid branchId,
@@ -43,7 +43,7 @@ public class ShiftNotesController : ControllerBase
 
     // Not sil: yönetici her notu, personel yalnız kendi notunu. Rolü burada (JWT) belirleyip
     // handler'a "capability" olarak geçiriyoruz — rol stringi Application'a sızmasın.
-    [Authorize(Roles = "Owner,Manager,Staff")]
+    [Authorize(Roles = Roles.Team)]
     [HttpDelete("{id}")]
     public async Task<IActionResult> Delete(Guid id)
     {

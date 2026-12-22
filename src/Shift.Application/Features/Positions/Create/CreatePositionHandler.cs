@@ -23,6 +23,9 @@ public class CreatePositionHandler : IRequestHandler<CreatePositionCommand, Crea
         if (nameExists)
             throw new InvalidOperationException("Bu isimde bir pozisyon zaten var.");
 
+        if (!request.CanSetRate && request.HourlyRate is not null)
+            throw new Shift.Application.Common.Exceptions.ForbiddenAccessException("Saat ücretini yalnızca işletme sahibi belirleyebilir.");
+
         var position = new Position
         {
             // TenantId YOK — interceptor damgalar

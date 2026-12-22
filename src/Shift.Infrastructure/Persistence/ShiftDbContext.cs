@@ -25,6 +25,9 @@ public class ShiftDbContext : DbContext, IShiftDbContext
     public DbSet<Notification> Notifications => Set<Notification>();
     public DbSet<OvertimeSettings> OvertimeSettings => Set<OvertimeSettings>();
     public DbSet<OvertimeRecord> OvertimeRecords => Set<OvertimeRecord>();
+    public DbSet<OvertimeApproval> OvertimeApprovals => Set<OvertimeApproval>();
+    public DbSet<PushSubscription> PushSubscriptions => Set<PushSubscription>();
+    public DbSet<ShiftTrade> ShiftTrades => Set<ShiftTrade>();
     public DbSet<TaskItem> Tasks => Set<TaskItem>();
     public DbSet<Checklist> Checklists => Set<Checklist>();
     public DbSet<ChecklistItem> ChecklistItems => Set<ChecklistItem>();
@@ -173,6 +176,32 @@ public class ShiftDbContext : DbContext, IShiftDbContext
             .HasIndex(o => o.TenantId)
             .IsUnique();
 
+        // ── OvertimeApproval (haftalık fazla mesai onayı) ──
+        // Aynı personel + hafta için tek onay. Tenant filtresi: izolasyon.
+        modelBuilder.Entity<OvertimeApproval>()
+            .HasIndex(a => new { a.TenantId, a.UserId, a.WeekStart })
+            .IsUnique();
+        modelBuilder.Entity<OvertimeApproval>().HasQueryFilter(
+            a => a.TenantId == _tenantProvider.GetTenantId());
+        // ── ShiftTrade (personeller arası vardiya takası) ──
+        modelBuilder.Entity<ShiftTrade>().HasIndex(t => new { t.TenantId, t.Status });
+        modelBuilder.Entity<ShiftTrade>().HasIndex(t => t.RequesterUserId);
+        modelBuilder.Entity<ShiftTrade>().HasIndex(t => t.TargetUserId);
+        modelBuilder.Entity<ShiftTrade>().Property(t => t.Note).HasMaxLength(300);
+        modelBuilder.Entity<ShiftTrade>().HasQueryFilter(
+            t => t.TenantId == _tenantProvider.GetTenantId());
+
+        // ── PushSubscription (web push cihaz aboneliği) ──
+        modelBuilder.Entity<PushSubscription>().HasIndex(p => p.Endpoint).IsUnique();
+        modelBuilder.Entity<PushSubscription>().HasIndex(p => p.UserId);
+        modelBuilder.Entity<PushSubscription>().Property(p => p.Endpoint).HasMaxLength(1000);
+        modelBuilder.Entity<PushSubscription>().HasQueryFilter(
+            p => p.TenantId == _tenantProvider.GetTenantId());
+        modelBuilder.Entity<User>()
+            .Property(u => u.HourlyRateOverride).HasPrecision(10, 2);
+        modelBuilder.Entity<OvertimeSettings>()
+            .Property(o => o.AutoBreakAfterHours).HasPrecision(5, 2);
+
         // ── OvertimeRecord (Donmuş Mesai Kaydı / Bordro) ──
         // User -> OvertimeRecords: bir personelin çok dönem kaydı olur.
         // Restrict: personel silinse bile bordro geçmişi (audit) korunmalı.
@@ -214,6 +243,7 @@ public class ShiftDbContext : DbContext, IShiftDbContext
         modelBuilder.Entity<OvertimeRecord>().Property(o => o.OvertimeMultiplier).HasPrecision(5, 2);
         modelBuilder.Entity<OvertimeRecord>().Property(o => o.NightPremium).HasPrecision(12, 2);
         modelBuilder.Entity<OvertimeRecord>().Property(o => o.WeekendPremium).HasPrecision(12, 2);
+        modelBuilder.Entity<OvertimeRecord>().Property(o => o.HolidayPremium).HasPrecision(12, 2);
         modelBuilder.Entity<OvertimeRecord>().Property(o => o.GrossAmount).HasPrecision(12, 2);
 
         // ── Haftalık kırılım → jsonb kolonu (OwnsMany + ToJson) ──
@@ -283,6 +313,12 @@ public class ShiftDbContext : DbContext, IShiftDbContext
         // her ClockIn/ClockOut'ta sorgulanır → en kritik index.
         modelBuilder.Entity<TimeClock>()
             .HasIndex(tc => new { tc.UserId, tc.CheckOutTime });
+
+        // Bir kişinin aynı anda TEK açık girişi olabilir (çift dokunuş, iki cihaz): son güvence DB'de.
+        modelBuilder.Entity<TimeClock>()
+            .HasIndex(tc => tc.UserId, "IX_TimeClocks_OneOpenPerUser")
+            .IsUnique()
+            .HasFilter("\"CheckOutTime\" IS NULL");
 
         // TimeClock tenant'a ait -> global filtre (izolasyon)
         modelBuilder.Entity<TimeClock>().HasQueryFilter(

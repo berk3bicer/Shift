@@ -36,8 +36,8 @@ public class TakeShiftHandler : IRequestHandler<TakeShiftCommand, ShiftSwapDto>
         var isOpenShift = shift.UserId is null && shift.Status == ShiftStatus.Published;
         var isUpForGrabs = shift.Status == ShiftStatus.UpForGrabs;
         if (!isOpenShift && !isUpForGrabs)
-            throw new InvalidOperationException(
-                $"Bu vardiya kapılamaz (durum: {shift.Status}). Yalnızca açık veya sunulmuş vardiyalar kapılabilir.");
+            // En sık neden: sen bakarken biri aldı ya da sahibi geri çekti.
+            throw new InvalidOperationException("Bu vardiya artık havuzda değil.");
 
         // Rol bazlı görünürlük: yalnızca kendi pozisyonundaki vardiyayı kapabilir (403).
         var caller = await _db.Users.FirstOrDefaultAsync(u => u.Id == userId.Value, ct);
@@ -79,8 +79,8 @@ public class TakeShiftHandler : IRequestHandler<TakeShiftCommand, ShiftSwapDto>
         else
         {
             // ApprovalRequired: Shift DEĞİŞMEZ, yönetici onaylayana kadar eski sahibinde/açık kalır.
-            await ShiftPoolNotifications.NotifyBranchManagersAsync(
-                _db, shift.BranchId, userId.Value,
+            await Common.Services.Notifier.AddToApproversAsync(
+                _db, [shift.BranchId], [userId.Value],
                 NotificationType.ShiftPoolActionRequested,
                 "Bir personel açık vardiya almak istiyor, onayınız bekleniyor.",
                 swap.Id, ct);

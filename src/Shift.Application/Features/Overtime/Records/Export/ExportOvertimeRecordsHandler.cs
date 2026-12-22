@@ -1,6 +1,7 @@
 using System.Globalization;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
+using Shift.Application.Common.Authorization;
 using Shift.Application.Common.Interfaces;
 using Shift.Application.Common.Services.Csv;
 
@@ -10,10 +11,12 @@ public class ExportOvertimeRecordsHandler
     : IRequestHandler<ExportOvertimeRecordsQuery, CsvFileResult>
 {
     private readonly IShiftDbContext _db;
+    private readonly ICurrentUserProvider _currentUser;
 
-    public ExportOvertimeRecordsHandler(IShiftDbContext db)
+    public ExportOvertimeRecordsHandler(IShiftDbContext db, ICurrentUserProvider currentUser)
     {
         _db = db;
+        _currentUser = currentUser;
     }
 
     public async Task<CsvFileResult> Handle(
@@ -21,7 +24,9 @@ public class ExportOvertimeRecordsHandler
     {
         // Global query filter zaten tenant izolasyonunu sağlıyor (başka tenant'ın
         // kaydı hiç gelmez). Buradaki filtreler opsiyonel daraltma.
-        var query = _db.OvertimeRecords.AsQueryable();
+        var me = await AccessScope.LoadAsync(_db, _currentUser, ct);
+        var visible = me.VisibleUserIds(_db);
+        var query = _db.OvertimeRecords.Where(o => visible.Contains(o.UserId));
 
         // KİLİT SÜZGECİ — export'un liste ucundan tek farkı. Sadece donmuş kayıtlar.
         query = query.Where(o => o.IsLocked);
@@ -51,6 +56,7 @@ public class ExportOvertimeRecordsHandler
                     o.TotalHours,
                     o.NightPremium,
                     o.WeekendPremium,
+                    o.HolidayPremium,
                     o.GrossAmount,
                     o.LockedAt
                 })
@@ -71,6 +77,7 @@ public class ExportOvertimeRecordsHandler
             "Toplam Saat",
             "Gece Primi",
             "Hafta Sonu Primi",
+            "Resmi Tatil Primi",
             "Brut Tutar",
             "Kapanis Tarihi"
         };
@@ -91,6 +98,7 @@ public class ExportOvertimeRecordsHandler
             // Primler null ise BOŞ ("0.00" değil): null=ücret tanımsız, 0=prim yok.
             x.NightPremium?.ToString("0.00", ci) ?? "",
             x.WeekendPremium?.ToString("0.00", ci) ?? "",
+            x.HolidayPremium?.ToString("0.00", ci) ?? "",
             // Brüt null ise BOŞ bırak ("0.00" değil): null=ücret tanımsız, 0=bedava çalıştı.
             // Boş hücre yöneticiye "ücret gir" der; 0.00 eksiği gizler.
             x.GrossAmount?.ToString("0.00", ci) ?? "",

@@ -31,8 +31,12 @@ public class OvertimeCalculator : IOvertimeCalculator
         // (1.0 = prim yok). 1.0 olduğunda differential (çarpan−1) sıfır → bordro değişmez.
         var nightMultiplier = settings?.NightMultiplier ?? 1.0m;
         var weekendMultiplier = settings?.WeekendMultiplier ?? 1.0m;
+        var holidayMultiplier = settings?.HolidayMultiplier ?? 1.0m;
         var nightStart = settings?.NightStart ?? new TimeOnly(20, 0);
         var nightEnd = settings?.NightEnd ?? new TimeOnly(6, 0);
+        var rules = ClockPayRules.From(settings);
+        var requireApproval = settings?.RequireOvertimeApproval ?? false;
+        var onlyAffected = settings?.PremiumOnlyAffectedHours ?? false;
 
         // ── 2) Personel + birincil pozisyonunun saat ücreti ──
         // PositionId null olabilir (pozisyon atanmamış); Position.HourlyRate de
@@ -42,7 +46,8 @@ public class OvertimeCalculator : IOvertimeCalculator
             .Select(u => new
             {
                 u.FullName,
-                HourlyRate = u.Position != null ? u.Position.HourlyRate : null
+                // Kişiye özel ücret varsa pozisyon ücretinin yerine geçer.
+                HourlyRate = u.HourlyRateOverride ?? (u.Position != null ? u.Position.HourlyRate : null)
             })
             .FirstOrDefaultAsync(ct);
 
@@ -50,37 +55,93 @@ public class OvertimeCalculator : IOvertimeCalculator
             throw new InvalidOperationException("Personel bulunamadı.");
 
         // ── 3) Dönemin KAPALI TimeClock kayıtlarını çek ──
-        var fromDt = from.ToDateTime(TimeOnly.MinValue, DateTimeKind.Utc);
+        // Haftalık eşik HAFTANIN TAMAMINA uygulanır. Dönem haftanın ortasında başlıyorsa (ay
+        // sınırı) aynı haftanın önceki günleri de okunur: eşiği doldururlar ama saatleri ve
+        // ücretleri bu döneme YAZILMAZ. Böylece hafta iki aya bölünse de fazla mesai kaybolmaz;
+        // eşiği hangi günün saati aşırdıysa fazla mesai o günün dönemine düşer.
+        var fromDt = PayrollWeek.StartOf(from).ToDateTime(TimeOnly.MinValue, DateTimeKind.Utc);
         var toDt = to.AddDays(1).ToDateTime(TimeOnly.MinValue, DateTimeKind.Utc); // to günü dahil
 
-        var records = await _db.TimeClocks
+        var rawRecords = await _db.TimeClocks
             .Where(tc => tc.UserId == userId
                       && tc.CheckOutTime != null
                       && tc.CheckInTime >= fromDt
                       && tc.CheckInTime < toDt)
-            .Select(tc => new { tc.CheckInTime, CheckOut = tc.CheckOutTime!.Value })
+            .Select(tc => new
+            {
+                tc.CheckInTime,
+                CheckOut = tc.CheckOutTime!.Value,
+                tc.ShiftId,
+                tc.LateApproved,
+                tc.EarlyLeaveApproved
+            })
             .ToListAsync(ct);
+
+        // Tolerans + yönetici onayı: ücret, eşleşen vardiyanın saatlerine göre düzeltilir.
+        // Gerçek puantaj değişmez; yalnızca bordro süresi (PaidTime) etkilenir.
+        var shiftIds = rawRecords.Where(r => r.ShiftId != null).Select(r => r.ShiftId!.Value).Distinct().ToList();
+        var shiftTimes = shiftIds.Count == 0
+            ? new Dictionary<Guid, (DateTime Start, DateTime End)>()
+            : (await _db.Shifts.Where(s => shiftIds.Contains(s.Id))
+                .Select(s => new { s.Id, s.StartTime, s.EndTime }).ToListAsync(ct))
+                .ToDictionary(s => s.Id, s => (s.StartTime, s.EndTime));
+
+        // Önce mola HARİÇ ücrete esas saatler; mola gün başına bir kez ayrıca dağıtılır.
+        var noBreakRules = rules with { AutoBreakAfterHours = 0m };
+        var paidRaw = rawRecords.Select(r =>
+        {
+            DateTime? shiftStart = null, shiftEnd = null;
+            if (r.ShiftId is { } sid && shiftTimes.TryGetValue(sid, out var t))
+                (shiftStart, shiftEnd) = (t.Item1, t.Item2);
+            var (paidIn, paidOut, _) = PaidTime.Net(
+                r.CheckInTime, r.CheckOut, shiftStart, shiftEnd,
+                noBreakRules, r.LateApproved, r.EarlyLeaveApproved);
+            return (In: paidIn, Out: paidOut);
+        }).ToList();
+        var breaks = PaidTime.DailyBreaks(paidRaw.Select(x => (userId, x.In, x.Out)).ToList(), rules);
+        // Dönem üyeliği GERÇEK giriş gününe göre (tolerans/yuvarlama kaydı başka aya taşımasın).
+        var allRecords = paidRaw.Select((x, i) => new
+        {
+            CheckInTime = x.In,
+            CheckOut = x.Out,
+            BreakMinutes = breaks[i],
+            Day = DateOnly.FromDateTime(rawRecords[i].CheckInTime)
+        }).ToList();
+        var records = allRecords.Where(r => r.Day >= from).ToList();
+
+        // Dönemden önceki günlerin aynı haftada doldurduğu saat (yalnız ilk hafta için > 0).
+        var firstWeek = PayrollWeek.StartOf(from);
+        var carriedHours = (decimal)allRecords.Where(r => r.Day < from)
+            .Sum(r => PaidTime.PaidMinutes(r.CheckInTime, r.CheckOut, r.BreakMinutes) / 60.0);
 
         // ── 4) Kayıtları HAFTALARA grupla ──
         var weeklyGroups = records
-            .GroupBy(r => GetWeekStart(DateOnly.FromDateTime(r.CheckInTime)))
+            .GroupBy(r => PayrollWeek.StartOf(r.Day))
             .OrderBy(g => g.Key);
 
         var weeks = new List<WeeklyOvertimeBreakdown>();
 
+        // Fazla mesai onayları (ayar açıksa). Fazla mesaisi olmayan hafta onay gerektirmez.
+        var approvedWeeks = requireApproval
+            ? (await _db.OvertimeApprovals.Where(a => a.UserId == userId)
+                .Select(a => a.WeekStart).ToListAsync(ct)).ToHashSet()
+            : new HashSet<DateOnly>();
+
         foreach (var group in weeklyGroups)
         {
             var totalHours = (decimal)group
-                .Sum(r => (r.CheckOut - r.CheckInTime).TotalHours);
+                .Sum(r => PaidTime.PaidMinutes(r.CheckInTime, r.CheckOut, r.BreakMinutes) / 60.0);
 
-            var normalHours = Math.Min(totalHours, threshold);
-            var overtimeHours = Math.Max(0m, totalHours - threshold);
+            var carried = group.Key == firstWeek ? carriedHours : 0m;
+            var normalHours = Math.Min(totalHours, Math.Max(0m, threshold - carried));
+            var overtimeHours = totalHours - normalHours;
 
             weeks.Add(new WeeklyOvertimeBreakdown(
                 WeekStart: group.Key,
                 TotalHours: Round(totalHours),
                 NormalHours: Round(normalHours),
-                OvertimeHours: Round(overtimeHours)));
+                OvertimeHours: Round(overtimeHours),
+                Approved: !requireApproval || overtimeHours <= 0 || approvedWeeks.Contains(group.Key)));
         }
 
         // ── 5) Dönem saat toplamları ──
@@ -88,15 +149,32 @@ public class OvertimeCalculator : IOvertimeCalculator
         var totalOvertime = Round(weeks.Sum(w => w.OvertimeHours));
         var totalAll = Round(weeks.Sum(w => w.TotalHours));
 
-        // ── 6) Gece / hafta sonu prim SAATLERİ (vardiya bazında bayrak) ──
+        // ── 6) Gece / hafta sonu / resmi tatil prim SAATLERİ (vardiya bazında bayrak) ──
         // Karar: çarpan TÜM vardiyaya uygulanır. Bir vardiya gece penceresine bir
         // dakika bile değiyorsa o vardiyanın TÜM saatleri "gece"; check-in'i Cmt/Pzr
         // ise TÜM saatleri "hafta sonu" sayılır. Saatleri burada toplarız; primi (para)
         // ücret bilindiğinde 7. adımda hesaplarız. OT split'inden bağımsız ayrı eksen.
-        decimal nightHours = 0m, weekendHours = 0m;
+        // Resmi tatil: tatil gününde başlayan vardiya hafta sonu gibi TÜMÜYLE primlenir; yarım
+        // günde (arife, 28 Ekim) ve tatile sarkan gece vardiyasında yalnız tatile düşen saatler.
+        decimal nightHours = 0m, weekendHours = 0m, holidayHours = 0m;
         foreach (var r in records)
         {
-            var hours = (decimal)(r.CheckOut - r.CheckInTime).TotalHours;
+            var hours = (decimal)PaidTime.PaidMinutes(r.CheckInTime, r.CheckOut, r.BreakMinutes) / 60m;
+            // Otomatik mola, kesişim saatlerinden orantılı düşülür.
+            var span = (decimal)(r.CheckOut - r.CheckInTime).TotalHours;
+            var keep = span > 0 ? hours / span : 1m;
+
+            holidayHours += !onlyAffected && HolidayCalendar.IsFullHoliday(DateOnly.FromDateTime(r.CheckInTime))
+                ? hours
+                : (decimal)HolidayCalendar.OverlapHours(r.CheckInTime, r.CheckOut) * keep;
+
+            if (onlyAffected)
+            {
+                // Yalnız gece penceresine / hafta sonu gününe düşen saatler primlenir.
+                nightHours += (decimal)NightOverlapHours(r.CheckInTime, r.CheckOut, nightStart, nightEnd) * keep;
+                weekendHours += (decimal)WeekendOverlapHours(r.CheckInTime, r.CheckOut) * keep;
+                continue;
+            }
             if (TouchesNightWindow(r.CheckInTime, r.CheckOut, nightStart, nightEnd))
                 nightHours += hours;
             if (IsWeekendShift(r.CheckInTime))
@@ -111,6 +189,7 @@ public class OvertimeCalculator : IOvertimeCalculator
         decimal? appliedMultiplier = null;
         decimal? nightPremium = null;
         decimal? weekendPremium = null;
+        decimal? holidayPremium = null;
         decimal? grossAmount = null;
 
         if (appliedRate is { } rate)
@@ -119,8 +198,9 @@ public class OvertimeCalculator : IOvertimeCalculator
             var basePay = RoundMoney(totalNormal * rate + totalOvertime * rate * overtimeMultiplier);
             nightPremium = RoundMoney(nightHours * rate * (nightMultiplier - 1m));
             weekendPremium = RoundMoney(weekendHours * rate * (weekendMultiplier - 1m));
+            holidayPremium = RoundMoney(holidayHours * rate * (holidayMultiplier - 1m));
             // Gösterilen kalemlerden topla → CSV'de prim kolonları + brüt birbirini tutar.
-            grossAmount = basePay + nightPremium.Value + weekendPremium.Value;
+            grossAmount = basePay + nightPremium.Value + weekendPremium.Value + holidayPremium.Value;
         }
 
         return new StaffOvertimeSummary(
@@ -134,7 +214,38 @@ public class OvertimeCalculator : IOvertimeCalculator
             OvertimeMultiplier: appliedMultiplier,
             NightPremium: nightPremium,
             WeekendPremium: weekendPremium,
+            HolidayPremium: holidayPremium,
             GrossAmount: grossAmount);
+    }
+
+    // [in,out) ile gece aralıklarının kesişim süresi (saat).
+    private static double NightOverlapHours(DateTime checkIn, DateTime checkOut, TimeOnly nightStart, TimeOnly nightEnd)
+    {
+        if (nightStart == nightEnd) return 0;
+        double total = 0;
+        for (var day = DateOnly.FromDateTime(checkIn); day <= DateOnly.FromDateTime(checkOut); day = day.AddDays(1))
+            foreach (var (start, end) in NightIntervals(day, nightStart, nightEnd))
+            {
+                var a = start > checkIn ? start : checkIn;
+                var b = end < checkOut ? end : checkOut;
+                if (b > a) total += (b - a).TotalHours;
+            }
+        return total;
+    }
+
+    // [in,out) içinde Cumartesi/Pazar gününe düşen süre (saat).
+    private static double WeekendOverlapHours(DateTime checkIn, DateTime checkOut)
+    {
+        double total = 0;
+        for (var day = DateOnly.FromDateTime(checkIn); day <= DateOnly.FromDateTime(checkOut); day = day.AddDays(1))
+        {
+            if (day.DayOfWeek is not (DayOfWeek.Saturday or DayOfWeek.Sunday)) continue;
+            var ds = day.ToDateTime(TimeOnly.MinValue, DateTimeKind.Utc);
+            var a = ds > checkIn ? ds : checkIn;
+            var b = ds.AddDays(1) < checkOut ? ds.AddDays(1) : checkOut;
+            if (b > a) total += (b - a).TotalHours;
+        }
+        return total;
     }
 
     // Check-in günü Cumartesi/Pazar mı? Karar: vardiyanın günü check-in tarihinden
@@ -184,13 +295,6 @@ public class OvertimeCalculator : IOvertimeCalculator
             yield return (dayStart.Add(nightStart.ToTimeSpan()), dayStart.AddDays(1)); // akşam
             yield return (dayStart, dayStart.Add(nightEnd.ToTimeSpan()));              // sabah
         }
-    }
-
-    // Bir günün düştüğü haftanın Pazartesi'sini döner (deterministik).
-    private static DateOnly GetWeekStart(DateOnly date)
-    {
-        var daysSinceMonday = ((int)date.DayOfWeek - 1 + 7) % 7;
-        return date.AddDays(-daysSinceMonday);
     }
 
     // Saatleri 2 ondalığa yuvarla.

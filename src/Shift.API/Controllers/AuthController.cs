@@ -8,6 +8,7 @@ using System.Security.Claims;
 using Shift.Application.Common.Interfaces;
 using Shift.Application.Features.Auth.Register;
 using Shift.Application.Features.Auth.Login;
+using Shift.Application.Features.Auth.Logout;
 using Shift.Application.Features.Auth.Refresh;
 using Shift.Application.Features.Auth.AcceptInvite;
 using Shift.Application.Features.Auth.ForgotPassword;
@@ -60,17 +61,18 @@ public class AuthController : ControllerBase
         // Staff tek şubede — ilk atanan şubeyi (CreatedAt) deterministik döndürürüz.
         // Owner UserBranch'te yer almaz → null (Owner zaten şube seçiciyi kullanır).
         // Salt-okuma projeksiyon; şema değişmez (migration yok). Tenant filtresi otomatik.
-        Guid? branchId = null;
-        if (Guid.TryParse(userId, out var uid))
-        {
-            branchId = await _db.UserBranches
+        // branches: çalıştığı şubelerin hepsi. Personel ekranı liste ve notlarda bugünkü vardiyanın
+        // şubesini seçer; /api/branches personele kapalıdır.
+        var branches = Guid.TryParse(userId, out var uid)
+            ? await _db.UserBranches
                 .Where(ub => ub.UserId == uid)
                 .OrderBy(ub => ub.CreatedAt).ThenBy(ub => ub.Id)
-                .Select(ub => (Guid?)ub.BranchId)
-                .FirstOrDefaultAsync();
-        }
+                .Select(ub => new { id = ub.BranchId, name = ub.Branch.Name })
+                .ToListAsync()
+            : [];
+        Guid? branchId = branches.Count > 0 ? branches[0].id : null;
 
-        return Ok(new { userId, tenantId, name, roles, branchId });
+        return Ok(new { userId, tenantId, name, roles, branchId, branches });
     }
 
     [HttpPost("refresh")]
@@ -78,6 +80,15 @@ public class AuthController : ControllerBase
     {
         var result = await _mediator.Send(command);
         return Ok(result);
+    }
+
+    // Çıkış: cihazın refresh token'ını iptal eder. Erişim token'ı dolmuş olabilir → anonim.
+    [AllowAnonymous]
+    [HttpPost("logout")]
+    public async Task<IActionResult> Logout([FromBody] LogoutCommand command)
+    {
+        await _mediator.Send(command);
+        return NoContent();
     }
 
     // Davet kabulü: davetli henüz login OLAMAZ (IsActive=false) → anonim olmak zorunda.

@@ -1,24 +1,22 @@
 using MediatR;
 using Microsoft.EntityFrameworkCore;
 using Shift.Application.Common.Interfaces;
+using Shift.Application.Common.Services;
 using Shift.Domain.Entities;
 
 namespace Shift.Application.Features.TimeClocks.ClockIn;
 
 public class ClockInHandler : IRequestHandler<ClockInCommand, ClockInResult>
 {
-    // Geç giriş toleransı (grace period). Vardiya başlangıcından bu kadar
-    // dakika sonrasına kadar "geç" sayılmaz. Sabit — sonra Tenant ayarına
-    // taşınacak (refactor borcu, şimdilik YAGNI).
-    private const int LateGraceMinutes = 5;
-
     private readonly IShiftDbContext _db;
     private readonly ICurrentUserProvider _currentUser;
+    private readonly IClockQrService _qr;
 
-    public ClockInHandler(IShiftDbContext db, ICurrentUserProvider currentUser)
+    public ClockInHandler(IShiftDbContext db, ICurrentUserProvider currentUser, IClockQrService qr)
     {
         _db = db;
         _currentUser = currentUser;
+        _qr = qr;
     }
 
     public async Task<ClockInResult> Handle(ClockInCommand request, CancellationToken ct)
@@ -46,30 +44,30 @@ public class ClockInHandler : IRequestHandler<ClockInCommand, ClockInResult>
             throw new InvalidOperationException(
                 "Zaten açık bir giriş kaydınız var. Önce çıkış yapmalısınız.");
 
-        var now = DateTime.UtcNow;
+        // ── QR / yöntem kuralı ──
+        // QR ile girişte kod geçerli olmalı. QR zorunluysa (ayar) panel düğmesiyle giriş kapalı.
+        var settings = await _db.OvertimeSettings.FirstOrDefaultAsync(ct);
+        if (request.Method == ClockMethod.QR)
+        {
+            if (!_qr.Validate(request.BranchId, request.QrToken))
+                throw new InvalidOperationException("QR kodunun süresi doldu. Ekrandaki güncel kodu okutun.");
+        }
+        else if (settings?.RequireQrClock == true)
+        {
+            throw new InvalidOperationException("Giriş için şubedeki QR kodu okutmalısınız.");
+        }
+        var lateGraceMinutes = settings?.LateGraceMinutes ?? 5;
+
+        var now = BusinessTime.Now(); // duvar saati: vardiyalarla aynı eksen
 
         // ── 3) GEÇ GİRİŞ TESPİTİ ──
-        // Bu personele atanmış, bu şubedeki, başlangıcı bugüne yakın Published
-        // vardiyayı bul. Giriş anı, vardiya başlangıcı + tolerans'tan sonraysa geç.
-        // Vardiya yoksa (plansız giriş) geç sayılmaz — kıyaslayacak referans yok.
-        var windowStart = now.AddHours(-12);
-        var windowEnd = now.AddHours(12);
-
-        var todaysShift = await _db.Shifts
-            .Where(s => s.UserId == userId.Value
-                     && s.BranchId == request.BranchId
-                     && s.Status == ShiftStatus.Published
-                     && s.StartTime >= windowStart
-                     && s.StartTime <= windowEnd)
-            .OrderBy(s => s.StartTime)
-            .FirstOrDefaultAsync(ct);
-
-        bool isLate = false;
-        if (todaysShift is not null)
-        {
-            var lateThreshold = todaysShift.StartTime.AddMinutes(LateGraceMinutes);
-            isLate = now > lateThreshold;
-        }
+        // Giriş anına uyan vardiya bulunur (kural: ShiftMatcher). Giriş, vardiya başlangıcı +
+        // tolerans'tan sonraysa geç. Vardiya yoksa (plansız giriş) ya da aynı vardiyaya mola
+        // dönüşüyse geç sayılmaz.
+        var (todaysShift, isReturn) = await ShiftMatcher.FindAsync(
+            _db, userId.Value, request.BranchId, now, null, ct);
+        var isLate = todaysShift is not null && !isReturn
+            && now > todaysShift.StartTime.AddMinutes(lateGraceMinutes);
 
         // ── 4) PUANTAJ KAYDINI OLUŞTUR ──
         // CheckOutTime null → kayıt "açık". TenantId SaveChanges interceptor'da damgalanır.
@@ -80,7 +78,8 @@ public class ClockInHandler : IRequestHandler<ClockInCommand, ClockInResult>
             CheckInTime = now,
             CheckOutTime = null,
             Method = request.Method,
-            IsLate = isLate
+            IsLate = isLate,
+            ShiftId = todaysShift?.Id
         };
         _db.TimeClocks.Add(timeClock);
 

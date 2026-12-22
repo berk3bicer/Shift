@@ -34,6 +34,14 @@ public class GetOvertimeSettingsHandler
             settings.NightStart.ToString("HH\\:mm"),
             settings.NightEnd.ToString("HH\\:mm"),
             settings.WeekendMultiplier,
-            settings.HolidayMultiplier);
+            settings.HolidayMultiplier,
+            settings.LateGraceMinutes,
+            settings.EarlyLeaveGraceMinutes,
+            settings.RequireQrClock,
+            settings.ClockRoundingMinutes,
+            settings.AutoBreakAfterHours,
+            settings.AutoBreakMinutes,
+            settings.RequireOvertimeApproval,
+            settings.PremiumOnlyAffectedHours);
     }
 }

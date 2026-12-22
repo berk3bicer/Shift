@@ -38,10 +38,10 @@ public class TimeClockTests
     public async Task ClockIn_Acik_Kayit_Olusturur()
     {
         var (db, currentUser, _, branchId, _, staffId) = await SetupAsync();
-        var handler = new ClockInHandler(db, currentUser);
+        var handler = new ClockInHandler(db, currentUser, new FakeClockQrService());
 
         var result = await handler.Handle(
-            new ClockInCommand(branchId, ClockMethod.QR), CancellationToken.None);
+            new ClockInCommand(branchId, ClockMethod.Manual), CancellationToken.None);
 
         var record = await db.TimeClocks.FirstAsync(tc => tc.Id == result.TimeClockId);
         Assert.Equal(staffId, record.UserId);
@@ -54,12 +54,12 @@ public class TimeClockTests
     public async Task Acik_Kayit_Varken_Ikinci_ClockIn_Engellenir()
     {
         var (db, currentUser, _, branchId, _, _) = await SetupAsync();
-        var handler = new ClockInHandler(db, currentUser);
+        var handler = new ClockInHandler(db, currentUser, new FakeClockQrService());
 
-        await handler.Handle(new ClockInCommand(branchId, ClockMethod.QR), CancellationToken.None);
+        await handler.Handle(new ClockInCommand(branchId, ClockMethod.Manual), CancellationToken.None);
 
         await Assert.ThrowsAsync<InvalidOperationException>(() =>
-            handler.Handle(new ClockInCommand(branchId, ClockMethod.QR), CancellationToken.None));
+            handler.Handle(new ClockInCommand(branchId, ClockMethod.Manual), CancellationToken.None));
     }
 
     // ── 3) ClockOut açık kaydı kapatır ──
@@ -67,11 +67,11 @@ public class TimeClockTests
     public async Task ClockOut_Acik_Kaydi_Kapatir()
     {
         var (db, currentUser, _, branchId, _, _) = await SetupAsync();
-        var clockIn = new ClockInHandler(db, currentUser);
-        var clockOut = new ClockOutHandler(db, currentUser);
+        var clockIn = new ClockInHandler(db, currentUser, new FakeClockQrService());
+        var clockOut = new ClockOutHandler(db, currentUser, new FakeClockQrService());
 
         var inResult = await clockIn.Handle(
-            new ClockInCommand(branchId, ClockMethod.PIN), CancellationToken.None);
+            new ClockInCommand(branchId, ClockMethod.Manual), CancellationToken.None);
         var outResult = await clockOut.Handle(new ClockOutCommand(), CancellationToken.None);
 
         Assert.Equal(inResult.TimeClockId, outResult.TimeClockId);  // aynı kayıt
@@ -85,7 +85,7 @@ public class TimeClockTests
     public async Task Acik_Kayit_Yokken_ClockOut_Hata_Verir()
     {
         var (db, currentUser, _, _, _, _) = await SetupAsync();
-        var clockOut = new ClockOutHandler(db, currentUser);
+        var clockOut = new ClockOutHandler(db, currentUser, new FakeClockQrService());
 
         await Assert.ThrowsAsync<InvalidOperationException>(() =>
             clockOut.Handle(new ClockOutCommand(), CancellationToken.None));
@@ -113,7 +113,7 @@ public class TimeClockTests
         db.UserBranches.Add(new UserBranch { TenantId = tenantId, UserId = manager.Id, BranchId = branchId });
 
         // Personele, başlangıcı 1 saat ÖNCE olan Published vardiya → giriş geç.
-        var shiftStart = DateTime.UtcNow.AddHours(-1);
+        var shiftStart = Shift.Application.Common.Services.BusinessTime.Now().AddHours(-1);
         db.Shifts.Add(new ShiftEntity
         {
             TenantId = tenantId,
@@ -126,9 +126,9 @@ public class TimeClockTests
         });
         await db.SaveChangesAsync();
 
-        var handler = new ClockInHandler(db, currentUser);
+        var handler = new ClockInHandler(db, currentUser, new FakeClockQrService());
         var result = await handler.Handle(
-            new ClockInCommand(branchId, ClockMethod.QR), CancellationToken.None);
+            new ClockInCommand(branchId, ClockMethod.Manual), CancellationToken.None);
 
         Assert.True(result.IsLate);   // 1 saat geç (5 dk tolerans aşıldı)
         // Manager'a geç giriş bildirimi gitti

@@ -28,7 +28,7 @@ public class BranchesController : ControllerBase
     }
 
     // Şubeleri listeleme: sahip veya yönetici
-    [Authorize(Roles = "Owner,Manager")]
+    [Authorize(Roles = Roles.Leads)]
     [HttpGet]
     public async Task<IActionResult> List()
     {

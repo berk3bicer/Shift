@@ -8,6 +8,8 @@ namespace Shift.Application.Features.Auth.Refresh;
 
 public class RefreshHandler : IRequestHandler<RefreshCommand, RefreshResult>
 {
+    public static readonly TimeSpan RotationGrace = TimeSpan.FromSeconds(60);
+
     private readonly IShiftDbContext _db;
     private readonly IJwtTokenGenerator _jwt;
 
@@ -27,11 +29,21 @@ public class RefreshHandler : IRequestHandler<RefreshCommand, RefreshResult>
             .Include(rt => rt.User)
             .FirstOrDefaultAsync(rt => rt.TokenHash == incomingHash, ct);
 
-        if (stored is null || !stored.IsActive)
+        // Aynı anda açılan sekmeler/istekler aynı token'la gelir: ilk istek token'ı döndürür,
+        // diğerleri kısa bir süre daha kabul edilir (yoksa kullanıcı durup dururken düşer).
+        var now = DateTime.UtcNow;
+        var justRotated = stored is { RotatedAt: { } rotatedAt }
+            && now - rotatedAt <= RotationGrace && stored.ExpiresAt > now;
+        if (stored is null || !(stored.IsActive || justRotated))
             throw new UnauthorizedAccessException("Geçersiz veya süresi dolmuş oturum.");
 
-        // Rotasyon: eskisini iptal et
+        // Pasifleştirilen personel oturumunu yenileyemez.
+        if (!stored.User.IsActive)
+            throw new UnauthorizedAccessException("Hesap aktif değil.");
+
+        // Rotasyon: eskisini iptal et (ilk değişim anı korunur, tolerans uzamaz)
         stored.IsRevoked = true;
+        stored.RotatedAt ??= now;
 
         // Kullanıcının rollerini çek (yeni access token için)
         var roles = await _db.UserRoles

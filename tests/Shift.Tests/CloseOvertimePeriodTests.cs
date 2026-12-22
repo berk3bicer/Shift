@@ -241,4 +241,18 @@ public class CloseOvertimePeriodTests
         Assert.True(record.IsLocked);           // tekrar kilitli
         Assert.NotNull(record.UnlockedAt);      // unlock izi DURUYOR (denetim)
     }
+
+    // Süren dönem kapanmaz: sonraki giriş-çıkışlar hiçbir bordroya girmezdi.
+    [Theory]
+    [InlineData(0)]
+    [InlineData(5)]
+    public async Task Bitmemis_Donem_Kapatilamaz(int daysAhead)
+    {
+        var (db, _, staffId, ownerId) = await SetupAsync();
+        var to = DateOnly.FromDateTime(Shift.Application.Common.Services.BusinessTime.Now()).AddDays(daysAhead);
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(() => MakeHandler(db, ownerId).Handle(
+            new CloseOvertimePeriodCommand(staffId, to.AddDays(-20), to), CancellationToken.None));
+        Assert.Contains("henüz bitmedi", ex.Message);
+        Assert.Empty(await db.OvertimeRecords.ToListAsync());
+    }
 }

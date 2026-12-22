@@ -21,7 +21,7 @@ public class OvertimeSettingsController : ControllerBase
     // Mesai ayarlarını getir. Owner + Manager görebilir (yönetici de bilmeli).
     // Kayıt yoksa lazy default döner (varsayılan çarpanlar).
     [HttpGet]
-    [Authorize(Roles = "Owner,Manager")]
+    [Authorize(Roles = Roles.Leads)]
     public async Task<IActionResult> Get(CancellationToken ct)
     {
         var result = await _mediator.Send(new GetOvertimeSettingsQuery(), ct);

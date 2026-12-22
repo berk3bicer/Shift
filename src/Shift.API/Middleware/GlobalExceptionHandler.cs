@@ -55,6 +55,7 @@ public class GlobalExceptionHandler : IExceptionHandler
         {
             ValidationException => (StatusCodes.Status400BadRequest, "Doğrulama hatası", exception.Message),
             UnauthorizedAccessException => (StatusCodes.Status401Unauthorized, "Yetkisiz", exception.Message),
+            SubscriptionInactiveException => (StatusCodes.Status402PaymentRequired, "Abonelik gerekli", exception.Message),
             ForbiddenAccessException => (StatusCodes.Status403Forbidden, "Yetkisiz erişim", exception.Message),
             InvalidOperationException => (StatusCodes.Status400BadRequest, "Geçersiz işlem", exception.Message),
             KeyNotFoundException => (StatusCodes.Status404NotFound, "Bulunamadı", exception.Message),

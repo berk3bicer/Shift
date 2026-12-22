@@ -35,6 +35,7 @@ public class AcceptInviteHandler : IRequestHandler<AcceptInviteCommand, AcceptIn
 
         token.User.PasswordHash = BCrypt.Net.BCrypt.HashPassword(request.Password);
         token.User.IsActive = true; // artık login olabilir
+        token.User.EmailVerifiedAt ??= DateTime.UtcNow; // davet bağlantısı bu adrese gitmişti
         token.IsUsed = true;        // tek kullanım — link ikinci kez çalışmaz
 
         // Oturumsuz akış: tenant sağlayıcısı yok → hedef tenant'ın sahip/yöneticilerini filtresiz bul,

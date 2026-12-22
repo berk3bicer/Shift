@@ -73,36 +73,30 @@ export const COMPARISON_FULL = {
     "Marka değil kategori karşılaştırması — her kategori kendi işini iyi yapar; tablo kapsam farkını gösterir. \"Yakında\" ve \"Planlanıyor\" = Shiftle yol haritasında, henüz yayında değil.",
 };
 
-// Spec 12.3 — Fiyatlandırma (referans). Kapsamlar tabloyla birebir.
+// Fiyat: şube başına aylık, yalnız kişi sayısına göre. Her özellik her şubede açık.
+// Panelle AYNI kalmalı: src/Shift.Application/Common/Services/SubscriptionRules.cs (Pricing.Tiers).
 export const PRICING = [
-  {
-    name: "Başlangıç",
-    price: "499",
-    users: "1–10 kullanıcı",
-    scope: ["Vardiya", "Görev", "Checklist", "Giriş-Çıkış", "Duyuru"],
-    highlighted: false,
-  },
-  {
-    name: "Büyüme",
-    price: "999",
-    users: "1–30 kullanıcı",
-    scope: ["+ Stok", "+ Tedarik", "+ Mesai", "+ Mesajlaşma", "+ Raporlar"],
-    highlighted: true,
-  },
-  {
-    name: "Pro",
-    price: "1.799",
-    users: "Sınırsız kullanıcı",
-    scope: ["+ Hijyen", "+ İK", "+ Çok Şube", "+ Entegrasyonlar"],
-    highlighted: false,
-  },
-  {
-    name: "Enterprise",
-    price: "Özel",
-    users: "Sınırsız kullanıcı",
-    scope: ["+ AI", "+ SLA", "+ Özel entegrasyon", "+ Öncelikli destek"],
-    highlighted: false,
-  },
+  { people: "1–10 kişi", max: 10, price: "499" },
+  { people: "11–30 kişi", max: 30, price: "999" },
+  { people: "31 ve üzeri", max: Infinity, price: "1.799" },
+];
+export const tierFor = (people: number) => PRICING.find((t) => people <= t.max)!;
+
+// Deneme süresi panelde Tenant.TrialDays; değişirse burası da değişir.
+export const TRIAL_NOTE = "30 gün ücretsiz. Kart bilgisi istemiyoruz.";
+
+// Her şubede açık olanlar. Yalnız bugün çalışan özellik yazılır.
+export const INCLUDED = [
+  "Haftalık çizelge",
+  "Vardiya havuzu ve takas",
+  "Görevler ve kontrol listeleri",
+  "Telefondan ve QR ile giriş-çıkış",
+  "Fazla mesai ve bordro özeti",
+  "İzin ve müsaitlik",
+  "Vardiya defteri",
+  "Duyurular ve bildirimler",
+  "Raporlar ve işçilik maliyeti",
+  "Birden çok şube",
 ];
 
 // Spec 2.3 / 10.3 / 12.1 — güven unsurları.

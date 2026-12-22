@@ -6,7 +6,11 @@ using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.IdentityModel.Tokens;
 using Scalar.AspNetCore;
+using Shift.API;
 using Shift.API.RateLimiting;
+
+// `dotnet run --project src/Shift.API -- yonetim-sifresi`: Admin:PasswordHash değerini üretir.
+if (args is ["yonetim-sifresi"]) return AdminAuth.PrintHash();
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -43,7 +47,10 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
             IssuerSigningKey = new SymmetricSecurityKey(
                 Encoding.UTF8.GetBytes(jwt["Key"]!))
         };
-    });
+    })
+    // Kurucunun yönetim ekranı: ayrı imza ve ayrı hedef kitle, iki oturum birbirinin yerine geçmez.
+    .AddJwtBearer(AdminAuth.Scheme, options =>
+        options.TokenValidationParameters = AdminAuth.Validation(builder.Configuration));
 
 builder.Services.AddExceptionHandler<Shift.API.Middleware.GlobalExceptionHandler>();
 builder.Services.AddProblemDetails();
@@ -73,6 +80,10 @@ if (!app.Environment.IsDevelopment())
         app.Logger.LogWarning("Push:PublicKey / Push:PrivateKey tanımlı değil: her yeni sunucuda telefon bildirimi abonelikleri geçersiz kalır.");
     if (string.IsNullOrEmpty(app.Configuration["Email:Host"]))
         app.Logger.LogWarning("Email:Host tanımlı değil: davet ve şifre e-postaları gönderilmez, yalnız günlüğe yazılır.");
+    if (string.IsNullOrEmpty(app.Configuration["Admin:PasswordHash"]))
+        app.Logger.LogWarning("Admin:Email / Admin:PasswordHash tanımlı değil: yönetim ekranına girilemez, süre ve ödeme işlenemez.");
+    if (string.IsNullOrEmpty(app.Configuration["Billing:ContactEmail"]) && string.IsNullOrEmpty(app.Configuration["Billing:ContactPhone"]))
+        app.Logger.LogWarning("Billing:ContactEmail / Billing:ContactPhone tanımlı değil: sahip aboneliği nasıl başlatacağını göremez.");
 }
 
 app.UseExceptionHandler();
@@ -94,4 +105,5 @@ if (app.Environment.IsDevelopment())
 app.UseHttpsRedirection();
 
 app.Run();
+return 0;
 

@@ -17,12 +17,16 @@ export async function proxy(req: NextRequest) {
   // yoktur → /register guard'ın DIŞINDA olmalı (yoksa kayıt ekranı /login'e sekerdi).
   const isAuthPage = pathname === "/login" || pathname === "/register";
 
+  // Kurucunun yönetim ekranı: işletme oturumuyla ilgisi yok, kendi girişini sayfası denetler.
+  if (pathname === "/yonetim" || pathname.startsWith("/yonetim/")) return NextResponse.next();
+
   // Davet kabulü + şifre sıfırlama: e-postadaki linkten gelinir, davetlinin oturumu
   // OLAMAZ (IsActive=false) → guard dışı. Oturumlu birinin açması da zararsız —
   // login/register gibi /'a sektirme, sayfa kendi işini yapsın.
   const isTokenPage =
     pathname === "/sifre-unuttum" ||
     pathname.startsWith("/davet/") ||
+    pathname.startsWith("/eposta-dogrula/") ||
     pathname.startsWith("/sifre-sifirla/");
   if (isTokenPage) return NextResponse.next();
 

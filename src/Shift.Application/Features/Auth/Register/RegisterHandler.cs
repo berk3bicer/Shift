@@ -1,6 +1,8 @@
 using MediatR;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging;
 using Shift.Application.Common.Interfaces;
+using Shift.Application.Common.Services;
 using Shift.Domain.Entities;
 
 namespace Shift.Application.Features.Auth.Register;
@@ -8,10 +10,14 @@ namespace Shift.Application.Features.Auth.Register;
 public class RegisterHandler : IRequestHandler<RegisterCommand, RegisterResult>
 {
     private readonly IShiftDbContext _db;
+    private readonly EmailVerificationService _verification;
+    private readonly ILogger<RegisterHandler> _log;
 
-    public RegisterHandler(IShiftDbContext db)
+    public RegisterHandler(IShiftDbContext db, EmailVerificationService verification, ILogger<RegisterHandler> log)
     {
         _db = db;
+        _verification = verification;
+        _log = log;
     }
 
     public async Task<RegisterResult> Handle(RegisterCommand request, CancellationToken ct)
@@ -24,7 +30,7 @@ public class RegisterHandler : IRequestHandler<RegisterCommand, RegisterResult>
         if (emailExists)
             throw new InvalidOperationException("Bu e-posta zaten kayıtlı.");
 
-        // 1) Yeni Tenant (işletme)
+        // 1) Yeni Tenant (işletme) — 30 günlük deneme Tenant'ın varsayılanıyla başlar
         var tenant = new Tenant
         {
             Name = request.BusinessName,
@@ -38,6 +44,7 @@ public class RegisterHandler : IRequestHandler<RegisterCommand, RegisterResult>
             TenantId = tenant.Id,
             FullName = request.FullName,
             Email = request.Email,
+            PhoneNumber = PhoneNumbers.Clean(request.Phone),
             PasswordHash = BCrypt.Net.BCrypt.HashPassword(request.Password)
         };
         _db.Users.Add(user);
@@ -52,6 +59,16 @@ public class RegisterHandler : IRequestHandler<RegisterCommand, RegisterResult>
         });
 
         await _db.SaveChangesAsync(ct);
+
+        // Hesap açıldı: e-posta sunucusu yanıt vermezse kayıt bozulmasın, panelden yeniden gönderilir.
+        try
+        {
+            await _verification.SendAsync(user, ct);
+        }
+        catch (Exception ex)
+        {
+            _log.LogError(ex, "Doğrulama e-postası gönderilemedi: {UserId}", user.Id);
+        }
 
         return new RegisterResult(tenant.Id, user.Id);
     }

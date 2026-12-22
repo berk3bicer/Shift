@@ -34,6 +34,18 @@ public static class ProductionConfigGuard
             if (!Uri.TryCreate(config[key], UriKind.Absolute, out var url) || url.IsLoopback)
                 problems.Add($"{key}: herkese açık adresi verin (https://…).");
 
+        // Yönetim ekranı isteğe bağlı: hiç verilmezse kapalı kalır, yarım verilirse API açılmaz.
+        var (adminEmail, adminHash) = (config["Admin:Email"], config["Admin:PasswordHash"]);
+        if (!string.IsNullOrWhiteSpace(adminEmail) || !string.IsNullOrWhiteSpace(adminHash))
+        {
+            if (string.IsNullOrWhiteSpace(adminEmail))
+                problems.Add("Admin:Email: yönetim ekranının giriş e-postasını verin.");
+            if (adminHash is null || !AdminAuth.LooksLikeHash(adminHash))
+                problems.Add("Admin:PasswordHash: `dotnet run --project src/Shift.API -- yonetim-sifresi` çıktısını verin.");
+            else if (adminHash == AdminAuth.DevelopmentHash)
+                problems.Add("Admin:PasswordHash: geliştirme şifresi canlıda kullanılamaz, yenisini üretin.");
+        }
+
         return problems;
     }
 

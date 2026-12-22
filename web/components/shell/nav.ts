@@ -5,9 +5,11 @@ import {
   ChartColumn,
   ClipboardCheck,
   Clock,
+  CreditCard,
   LayoutDashboard,
   ListTodo,
   Megaphone,
+  MessageSquare,
   NotebookPen,
   Palmtree,
   Settings,
@@ -20,8 +22,8 @@ import { isManager, isOwner } from "@/lib/roles";
 // Yönetici menüsü — TEK kaynak (masaüstü kenar menü + mobil çekmece aynı listeyi çizer).
 // Eski üst menü 13 sayfanın 10'unu açılır grupların içine saklıyordu; artık hepsi görünür,
 // gruplar yalnız başlık olarak duruyor.
-// managerOnly: kıdemli bu sayfaları görmez (onay, ücret, ekip yönetimi).
-export type NavItem = { href: string; label: string; icon: LucideIcon; managerOnly?: true };
+// managerOnly: kıdemli bu sayfaları görmez (onay, ücret, ekip yönetimi). ownerOnly: yalnız sahip.
+export type NavItem = { href: string; label: string; icon: LucideIcon; managerOnly?: true; ownerOnly?: true };
 export type NavGroup = { label?: string; items: NavItem[] };
 
 const MANAGER_NAV: NavGroup[] = [
@@ -54,6 +56,7 @@ const MANAGER_NAV: NavGroup[] = [
     items: [
       { href: "/payroll", label: "Bordro", icon: Wallet, managerOnly: true },
       { href: "/reports", label: "Raporlar", icon: ChartColumn, managerOnly: true },
+      { href: "/abonelik", label: "Abonelik", icon: CreditCard, ownerOnly: true },
     ],
   },
 ];
@@ -64,12 +67,18 @@ const MY_SHIFTS_NAV: NavItem = { href: "/today", label: "Kendi vardiyalarım", i
 export function navFor(roles: string[]): NavGroup[] {
   const manager = isManager(roles);
   return MANAGER_NAV.map((g, i) => {
-    const items = g.items.filter((item) => manager || !item.managerOnly);
+    const items = g.items.filter((item) => (manager || !item.managerOnly) && (isOwner(roles) || !item.ownerOnly));
     return { ...g, items: i === 0 && !isOwner(roles) ? [...items, MY_SHIFTS_NAV] : items };
   }).filter((g) => g.items.length > 0);
 }
 
-export const SETTINGS_NAV: NavItem = { href: "/settings", label: "Ayarlar", icon: Settings };
+// Menünün en altındaki sabit satırlar.
+const FOOTER_NAV: NavItem[] = [
+  { href: "/bize-yaz", label: "Bize yaz", icon: MessageSquare, ownerOnly: true },
+  { href: "/settings", label: "Ayarlar", icon: Settings },
+];
+
+export const footerNavFor = (roles: string[]): NavItem[] => FOOTER_NAV.filter((i) => isOwner(roles) || !i.ownerOnly);
 
 export function isActivePath(pathname: string, href: string): boolean {
   return pathname === href || pathname.startsWith(`${href}/`);

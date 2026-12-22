@@ -1,5 +1,6 @@
 import { ArrowRight } from "lucide-react";
 import { ButtonLink, Container } from "@/components/ui";
+import { TRIAL_NOTE } from "@/lib/content";
 import { LOGIN_URL, REGISTER_URL } from "@/lib/config";
 
 // Kapanış: crema kart, dev başlık ve dönen mühür. Altındaki koyu footer'dan ayrışır.
@@ -30,6 +31,7 @@ export default function CtaBand({
               Giriş yap
             </ButtonLink>
           </div>
+          <p className="mt-5 text-base font-medium text-espresso">{TRIAL_NOTE}</p>
           <svg aria-hidden="true" viewBox="0 0 200 200" className="spin absolute right-8 top-1/2 hidden size-56 -translate-y-1/2 text-espresso xl:block">
             <defs>
               <path id="seal" d="M100 100m-78 0a78 78 0 1 1 156 0a78 78 0 1 1-156 0" />

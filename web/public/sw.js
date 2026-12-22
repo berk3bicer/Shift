@@ -49,6 +49,7 @@ self.addEventListener("fetch", (event) => {
   const url = new URL(req.url);
   if (url.origin !== self.location.origin) return; // yalnız kendi origin
   if (url.pathname.startsWith("/api/")) return; // auth/taze veri — cache'leme
+  if (url.pathname.startsWith("/yonetim")) return; // kurucu ekranı cihazda iz bırakmasın
 
   // Sayfa gezinmeleri: network-first, offline'da cache → /offline fallback.
   if (req.mode === "navigate") {

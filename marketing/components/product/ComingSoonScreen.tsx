@@ -1,6 +1,6 @@
 import { Card, PageHead, Pill } from "./parts";
 
-/** Henüz yayında olmayan modüller (stok, hijyen) için dürüst yer tutucu. */
+/** Henüz yayında olmayan modüller (stok) için dürüst yer tutucu. */
 export default function ComingSoonScreen({ name }: { name: string }) {
   return (
     <div>

@@ -1,16 +1,12 @@
 import Link from "next/link";
 import { Avatar, Badge, Card, CardHeader } from "@/components/ui";
-import type { PositionDto, ShiftDto, StaffDto } from "@/lib/types";
-import { estimateLaborCost } from "@/lib/labor-cost";
-import { formatWeekdayShort, shiftDay } from "@/lib/date";
+import type { PositionDto, ScheduleIssueDto, ShiftDto, StaffDto } from "@/lib/types";
+import { estimateLaborCost, paidHours, type OvertimeRules } from "@/lib/labor-cost";
+import { LABOR_RULE_LABEL } from "@/lib/labor-rules";
 import { formatHours, formatMoney } from "@/lib/format";
 import { cn } from "@/lib/cn";
 
-// Haftalık saat özeti: kişi başı toplam; İş Kanunu sınırları (haftalık 45, günlük 11 saat)
-// plan yayınlanmadan görünür. Sınırlar sunucudaki ShiftRuleChecker ile aynı.
-const WEEK_LIMIT = 45;
-const DAY_LIMIT = 11;
-const hoursOf = (s: ShiftDto) => Math.max(0, (Date.parse(s.endTime) - Date.parse(s.startTime)) / 3_600_000);
+// Haftalık saat özeti: kişi başı planlanan toplam. Rozetler sunucunun kanun denetiminden gelir.
 
 export default function WeekSummary({
   shifts,
@@ -18,25 +14,28 @@ export default function WeekSummary({
   overtime,
   staff,
   showCost,
+  issues,
 }: {
   shifts: ShiftDto[];
   positions: PositionDto[];
-  overtime: { thresholdHours: number; multiplier: number };
+  overtime: OvertimeRules;
   staff: StaffDto[];
   showCost: boolean;
+  issues: ScheduleIssueDto[];
 }) {
   const cost = estimateLaborCost(shifts, positions, overtime, staff);
-  const people = new Map<string, { name: string; total: number; days: Map<string, number> }>();
+  const paid = paidHours(shifts, overtime);
+  const hoursOf = (s: ShiftDto) => paid.get(s.id) ?? 0;
+  const strict = issues.some((i) => i.needsReason);
+  const people = new Map<string, { name: string; total: number }>();
   let openCount = 0;
   for (const s of shifts) {
     if (!s.userId) {
       openCount++;
       continue;
     }
-    const p = people.get(s.userId) ?? { name: s.userFullName ?? "İsimsiz", total: 0, days: new Map<string, number>() };
-    const day = shiftDay(s.startTime);
+    const p = people.get(s.userId) ?? { name: s.userFullName ?? "İsimsiz", total: 0 };
     p.total += hoursOf(s);
-    p.days.set(day, (p.days.get(day) ?? 0) + hoursOf(s));
     people.set(s.userId, p);
   }
   const rows = [...people.entries()].sort((a, b) => b[1].total - a[1].total);
@@ -46,7 +45,7 @@ export default function WeekSummary({
     <Card className="overflow-hidden">
       <CardHeader
         title="Haftalık saatler"
-        description={`Toplam ${formatHours(total)}${openCount ? ` · ${openCount} açık vardiya` : ""}`}
+        description={`Toplam ${formatHours(total)}${overtime.breakAfterHours > 0 ? " (otomatik mola düşüldü)" : ""}${openCount ? ` · ${openCount} açık vardiya` : ""}`}
         divider
       />
       {showCost && (
@@ -90,8 +89,9 @@ export default function WeekSummary({
       )}
       <ul className="grid gap-x-8 px-5 py-2 sm:grid-cols-2 xl:grid-cols-3">
         {rows.map(([id, p]) => {
-          const longDays = [...p.days].filter(([, h]) => h > DAY_LIMIT);
-          const over = p.total > WEEK_LIMIT;
+          const limit = overtime.thresholdHours;
+          const rules = [...new Set(issues.filter((i) => i.userId === id).map((i) => i.rule))];
+          const over = p.total > limit;
           return (
             <li key={id} className="flex items-center gap-3 py-2.5">
               <Avatar name={p.name} size="sm" />
@@ -99,20 +99,19 @@ export default function WeekSummary({
                 <div className="flex items-baseline justify-between gap-2">
                   <span className="truncate text-[13px] font-medium text-ink">{p.name}</span>
                   <span className="shrink-0 text-xs tabular-nums text-muted">
-                    {formatHours(p.total)} / {WEEK_LIMIT}
+                    {formatHours(p.total)} / {limit}
                   </span>
                 </div>
                 <div aria-hidden="true" className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-subtle">
                   <div
-                    className={cn("h-full rounded-full", over ? "bg-danger" : p.total > WEEK_LIMIT - 5 ? "bg-warning" : "bg-primary")}
-                    style={{ width: `${Math.min(100, (p.total / WEEK_LIMIT) * 100)}%` }}
+                    className={cn("h-full rounded-full", over ? "bg-danger" : p.total > limit - 5 ? "bg-warning" : "bg-primary")}
+                    style={{ width: `${Math.min(100, (p.total / limit) * 100)}%` }}
                   />
                 </div>
-                {(over || longDays.length > 0) && (
+                {rules.length > 0 && (
                   <div className="mt-1.5 flex flex-wrap gap-1">
-                    {over && <Badge tone="danger">Haftalık sınır aşıldı</Badge>}
-                    {longDays.map(([day]) => (
-                      <Badge key={day} tone="warning">{formatWeekdayShort(day)} 11 saati aşıyor</Badge>
+                    {rules.map((r) => (
+                      <Badge key={r} tone={strict && r !== 6 ? "warning" : "neutral"}>{LABOR_RULE_LABEL[r]}</Badge>
                     ))}
                   </div>
                 )}

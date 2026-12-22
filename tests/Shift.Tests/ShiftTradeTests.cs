@@ -182,7 +182,7 @@ public class ShiftTradeTests
         c.Db.Shifts.Add(Sh(c, c.A, mon.AddDays(7).AddHours(9)));
         await c.Db.SaveChangesAsync();
 
-        var h = new CopyWeekHandler(c.Db, new ShiftRuleChecker(c.Db));
+        var h = new CopyWeekHandler(c.Db, new ShiftRuleChecker(c.Db), c.As(c.Mgr).Cu);
         var r = await h.Handle(new CopyWeekCommand(c.Branch, DateOnly.FromDateTime(mon), DateOnly.FromDateTime(mon.AddDays(7))), default);
         Assert.Equal(1, r.Copied);
         Assert.Equal(1, r.Skipped);

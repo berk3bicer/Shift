@@ -1,19 +1,15 @@
 import Link from "next/link";
 import { positionTone } from "@/lib/position-color";
-import { ShiftStatus } from "@/lib/types";
-import type { BranchDto, ShiftDto, TimeOffRequestDto, ShiftNoteDto, StaffDto, PositionDto, PendingShiftSwapDto, ShiftTradeDto } from "@/lib/types";
+import { NOTE_CATEGORY, dayLabel } from "@/lib/notes";
+import { NoteCategory, ShiftStatus } from "@/lib/types";
+import type { BranchDto, OpenCoverDto, ShiftDto, TimeOffRequestDto, ShiftNoteDto, StaffDto, PositionDto, PendingShiftSwapDto, ShiftTradeDto } from "@/lib/types";
 import { ArrowRight, CalendarCheck, CircleCheck, Clock, MessageSquare, Users, CalendarX2 } from "lucide-react";
-import { Avatar, Card, CardHeader, ButtonLink, EmptyState, StatCard } from "@/components/ui";
-import { formatDayLong, formatDayRange, formatTime, greeting } from "@/lib/date";
+import { Avatar, Badge, Card, CardHeader, ButtonLink, EmptyState, StatCard } from "@/components/ui";
+import { addDaysIso, formatDayLong, formatDayRange, formatInstantTime, formatTime, greeting, mondayOf } from "@/lib/date";
 import { formatHours } from "@/lib/format";
 import { TIME_OFF_TYPE } from "@/lib/status";
 import PoolRequests from "./PoolRequests";
 import TradeRequests from "./TradeRequests";
-
-// createdAt gerçek UTC anı (duvar saati değil) → işletme saat dilimiyle biçimle.
-function noteTime(iso: string): string {
-  return new Intl.DateTimeFormat("tr-TR", { timeZone: "Europe/Istanbul", hour: "2-digit", minute: "2-digit" }).format(new Date(iso));
-}
 
 function shiftHours(s: ShiftDto): number {
   return Math.max(0, (Date.parse(s.endTime) - Date.parse(s.startTime)) / 3_600_000);
@@ -23,9 +19,15 @@ export default function DashboardBoard({
   branch,
   todayShifts,
   weekShifts,
+  unpublishedWeek,
+  covers,
+  lateChecklists,
+  outReadings,
   pendingTimeOffs,
   pendingAvailabilities,
   recentNotes,
+  openNotes,
+  struggling,
   staffList,
   positions,
   poolRequests,
@@ -37,9 +39,15 @@ export default function DashboardBoard({
   branch: BranchDto;
   todayShifts: ShiftDto[];
   weekShifts: ShiftDto[];
+  unpublishedWeek: { weekStart: string; drafts: number } | null;
+  covers: OpenCoverDto[];
+  lateChecklists: string[];
+  outReadings: number;
   pendingTimeOffs: TimeOffRequestDto[];
   pendingAvailabilities: number;
-  recentNotes: ShiftNoteDto[];
+  recentNotes: ShiftNoteDto[]; // dün ve bugün
+  openNotes: ShiftNoteDto[]; // hallolmamış arıza ve biten ürünler
+  struggling: string[]; // son üç vardiya cevabının üçü de zor olanlar
   staffList: StaffDto[];
   positions: PositionDto[];
   poolRequests: PendingShiftSwapDto[];
@@ -56,13 +64,49 @@ export default function DashboardBoard({
 
   const drafts = weekShifts.filter((s) => s.status === ShiftStatus.Draft).length;
   const weekOpen = weekShifts.filter((s) => !s.userId && s.startTime.slice(0, 10) >= todayStr).length;
+  // Yanıtsız kalan varsa önce o; bağlantı vardiyanın kendi haftasını açar.
+  const stuck = covers.filter((c) => c.waiting === 0).length;
+  const firstCover = covers.find((c) => c.waiting === 0) ?? covers[0];
   const todo = [
     drafts > 0 && { href: "/schedule", text: `${drafts} vardiya yayınlanmadı`, hint: "Ekip henüz görmüyor" },
+    weekShifts.length > 0 && unpublishedWeek && {
+      href: `/schedule?week=${unpublishedWeek.weekStart}`,
+      text: `${formatDayRange(unpublishedWeek.weekStart, addDaysIso(unpublishedWeek.weekStart, 6))} haftası yayınlanmadı`,
+      hint: unpublishedWeek.drafts > 0 ? `${unpublishedWeek.drafts} taslak bekliyor` : "Şablondan doldurabilir ya da bu haftayı aktarabilirsin",
+    },
+    covers.length > 0 && {
+      href: `/schedule?week=${mondayOf(new Date(firstCover.startTime))}`,
+      text: `${covers.length} vardiyaya kişi aranıyor`,
+      hint:
+        stuck === 0 ? "Yanıt bekleniyor"
+        : covers.length === 1 ? "Sorduğun kimse gelemiyor, başkasına sor"
+        : `${stuck} tanesine sorduğun kimse gelemiyor`,
+    },
+    outReadings > 0 && {
+      href: "/checklists",
+      text: `${outReadings} ölçüm sınır dışında`,
+      hint: "Ne yapıldığına bak ya da yeniden ölçtür",
+    },
+    lateChecklists.length > 0 && {
+      href: "/checklists",
+      text: `${lateChecklists.length} kontrol listesi saatinde bitmedi`,
+      hint: lateChecklists.join(", "),
+    },
+    openNotes.length > 0 && {
+      href: "/shift-notes",
+      text: `${openNotes.length} arıza ya da biten ürün bekliyor`,
+      hint: [...new Set(openNotes.map((n) => n.subject ?? n.content))].slice(0, 3).join(", "),
+    },
+    struggling.length > 0 && {
+      href: "/pulse",
+      text: `${struggling.join(", ")} üst üste zor vardiya geçirdi`,
+      hint: "Kısa bir sohbet iyi gelebilir",
+    },
     weekOpen > 0 && { href: "/schedule", text: `${weekOpen} açık vardiya`, hint: "Bu hafta kimseye atanmadı" },
     pendingTimeOffs.length > 0 && { href: "/timeoff", text: `${pendingTimeOffs.length} izin talebi bekliyor`, hint: "Onayla ya da reddet" },
     pendingAvailabilities > 0 && { href: "/availability", text: `${pendingAvailabilities} müsaitlik talebi bekliyor`, hint: "Onaylarsan müsaitliğe yazılır" },
     weekShifts.length === 0 && { href: "/schedule", text: "Bu haftanın çizelgesi boş", hint: "Vardiya ekle ya da geçen haftayı kopyala" },
-  ].filter((x) => x !== false);
+  ].filter((x) => !!x);
 
   return (
     <div className="space-y-6">
@@ -199,9 +243,14 @@ export default function DashboardBoard({
                           {note.createdByUserName ?? "Bilinmeyen"}
                         </span>
                       </span>
-                      <span className="shrink-0 text-xs tabular-nums text-faint">{noteTime(note.createdAt)}</span>
+                      <span className="flex shrink-0 items-center gap-2 text-xs tabular-nums text-muted">
+                        {note.category !== NoteCategory.Handover && (
+                          <Badge tone={NOTE_CATEGORY[note.category].tone}>{NOTE_CATEGORY[note.category].label}</Badge>
+                        )}
+                        {note.noteDate === todayStr ? formatInstantTime(note.createdAt) : dayLabel(note.noteDate, todayStr)}
+                      </span>
                     </div>
-                    <p className="mt-1.5 line-clamp-2 text-sm text-muted">{note.content}</p>
+                    <p className="mt-1.5 line-clamp-2 text-sm text-muted">{[note.subject, note.content].filter(Boolean).join(": ")}</p>
                   </li>
                 ))}
               </ul>

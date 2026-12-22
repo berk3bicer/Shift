@@ -32,5 +32,6 @@ public class Attachment : BaseEntity, ITenantEntity
 public enum AttachmentOwnerType
 {
     Task = 0,              // TaskItem — tamamlanan göreve kanıt fotoğrafı (spec 2.1)
-    ChecklistRunItem = 1   // checklist madde işareti — fotoğraflı doğrulama (spec 2.2)
+    ChecklistRunItem = 1,  // checklist madde işareti — fotoğraflı doğrulama (spec 2.2)
+    TrainingCard = 2       // eğitim kartının örnek fotoğrafı
 }

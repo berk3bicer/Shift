@@ -1,7 +1,7 @@
 using MediatR;
 using Microsoft.EntityFrameworkCore;
 using Shift.Application.Common.Interfaces;
-using Shift.Domain.Entities;
+using Shift.Application.Common.Services;
 
 namespace Shift.Application.Features.Checklists.Update;
 
@@ -21,30 +21,41 @@ public class UpdateChecklistHandler : IRequestHandler<UpdateChecklistCommand, Un
         if (checklist is null)
             throw new InvalidOperationException("Kontrol listesi şablonu bulunamadı.");
 
-        checklist.Name = request.Name;
-        checklist.Type = request.Type;
+        await ChecklistInputs.ApplyAsync(_db, checklist, request, ct);
         checklist.UpdatedAt = DateTime.UtcNow;
 
-        // Maddeleri TAMAMEN değiştir: eskileri ayrı sorguyla çekip AÇIKÇA sil, yenileri
-        // açık FK ile ekle. Navigation koleksiyonuna dokunmuyoruz → EF fixup'ı tetiklenmez
-        // (sağlayıcılar arası tutarlı). Run'lar metni snapshot'ladığı için madde Id
-        // değişimi geçmişi etkilemez.
-        var oldItems = await _db.ChecklistItems.Where(i => i.ChecklistId == checklist.Id).ToListAsync(ct);
-        _db.ChecklistItems.RemoveRange(oldItems);
-
-        for (var index = 0; index < request.Items.Count; index++)
+        // Maddeleri TAMAMEN değiştir: eskileri açıkça sil, yenileri açık FK ile ekle.
+        _db.ChecklistItems.RemoveRange(await _db.ChecklistItems.Where(i => i.ChecklistId == checklist.Id).ToListAsync(ct));
+        var items = ChecklistInputs.Items(request);
+        foreach (var item in items)
         {
-            _db.ChecklistItems.Add(new ChecklistItem
+            item.ChecklistId = checklist.Id;
+            _db.ChecklistItems.Add(item);
+        }
+
+        var today = DateOnly.FromDateTime(BusinessTime.Now());
+        foreach (var run in await ChecklistInputs.UntouchedAsync(_db, checklist.Id, today, ct))
+        {
+            var elsewhere = checklist.BranchId is { } b && b != run.BranchId;
+            if (run.StartedByUserId is null && (elsewhere || !ChecklistPlanner.RunsOn(checklist.Days, run.RunDate)))
             {
-                Text = request.Items[index],
-                SortOrder = index,
-                ChecklistId = checklist.Id
-                // TenantId interceptor'dan; yeni eklenen ITenantEntity damgalanır.
-            });
+                _db.ChecklistRuns.Remove(run);   // kendiliğinden açılmıştı, artık o güne/şubeye ait değil
+                continue;
+            }
+            run.ChecklistName = checklist.Name;
+            run.Type = checklist.Type;
+            run.InLogbook = checklist.InLogbook;
+            _db.ChecklistRunItems.RemoveRange(run.Items.ToList());
+            foreach (var item in items)
+            {
+                var copy = ChecklistPlanner.Copy(item);
+                copy.TenantId = checklist.TenantId;
+                copy.ChecklistRunId = run.Id;
+                _db.ChecklistRunItems.Add(copy);
+            }
         }
 
         await _db.SaveChangesAsync(ct);
-
         return Unit.Value;
     }
 }

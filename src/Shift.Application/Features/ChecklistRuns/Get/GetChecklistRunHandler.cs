@@ -1,6 +1,8 @@
 using MediatR;
 using Microsoft.EntityFrameworkCore;
 using Shift.Application.Common.Interfaces;
+using Shift.Application.Common.Services;
+using Shift.Application.Features.ChecklistRuns.Logbook;
 using Shift.Domain.Entities;
 
 namespace Shift.Application.Features.ChecklistRuns.Get;
@@ -38,7 +40,7 @@ public class GetChecklistRunHandler
                 r.CompletedAt,
                 r.CompletedByUserId,
                 CompletedByUserName = r.CompletedByUser != null ? r.CompletedByUser.FullName : null,
-                CheckedCount = r.Items.Count(i => i.IsChecked),
+                CheckedCount = r.Items.Count(i => i.IsChecked || i.IsSkipped),
                 TotalCount = r.Items.Count,
                 Items = r.Items
                     .OrderBy(i => i.SortOrder)
@@ -51,7 +53,13 @@ public class GetChecklistRunHandler
                         i.CheckedByUserId,
                         CheckedByUserName = i.CheckedByUser != null ? i.CheckedByUser.FullName : null,
                         i.CheckedAt,
-                        i.Note
+                        i.Note,
+                        i.Kind,
+                        i.Unit,
+                        i.Value,
+                        i.Min,
+                        i.Max,
+                        i.IsSkipped
                     })
                     .ToList()
             })
@@ -63,6 +71,8 @@ public class GetChecklistRunHandler
         // OwnerType=ChecklistRunItem + OwnerId ∈ bu run'ın madde id'leri. N+1 yok: hepsini
         // tek sorguyla çek, sonra her biri için presigned indirme URL'i üret.
         var itemIds = run.Items.Select(i => i.Id).ToList();
+
+        var readings = await ChecklistReadings.LoadAsync(_db, itemIds, ct);
 
         var attachmentRows = await _db.Attachments
             .Where(a => a.OwnerType == AttachmentOwnerType.ChecklistRunItem
@@ -82,6 +92,9 @@ public class GetChecklistRunHandler
             }
             list.Add(new ChecklistItemAttachmentDto(a.Id, a.FileName, a.ContentType, url));
         }
+
+        var plan = (await ChecklistPlanner.ForRunsAsync(_db, [(run.Id, run.ChecklistId, run.BranchId, run.RunDate)], ct))
+            .GetValueOrDefault(run.Id);
 
         // ── 3) DTO'yu birleştir ──
         return new ChecklistRunDto(
@@ -110,7 +123,10 @@ public class GetChecklistRunHandler
                 i.Note,
                 attachmentsByItem.TryGetValue(i.Id, out var atts)
                     ? atts
-                    : new List<ChecklistItemAttachmentDto>()))
-                .ToList());
+                    : new List<ChecklistItemAttachmentDto>(),
+                (int)i.Kind, i.Unit, i.Value, i.IsSkipped, i.Min, i.Max, readings[i.Id].ToList()))
+                .ToList(),
+            plan?.DueAt,
+            plan?.Assignees.Select(a => new ChecklistAssigneeDto(a.UserId, a.FullName)).ToList() ?? []);
     }
 }

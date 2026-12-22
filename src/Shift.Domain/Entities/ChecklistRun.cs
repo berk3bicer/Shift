@@ -27,6 +27,7 @@ public class ChecklistRun : BaseEntity, ITenantEntity
     // adlandırılsa/pasifleşse bile bu çalıştırma ne olduğunu kendi içinde taşır.
     public string ChecklistName { get; set; } = null!;
     public ChecklistType Type { get; set; }
+    public bool InLogbook { get; set; }
 
     // Çalıştırmayı kim başlattı (token'dan). Personel silinse run durur → SetNull.
     public Guid? StartedByUserId { get; set; }
@@ -62,6 +63,16 @@ public class ChecklistRunItem : BaseEntity, ITenantEntity
     public User? CheckedByUser { get; set; }
     public DateTime? CheckedAt { get; set; }     // ne zaman işaretlendi
 
-    // Opsiyonel not ("dolap 4°C"). Tipli/zorunlu sıcaklık değeri Modül 6 (HACCP) işi.
+    // Opsiyonel not; atlanan maddede neden yapılamadığı.
     public string? Note { get; set; }
+
+    // Şablondan donmuş kopya + sayı maddesinde yazılan değer.
+    public ChecklistItemKind Kind { get; set; }
+    public string? Unit { get; set; }
+    public decimal? Min { get; set; }
+    public decimal? Max { get; set; }
+    public decimal? Value { get; set; }     // son ölçüm; hepsi ChecklistReading'de
+
+    // Yapılamadı ("makine bozuk"): liste yine bitebilir, yönetici nedeni görür.
+    public bool IsSkipped { get; set; }
 }

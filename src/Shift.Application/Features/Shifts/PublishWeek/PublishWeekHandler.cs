@@ -1,6 +1,7 @@
 using MediatR;
 using Microsoft.EntityFrameworkCore;
 using Shift.Application.Common.Interfaces;
+using Shift.Application.Common.Services;
 using Shift.Domain.Entities;
 
 namespace Shift.Application.Features.Shifts.PublishWeek;
@@ -9,10 +10,12 @@ public class PublishWeekHandler
     : IRequestHandler<PublishWeekCommand, PublishWeekResult>
 {
     private readonly IShiftDbContext _db;
+    private readonly ICurrentUserProvider _currentUser;
 
-    public PublishWeekHandler(IShiftDbContext db)
+    public PublishWeekHandler(IShiftDbContext db, ICurrentUserProvider currentUser)
     {
         _db = db;
+        _currentUser = currentUser;
     }
 
     public async Task<PublishWeekResult> Handle(
@@ -34,6 +37,9 @@ public class PublishWeekHandler
 
         if (draftShifts.Count == 0)
             return new PublishWeekResult(0, 0);
+
+        await LaborCompliance.RequireReasonsAsync(
+            _db, _currentUser.GetUserId(), request.BranchId, draftShifts, request.LaborReason, ct);
 
         // ── Hepsini Published'a geçir ──
         var now = DateTime.UtcNow;

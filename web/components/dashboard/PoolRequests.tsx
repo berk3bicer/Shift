@@ -61,6 +61,13 @@ export default function PoolRequests({ requests }: { requests: PendingShiftSwapD
                     {r.positionName} · {r.branchName} · {formatDayShort(r.startTime.slice(0, 10))} {formatTime(r.startTime)}–
                     {formatTime(r.endTime)}
                   </p>
+                  {r.warnings.length > 0 && (
+                    <ul className="mt-1.5 space-y-1 text-xs leading-4 text-warning-ink">
+                      {r.warnings.map((w) => (
+                        <li key={w}>{w}</li>
+                      ))}
+                    </ul>
+                  )}
                 </div>
               </div>
               <div className="flex shrink-0 items-center gap-2">

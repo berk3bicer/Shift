@@ -1,111 +1,91 @@
 "use client";
 
 import { useState } from "react";
-import type { ShiftNoteDto, BranchDto } from "@/lib/types";
-import { createShiftNote, deleteShiftNote } from "@/lib/api-client";
 import { useRouter } from "next/navigation";
-import { ChevronLeft, ChevronRight, NotebookPen, Trash2 } from "lucide-react";
-import { Alert, Avatar, PageHeader, Button, Card, EmptyState, IconButton, Textarea } from "@/components/ui";
+import { ChevronLeft, ChevronRight, NotebookPen } from "lucide-react";
+import type { BranchDto, DaySummaryDto, NoteCategory, PositionDto, ShiftNoteDto, StaffDto } from "@/lib/types";
 import { addDaysIso, formatDayLong, todayIso } from "@/lib/date";
+import { Alert, Button, Card, CardHeader, EmptyState, IconButton, PageHeader, useConfirm } from "@/components/ui";
+import NoteForm from "@/components/notes/NoteForm";
+import NoteItem from "@/components/notes/NoteItem";
+import NoteTaskModal from "@/components/notes/NoteTaskModal";
+import { useNoteActions } from "@/components/notes/useNoteActions";
+import DaySummaryCard from "./DaySummaryCard";
+import NotesTabs from "./NotesTabs";
 
-const errMsg = (e: unknown) => (e instanceof Error ? e.message : "");
-
+// Günün defteri: solda notlar, sağda gün özeti ve hallolmayı bekleyen arıza/ürünler.
 export default function ShiftNotesBoard({
-  initialNotes,
+  notes,
+  openNotes,
+  summary,
+  subjects,
   branch,
   noteDate,
-  currentUserId,
-  currentUserRoles,
+  userId,
+  canDeleteAny,
+  staff,
+  positions,
 }: {
-  initialNotes: ShiftNoteDto[];
+  notes: ShiftNoteDto[];
+  openNotes: ShiftNoteDto[]; // önceki günlerden kalanlar; yalnız bugüne bakarken dolu
+  summary: DaySummaryDto | null;
+  subjects: Partial<Record<NoteCategory, string[]>>;
   branch: BranchDto;
   noteDate: string;
-  currentUserId: string;
-  currentUserRoles: string[];
+  userId: string;
+  canDeleteAny: boolean;
+  staff: StaffDto[];
+  positions: PositionDto[];
 }) {
   const router = useRouter();
-  const [notes, setNotes] = useState<ShiftNoteDto[]>(initialNotes);
-  const [newContent, setNewContent] = useState("");
-  const [isSubmitting, setIsSubmitting] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const { confirm, confirmDialog } = useConfirm();
+  const { busyId, error, setError, refresh, read, resolve, remove } = useNoteActions(branch.id);
+  const [taskNote, setTaskNote] = useState<ShiftNoteDto | null>(null);
+  const today = todayIso();
+  const unread = notes.filter((n) => !n.readByMe);
 
-  // Gün 17 - Capability (Yetenek) Mantığı:
-  // UI'da "silebilir mi?" kararını rol üzerinden türetiyoruz. Backend de aynısını yapacak.
-  const canDeleteAny = currentUserRoles.includes("Owner") || currentUserRoles.includes("Manager");
+  const goToDay = (iso: string) => router.push(iso === today ? "/shift-notes" : `/shift-notes?date=${iso}`);
 
-  const goToDay = (iso: string) => {
-    router.push(iso === todayIso() ? "/shift-notes" : `/shift-notes?date=${iso}`);
-  };
+  async function askDelete(note: ShiftNoteDto) {
+    const ok = await confirm({
+      title: "Notu sil",
+      description: note.task ? "Not ekibin defterinden de kalkar. Açılan görev panoda durur." : "Not ekibin defterinden de kalkar.",
+      confirmLabel: "Sil",
+      tone: "danger",
+    });
+    if (ok) remove(note.id);
+  }
 
-  const handleAddNote = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!newContent.trim()) return;
-
-    setIsSubmitting(true);
-    setError(null);
-
-    const tempId = "mock-sn-" + Date.now();
-    const newNote: ShiftNoteDto = {
-      id: tempId,
-      branchId: branch.id,
-      noteDate,
-      content: newContent.trim(),
-      createdByUserId: currentUserId,
-      createdByUserName: "Sen", // optimistic geçici ad; refresh'te gerçek ad gelir
-      createdAt: new Date().toISOString()
-    };
-
-    // Optimistic UI update: Yeni notu akışa ekle (Üste ekleyelim)
-    setNotes(prev => [newNote, ...prev]);
-    setNewContent("");
-
-    try {
-      await createShiftNote({
-        branchId: branch.id,
-        noteDate,
-        content: newNote.content
-      });
-
-      if (process.env.NEXT_PUBLIC_USE_MOCK !== "true") {
-        router.refresh();
-      }
-    } catch (err) {
-      setError(errMsg(err) || "Not eklenemedi");
-      // Rollback
-      setNotes(prev => prev.filter(n => n.id !== tempId));
-    } finally {
-      setIsSubmitting(false);
-    }
-  };
-
-  const handleDeleteNote = async (id: string) => {
-    const previousNotes = [...notes];
-    
-    // Optimistic Delete
-    setNotes(prev => prev.filter(n => n.id !== id));
-
-    try {
-      await deleteShiftNote(id);
-      if (process.env.NEXT_PUBLIC_USE_MOCK !== "true") {
-        router.refresh();
-      }
-    } catch (err) {
-      setError(errMsg(err) || "Not silinemedi");
-      setNotes(previousNotes); // Rollback
-    }
-  };
-
-  // Notları tarihe göre yeniden eskiye (en son yazılan en üstte) sırala
-  const sortedNotes = [...notes].sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
-  const timeOf = (iso: string) =>
-    new Date(iso).toLocaleTimeString("tr-TR", { hour: "2-digit", minute: "2-digit", timeZone: "Europe/Istanbul" });
+  const item = (n: ShiftNoteDto, showDay = false) => (
+    <NoteItem
+      key={n.id}
+      note={n}
+      userId={userId}
+      showDay={showDay}
+      markNew={!showDay}
+      busy={busyId === n.id}
+      onResolve={(done) => resolve(n.id, done)}
+      onTask={() => setTaskNote(n)}
+      onDelete={canDeleteAny || n.createdByUserId === userId ? () => askDelete(n) : undefined}
+    />
+  );
 
   return (
-    <div className="max-w-3xl">
-      <PageHeader
-        title="Vardiya Defteri"
-        description="Vardiyalar arası devir notları ve gelişmeler."
-      >
+    <div>
+      {confirmDialog}
+      {taskNote && (
+        <NoteTaskModal
+          note={taskNote}
+          staff={staff}
+          positions={positions}
+          onClose={() => setTaskNote(null)}
+          onCreated={() => {
+            setTaskNote(null);
+            refresh();
+          }}
+        />
+      )}
+      <PageHeader title="Vardiya Defteri" description="Akşam olanı sabaha, sabah olanı akşama taşır." actions={<NotesTabs value="day" />}>
         <div className="flex flex-wrap items-center gap-2">
           <IconButton type="button" variant="secondary" label="Önceki gün" onClick={() => goToDay(addDaysIso(noteDate, -1))}>
             <ChevronLeft />
@@ -114,69 +94,48 @@ export default function ShiftNotesBoard({
           <IconButton type="button" variant="secondary" label="Sonraki gün" onClick={() => goToDay(addDaysIso(noteDate, 1))}>
             <ChevronRight />
           </IconButton>
-          {noteDate !== todayIso() && (
-            <Button type="button" variant="secondary" size="sm" onClick={() => goToDay(todayIso())}>
-              Bugün
-            </Button>
+          {noteDate !== today && (
+            <Button type="button" variant="secondary" size="sm" onClick={() => goToDay(today)}>Bugün</Button>
           )}
         </div>
       </PageHeader>
 
-      <div className="space-y-6">
-        {error && (
-          <Alert tone="danger" onDismiss={() => setError(null)}>
-            {error}
-          </Alert>
-        )}
+      {error && <Alert tone="danger" className="mb-4" onDismiss={() => setError(null)}>{error}</Alert>}
 
-        <Card>
-          <form onSubmit={handleAddNote} className="space-y-3 p-4">
-            <Textarea
-              value={newContent}
-              onChange={(e) => setNewContent(e.target.value)}
-              placeholder="Bir sonraki vardiya için not bırak..."
-              aria-label="Yeni not"
-              required
-            />
-            <div className="flex items-center justify-between gap-3">
-              <span className="text-xs text-muted">Notlar düzenlenemez. Yanlışsa silip yenisini ekle.</span>
-              <Button type="submit" loading={isSubmitting} disabled={!newContent.trim()}>
-                Notu kaydet
-              </Button>
-            </div>
-          </form>
-        </Card>
-
-        {sortedNotes.length === 0 ? (
-          <EmptyState bordered icon={<NotebookPen />} title="Bu gün için not yok" description="Yazdığın notlar burada görünür." />
-        ) : (
+      <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
+        <div className="space-y-6">
           <Card>
-            <ul className="divide-y divide-line">
-              {sortedNotes.map((note) => {
-                const canDelete = canDeleteAny || note.createdByUserId === currentUserId;
-                return (
-                  <li key={note.id} className="flex gap-3 px-5 py-3.5">
-                    <Avatar name={note.createdByUserName} size="sm" />
-                    <div className="min-w-0 flex-1">
-                      <div className="flex items-center gap-2">
-                        <span className="text-sm font-medium text-ink">
-                          {note.createdByUserName ?? "Bilinmeyen kullanıcı"}
-                        </span>
-                        <span className="text-xs tabular-nums text-faint">{timeOf(note.createdAt)}</span>
-                      </div>
-                      <p className="mt-1 whitespace-pre-wrap text-sm text-ink-soft">{note.content}</p>
-                    </div>
-                    {canDelete && (
-                      <IconButton type="button" size="sm" label="Notu sil" onClick={() => handleDeleteNote(note.id)}>
-                        <Trash2 />
-                      </IconButton>
-                    )}
-                  </li>
-                );
-              })}
-            </ul>
+            <NoteForm
+              branchId={branch.id}
+              noteDate={noteDate === today ? null : noteDate}
+              subjects={subjects}
+              onSaved={(day) => (day === noteDate ? refresh() : goToDay(day))}
+            />
           </Card>
-        )}
+          {notes.length === 0 ? (
+            <EmptyState bordered icon={<NotebookPen />} title="Bu gün için not yok" description="Yazılan notlar burada görünür." />
+          ) : (
+            <Card className="overflow-hidden">
+              {unread.length > 0 && (
+                <div className="flex items-center justify-between gap-3 border-b border-line bg-subtle px-4 py-2.5 sm:px-5">
+                  <p className="text-sm text-ink-soft">{unread.length} not okumadın</p>
+                  <Button type="button" size="sm" loading={busyId === "read"} onClick={() => read(unread.map((n) => n.id))}>Okudum</Button>
+                </div>
+              )}
+              <ul className="divide-y divide-line">{notes.map((n) => item(n))}</ul>
+            </Card>
+          )}
+        </div>
+
+        <div className="space-y-6">
+          {summary && <DaySummaryCard summary={summary} isToday={noteDate === today} />}
+          {openNotes.length > 0 && (
+            <Card className="overflow-hidden">
+              <CardHeader divider title="Bekleyenler" description="Önceki günlerden kalan arıza ve ürünler" />
+              <ul className="divide-y divide-line">{openNotes.map((n) => item(n, true))}</ul>
+            </Card>
+          )}
+        </div>
       </div>
     </div>
   );

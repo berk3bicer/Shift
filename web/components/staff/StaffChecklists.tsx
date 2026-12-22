@@ -2,6 +2,7 @@
 
 import { ClipboardCheck, Play } from "lucide-react";
 import type { ChecklistDto, ChecklistRunDto } from "@/lib/types";
+import { runsOn } from "@/lib/checklist";
 import { CHECKLIST_TYPE, metaOr } from "@/lib/status";
 import ChecklistRunCard from "@/components/checklists/ChecklistRunCard";
 import { useChecklistRuns } from "@/components/checklists/useChecklistRuns";
@@ -13,33 +14,42 @@ export default function StaffChecklists({
   initialRuns,
   branchId,
   today,
+  now,
+  myId,
 }: {
   checklists: ChecklistDto[];
   initialRuns: ChecklistRunDto[];
   branchId: string;
   today: string;
+  now: string;
+  myId: string;
 }) {
-  const { runs, error, setError, startingId, start, uploadingItemId, toggle, addPhoto } =
+  const { runs, error, setError, startingId, start, uploadingItemId, save, correct, addPhoto } =
     useChecklistRuns(initialRuns, branchId, today);
 
   const late = runs.filter((r) => r.runDate < today);
   const current = runs.filter((r) => r.runDate >= today);
-  const waiting = checklists.filter((c) => !current.some((r) => r.checklistId === c.id));
+  const isMine = (r: ChecklistRunDto) => r.assignees.some((a) => a.userId === myId);
+  const mine = current.filter(isMine);
+  const others = current.filter((r) => !isMine(r));
+  // Elle başlatılanlar + bugün açılması gerekip açılmamış olanlar. Başka günün listesi gösterilmez.
+  const waiting = checklists.filter(
+    (c) => (c.days === 0 || runsOn(c.days, today)) && !current.some((r) => r.checklistId === c.id));
 
-  if (runs.length === 0 && checklists.length === 0) {
+  if (runs.length === 0 && waiting.length === 0) {
     return (
       <EmptyState
         bordered
         icon={<ClipboardCheck />}
-        title="Henüz kontrol listesi yok"
-        description="Yöneticin bir liste hazırladığında burada görünür."
+        title="Bugün liste yok"
+        description="Sana bir liste düştüğünde burada görünür."
       />
     );
   }
 
   const cards = (list: ChecklistRunDto[]) =>
     list.map((run) => (
-      <ChecklistRunCard key={run.id} run={run} uploadingItemId={uploadingItemId} onToggle={toggle} onPhoto={addPhoto} />
+      <ChecklistRunCard key={run.id} run={run} now={now} uploadingItemId={uploadingItemId} onSave={save} onCorrect={correct} onPhoto={addPhoto} />
     ));
 
   return (
@@ -57,10 +67,17 @@ export default function StaffChecklists({
         </section>
       )}
 
-      {current.length > 0 && (
+      {mine.length > 0 && (
         <section className="space-y-3">
-          <h2 className="text-heading text-ink">Bugün</h2>
-          {cards(current)}
+          <h2 className="text-heading text-ink">Sana düşen</h2>
+          {cards(mine)}
+        </section>
+      )}
+
+      {others.length > 0 && (
+        <section className="space-y-3">
+          <h2 className="text-heading text-ink">{mine.length > 0 ? "Diğer listeler" : "Bugün"}</h2>
+          {cards(others)}
         </section>
       )}
 

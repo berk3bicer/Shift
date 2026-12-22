@@ -15,7 +15,16 @@ public record ChecklistDto(
     int Type,
     string Name,
     bool IsActive,
-    IReadOnlyList<ChecklistItemDto> Items
+    IReadOnlyList<ChecklistItemDto> Items,
+    int Days,
+    Guid? BranchId,
+    string? BranchName,
+    Guid? PositionId,
+    string? PositionName,
+    TimeOnly? DueTime,
+    bool NotifyMissed,
+    bool InLogbook,
+    bool CanEdit   // isteği yapan bu listeyi değiştirebilir mi (kural: AccessPolicy)
 );
 
-public record ChecklistItemDto(Guid Id, string Text, int SortOrder);
+public record ChecklistItemDto(Guid Id, string Text, int SortOrder, int Kind, string? Unit, decimal? Min, decimal? Max);

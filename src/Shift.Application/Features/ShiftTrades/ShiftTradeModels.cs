@@ -16,7 +16,11 @@ public record ShiftTradeDto(
     Guid TargetUserId, string TargetName,
     DateOnly? WeekStart, string? Note, DateTime CreatedAt,
     IReadOnlyList<TradeShiftDto> RequesterShifts,
-    IReadOnlyList<TradeShiftDto> TargetShifts);
+    IReadOnlyList<TradeShiftDto> TargetShifts)
+{
+    // Onaylanırsa doğacak kanun uyarıları; yalnız yöneticinin onay listesinde dolar.
+    public IReadOnlyList<string> Warnings { get; init; } = [];
+}
 
 public record TradeColleagueDto(Guid Id, string FullName, string? PositionName);
 

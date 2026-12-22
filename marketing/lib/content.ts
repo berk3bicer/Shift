@@ -13,7 +13,7 @@ export const WHY_CARDS = [
   {
     icon: "ShieldCheck",
     title: "Veriler ve yetkiler",
-    detail: "Her işletme yalnızca kendi verisini görür, kimin neyi açacağını roller belirler. Bugün çekirdek ekip operasyonu tek yerde; stok ve hijyen yol haritasında.",
+    detail: "Her işletme yalnızca kendi verisini görür, kimin neyi açacağını roller belirler. Bugün çekirdek ekip operasyonu tek yerde; stok yol haritasında.",
     badge: "Çekirdek tek yerde",
   },
   {
@@ -41,7 +41,7 @@ export const COMPARISON = {
     { feature: "Vardiya & Havuz", values: ["full", "full", "none"] },
     { feature: "Görev (Kanban + foto)", values: ["full", "partial", "none"] },
     { feature: "Stok & Tedarik", values: ["Faz 2", "none", "partial"] },
-    { feature: "Hijyen / HACCP", values: ["Faz 3", "none", "none"] },
+    { feature: "Sıcaklık & Hijyen Defteri", values: ["full", "none", "none"] },
     { feature: "İş Kanunu Uyumu", values: ["full", "none", "partial"] },
     { feature: "KVKK Uyumu", values: ["full", "none", "full"] },
     { feature: "Türkçe Destek", values: ["full", "none", "full"] },
@@ -52,7 +52,7 @@ export const COMPARISON = {
 
 // Spec 1.5 — TAM matris (/neden-shift sayfası). Landing'deki sade COMPARISON'ın genişletilmişi:
 // 11 satır. Tur 8: kolonlar kavramsal kategori (marka ismi YOK). DÜRÜSTLÜK: spec Shift vizyonunu
-// "Tam" yazar ama stok/tedarik/hijyen/İK henüz İNŞA EDİLMEDİ → Shift hücresinde faz etiketi
+// "Tam" yazar ama stok/tedarik/İK henüz İNŞA EDİLMEDİ → Shift hücresinde faz etiketi
 // gösterilir ("var" gibi sunulmaz).
 export const COMPARISON_FULL = {
   competitors: ["Shiftle", "Tipik vardiya aracı", "Tipik POS / adisyon"],
@@ -63,7 +63,7 @@ export const COMPARISON_FULL = {
     { feature: "Giriş-Çıkış & Mesai", values: ["full", "full", "kısmi"] },
     { feature: "Stok Takibi", values: ["Faz 2", "none", "temel"] },
     { feature: "Tedarik Yönetimi", values: ["Faz 2", "none", "none"] },
-    { feature: "Hijyen / HACCP", values: ["Faz 3", "none", "none"] },
+    { feature: "Sıcaklık & Hijyen Defteri", values: ["full", "none", "none"] },
     { feature: "İK / Personel", values: ["Faz 3", "temel", "none"] },
     { feature: "İş Kanunu Uyumu", values: ["full", "none", "kısmi"] },
     { feature: "KVKK Uyumu", values: ["full", "none", "full"] },
@@ -94,6 +94,9 @@ export const INCLUDED = [
   "Fazla mesai ve bordro özeti",
   "İzin ve müsaitlik",
   "Vardiya defteri",
+  "Vardiya sonu sorusu ve teşekkür",
+  "Eğitim kartları ve beceri tablosu",
+  "Personel belge takibi",
   "Duyurular ve bildirimler",
   "Raporlar ve işçilik maliyeti",
   "Birden çok şube",

@@ -1,6 +1,7 @@
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Shift.Application.Features.Shifts.Compliance;
 using Shift.Application.Features.Shifts.Create;
 using Shift.Application.Features.Shifts.Update;
 using Shift.Application.Features.Shifts.Delete;
@@ -79,10 +80,40 @@ public class ShiftsController : ControllerBase
     // Tek vardiya yayınlama: Draft → Published. Yalnızca sahip/yönetici.
     [Authorize(Roles = Roles.Leads)]
     [HttpPost("{id}/publish")]
-    public async Task<IActionResult> Publish(Guid id)
+    public async Task<IActionResult> Publish(
+        Guid id, [FromBody(EmptyBodyBehavior = Microsoft.AspNetCore.Mvc.ModelBinding.EmptyBodyBehavior.Allow)] PublishShiftBody? body)
     {
-        var result = await _mediator.Send(new PublishShiftCommand(id));
+        var result = await _mediator.Send(new PublishShiftCommand(id, body?.LaborReason));
         return Ok(result);
+    }
+
+    public record PublishShiftBody(string? LaborReason);
+
+    // Planın kanun denetimi (çizelgedeki uyarı şeridi).
+    [Authorize(Roles = Roles.Leads)]
+    [HttpGet("compliance")]
+    public async Task<IActionResult> Compliance(
+        [FromQuery] Guid branchId, [FromQuery] DateTime rangeStart, [FromQuery] DateTime rangeEnd)
+        => Ok(await _mediator.Send(new ScheduleComplianceQuery(branchId, rangeStart, rangeEnd)));
+
+    [Authorize(Roles = Roles.Leads)]
+    [HttpGet("compliance/settings")]
+    public async Task<IActionResult> LaborCheckSettings() => Ok(await _mediator.Send(new GetLaborCheckSettingsQuery()));
+
+    [Authorize(Roles = "Owner")]
+    [HttpPut("compliance/settings")]
+    public async Task<IActionResult> UpdateLaborCheckSettings([FromBody] UpdateLaborCheckSettingsCommand command)
+    {
+        await _mediator.Send(command);
+        return NoContent();
+    }
+
+    [Authorize(Roles = Roles.Leads)]
+    [HttpPost("compliance/reason")]
+    public async Task<IActionResult> SetReason([FromBody] SetLaborReasonCommand command)
+    {
+        await _mediator.Send(command);
+        return NoContent();
     }
 
     // Haftayı başka haftaya taslak olarak kopyala ("sonraki haftaya aktar").
@@ -92,6 +123,25 @@ public class ShiftsController : ControllerBase
     {
         var result = await _mediator.Send(command);
         return Ok(result);
+    }
+
+    // Az önce eklenen taslakları geri al (şablon / hafta kopyası sonrası).
+    [Authorize(Roles = Roles.Leads)]
+    [HttpPost("delete-drafts")]
+    public async Task<IActionResult> DeleteDrafts([FromBody] DeleteDraftsCommand command)
+        => Ok(new { deleted = await _mediator.Send(command) });
+
+    // Yaklaşan haftanın planı yayınlanmadıysa kaç gün önce hatırlatılsın.
+    [Authorize(Roles = Roles.Leads)]
+    [HttpGet("publish-reminder")]
+    public async Task<IActionResult> PublishReminder() => Ok(await _mediator.Send(new GetPublishReminderQuery()));
+
+    [Authorize(Roles = "Owner")]
+    [HttpPut("publish-reminder")]
+    public async Task<IActionResult> UpdatePublishReminder([FromBody] UpdatePublishReminderCommand command)
+    {
+        await _mediator.Send(command);
+        return NoContent();
     }
 
     // Toplu yayınlama: bir şubenin tarih aralığındaki tüm Draft vardiyaları.

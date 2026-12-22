@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import { Clock, LogIn, LogOut } from "lucide-react";
 import { clockIn, clockOut } from "@/lib/api-client";
@@ -14,9 +14,11 @@ import type { TimeClockDto } from "@/lib/types";
 export default function StaffClock({
   branchId,
   initialRecords,
+  children,
 }: {
   branchId: string | null;
   initialRecords: TimeClockDto[];
+  children?: ReactNode; // vardiya sonu sorusu
 }) {
   const router = useRouter();
   const [busy, setBusy] = useState(false);
@@ -105,6 +107,8 @@ export default function StaffClock({
           )}
         </div>
       </Card>
+
+      {children}
 
       <section className="space-y-2">
         <h2 className="text-heading text-ink">Son kayıtlar</h2>

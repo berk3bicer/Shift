@@ -37,6 +37,13 @@ public class CreateTaskHandler : IRequestHandler<CreateTaskCommand, CreateTaskRe
                 throw new InvalidOperationException("Atanacak pozisyon bulunamadı.");
         }
 
+        var note = request.NoteId is { } noteId
+            ? await _db.ShiftNotes.FirstOrDefaultAsync(n => n.Id == noteId && n.BranchId == request.BranchId, ct)
+                ?? throw new InvalidOperationException("Not bulunamadı.")
+            : null;
+        if (note?.TaskId is not null)
+            throw new InvalidOperationException("Bu nottan zaten görev açılmış.");
+
         var task = new TaskItem
         {
             // TenantId YOK — SaveChanges interceptor otomatik damgalar.
@@ -56,6 +63,7 @@ public class CreateTaskHandler : IRequestHandler<CreateTaskCommand, CreateTaskRe
         };
 
         _db.Tasks.Add(task);
+        if (note is not null) note.Task = task;
 
         // Kişiye atandıysa o personele, pozisyona atandıysa o pozisyondaki (ve görevin
         // şubesine atanmış) herkese bildirim. else-if: ikisi de doluysa çift bildirim

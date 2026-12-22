@@ -76,7 +76,7 @@ export default function WhyShift() {
     <Section id="neden">
       <SectionHeading
         title="Çoğu araç bir parçayı çözer. Shiftle bütününü."
-        lead="Ya sadece vardiya ya sadece satış. Shiftle ikisinin arasında kalan ekip operasyonunu tek yerde toplar: vardiya, görev, giriş-çıkış, mesai. Stok ve hijyen yol haritasında. İş Kanunu, KVKK ve kafe diliyle, baştan Türkiye için kuruldu."
+        lead="Ya sadece vardiya ya sadece satış. Shiftle ikisinin arasında kalan ekip operasyonunu tek yerde toplar: vardiya, görev, giriş-çıkış, mesai, hijyen defteri. Stok yol haritasında. İş Kanunu, KVKK ve kafe diliyle, baştan Türkiye için kuruldu."
       />
       <dl className="mt-14 grid overflow-hidden rounded-xl border border-line sm:grid-cols-2 lg:grid-cols-4">
         {WHY_CARDS.map((c) => (

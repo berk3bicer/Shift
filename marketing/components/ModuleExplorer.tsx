@@ -10,6 +10,7 @@ import {
   PanelFrame,
   PayrollScreen,
   PoolScreen,
+  PulseScreen,
   TasksScreen,
   TimeclockScreen,
   type NavLabel,
@@ -24,7 +25,8 @@ const MODULES: Mod[] = [
   { id: "puantaj", name: "Puantaj", active: "Puantaj", desc: "Giriş ve çıkışlar zaman damgalı kaydolur. Geç giriş hemen görünür.", screen: <TimeclockScreen />, alt: "puantaj tablosu" },
   { id: "havuz", name: "Vardiya havuzu", active: "Çizelge", desc: "Gelemeyen vardiyasını havuza bırakır, uygun biri alır, sen onaylarsın. Grupta yazışma yok.", screen: <PoolScreen />, alt: "vardiya havuzu" },
   { id: "bordro", name: "Bordro", active: "Bordro", desc: "Fazla mesai İş Kanunu'na göre hesaplanır. Ay sonunda her personelin tutarı hazır.", screen: <PayrollScreen />, alt: "bordro tablosu" },
-  { id: "defter", name: "Vardiya defteri", active: "Vardiya Defteri", desc: "Bir vardiyadan diğerine devir notu bırak: biten süt, bozuk makine, akşam rezervasyonu.", screen: <NotesScreen />, alt: "vardiya defteri" },
+  { id: "defter", name: "Vardiya defteri", active: "Vardiya Defteri", desc: "Biten süt, bozuk makine, akşam rezervasyonu sonraki vardiyanın karşısına çıkar. Nottan görev açılır, hallolana kadar listede kalır.", screen: <NotesScreen />, alt: "vardiya defteri" },
+  { id: "nabiz", name: "Nabız ve takdir", active: "Nabız ve Takdir", desc: "Çıkıştan sonra telefonda tek soru: vardiyan nasıl geçti? Zor geçen günün yanında planı görür, emeği geçene teşekkür edersin.", screen: <PulseScreen />, alt: "haftanın nabzı" },
   { id: "duyuru", name: "Duyurular", active: "Duyurular", desc: "Tek mesajla tüm ekibe ya da tek role ulaş; herkese bildirim düşer.", screen: <AnnouncementsScreen />, alt: "duyurular" },
 ];
 

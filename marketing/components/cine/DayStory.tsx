@@ -9,6 +9,7 @@ import {
   PanelFrame,
   PayrollScreen,
   PoolScreen,
+  PulseScreen,
   TasksScreen,
   TimeclockScreen,
   type NavLabel,
@@ -25,6 +26,7 @@ const STEPS: Step[] = [
   { time: "11:00", title: "Görev tamamlandı", text: "Kanıt fotoğrafı yüklendi; kim, ne zaman yaptı kayıtlı.", active: "Görevler", screen: <TasksScreen />, sky: "#5c3a1e" },
   { time: "15:30", title: "Vardiya devri notu", text: "Akşam ekibi, sabah ekibinin bıraktığı notla başlıyor.", active: "Vardiya Defteri", screen: <NotesScreen />, sky: "#4f2416" },
   { time: "16:00", title: "Vardiya havuzu", text: "Mert cumartesi vardiyasını bıraktı, Selin aldı. Grupta “kim bakar?” yazışması yok.", active: "Çizelge", screen: <PoolScreen />, sky: "#3a1f2b" },
+  { time: "23:15", title: "Vardiyan nasıl geçti?", text: "Çıkıştan sonra telefonda tek soru. Zor geçen günün yanında planı görür, emeği geçene teşekkür edersin.", active: "Nabız ve Takdir", screen: <PulseScreen />, sky: "#2a1d33" },
   { time: "Ay sonu", title: "Bordro hazır", text: "Fazla mesai, gece çalışması ve toplamlar otomatik hesaplandı; hesap makinesi yok.", active: "Bordro", screen: <PayrollScreen />, sky: "#1f1a2e" },
 ];
 
@@ -72,7 +74,7 @@ export default function DayStory() {
       </Container>
 
       {/* Geniş ekran: sabit sahne */}
-      <div ref={track} className="hidden h-[520vh] motion-safe:lg:block">
+      <div ref={track} className="hidden h-[600vh] motion-safe:lg:block">
         <div className="sticky top-16 h-[calc(100svh-4rem)] px-3 py-3">
           <div className="stage relative flex h-full flex-col overflow-clip rounded-[2.5rem] bg-night">
             {STEPS.map((s, k) => (
@@ -109,7 +111,7 @@ export default function DayStory() {
               <div className="h-0.5 overflow-hidden rounded-full bg-espresso-line" aria-hidden="true">
                 <span className="story-bar block h-full origin-left bg-crema" />
               </div>
-              <ol className="mt-2 grid grid-cols-6">
+              <ol className="mt-2 grid grid-cols-7">
                 {STEPS.map((s, k) => (
                   <li key={s.time}>
                     <button

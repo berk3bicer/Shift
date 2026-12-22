@@ -1,9 +1,9 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { ChevronLeft, ChevronRight, Copy, Plus, Send } from "lucide-react";
-import type { AvailabilityDto, PositionDto, ShiftDto, StaffDto } from "@/lib/types";
+import { ChevronLeft, ChevronRight, Copy, LayoutTemplate, Plus, Send, Undo2 } from "lucide-react";
+import type { AvailabilityDto, PositionDto, CopyWeekResultDto, OpenCoverDto, ScheduleIssueDto, ScheduleTemplateDto, ScheduleDocumentDto, ShiftDto, SkillGapDto, StaffDto } from "@/lib/types";
 import { ShiftStatus } from "@/lib/types";
 import {
   weekDays,
@@ -16,6 +16,7 @@ import {
   formatDayRange,
   formatDayShort,
   formatWeekdayShort,
+  nowWallClock,
 } from "@/lib/date";
 import { cn } from "@/lib/cn";
 import { Alert, Badge, Button, ButtonLink, Card, IconButton, PageHeader, Select, useConfirm } from "@/components/ui";
@@ -23,14 +24,28 @@ import ShiftCard from "./ShiftCard";
 import ShiftModal from "./ShiftModal";
 import WeekSummary from "./WeekSummary";
 import WeekPicker from "./WeekPicker";
+import TemplatesModal from "./TemplatesModal";
+import CoverModal from "./CoverModal";
+import TeamReadinessPanel from "./TeamReadinessPanel";
+import CompliancePanel, { ReasonModal } from "./CompliancePanel";
+import { needsReason } from "@/lib/labor-rules";
+import { hasLeft } from "@/lib/roles";
 import { unavailabilityFor } from "@/lib/availability";
 import {
   copyWeek,
+  fetchOpenCovers,
+  applyTemplate,
+  deleteDrafts,
   updateShift,
   deleteShift,
   publishWeek,
+  fetchScheduleIssues,
+  fetchScheduleDocuments,
+  fetchSkillGaps,
+  setLaborReason,
   ApiClientError,
 } from "@/lib/api-client";
+import type { OvertimeRules } from "@/lib/labor-cost";
 import { useOptimisticList } from "@/lib/useOptimisticList";
 
 // ── Saat-dilimi bantları ─────────────────────────────────────────────────────
@@ -48,12 +63,19 @@ function slotIndexOf(startIso: string): number {
   return TIME_SLOTS.findIndex((s) => hour < s.untilHour);
 }
 
+// Geri bildirimde parça ayırıcı (useOptimisticList de bunu kullanır); birden çok parça liste olur.
+const PART = "  •  ";
+
 // Haftalık çizelge — tüm yönetim etkileşimleri:
 //   • Gün-taşıma (sürükle) + kişi-atama (tıkla) → optimistic + rollback (applyUpdate).
 //   • Oluştur (gün "+" → modal) / Sil (pop-over, onaylı, HARD) → pessimistic.
 //   • Haftayı Yayınla → publish-week (toplu, kişi başı tek bildirim).
 export default function ScheduleBoard({
   initialShifts,
+  initialIssues,
+  initialCovers,
+  initialSkills,
+  initialDocuments,
   weekStartIso,
   branchId,
   staff,
@@ -62,18 +84,26 @@ export default function ScheduleBoard({
   todayStr,
   hrefs,
   previousShifts,
+  templates,
   availabilities,
   overtime,
   showCost,
+  showBreakHint,
 }: {
-  overtime: { thresholdHours: number; multiplier: number };
+  overtime: OvertimeRules;
   showCost: boolean; // kıdemli ücret ve maliyet görmez
+  showBreakHint: boolean; // kanun denetimi kapalıysa mola önerisi de çıkmaz
   availabilities: AvailabilityDto[];
   previousShifts: ShiftDto[];
+  templates: ScheduleTemplateDto[];
   branchName: string;
   todayStr: string;
   hrefs: { prev: string; next: string; current: string };
   initialShifts: ShiftDto[];
+  initialIssues: ScheduleIssueDto[];
+  initialCovers: OpenCoverDto[];
+  initialSkills: SkillGapDto[];
+  initialDocuments: ScheduleDocumentDto[];
   weekStartIso: string;
   branchId: string;
   staff: StaffDto[];
@@ -90,12 +120,26 @@ export default function ScheduleBoard({
   const [copying, setCopying] = useState(false);
   const [copyingNext, setCopyingNext] = useState(false);
   const [showNextLink, setShowNextLink] = useState(false);
+  const [templatesOpen, setTemplatesOpen] = useState(false);
+  const [undoIds, setUndoIds] = useState<string[]>([]); // son doldurmada eklenen taslaklar
+  const [undoing, setUndoing] = useState(false);
+  const [issues, setIssues] = useState(initialIssues);
+  const [covers, setCovers] = useState(initialCovers);
+  const [skills, setSkills] = useState(initialSkills);
+  const [documents, setDocuments] = useState(initialDocuments);
+  const [coverFor, setCoverFor] = useState<ShiftDto | null>(null);
+  const [reasonFor, setReasonFor] = useState<{ issues: ScheduleIssueDto[]; publishing: boolean } | null>(null);
+  const issueRequest = useRef(0);
   const router = useRouter();
   // router.refresh() aynı key ile yeni prop getirir; useState(initial) güncellenmediği için elle eşitle.
   const [seenInitial, setSeenInitial] = useState(initialShifts);
   if (seenInitial !== initialShifts) {
     setSeenInitial(initialShifts);
     setShifts(initialShifts);
+    setIssues(initialIssues);
+    setCovers(initialCovers);
+    setSkills(initialSkills);
+    setDocuments(initialDocuments);
   }
   const { confirm, confirmDialog } = useConfirm();
 
@@ -114,6 +158,41 @@ export default function ScheduleBoard({
     arr.sort((a, b) => formatTime(a.startTime).localeCompare(formatTime(b.startTime)));
   }
 
+  const strictCheck = issues.some((i) => i.needsReason);
+  const issuesByShift = new Map<string, string[]>();
+  for (const i of issues.filter((x) => x.isLimit)) {
+    for (const id of i.shiftIds) issuesByShift.set(id, [...(issuesByShift.get(id) ?? []), i.message]);
+  }
+
+  // Plan her değiştiğinde sunucudan yeniden hesaplanır; geç gelen eski yanıt yok sayılır.
+  async function refreshIssues(): Promise<ScheduleIssueDto[] | null> {
+    const request = ++issueRequest.current;
+    const { startIso, endIso } = rangeForWeek(weekStartIso);
+    Promise.all([fetchSkillGaps(branchId, startIso, endIso), fetchScheduleDocuments(branchId, startIso, endIso)])
+      .then(([nextSkills, nextDocuments]) => {
+        if (request !== issueRequest.current) return;
+        setSkills(nextSkills);
+        setDocuments(nextDocuments);
+      })
+      .catch(() => undefined); // yalnız bilgi; bir sonraki değişiklikte tazelenir
+    try {
+      const next = await fetchScheduleIssues(branchId, startIso, endIso);
+      if (request === issueRequest.current) setIssues(next);
+      return next;
+    } catch {
+      return null; // yayınlama kapısı sunucuda; liste bir sonraki değişiklikte tazelenir
+    }
+  }
+
+  // Vardiya taşınınca ya da atanınca sunucu soruyu kapatır; işaret de kalksın.
+  async function refreshCovers() {
+    try {
+      setCovers(await fetchOpenCovers(branchId));
+    } catch {
+      // işaret bir sonraki açılışta düzelir
+    }
+  }
+
   async function onDropDay(targetDayIso: string) {
     const id = draggingId;
     setDraggingId(null);
@@ -123,6 +202,7 @@ export default function ScheduleBoard({
     if (!shift) return;
     const delta = dayDeltaDays(shiftDay(shift.startTime), targetDayIso);
     if (delta === 0) return;
+    setUndoIds([]);
     const newStart = shiftIsoByDays(shift.startTime, delta);
     const newEnd = shiftIsoByDays(shift.endTime, delta);
     await mutate({
@@ -131,19 +211,24 @@ export default function ScheduleBoard({
         items.map((s) => (s.id === shift.id ? { ...s, startTime: newStart, endTime: newEnd } : s)),
       run: () => updateShift(shift, { startTime: newStart, endTime: newEnd }),
     });
+    void refreshIssues();
+    void refreshCovers();
   }
 
-  function onAssign(shift: ShiftDto, value: string) {
+  async function onAssign(shift: ShiftDto, value: string, name?: string) {
     setAssigningId(null);
     const newUserId = value === "" ? null : value;
     if (newUserId === shift.userId) return;
-    const newName = newUserId ? staffById.get(newUserId) ?? null : null;
-    mutate({
+    setUndoIds([]);
+    const newName = newUserId ? staffById.get(newUserId) ?? name ?? null : null;
+    await mutate({
       id: shift.id,
       optimistic: (items) =>
-        items.map((s) => (s.id === shift.id ? { ...s, userId: newUserId, userFullName: newName } : s)),
+        items.map((s) => (s.id === shift.id ? { ...s, userId: newUserId, userFullName: newName, status: s.status === ShiftStatus.Draft ? s.status : ShiftStatus.Published } : s)),
       run: () => updateShift(shift, { userId: newUserId }),
     });
+    void refreshIssues();
+    void refreshCovers();
   }
 
   async function onDelete(shift: ShiftDto) {
@@ -155,10 +240,12 @@ export default function ScheduleBoard({
     });
     if (!ok) return;
     setAssigningId(null);
+    setUndoIds([]);
     setFeedback(null);
     try {
       await deleteShift(shift.id);
       setShifts((cur) => cur.filter((s) => s.id !== shift.id));
+      void refreshIssues();
     } catch (e) {
       setFeedback({ type: "error", text: e instanceof ApiClientError ? e.message : "Silinemedi." });
     }
@@ -167,7 +254,9 @@ export default function ScheduleBoard({
   function onCreated(shift: ShiftDto, warnings: string[]) {
     setShifts((cur) => [...cur, shift]);
     setModalDay(null);
-    setFeedback(warnings.length > 0 ? { type: "warning", text: warnings.join("  •  ") } : null);
+    setUndoIds([]);
+    void refreshIssues();
+    setFeedback(warnings.length > 0 ? { type: "warning", text: warnings.join(PART) } : null);
   }
 
   // Atomik hafta kopyası (sunucu): kaynak haftanın vardiyaları hedef haftaya TASLAK açılır;
@@ -176,21 +265,43 @@ export default function ScheduleBoard({
     setFeedback(null);
     setShowNextLink(false);
     try {
-      const res = await copyWeek(branchId, source, target);
-      const parts = [`${res.copied} vardiya taslak olarak eklendi.`];
-      if (res.skipped > 0) {
-        const why = res.reasons.length ? `: ${res.reasons.join(", ")}` : ".";
-        parts.push(`${res.skipped} vardiya atlandı${why}`);
-      }
-      parts.push(...res.warnings);
-      setFeedback({
-        type: res.skipped > 0 || res.warnings.length > 0 ? "warning" : "success",
-        text: parts.join("  •  "),
-      });
+      showFillResult(await copyWeek(branchId, source, target));
       return true;
     } catch (e) {
       setFeedback({ type: "error", text: e instanceof ApiClientError ? e.message : "Hafta kopyalanamadı." });
       return false;
+    }
+  }
+
+  // Kopyalama ve şablon aynı sonucu döndürür: ne eklendi, ne atlandı, kimin vardiyası açık kaldı.
+  function showFillResult(res: CopyWeekResultDto) {
+    const parts = [res.copied > 0 ? `${res.copied} vardiya taslak olarak eklendi.` : "Eklenecek yeni vardiya yok."];
+    if (res.skipped > 0) parts.push(`${res.skipped} vardiya atlandı. ${res.reasons.join(" ")}`);
+    parts.push(...res.warnings);
+    setFeedback({ type: res.warnings.length > 0 ? "warning" : "success", text: parts.join(PART) });
+    setUndoIds(res.shiftIds);
+  }
+
+  async function onApplyTemplate(id: string) {
+    setFeedback(null);
+    setShowNextLink(false);
+    showFillResult(await applyTemplate(id, weekStartIso)); // hata modalda gösterilir
+    setTemplatesOpen(false);
+    router.refresh();
+  }
+
+  async function onUndoFill() {
+    setUndoing(true);
+    try {
+      const deleted = await deleteDrafts(branchId, undoIds);
+      setFeedback({ type: "success", text: `Geri alındı, ${deleted} taslak silindi.` });
+      setShowNextLink(false);
+      router.refresh();
+    } catch (e) {
+      setFeedback({ type: "error", text: e instanceof ApiClientError ? e.message : "Geri alınamadı." });
+    } finally {
+      setUndoIds([]);
+      setUndoing(false);
     }
   }
 
@@ -222,21 +333,45 @@ export default function ScheduleBoard({
 
   async function onPublishWeek() {
     if (draftCount === 0) return;
+    setUndoIds([]);
     setPublishing(true);
     setFeedback(null);
+    // Kapıyı sunucu tutar; burada güncel listeyle gerekçeyi baştan soruyoruz.
+    const blocking = ((await refreshIssues()) ?? issues).filter((i) => i.blocksPublish && needsReason(i));
+    if (blocking.length > 0) {
+      setReasonFor({ issues: blocking, publishing: true });
+      setPublishing(false);
+      return;
+    }
     try {
-      const { startIso, endIso } = rangeForWeek(weekStartIso);
-      const { publishedCount, notifiedUserCount } = await publishWeek(branchId, startIso, endIso);
-      setShifts((cur) => cur.map((s) => (s.status === ShiftStatus.Draft ? { ...s, status: ShiftStatus.Published } : s)));
-      setFeedback({
-        type: "success",
-        text: `${publishedCount} vardiya yayınlandı, ${notifiedUserCount} kişiye bildirim gönderildi.`,
-      });
+      await runPublish();
     } catch (e) {
       setFeedback({ type: "error", text: e instanceof ApiClientError ? e.message : "Yayınlanamadı." });
+      void refreshIssues();
     } finally {
       setPublishing(false);
     }
+  }
+
+  async function runPublish(reason?: string) {
+    const { startIso, endIso } = rangeForWeek(weekStartIso);
+    const { publishedCount, notifiedUserCount } = await publishWeek(branchId, startIso, endIso, reason);
+    setShifts((cur) => cur.map((s) => (s.status === ShiftStatus.Draft ? { ...s, status: ShiftStatus.Published } : s)));
+    setFeedback({
+      type: "success",
+      text: `${publishedCount} vardiya yayınlandı, ${notifiedUserCount} kişiye bildirim gönderildi.`,
+    });
+    void refreshIssues();
+  }
+
+  async function onReason(reason: string) {
+    if (!reasonFor) return;
+    if (reasonFor.publishing) await runPublish(reason);
+    else {
+      await setLaborReason(branchId, reasonFor.issues[0], reason);
+      await refreshIssues();
+    }
+    setReasonFor(null);
   }
 
   // Kart + kişi-atama paneli — ızgara ve ajanda ortak. Sürükle yalnız ızgarada.
@@ -255,7 +390,7 @@ export default function ScheduleBoard({
           className={cn("cursor-pointer rounded-lg transition-[opacity,scale] duration-150 active:scale-[0.98] motion-reduce:active:scale-100", draggingId === s.id && "scale-[0.97] opacity-40", savingId === s.id && "animate-pulse")}
           title={drag ? "Tıkla: kişi ata / sil · Sürükle: başka güne taşı" : "Dokun: kişi ata / sil"}
         >
-          <ShiftCard shift={s} />
+          <ShiftCard shift={s} issues={issuesByShift.get(s.id)} strict={strictCheck} cover={covers.find((c) => c.shiftId === s.id)} />
         </div>
 
         {assigningId === s.id && (
@@ -273,7 +408,7 @@ export default function ScheduleBoard({
               <option value="">Açık vardiya (atama yok)</option>
               {/* Vardiyanın pozisyonundaki kişiler; atanmış kişi her durumda listede kalır. */}
               {staff
-                .filter((m) => m.positionId === s.positionId || m.id === s.userId)
+                .filter((m) => (m.positionId === s.positionId && !hasLeft(m)) || m.id === s.userId)
                 .map((m) => {
                   const busy = unavailabilityFor(availabilities, m.id, s.startTime, formatTime(s.startTime), formatTime(s.endTime));
                   return (
@@ -284,6 +419,17 @@ export default function ScheduleBoard({
                   );
                 })}
             </Select>
+            {s.endTime.slice(0, 16) > nowWallClock() && (
+              <Button
+                type="button"
+                variant="secondary"
+                size="sm"
+                fullWidth
+                onClick={() => { setAssigningId(null); setCoverFor(s); }}
+              >
+                {s.userId ? "Yerine bul" : "Kişi bul"}
+              </Button>
+            )}
             <Button type="button" variant="danger-soft" size="sm" fullWidth onClick={() => onDelete(s)}>
               Vardiyayı sil
             </Button>
@@ -293,6 +439,7 @@ export default function ScheduleBoard({
     );
   }
 
+  const canUndo = undoIds.length > 0;
   const weekLabel = formatDayRange(weekStartIso, addDaysIso(weekStartIso, 6));
   const visibleSlots = TIME_SLOTS.map((slot, si) => ({ slot, si })).filter(({ si }) =>
     shifts.some((s) => slotIndexOf(s.startTime) === si),
@@ -317,6 +464,9 @@ export default function ScheduleBoard({
             </div>
             <ButtonLink href={hrefs.current} variant="secondary" size="sm">Bu hafta</ButtonLink>
             <WeekPicker weekStartIso={weekStartIso} todayIso={todayStr} label={weekLabel} />
+            <Button type="button" variant="secondary" size="sm" leftIcon={<LayoutTemplate />} onClick={() => setTemplatesOpen(true)}>
+              Şablonlar
+            </Button>
             {shifts.length > 0 && (
               <Button type="button" variant="secondary" size="sm" leftIcon={<Copy />} loading={copyingNext} onClick={onCopyToNext}>
                 Sonraki haftaya aktar
@@ -339,19 +489,35 @@ export default function ScheduleBoard({
         {feedback && (
           <Alert
             tone={feedback.type === "error" ? "danger" : feedback.type}
-            title={feedback.type === "error" ? "İşlem geri alındı" : feedback.type === "warning" ? "Uyarı" : undefined}
+            title={feedback.type === "error" ? "İşlem yapılamadı" : feedback.type === "warning" ? "Uyarı" : undefined}
             onDismiss={() => setFeedback(null)}
           >
-            {feedback.text}
-            {showNextLink && feedback.type !== "error" && (
-              <div className="mt-2">
-                <ButtonLink href={hrefs.next} variant="secondary" size="sm" rightIcon={<ChevronRight />}>
-                  Sonraki haftaya git
-                </ButtonLink>
+            {feedback.text.includes(PART) ? (
+              <ul className="space-y-1">
+                {feedback.text.split(PART).map((part) => <li key={part}>{part}</li>)}
+              </ul>
+            ) : (
+              feedback.text
+            )}
+            {feedback.type !== "error" && (showNextLink || canUndo) && (
+              <div className="mt-2 flex flex-wrap gap-2">
+                {showNextLink && (
+                  <ButtonLink href={hrefs.next} variant="secondary" size="sm" rightIcon={<ChevronRight />}>
+                    Sonraki haftaya git
+                  </ButtonLink>
+                )}
+                {canUndo && (
+                  <Button type="button" variant="secondary" size="sm" leftIcon={<Undo2 />} loading={undoing} onClick={onUndoFill}>
+                    Geri al
+                  </Button>
+                )}
               </div>
             )}
           </Alert>
         )}
+
+        <CompliancePanel issues={issues} onWriteReason={(i) => setReasonFor({ issues: [i], publishing: false })} />
+        <TeamReadinessPanel skills={skills} documents={documents} />
 
         {shifts.length === 0 && (
           <Card className="flex flex-col gap-3 px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
@@ -363,11 +529,18 @@ export default function ScheduleBoard({
                   : "Gün başlığındaki artı ile ilk vardiyayı ekle."}
               </p>
             </div>
-            {previousShifts.length > 0 && (
-              <Button type="button" variant="secondary" leftIcon={<Copy />} loading={copying} onClick={onCopyPrevious}>
-                Geçen haftayı kopyala
-              </Button>
-            )}
+            <div className="flex flex-wrap gap-2">
+              {templates.length > 0 && (
+                <Button type="button" variant="secondary" leftIcon={<LayoutTemplate />} onClick={() => setTemplatesOpen(true)}>
+                  Şablondan doldur
+                </Button>
+              )}
+              {previousShifts.length > 0 && (
+                <Button type="button" variant="secondary" leftIcon={<Copy />} loading={copying} onClick={onCopyPrevious}>
+                  Geçen haftayı kopyala
+                </Button>
+              )}
+            </div>
           </Card>
         )}
 
@@ -454,11 +627,11 @@ export default function ScheduleBoard({
         </Card>
 
         <p className="hidden text-xs text-muted md:block">
-          İpucu: kartı sürükleyerek başka güne taşı, karta tıklayarak kişi ata.
+          İpucu: kartı sürükleyerek başka güne taşı, karta tıklayarak kişi ata ya da yerine birini bul.
         </p>
-        <p className="text-xs text-muted md:hidden">İpucu: karta dokunarak kişi ata.</p>
+        <p className="text-xs text-muted md:hidden">İpucu: karta dokunarak kişi ata ya da yerine birini bul.</p>
 
-        {shifts.length > 0 && <WeekSummary shifts={shifts} positions={positions} overtime={overtime} staff={staff} showCost={showCost} />}
+        {shifts.length > 0 && <WeekSummary shifts={shifts} positions={positions} overtime={overtime} staff={staff} showCost={showCost} issues={issues} />}
       </div>
 
       {modalDay && (
@@ -468,9 +641,32 @@ export default function ScheduleBoard({
           positions={positions}
           staff={staff}
           availabilities={availabilities}
+          showBreakHint={showBreakHint}
           onClose={() => setModalDay(null)}
           onCreated={onCreated}
         />
+      )}
+      {coverFor && (
+        <CoverModal
+          shift={coverFor}
+          onAssign={(userId, name) => { setCoverFor(null); void onAssign(coverFor, userId, name); }}
+          onChanged={refreshCovers}
+          onClose={() => setCoverFor(null)}
+        />
+      )}
+      {templatesOpen && (
+        <TemplatesModal
+          templates={templates}
+          branchId={branchId}
+          weekStartIso={weekStartIso}
+          weekLabel={weekLabel}
+          shiftCount={shifts.length}
+          onApply={onApplyTemplate}
+          onClose={() => setTemplatesOpen(false)}
+        />
+      )}
+      {reasonFor && (
+        <ReasonModal issues={reasonFor.issues} publishing={reasonFor.publishing} onClose={() => setReasonFor(null)} onSubmit={onReason} />
       )}
       {confirmDialog}
     </>

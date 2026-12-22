@@ -42,6 +42,18 @@ const TARGETS: Record<number, Target> = {
   30: { audience: "self", panel: "/dashboard", staff: "/today/trades" },
   31: { audience: "self", panel: "/availability", staff: "/today/availability" },
   32: { audience: "self", panel: "/availability", staff: "/today/availability" },
+  33: { audience: "panel", panel: "/schedule", staff: "/today/shifts" },
+  34: { audience: "self", panel: "/schedule", staff: "/today/cover" },
+  35: { audience: "panel", panel: "/schedule", staff: "/today/shifts" },
+  36: { audience: "self", panel: "/checklists", staff: "/today/checklists" },
+  37: { audience: "panel", panel: "/checklists", staff: "/today/checklists" },
+  38: { audience: "panel", panel: "/checklists", staff: "/today/checklists" },
+  39: { audience: "self", panel: "/pulse", staff: "/today/thanks" },
+  40: { audience: "manager", panel: "/pulse", staff: "/today/thanks" },
+  41: { audience: "panel", panel: "/training", staff: "/today/training" },
+  42: { audience: "self", panel: "/training", staff: "/today/training" },
+  43: { audience: "self", panel: "/documents", staff: "/today/documents" },
+  44: { audience: "self", panel: "/tips", staff: "/today/tips" },
 };
 
 export function notificationTarget(type: number, roles: string[]): string {

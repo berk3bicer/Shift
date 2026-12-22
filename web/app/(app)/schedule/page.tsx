@@ -1,7 +1,7 @@
 import { Building2 } from "lucide-react";
 import { EmptyState } from "@/components/ui";
 import { redirect } from "next/navigation";
-import { getBranches, getMe, getShifts, getStaff, getPositions, getAvailabilities, getOvertimeSettings, ApiError } from "@/lib/api-server";
+import { getBranches, getMe, getLaborCheckSettings, getScheduleDocuments, getSkillGaps, getOpenCovers, getScheduleIssues, getScheduleTemplates, getShifts, getStaff, getPositions, getAvailabilities, getOvertimeSettings, ApiError } from "@/lib/api-server";
 import { selectBranch } from "@/lib/branch";
 import { mondayOf, addDaysIso, rangeForWeek, todayIso } from "@/lib/date";
 import { assignableStaff, isManager } from "@/lib/roles";
@@ -49,13 +49,27 @@ export default async function SchedulePage({
   let staff;
   let positions;
   let me;
+  let issues;
+  let check;
+  let templates;
+  let covers;
+  let skills;
+  let documents;
   try {
-    [shifts, staff, positions, me] = await Promise.all([
+    [shifts, staff, positions, me, issues, check, templates, covers, skills, documents] = await Promise.all([
       getShifts(branchId, startIso, endIso),
       getStaff(),
       getPositions(),
       getMe(),
+      getScheduleIssues(branchId, startIso, endIso),
+      getLaborCheckSettings(),
+      getScheduleTemplates(branchId),
+      getOpenCovers(branchId),
+      getSkillGaps(branchId, startIso, endIso).catch(() => []),
+      getScheduleDocuments(branchId, startIso, endIso).catch(() => []),
     ]);
+    // Pazar gecesi başlayıp bu haftaya sarkan vardiya önceki haftanındır; saatlerde iki kez sayılmasın.
+    shifts = shifts.filter((s) => s.startTime.slice(0, 10) >= weekStart);
   } catch (e) {
     if (e instanceof ApiError && e.status === 401) redirect("/login?oturum=bitti");
     throw e;
@@ -67,7 +81,12 @@ export default async function SchedulePage({
 
   // Fazla mesai eşiği/çarpanı maliyet tahmini için; okuma yetkisi yoksa (asistan) yasal varsayılan.
   const ot = await getOvertimeSettings().catch(() => null);
-  const overtime = { thresholdHours: ot?.weeklyOvertimeThresholdHours ?? 45, multiplier: ot?.overtimeMultiplier ?? 1.5 };
+  const overtime = {
+    thresholdHours: ot?.weeklyOvertimeThresholdHours ?? 45,
+    multiplier: ot?.overtimeMultiplier ?? 1.5,
+    breakAfterHours: ot?.autoBreakAfterHours ?? 0,
+    breakMinutes: ot?.autoBreakMinutes ?? 0,
+  };
 
   // Hafta boşsa "geçen haftayı kopyala" için önceki haftayı da çek.
   let previousShifts: typeof shifts = [];
@@ -85,6 +104,10 @@ export default async function SchedulePage({
     <ScheduleBoard
       key={`${branchId}-${weekStart}`}
       initialShifts={shifts}
+      initialIssues={issues}
+      initialCovers={covers}
+      initialSkills={skills}
+      initialDocuments={documents}
       weekStartIso={weekStart}
       branchId={branchId}
       branchName={branch.name}
@@ -93,9 +116,11 @@ export default async function SchedulePage({
       staff={staff}
       positions={positions}
       previousShifts={previousShifts}
+      templates={templates}
       availabilities={availabilities}
       overtime={overtime}
       showCost={isManager(me.roles)}
+      showBreakHint={check.mode !== 0}
     />
   );
 }

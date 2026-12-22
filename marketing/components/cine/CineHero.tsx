@@ -5,6 +5,7 @@ import { ArrowRight, Bell, ClipboardCheck, Clock, ArrowRightLeft } from "lucide-
 import { ButtonLink, Container } from "@/components/ui";
 import HeroPlanner from "@/components/HeroPlanner";
 import { REGISTER_URL } from "@/lib/config";
+import { TRIAL_NOTE } from "@/lib/content";
 import Glow from "./Glow";
 import Words from "./Words";
 import { useScrollVar } from "./useScrollVar";
@@ -46,6 +47,9 @@ export default function CineHero() {
                   Bir kafe gününü izle
                 </ButtonLink>
               </div>
+              <p className="anim-enter mt-4 text-sm text-foam-ink" style={{ animationDelay: "800ms" }}>
+                {TRIAL_NOTE}
+              </p>
             </div>
 
             <ul aria-hidden="true" className="hidden space-y-3 xl:block">

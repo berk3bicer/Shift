@@ -6,40 +6,48 @@ import PlanPicker from "@/components/visuals/PlanPicker";
 import NextUp from "@/components/openings/NextUp";
 import CtaBand from "@/components/CtaBand";
 
-// /fiyatlar — landing'deki Pricing bileşeni (spec 12.3 birebir) + güven kartları + SSS (Tur 7).
-// SSS native <details>/<summary> — JS'siz, erişilebilir, reduced-motion sorunu yok.
-// Cevaplar DÜRÜST: yakında/planlanan modüller "gelince pakete dahil olur" diye anlatılır, "var" denmez.
+// /fiyatlar — kişi sayısı sürgüsü + fiyat aralıkları + güven kartları + SSS.
+// SSS native <details>/<summary>: JS'siz, erişilebilir. Cevaplar panelin gerçek davranışıyla aynı kalmalı
+// (SubscriptionRules.cs, SubscriptionBehavior.cs).
 
 export const metadata: Metadata = {
   title: "Fiyatlar — Shiftle",
   description:
-    "Şube başına aylık fiyatlandırma: Başlangıç 499 TL, Büyüme 999 TL, Pro 1.799 TL. Gizli ücret yok, zorunlu üst paket yok. Pilot dönemi ücretsiz.",
+    "Şube başına aylık fiyat: 1–10 kişi 499 TL, 11–30 kişi 999 TL, 31 ve üzeri 1.799 TL. Her özellik her şubede açık. 30 gün ücretsiz, kart gerekmez.",
 };
 
 const FAQ = [
   {
-    q: "Fiyat şube başına mı, kişi başına mı?",
-    a: "Şube başına, aylık. Paketler kullanıcı aralığıyla ayrılır: Başlangıç 1–10, Büyüme 1–30, Pro sınırsız kullanıcı. Kişi başına gizli ücret yok.",
+    q: "Ücretsiz deneme nasıl işliyor?",
+    a: "Hesabını kendin açarsın, kart bilgisi istemeyiz. 30 gün boyunca her özellik açıktır. Bitişe 7 gün ve 1 gün kala e-posta göndeririz.",
+  },
+  {
+    q: "Deneme bitince ne olur, para çekilir mi?",
+    a: "Kartın bizde olmadığı için para çekilmez. Devam etmezsen panel salt okunur olur: kayıtlarını görür ve indirirsin, değişiklik yapamazsın. Aboneliğini başlatınca kaldığın yerden devam edersin.",
+  },
+  {
+    q: "Nasıl ödüyorum?",
+    a: "Şimdilik havale ya da EFT ile. Tutarı ve ödeme bilgilerini paneldeki Abonelik sayfasında görürsün. Aboneyken ödemen gecikirse 7 gün daha normal kullanırsın, sonra panel salt okunur olur.",
+  },
+  {
+    q: "Kişi sayısı nasıl hesaplanıyor?",
+    a: "Her şubede hesabı açık olan kişiler sayılır. Daveti bekleyen ve pasife aldığın kişiler sayılmaz. İki şubede çalışan biri iki şubede de sayılır.",
+  },
+  {
+    q: "Birden çok şubem varsa ne öderim?",
+    a: "Her şubenin fiyatı kendi kişi sayısına göre belirlenir, toplamını ödersin. Örneğin 8 kişilik bir şube ve 15 kişilik bir şube için ayda 499 + 999 = 1.498 TL.",
   },
   {
     q: "Kurulum ne kadar sürer, teknik bilgi gerekir mi?",
-    a: "Yaklaşık 10 dakika: şubeni aç, pozisyonları seç, ekibini davet linkiyle çağır. Teknik bilgi gerekmez — ilk vardiya programını aynı gün yayınlayabilirsin.",
-  },
-  {
-    q: "Pilot programı nedir, gerçekten ücretsiz mi?",
-    a: "İlk kafelerle birebir çalışıyoruz: kurulumdan ilk vardiyaya kadar yanında oluruz. Pilot dönemi tamamen ücretsiz ve taahhütsüz — Ücretsiz başla ile hesabını aç, kurulumda yanındayız.",
+    a: "Yaklaşık 10 dakika: e-postanı doğrula, şubeni aç, pozisyonları seç, ekibini davet et. Teknik bilgi gerekmez.",
   },
   {
     q: "Stok, tedarik ve hijyen modülleri fiyata dahil mi?",
-    a: "Bu modüller henüz yayında değil — stok ve tedarik yakında, hijyen/HACCP ise planlanıyor. Yayınlandıklarında tabloda göründükleri pakete ek ücretsiz dahil olacaklar. Bugün çalışan çekirdek: vardiya, görev/checklist, giriş-çıkış & mesai, vardiya havuzu ve duyurular.",
+    a: "Bu modüller henüz yayında değil: stok ve tedarik yakında, hijyen planlanıyor. Buradaki fiyatlar bugün çalışan özellikler içindir.",
   },
   {
     q: "Verilerimi kim görebilir?",
     a: "Her işletme yalnızca kendi verisini görür. İşletme içinde neyin açılacağını roller belirler: ücret ve bordroyu yalnızca sahip ve yöneticiler görür. İşlenen veriler ve hakların KVKK aydınlatma metninde yazıyor.",
-  },
-  {
-    q: "Paket değiştirmek istersem?",
-    a: "İstediğin an üst pakete geçebilirsin; zorunlu üst paket ya da zorla yükseltme yok. İhtiyacın kadar modül, ihtiyacın kadar ödeme.",
   },
 ];
 
@@ -80,7 +88,7 @@ export default function PricingPage() {
 
       <NextUp href="/kaynaklar/kafe-rehberi" title="Kafe rehberi" text="rakamlarla ekip yönetimi" />
 
-      <CtaBand title="Paketini sonra seç, önce bir hafta kur." />
+      <CtaBand title="Önce 30 gün kullan, sonra karar ver." />
     </main>
   );
 }

@@ -1,107 +1,55 @@
-import { Check, CircleDashed } from "lucide-react";
+import { ArrowRight, Check } from "lucide-react";
 import clsx from "clsx";
-import { PRICING } from "@/lib/content";
-import { CONTACT_EMAIL, PILOT_READY, REGISTER_URL } from "@/lib/config";
+import { INCLUDED, PRICING, TRIAL_NOTE } from "@/lib/content";
+import { REGISTER_URL } from "@/lib/config";
 import { ButtonLink, Section, SectionHeading } from "@/components/ui";
 
-// Fiyatlar: tek çerçeve, 4 sütun, 1px boşlukla (zemin çizgi rengi) ayrılır (ayrı kart/gölge yok).
-// Önerilen sütun espresso. `hideHeader`: /fiyatlar kendi başlığını taşıyorsa gizlenir.
-// Enterprise düğmesi: pilot formu hazırsa /#pilot, değilse e-posta; iletişim yoksa kayıt
-// (etiket de buna göre: gidilemeyen yere "Bize yaz" denmez).
-const ENTERPRISE_HREF = PILOT_READY ? "/#pilot" : CONTACT_EMAIL ? `mailto:${CONTACT_EMAIL}` : REGISTER_URL;
-const ENTERPRISE_LABEL = PILOT_READY || CONTACT_EMAIL ? "Bize yaz" : "Ücretsiz başla";
-
-// Henüz yayında olmayan kalemler: dürüstlük için tik yerine kesikli halka + "yakında".
-// Bir modül yayına girince buradan çıkar.
-const NOT_LIVE = new Set(["Stok", "Tedarik", "Mesajlaşma", "Hijyen", "İK", "Entegrasyonlar", "AI"]);
-const isLive = (item: string) => !NOT_LIVE.has(item.replace(/^\+\s*/, ""));
-
+// Fiyatlar: paket yok. Üstte kişi sayısına göre üç fiyat, altta her şubede açık olan özellikler.
+// `hideHeader`: /fiyatlar kendi başlığını taşır. `suggested`: sürgüde seçili kişi aralığı.
 export default function Pricing({ hideHeader = false, suggested }: { hideHeader?: boolean; suggested?: string }) {
   return (
     <Section id="fiyatlar" className={hideHeader ? "pt-0!" : undefined}>
-      {hideHeader && <h2 className="sr-only">Paketler</h2>}
-      {!hideHeader && (
+      {hideHeader ? (
+        <h2 className="sr-only">Kişi sayısına göre fiyatlar</h2>
+      ) : (
         <SectionHeading
-          title="Kafen büyüdükçe büyüyen fiyat"
-          lead="Şube başına, aylık. Gizli ücret ve zorunlu üst paket yok; ihtiyacın kadar modülle başla."
+          title="Fiyatı ekibinin büyüklüğü belirler"
+          lead="Şube başına, aylık. Paket seçmezsin; her özellik her şubede açık."
         />
       )}
 
-      <div
-        className={clsx(
-          "grid gap-3 md:grid-cols-2 lg:grid-cols-4",
-          !hideHeader && "mt-14",
-        )}
-      >
-        {PRICING.map((plan) => {
-          const dark = plan.highlighted;
-          const enterprise = plan.price === "Özel";
-          return (
-            <div
-              key={plan.name}
-              className={clsx(
-                "lift relative flex flex-col overflow-clip rounded-[1.75rem] p-7 sm:p-8",
-                dark ? "bg-night text-milk" : "bg-foam text-espresso",
-                suggested === plan.name && "ring-4 ring-crema",
-              )}
-            >
-              {suggested === plan.name && (
-                <>
-                  <p className="mb-3 self-start rounded-full bg-crema px-3 py-1 text-sm font-semibold text-espresso">Ekibine uyan</p>
-                </>
-              )}
-              <h3 className="font-display text-h3">{plan.name}</h3>
-              <p className={clsx("mt-1 text-sm", dark ? "text-foam-ink" : "text-muted")}>{plan.users}</p>
+      <ul className={clsx("grid gap-3 md:grid-cols-3", !hideHeader && "mt-14")}>
+        {PRICING.map((tier) => (
+          <li
+            key={tier.people}
+            className={clsx("rounded-[1.75rem] bg-foam p-7 text-espresso sm:p-8", suggested === tier.people && "ring-4 ring-crema")}
+          >
+            <h3 className="font-display text-h3">{tier.people}</h3>
+            <p className="mt-6">
+              <span className="block font-display text-5xl font-bold tabular-nums tracking-[-0.03em]">{tier.price}</span>
+              <span className="mt-1 block text-sm font-medium text-muted">TL/ay, şube başına</span>
+            </p>
+          </li>
+        ))}
+      </ul>
 
-              <div className="mt-6 flex items-baseline gap-1.5">
-                {enterprise ? (
-                  <span className="font-display text-5xl font-bold tracking-[-0.03em]">Özel</span>
-                ) : (
-                  <>
-                    <span className="font-display text-5xl font-bold tabular-nums tracking-[-0.03em]">{plan.price}</span>
-                    <span className={clsx("text-sm font-medium", dark ? "text-foam-ink" : "text-muted")}>TL/ay</span>
-                  </>
-                )}
-              </div>
-
-              <ul className={clsx("mt-7 flex-1 space-y-3 border-t pt-6", dark ? "border-espresso-line" : "border-line")}>
-                {plan.scope.map((s) => {
-                  const live = isLive(s);
-                  const Icon = live ? Check : CircleDashed;
-                  return (
-                    <li
-                      key={s}
-                      className={clsx(
-                        "flex items-start gap-2.5 text-[0.9375rem]",
-                        !live && (dark ? "text-foam-ink" : "text-muted"),
-                      )}
-                    >
-                      <Icon
-                        aria-hidden="true"
-                        size={16}
-                        strokeWidth={live ? 2.5 : 2}
-                        className={clsx("mt-1 shrink-0", live ? (dark ? "text-crema" : "text-espresso") : "opacity-70")}
-                      />
-                      <span>
-                        {s}
-                        {!live && <span className="ml-1.5 text-xs">yakında</span>}
-                      </span>
-                    </li>
-                  );
-                })}
-              </ul>
-
-              <ButtonLink
-                href={enterprise ? ENTERPRISE_HREF : REGISTER_URL}
-                variant={dark ? "on-dark" : "secondary"}
-                size="md"
-                className="mt-8 w-full"
-              >
-                {enterprise ? ENTERPRISE_LABEL : "Ücretsiz başla"}
-              </ButtonLink>
-            </div>
-          );
-        })}
+      <div className="mt-3 grid gap-10 rounded-[1.75rem] bg-night p-7 text-milk sm:p-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)] lg:gap-16">
+        <div className="flex flex-col items-start">
+          <h3 className="max-w-[16ch] font-display text-h3">Hepsi her şubede açık</h3>
+          <p className="mt-3 max-w-[40ch] text-base text-foam-ink">{TRIAL_NOTE} Devam etmezsen kayıtların silinmez.</p>
+          <ButtonLink href={REGISTER_URL} variant="on-dark" size="lg" className="mt-8 lg:mt-auto">
+            Ücretsiz başla
+            <ArrowRight aria-hidden="true" />
+          </ButtonLink>
+        </div>
+        <ul className="grid gap-x-8 gap-y-3.5 sm:grid-cols-2">
+          {INCLUDED.map((item) => (
+            <li key={item} className="flex items-start gap-2.5 text-base">
+              <Check aria-hidden="true" size={16} strokeWidth={2.5} className="mt-1.5 shrink-0 text-crema" />
+              {item}
+            </li>
+          ))}
+        </ul>
       </div>
     </Section>
   );

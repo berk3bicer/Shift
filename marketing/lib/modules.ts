@@ -149,7 +149,7 @@ export const MODULE_PAGES: ModulePage[] = [
       { title: "Rol bazlı görünürlük", desc: "Barista yalnızca barista vardiyalarını görür — yanlış role vardiya kapılamaz.", tag: "MVP" },
       { title: "Onay modu sen seçersin", desc: "Açık (ekip kendi arasında halleder), Onay Gerekli (her devir senden geçer) ya da Kapalı — kontrol seviyesi işletmenin kararı.", tag: "MVP" },
       { title: "Onay bekleyene bildirim", desc: "Havuzda onay bekleyen bir devir olduğunda yöneticiye bildirim düşer.", tag: "MVP" },
-      { title: "Vardiya Takası (Trade)", desc: "İki personel doğrudan vardiya değiştirir — onay akışı aynı şekilde işler.", tag: "Faz 2" },
+      { title: "Vardiya takası", desc: "İki personel vardiyasını ya da haftasını karşılıklı değiştirir; takas yönetici onayıyla kesinleşir.", tag: "MVP" },
     ],
     how: [
       { title: "Personel vardiyasını sunar", desc: "\"Cumartesi gelemiyorum\" — vardiya havuza düşer, uygun roldekiler görür." },

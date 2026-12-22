@@ -3,8 +3,11 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Shift.Application.Features.ChecklistRuns.Start;
 using Shift.Application.Features.ChecklistRuns.Check;
+using Shift.Application.Features.ChecklistRuns.Correct;
 using Shift.Application.Features.ChecklistRuns.Get;
+using Shift.Application.Features.ChecklistRuns.Logbook;
 using Shift.Application.Features.ChecklistRuns.List;
+using Shift.Application.Features.ChecklistRuns.Mine;
 
 namespace Shift.API.Controllers;
 
@@ -38,9 +41,29 @@ public class ChecklistRunsController : ControllerBase
     public async Task<IActionResult> Check(Guid runId, Guid itemId, [FromBody] CheckItemRequest body)
     {
         var result = await _mediator.Send(
-            new CheckChecklistItemCommand(runId, itemId, body.IsChecked, body.Note));
+            new CheckChecklistItemCommand(runId, itemId, body.IsChecked, body.Note, body.Value, body.Skip));
         return Ok(result);
     }
+
+    // Sınır dışı ölçümden sonra ne yapıldığı.
+    [Authorize(Roles = Roles.Team)]
+    [HttpPost("{runId}/items/{itemId}/correction")]
+    public async Task<IActionResult> Correct(Guid runId, Guid itemId, [FromBody] CorrectionRequest body)
+    {
+        await _mediator.Send(new CorrectReadingCommand(runId, itemId, body.Note));
+        return NoContent();
+    }
+
+    // Hijyen defteri dökümü.
+    [Authorize(Roles = Roles.Leads)]
+    [HttpGet("logbook")]
+    public async Task<IActionResult> Logbook([FromQuery] Guid branchId, [FromQuery] DateOnly from, [FromQuery] DateOnly to)
+        => Ok(await _mediator.Send(new LogbookQuery(branchId, from, to)));
+
+    // Vardiyam gereği bana düşen, bitmemiş listeler.
+    [Authorize(Roles = Roles.Team)]
+    [HttpGet("mine")]
+    public async Task<IActionResult> Mine() => Ok(await _mediator.Send(new MyChecklistsQuery()));
 
     // Tek çalıştırma detayı (kim/ne zaman işaretledi) — yönetici raporu + personel görünümü.
     [Authorize(Roles = Roles.Team)]
@@ -69,4 +92,5 @@ public class ChecklistRunsController : ControllerBase
 }
 
 // Check gövdesi: işaret durumu + opsiyonel not. runId/itemId URL'den (otorite).
-public record CheckItemRequest(bool IsChecked, string? Note);
+public record CheckItemRequest(bool IsChecked, string? Note, decimal? Value = null, bool Skip = false);
+public record CorrectionRequest(string Note);

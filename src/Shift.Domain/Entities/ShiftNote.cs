@@ -11,9 +11,8 @@ namespace Shift.Domain.Entities;
 //   - ShiftNote (bu)   → BAĞIMSIZ, şube+gün bazlı handoff AKIŞI (vardiya kaydına bağlı değil).
 // İkisi farklı kavram; isim benzerliği var ama ilişki yok.
 //
-// Faz sınırı: kategorize olay kaydı, aranabilir arşiv, sahibe gün-sonu özet bildirimi,
-// yapılandırılmış olağanüstü olay (kaza/şikayet/sağlık) = [Faz 2] "Manager Logbook".
-// Burada YOK — bu sadece [MVP] serbest metin handoff notu.
+// Başlığı (devir, arıza, biten ürün, müşteri, olay) vardır; arıza ve biten ürün "halloldu" denene
+// kadar açık kalır. Nottan görev açılabilir, okuyanlar ShiftNoteRead'de tutulur.
 public class ShiftNote : BaseEntity, ITenantEntity
 {
     public Guid TenantId { get; set; }
@@ -29,8 +28,33 @@ public class ShiftNote : BaseEntity, ITenantEntity
     // Serbest metin ("badem sütü bitti, sabah sipariş ver"; "14:00 rezervasyon var").
     public string Content { get; set; } = null!;
 
+    public NoteCategory Category { get; set; }
+
+    // Arızada cihaz, biten üründe ürün adı; aynı cihazın geçmişi bununla bulunur.
+    public string? Subject { get; set; }
+
+    // Çalışan ya da müşteri hakkında kişisel bilgi herkesin gördüğü deftere yazılmasın diye.
+    public bool ManagersOnly { get; set; }
+
+    public DateTime? ResolvedAt { get; set; }
+    public Guid? ResolvedByUserId { get; set; }
+    public User? ResolvedByUser { get; set; }
+
+    // Nottan açılan görev. Görev silinirse not durur ve yeniden görev açılabilir.
+    public Guid? TaskId { get; set; }
+    public TaskItem? Task { get; set; }
+
     // Notu kim bıraktı (token'dan, client'tan değil). Personel silinse not durur → SetNull.
     // Ne zaman bıraktığı = BaseEntity.CreatedAt.
     public Guid? CreatedByUserId { get; set; }
     public User? CreatedByUser { get; set; }
+}
+
+public enum NoteCategory
+{
+    Handover = 0,    // Devir
+    Equipment = 1,   // Arıza
+    Supply = 2,      // Biten ürün
+    Customer = 3,    // Müşteri
+    Incident = 4     // Olay
 }

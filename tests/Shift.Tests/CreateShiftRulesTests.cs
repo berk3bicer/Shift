@@ -33,6 +33,8 @@ public class CreateShiftRulesTests
         db.Branches.Add(branch);
         db.Positions.Add(position);
         db.Users.Add(user);
+        // Kanun uyarıları her kayıtta yalnız sıkı denetimde döner.
+        db.OvertimeSettings.Add(new OvertimeSettings { TenantId = tenantId, LaborCheckMode = LaborCheckMode.RequireReason, LaborToleranceMinutes = 0 });
         await db.SaveChangesAsync();
 
         return (db, branch.Id, position.Id, user.Id);
@@ -101,8 +103,8 @@ public class CreateShiftRulesTests
         await SeedShiftAsync(db, branchId, positionId, userId, D(15, 13), D(15, 17));
 
         var handler = new CreateShiftHandler(db, new ShiftRuleChecker(db));
-        // +4 saat: 17–21 → toplam 12 saat (>11)
-        var cmd = new CreateShiftCommand(branchId, positionId, userId, D(15, 17), D(15, 21), null);
+        // +5 saat: 17–22 → 13 saat; 1 saat zorunlu mola düşülünce 12 saat (>11)
+        var cmd = new CreateShiftCommand(branchId, positionId, userId, D(15, 17), D(15, 22), null);
 
         var result = await handler.Handle(cmd, CancellationToken.None);
 
@@ -125,9 +127,9 @@ public class CreateShiftRulesTests
         Assert.Empty(result.Warnings);
     }
 
-    // ── Haftalık 45 saat = UYARI ──
+    // ── Haftalık 45 saat = fazla mesai BİLGİSİ: kayıtta uyarı yok, çizelgenin denetiminde görünür ──
     [Fact]
-    public async Task Haftalik_45_Saat_Asiminda_Uyari_Doner()
+    public async Task Haftalik_45_Saat_Asimi_Kayitta_Uyarmaz_Denetimde_Gorunur()
     {
         var (db, branchId, positionId, userId) = await SetupAsync();
         // 15–18 Haz, her gün 11 saat = 44 saat (çakışmasız, ayrı günler)
@@ -143,7 +145,9 @@ public class CreateShiftRulesTests
         var result = await handler.Handle(cmd, CancellationToken.None);
 
         Assert.NotEqual(Guid.Empty, result.ShiftId);
-        Assert.Contains(result.Warnings, w => w.Contains("Haftalık 45 saat"));
+        Assert.Empty(result.Warnings);
+        var issue = Assert.Single(await LaborCompliance.EvaluateAsync(db, [userId], D(15, 0), D(22, 0), default));
+        Assert.Contains("Haftalık 45 saat", issue.Issue.Message);
     }
 
     // ── Dinlenme < 11 saat = UYARI (farklı günler) ──

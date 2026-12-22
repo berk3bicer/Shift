@@ -1,6 +1,7 @@
 using MediatR;
 using Microsoft.EntityFrameworkCore;
 using Shift.Application.Common.Interfaces;
+using Shift.Application.Common.Services;
 using Shift.Domain.Entities;
 
 namespace Shift.Application.Features.Shifts.PublishShift;
@@ -9,10 +10,12 @@ public class PublishShiftHandler
     : IRequestHandler<PublishShiftCommand, PublishShiftResult>
 {
     private readonly IShiftDbContext _db;
+    private readonly ICurrentUserProvider _currentUser;
 
-    public PublishShiftHandler(IShiftDbContext db)
+    public PublishShiftHandler(IShiftDbContext db, ICurrentUserProvider currentUser)
     {
         _db = db;
+        _currentUser = currentUser;
     }
 
     public async Task<PublishShiftResult> Handle(
@@ -31,6 +34,9 @@ public class PublishShiftHandler
             throw new InvalidOperationException(
                 $"Bu vardiya zaten yayında (durum: {shift.Status}). " +
                 "Yalnızca taslak vardiyalar yayınlanabilir.");
+
+        await LaborCompliance.RequireReasonsAsync(
+            _db, _currentUser.GetUserId(), shift.BranchId, [shift], request.LaborReason, ct);
 
         shift.Status = ShiftStatus.Published;
         shift.UpdatedAt = DateTime.UtcNow;

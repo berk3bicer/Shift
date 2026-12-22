@@ -1,5 +1,8 @@
+using System.Globalization;
+using System.Security.Cryptography;
 using Microsoft.EntityFrameworkCore;
 using Shift.Application.Common.Services;
+using Shift.Application.Features.Documents;
 using Shift.Domain.Entities;
 using Shift.Infrastructure.Persistence;
 
@@ -11,6 +14,11 @@ namespace Shift.Infrastructure.Background;
 //   • ShiftReminder  : vardiya başlangıcına ≤60 dk kala → personele
 //   • NoShow         : vardiya başlayalı ≥15 dk, giriş yok → şube yöneticilerine
 //   • ForgotClockOut : vardiya biteli ≥30 dk, çıkış yok → personele + yöneticilere
+//   • PublishReminder: yaklaşan hafta yayınlanmadı → şube yöneticilerine, hafta başına bir kez
+//   • ThanksReminder : cuma öğleden sonra, bu hafta kimseye teşekkür edilmediyse → şube yöneticilerine
+//   • DocumentExpiring: belgenin süresi 30 gün içinde doluyor → sahibe ve belgenin sahibine, bir kez
+//   • Kontrol listeleri: günü gelen liste açılır; bitirme saatine yarım saat kala vardiyadakine,
+//     yarım saat geçince yöneticilere haber gider (liste başına birer kez)
 public static class ReminderSweep
 {
     public const int ReminderLeadMinutes = 60;
@@ -20,10 +28,15 @@ public static class ReminderSweep
     // now = işletme duvar saati (BusinessTime.Now) — vardiyalarla aynı eksen.
     public static async Task<int> RunAsync(ShiftDbContext db, DateTime now, CancellationToken ct)
     {
+        await OpenChecklistsAsync(db, now, ct);
         var added = 0;
+        added += await ChecklistNoticesAsync(db, now, ct);
         added += await RemindersAsync(db, now, ct);
         added += await NoShowsAsync(db, now, ct);
         added += await ForgotClockOutsAsync(db, now, ct);
+        added += await PublishRemindersAsync(db, now, ct);
+        added += await ThanksRemindersAsync(db, now, ct);
+        added += await ExpiringDocumentsAsync(db, now, ct);
         if (added > 0) await db.SaveChangesAsync(ct);
         return added;
     }
@@ -105,6 +118,205 @@ public static class ReminderSweep
         }
         return n;
     }
+
+    // Bugün tekrarı olan listeleri, o gün vardiyası olan şubelerde açar. Bitirme saati geçmiş liste
+    // açılmaz: öğleden sonra yazılan açılış listesi aynı gün "bitmedi" haberi doğurmasın.
+    private static async Task OpenChecklistsAsync(ShiftDbContext db, DateTime now, CancellationToken ct)
+    {
+        var today = DateOnly.FromDateTime(now);
+        var lists = (await db.Checklists.IgnoreQueryFilters().AsNoTracking().Include(c => c.Items)
+            .Where(c => c.IsActive && c.Days != 0).ToListAsync(ct)).Where(c => ChecklistPlanner.RunsOn(c.Days, today)).ToList();
+        if (lists.Count == 0) return;
+        var tenantIds = lists.Select(l => l.TenantId).Distinct().ToList();
+        var open = await WritableAsync(db, tenantIds, ct);
+        var branches = await db.Branches.IgnoreQueryFilters().Where(b => tenantIds.Contains(b.TenantId) && b.IsActive)
+            .Select(b => new { b.Id, b.TenantId }).ToListAsync(ct);
+        var listIds = lists.Select(l => l.Id).ToList();
+        var exists = (await db.ChecklistRuns.IgnoreQueryFilters().Where(r => listIds.Contains(r.ChecklistId) && r.RunDate == today)
+            .Select(r => new { r.ChecklistId, r.BranchId }).ToListAsync(ct)).Select(r => (r.ChecklistId, r.BranchId)).ToHashSet();
+        var due = (from l in lists where open.Contains(l.TenantId)
+                   from b in branches where b.TenantId == l.TenantId && (l.BranchId == null || l.BranchId == b.Id)
+                   where !exists.Contains((l.Id, b.Id)) select (List: l, Branch: b.Id)).ToList();
+        if (due.Count == 0) return;
+        var shifts = await ChecklistPlanner.LoadAsync(db, due.Select(d => d.Branch).Distinct().ToList(), today, today, ct);
+        foreach (var (list, branch) in due)
+            if (ChecklistPlanner.For(list, today, shifts[(branch, today)]) is { } plan && now >= plan.OpensAt && now <= plan.DueAt)
+                db.ChecklistRuns.Add(ChecklistPlanner.Open(list, branch, today, null));
+        try
+        {
+            await db.SaveChangesAsync(ct);
+        }
+        catch (DbUpdateException)
+        {
+            // Aynı anda biri listeyi elle başlattı; kalanlar bir dakika sonra açılır.
+            db.ChangeTracker.Clear();
+        }
+    }
+
+    private static async Task<int> ChecklistNoticesAsync(ShiftDbContext db, DateTime now, CancellationToken ct)
+    {
+        var today = DateOnly.FromDateTime(now);
+        var yesterday = today.AddDays(-1);   // kapanış gece yarısını geçebilir
+        var runs = await db.ChecklistRuns.IgnoreQueryFilters().AsNoTracking()
+            .Where(r => r.CompletedAt == null && (r.RunDate == today || r.RunDate == yesterday) && r.Checklist.Days != 0 && r.Checklist.IsActive)
+            .Select(r => new
+            {
+                r.Id, r.TenantId, r.BranchId, r.RunDate, r.ChecklistName, r.Checklist, Branch = r.Branch.Name,
+                Left = r.Items.Count(i => !i.IsChecked && !i.IsSkipped)
+            }).ToListAsync(ct);
+        if (runs.Count == 0) return 0;
+        var open = await WritableAsync(db, runs.Select(r => r.TenantId).Distinct().ToList(), ct);
+        runs.RemoveAll(r => !open.Contains(r.TenantId));
+        var ids = runs.Select(r => r.Id).ToList();
+        var reminded = await AlreadyNotifiedAsync(db, NotificationType.ChecklistDue, ids, ct);
+        var missed = await AlreadyNotifiedAsync(db, NotificationType.ChecklistMissed, ids, ct);
+        var shifts = await ChecklistPlanner.LoadAsync(db, runs.Select(r => r.BranchId).Distinct().ToList(), yesterday, today, ct);
+        var n = 0;
+        foreach (var r in runs)
+        {
+            if (ChecklistPlanner.For(r.Checklist, r.RunDate, shifts[(r.BranchId, r.RunDate)]) is not { } plan) continue;
+            if (!reminded.Contains(r.Id) && now >= plan.RemindAt && now < plan.MissedAt)
+                foreach (var a in plan.Assignees)
+                {
+                    Add(db, r.TenantId, a.UserId, NotificationType.ChecklistDue,
+                        $"{r.ChecklistName}: {r.Left} madde kaldı. Bitirme saati {plan.DueAt:HH:mm}.", r.Id);
+                    n++;
+                }
+            if (r.Checklist.NotifyMissed && !missed.Contains(r.Id) && now >= plan.MissedAt && now < plan.MissedAt.AddHours(6))
+                foreach (var m in await ManagersAsync(db, r.TenantId, r.BranchId, ct))
+                {
+                    Add(db, r.TenantId, m, NotificationType.ChecklistMissed,
+                        $"{r.Branch}: {r.ChecklistName} bitmedi, {r.Left} madde açık kaldı (bitirme saati {plan.DueAt:HH:mm}).", r.Id);
+                    n++;
+                }
+        }
+        return n;
+    }
+
+    // Süresi biten işletme salt okunurdur; ona yeni iş açılmaz.
+    private static async Task<HashSet<Guid>> WritableAsync(ShiftDbContext db, List<Guid> tenantIds, CancellationToken ct)
+        => (await db.Tenants.AsNoTracking().Where(t => tenantIds.Contains(t.Id)).ToListAsync(ct))
+            .Where(t => SubscriptionRules.Of(t, DateTime.UtcNow).CanWrite).Select(t => t.Id).ToHashSet();
+
+    // Yalnız çizelgeyi gerçekten kullanan şubelere (son 14 günde yayınlanmış vardiyası olan), gündüz saatinde.
+    private static async Task<int> PublishRemindersAsync(ShiftDbContext db, DateTime now, CancellationToken ct)
+    {
+        if (now.Hour is < 10 or >= 20) return 0;
+        var today = now.Date;
+        // İşletmenin seçtiği gün kaçırıldıysa (sunucu kapalıydı) sonraki iki gün de denenir.
+        DateTime? Due(int lead) => lead <= 0 ? null : Enumerable.Range(0, 3).Select(k => lead - k).Where(d => d > 0)
+            .Select(d => (DateTime?)today.AddDays(d)).FirstOrDefault(m => m!.Value.DayOfWeek == DayOfWeek.Monday);
+        if (new[] { 3, 7, 14 }.All(l => Due(l) is null)) return 0;
+
+        var since = now.AddDays(-14);
+        var active = await db.Shifts.IgnoreQueryFilters()
+            .Where(s => ShiftMatcher.Assigned.Contains(s.Status) && s.StartTime > since && s.StartTime <= now)
+            .Select(s => new { s.TenantId, s.BranchId }).Distinct().ToListAsync(ct);
+        if (active.Count == 0) return 0;
+        var tenantIds = active.Select(a => a.TenantId).Distinct().ToList();
+        var branchIds = active.Select(a => a.BranchId).ToList();
+        var days = await db.OvertimeSettings.IgnoreQueryFilters().Where(o => tenantIds.Contains(o.TenantId))
+            .ToDictionaryAsync(o => o.TenantId, o => o.PublishReminderDays, ct);
+        var open = await WritableAsync(db, tenantIds, ct);
+        var branches = await db.Branches.IgnoreQueryFilters().Where(b => branchIds.Contains(b.Id) && b.IsActive)
+            .ToDictionaryAsync(b => b.Id, b => b.Name, ct);
+
+        var defaultDays = new OvertimeSettings().PublishReminderDays;
+        var due = active.Where(a => open.Contains(a.TenantId) && branches.ContainsKey(a.BranchId))
+            .Select(a => new { a.TenantId, a.BranchId, Monday = Due(days.GetValueOrDefault(a.TenantId, defaultDays)) })
+            .Where(a => a.Monday != null)
+            .Select(a => new { a.TenantId, a.BranchId, Monday = a.Monday!.Value, Key = WeekKey(a.BranchId, a.Monday.Value) }).ToList();
+        if (due.Count == 0) return 0;
+        var done = await AlreadyNotifiedAsync(db, NotificationType.PublishReminder, due.Select(d => d.Key).ToList(), ct);
+        var n = 0;
+        foreach (var d in due.Where(d => !done.Contains(d.Key)))
+        {
+            var end = d.Monday.AddDays(7);
+            var week = await db.Shifts.IgnoreQueryFilters()
+                .Where(s => s.BranchId == d.BranchId && s.StartTime >= d.Monday && s.StartTime < end)
+                .Select(s => s.Status).ToListAsync(ct);
+            if (week.Any(s => s != ShiftStatus.Draft)) continue;
+            var message = $"{branches[d.BranchId]}: {d.Monday.ToString("d MMMM", Turkish)} haftasının planı henüz yayınlanmadı. "
+                + (week.Count > 0 ? $"{week.Count} taslak bekliyor." : "Çizelge boş.");
+            foreach (var m in await ManagersAsync(db, d.TenantId, d.BranchId, ct))
+            {
+                Add(db, d.TenantId, m, NotificationType.PublishReminder, message, d.Key);
+                n++;
+            }
+        }
+        return n;
+    }
+
+    // Cuma 15–20 arası, şube başına haftada bir. Ekibin en az üç vardiya bitirdiği şubeye gider;
+    // şubenin yöneticisi yoksa sahibe.
+    private static async Task<int> ThanksRemindersAsync(ShiftDbContext db, DateTime now, CancellationToken ct)
+    {
+        if (now.DayOfWeek != DayOfWeek.Friday || now.Hour is < 15 or >= 20) return 0;
+        var monday = now.Date.AddDays(-4);
+        var worked = (await db.TimeClocks.IgnoreQueryFilters()
+            .Where(t => t.CheckOutTime != null && t.CheckInTime >= monday && t.CheckInTime <= now && t.Branch.IsActive
+                     && !db.UserRoles.IgnoreQueryFilters().Any(r => r.UserId == t.UserId && r.Role.Type <= RoleType.Manager))
+            .Select(t => new { t.TenantId, t.BranchId, Branch = t.Branch.Name }).ToListAsync(ct))
+            .GroupBy(t => (t.TenantId, t.BranchId, t.Branch)).Where(g => g.Count() >= 3)
+            .Select(g => (g.Key.TenantId, g.Key.BranchId, g.Key.Branch, Count: g.Count(), Key: WeekKey(g.Key.BranchId, monday))).ToList();
+        if (worked.Count == 0) return 0;
+        var tenantIds = worked.Select(w => w.TenantId).Distinct().ToList();
+        var branchIds = worked.Select(w => w.BranchId).ToList();
+        var off = (await db.OvertimeSettings.IgnoreQueryFilters().Where(o => tenantIds.Contains(o.TenantId) && !o.ThanksReminder)
+            .Select(o => o.TenantId).ToListAsync(ct)).ToHashSet();
+        var open = await WritableAsync(db, tenantIds, ct);
+        var since = monday.AddHours(-3);   // teşekkürün anı UTC'dir
+        var thanked = (await db.ShiftThanks.IgnoreQueryFilters().Where(t => branchIds.Contains(t.BranchId) && t.CreatedAt >= since)
+            .Select(t => t.BranchId).ToListAsync(ct)).ToHashSet();
+        var done = await AlreadyNotifiedAsync(db, NotificationType.ThanksReminder, worked.Select(w => w.Key).ToList(), ct);
+        var n = 0;
+        foreach (var w in worked.Where(w => !off.Contains(w.TenantId) && open.Contains(w.TenantId) && !thanked.Contains(w.BranchId) && !done.Contains(w.Key)))
+        {
+            var owners = await db.UserRoles.IgnoreQueryFilters().Where(r => r.TenantId == w.TenantId && r.Role.Type == RoleType.Owner)
+                .Select(r => r.UserId).ToListAsync(ct);
+            var all = await ManagersAsync(db, w.TenantId, w.BranchId, ct);
+            var managers = all.Except(owners).ToList();
+            foreach (var m in managers.Count > 0 ? managers : all)
+            {
+                Add(db, w.TenantId, m, NotificationType.ThanksReminder,
+                    $"{w.Branch}: ekip bu hafta {w.Count} vardiya bitirdi, henüz kimseye teşekkür edilmedi.", w.Key);
+                n++;
+            }
+        }
+        return n;
+    }
+
+    private static readonly CultureInfo Turkish = CultureInfo.GetCultureInfo("tr-TR");
+
+    private static async Task<int> ExpiringDocumentsAsync(ShiftDbContext db, DateTime now, CancellationToken ct)
+    {
+        if (now.Hour is < 10 or >= 20) return 0;
+        var today = DateOnly.FromDateTime(now);
+        var limit = today.AddDays(DocumentRules.SoonDays);
+        // Tarih yenilenince anahtar değişir; yeni tarih için yeniden hatırlatılır.
+        var due = (await db.StaffDocuments.IgnoreQueryFilters()
+            .Where(d => d.ExpiresOn != null && d.ExpiresOn >= today && d.ExpiresOn <= limit && d.Type.IsActive && d.User.IsActive)
+            .Select(d => new { d.Id, d.TenantId, d.UserId, ExpiresOn = d.ExpiresOn!.Value, Type = d.Type.Name, d.User.FullName }).ToListAsync(ct))
+            .Select(d => (Doc: d, Key: WeekKey(d.Id, d.ExpiresOn.ToDateTime(default)))).ToList();
+        if (due.Count == 0) return 0;
+        var open = await WritableAsync(db, due.Select(d => d.Doc.TenantId).Distinct().ToList(), ct);
+        var done = await AlreadyNotifiedAsync(db, NotificationType.DocumentExpiring, due.Select(d => d.Key).ToList(), ct);
+        var n = 0;
+        foreach (var (doc, key) in due.Where(d => open.Contains(d.Doc.TenantId) && !done.Contains(d.Key)))
+        {
+            var day = doc.ExpiresOn.ToString("d MMMM", Turkish);
+            var owners = await db.UserRoles.IgnoreQueryFilters().Where(r => r.TenantId == doc.TenantId && r.Role.Type == RoleType.Owner)
+                .Select(r => r.UserId).ToListAsync(ct);
+            foreach (var o in owners) Add(db, doc.TenantId, o, NotificationType.DocumentExpiring, $"{doc.FullName}: {doc.Type} {day} günü doluyor.", key);
+            Add(db, doc.TenantId, doc.UserId, NotificationType.DocumentExpiring, $"{doc.Type} belgenin süresi {day} günü doluyor. Yenisini işletmene ver.", key);
+            n += owners.Count + 1;
+        }
+        return n;
+    }
+
+    // Şube + hafta (ya da belge + tarih) için her zaman aynı kimlik: aynı şey için ikinci hatırlatma gitmesin.
+    private static Guid WeekKey(Guid id, DateTime day)
+        => new(MD5.HashData([.. id.ToByteArray(), .. BitConverter.GetBytes(day.Ticks)]));
 
     private static async Task<int> ForgotClockOutsAsync(ShiftDbContext db, DateTime now, CancellationToken ct)
     {

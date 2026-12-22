@@ -1,6 +1,7 @@
 using MediatR;
 using Microsoft.EntityFrameworkCore;
 using Shift.Application.Common.Interfaces;
+using Shift.Application.Common.Services;
 
 namespace Shift.Application.Features.ChecklistRuns.List;
 
@@ -26,16 +27,18 @@ public class ListChecklistRunsHandler
         if (request.ToDate is { } to)
             query = query.Where(r => r.RunDate <= to);
 
-        return await query
+        var rows = await query
             .OrderByDescending(r => r.RunDate).ThenBy(r => r.Type)
-            .Select(r => new ChecklistRunSummaryDto(
-                r.Id,
-                r.ChecklistName,
-                (int)r.Type,
-                r.RunDate,
-                r.CompletedAt,
-                r.Items.Count(i => i.IsChecked),
-                r.Items.Count))
+            .Select(r => new
+            {
+                r.Id, r.ChecklistName, r.Type, r.RunDate, r.CompletedAt, r.ChecklistId, r.BranchId,
+                Done = r.Items.Count(i => i.IsChecked || i.IsSkipped), Total = r.Items.Count,
+                Out = r.Items.Count(i => i.Value < i.Min || i.Value > i.Max)
+            })
             .ToListAsync(ct);
+        var plans = await ChecklistPlanner.ForRunsAsync(_db,
+            rows.Select(r => (r.Id, r.ChecklistId, r.BranchId, r.RunDate)).ToList(), ct);
+        return rows.Select(r => new ChecklistRunSummaryDto(r.Id, r.ChecklistName, (int)r.Type, r.RunDate, r.CompletedAt,
+            r.Done, r.Total, r.ChecklistId, plans.GetValueOrDefault(r.Id)?.DueAt, r.Out)).ToList();
     }
 }

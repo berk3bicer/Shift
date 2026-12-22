@@ -74,4 +74,30 @@ public class OvertimeSettings : BaseEntity, ITenantEntity
 
     // true → gece / hafta sonu primi YALNIZCA o saatlere uygulanır (varsayılan: tüm vardiya).
     public bool PremiumOnlyAffectedHours { get; set; } = false;
+
+    // ── Kanun denetiminin sıkılığı ──
+    // Varsayılan yalnız bilgi verir ve küçük aşımları göstermez: kafede plan dakikası dakikasına
+    // tutmaz. Sıkı denetim isteyen işletme gerekçe zorunluluğunu açar.
+    public LaborCheckMode LaborCheckMode { get; set; } = LaborCheckMode.Inform;
+    public int LaborToleranceMinutes { get; set; } = 30;
+
+    // Denetlenmeyen kurallar: LaborRule numarası n ise n. bit.
+    public int DisabledLaborRules { get; set; } = 0;
+
+    // Hafta başlamadan kaç gün önce "plan yayınlanmadı" hatırlatılsın. 0 = kapalı.
+    // 3 = Cuma: ekip hafta sonuna planını bilerek girer.
+    public int PublishReminderDays { get; set; } = 3;
+
+    // Çıkıştan sonra "vardiyan nasıl geçti?" sorulsun mu.
+    public bool PulseEnabled { get; set; } = true;
+
+    // Cuma öğleden sonra "bu hafta kimseye teşekkür edilmedi" hatırlatması (yöneticiye).
+    public bool ThanksReminder { get; set; } = true;
+}
+
+public enum LaborCheckMode
+{
+    Off = 0,            // hiç gösterme
+    Inform = 1,         // çizelgede göster, hiçbir şeyi durdurma
+    RequireReason = 2   // sınırı aşan plan gerekçesiz yayınlanamaz
 }

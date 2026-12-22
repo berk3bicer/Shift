@@ -50,7 +50,7 @@ public class PublishShiftTests
         db.Shifts.Add(shift);
         await db.SaveChangesAsync();
 
-        var handler = new PublishShiftHandler(db);
+        var handler = new PublishShiftHandler(db, new FakeCurrentUserProvider());
         var result = await handler.Handle(new PublishShiftCommand(shift.Id), CancellationToken.None);
 
         Assert.Equal("Published", result.Status);
@@ -69,7 +69,7 @@ public class PublishShiftTests
         db.Shifts.Add(shift);
         await db.SaveChangesAsync();
 
-        var handler = new PublishShiftHandler(db);
+        var handler = new PublishShiftHandler(db, new FakeCurrentUserProvider());
         await handler.Handle(new PublishShiftCommand(shift.Id), CancellationToken.None);
 
         await Assert.ThrowsAsync<InvalidOperationException>(() =>
@@ -85,7 +85,7 @@ public class PublishShiftTests
         db.Shifts.Add(shift);
         await db.SaveChangesAsync();
 
-        var handler = new PublishShiftHandler(db);
+        var handler = new PublishShiftHandler(db, new FakeCurrentUserProvider());
         await handler.Handle(new PublishShiftCommand(shift.Id), CancellationToken.None);
 
         Assert.Equal(0, await db.Notifications.CountAsync());
@@ -103,7 +103,7 @@ public class PublishShiftTests
         );
         await db.SaveChangesAsync();
 
-        var handler = new PublishWeekHandler(db);
+        var handler = new PublishWeekHandler(db, new FakeCurrentUserProvider());
         var result = await handler.Handle(
             new PublishWeekCommand(branchId,
                 new DateTime(2026, 9, 7, 0, 0, 0, DateTimeKind.Utc),

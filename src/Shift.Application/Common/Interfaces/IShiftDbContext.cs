@@ -16,13 +16,29 @@ public interface IShiftDbContext
     DbSet<OvertimeSettings> OvertimeSettings { get; }
     DbSet<OvertimeRecord> OvertimeRecords { get; }
     DbSet<OvertimeApproval> OvertimeApprovals { get; }
+    DbSet<LaborRuleReason> LaborRuleReasons { get; }
+    DbSet<ScheduleTemplate> ScheduleTemplates { get; }
+    DbSet<ScheduleTemplateItem> ScheduleTemplateItems { get; }
     DbSet<PushSubscription> PushSubscriptions { get; }
     DbSet<ShiftTrade> ShiftTrades { get; }
+    DbSet<CoverRequest> CoverRequests { get; }
+    DbSet<CoverOffer> CoverOffers { get; }
     DbSet<TaskItem> Tasks { get; }
     DbSet<Checklist> Checklists { get; }
     DbSet<ChecklistItem> ChecklistItems { get; }
     DbSet<ChecklistRun> ChecklistRuns { get; }
+    DbSet<ChecklistRunItem> ChecklistRunItems { get; }
+    DbSet<ChecklistReading> ChecklistReadings { get; }
     DbSet<ShiftNote> ShiftNotes { get; }
+    DbSet<ShiftNoteRead> ShiftNoteReads { get; }
+    DbSet<ShiftPulse> ShiftPulses { get; }
+    DbSet<ShiftThanks> ShiftThanks { get; }
+    DbSet<TrainingCard> TrainingCards { get; }
+    DbSet<TrainingProgress> TrainingProgresses { get; }
+    DbSet<DocumentType> DocumentTypes { get; }
+    DbSet<StaffDocument> StaffDocuments { get; }
+    DbSet<TipPool> TipPools { get; }
+    DbSet<TipShare> TipShares { get; }
     DbSet<Announcement> Announcements { get; }
     DbSet<Attachment> Attachments { get; }
     DbSet<User> Users { get; }

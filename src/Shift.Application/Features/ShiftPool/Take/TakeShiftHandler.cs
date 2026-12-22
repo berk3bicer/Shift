@@ -53,19 +53,24 @@ public class TakeShiftHandler : IRequestHandler<TakeShiftCommand, ShiftSwapDto>
         // takviminde hariç tutulacak bir kayıt yok.
         await _ruleChecker.CheckAsync(userId.Value, shift.StartTime, shift.EndTime, excludeShiftId: null, ct);
 
+        // Sıkı denetimde kanun sınırını aşan alım onaysız modda bile yöneticiye düşer.
+        var laborIssues = await Common.Services.LaborCompliance.ForAssignmentAsync(_db, userId.Value,
+            [new Common.Services.PlannedShift(shift.Id, shift.StartTime, shift.EndTime)], null, ct);
+        var autoApprove = settings.ApprovalMode == PoolApprovalMode.Open && !laborIssues.Any(i => i.NeedsReason);
+
         var swap = new ShiftSwap
         {
             ShiftId = shift.Id,
             RequestedByUserId = userId.Value,
             TargetUserId = null,
             Type = SwapType.Take,
-            Status = settings.ApprovalMode == PoolApprovalMode.Open
+            Status = autoApprove
                 ? SwapStatus.Approved
                 : SwapStatus.Pending
         };
         _db.ShiftSwaps.Add(swap);
 
-        if (settings.ApprovalMode == PoolApprovalMode.Open)
+        if (autoApprove)
         {
             shift.UserId = userId.Value;
             shift.Status = ShiftStatus.Filled;

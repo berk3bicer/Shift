@@ -1,3 +1,4 @@
+using Microsoft.EntityFrameworkCore;
 using MediatR;
 using Shift.Application.Common.Interfaces;
 using Shift.Domain.Entities;
@@ -27,6 +28,10 @@ public class ConfirmAttachmentHandler
         var prefix = AttachmentOwner.KeyPrefix(request.OwnerType, request.OwnerId);
         if (!request.StorageKey.StartsWith(prefix, StringComparison.Ordinal))
             throw new InvalidOperationException("Object key bu kayda ait değil.");
+
+        if (request.OwnerType == AttachmentOwnerType.TrainingCard && await _db.Attachments.CountAsync(
+                a => a.OwnerType == request.OwnerType && a.OwnerId == request.OwnerId, ct) >= Training.TrainingRules.MaxPhotos)
+            throw new InvalidOperationException($"Bir karta en çok {Training.TrainingRules.MaxPhotos} fotoğraf eklenir.");
 
         var attachment = new Attachment
         {

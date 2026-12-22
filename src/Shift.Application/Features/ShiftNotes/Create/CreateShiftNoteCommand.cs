@@ -1,12 +1,16 @@
 using MediatR;
+using Shift.Domain.Entities;
 
 namespace Shift.Application.Features.ShiftNotes.Create;
 
-// Vardiya notu (handoff) bırakır. NoteDate verilmezse bugün (UTC). Yazar token'dan.
+// Vardiya notu bırakır. NoteDate verilmezse süren vardiyanın günü, yoksa bugün. Yazar token'dan.
 public record CreateShiftNoteCommand(
     Guid BranchId,
     DateOnly? NoteDate,
-    string Content
+    string? Content,
+    NoteCategory Category = NoteCategory.Handover,
+    string? Subject = null,        // arızada cihaz, biten üründe ürün
+    bool ManagersOnly = false      // yalnız yöneticiler ve yazan görür
 ) : IRequest<CreateShiftNoteResult>;
 
-public record CreateShiftNoteResult(Guid NoteId);
+public record CreateShiftNoteResult(Guid NoteId, DateOnly NoteDate);

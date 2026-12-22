@@ -43,6 +43,18 @@ public static class NotificationText
         NotificationType.TradeRejected => "Vardiya takası sonuçlandı",
         NotificationType.AvailabilityApproved => "Müsaitliğin onaylandı",
         NotificationType.AvailabilityRejected => "Müsaitliğin onaylanmadı",
+        NotificationType.PublishReminder => "Plan yayınlanmadı",
+        NotificationType.CoverRequested => "Vardiyaya gelebilir misin?",
+        NotificationType.CoverAnswered => "Yerine kişi arama",
+        NotificationType.ChecklistDue => "Kontrol listeni bitir",
+        NotificationType.ChecklistMissed => "Kontrol listesi bitmedi",
+        NotificationType.LimitExceeded => "Ölçüm sınır dışında",
+        NotificationType.ThanksReceived => "Teşekkür aldın",
+        NotificationType.ThanksReminder => "Ekibine teşekkür et",
+        NotificationType.TrainingReady => "Göstermeye hazır",
+        NotificationType.TrainingApproved => "Yeni bir iş öğrendin",
+        NotificationType.DocumentExpiring => "Belgenin süresi doluyor",
+        NotificationType.TipShared => "Bahşiş payın hazır",
         _ => "Yeni bildirim"
     };
 }

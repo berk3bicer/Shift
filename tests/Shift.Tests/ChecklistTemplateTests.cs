@@ -44,7 +44,7 @@ public class ChecklistTemplateTests
 
         await new UpdateChecklistHandler(db).Handle(
             new UpdateChecklistCommand(id, ChecklistType.Closing, "Kapanis",
-                new[] { "Yeni 1", "Yeni 2", "Yeni 3" }),
+                [new("Yeni 1"), new("Yeni 2"), new("Yeni 3")]),
             CancellationToken.None);
 
         var saved = await db.Checklists.Include(c => c.Items).FirstAsync(c => c.Id == id);
@@ -80,7 +80,10 @@ public class ChecklistTemplateTests
         var id = await AddTemplateAsync(db, tenantId, "Madde");
         await new DeleteChecklistHandler(db).Handle(new DeleteChecklistCommand(id), CancellationToken.None);
 
-        var handler = new ListChecklistsHandler(db);
+        var user = new User { TenantId = tenantId, FullName = "S", Email = "s@x.com", PasswordHash = "x" };
+        db.Users.Add(user);
+        await db.SaveChangesAsync();
+        var handler = new ListChecklistsHandler(db, new FakeCurrentUserProvider { CurrentUserId = user.Id });
         var defaultList = await handler.Handle(new ListChecklistsQuery(null, false), CancellationToken.None);
         var withInactive = await handler.Handle(new ListChecklistsQuery(null, true), CancellationToken.None);
 

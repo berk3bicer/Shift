@@ -17,6 +17,9 @@ public record ChecklistRunSummaryDto(
     int Type,
     DateOnly RunDate,
     DateTime? CompletedAt,
-    int CheckedCount,
-    int TotalCount
+    int CheckedCount,       // atlananlar dahil
+    int TotalCount,
+    Guid ChecklistId,
+    DateTime? DueAt,        // vardiyaya bağlı değilse null
+    int OutCount            // son ölçümü sınır dışında kalan madde sayısı
 );

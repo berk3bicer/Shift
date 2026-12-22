@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
 using Shift.API.RateLimiting;
+using Shift.Application.Features.Staff.Bulk;
 using Shift.Application.Features.Staff.ChangePosition;
 using Shift.Application.Features.Staff.Create;
 using Shift.Application.Features.Staff.Deactivate;
@@ -36,6 +37,12 @@ public class StaffController : ControllerBase
         var result = await _mediator.Send(command);
         return Ok(result);
     }
+
+    // Listeden toplu davet: hatalı satır diğerlerini durdurmaz, her satırın sonucu döner.
+    [Authorize(Roles = Roles.Managers)]
+    [HttpPost("bulk")]
+    public async Task<IActionResult> InviteList([FromBody] InviteStaffListCommand command)
+        => Ok(await _mediator.Send(command));
 
     // Ekip listesi (atama dropdown'ları + roster).
     [HttpGet]

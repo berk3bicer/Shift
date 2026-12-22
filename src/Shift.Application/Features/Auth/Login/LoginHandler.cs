@@ -1,6 +1,7 @@
 using MediatR;
 using Microsoft.EntityFrameworkCore;
 using Shift.Application.Common.Interfaces;
+using Shift.Application.Common.Services;
 using Shift.Domain.Entities;
 
 namespace Shift.Application.Features.Auth.Login;
@@ -18,10 +19,11 @@ public class LoginHandler : IRequestHandler<LoginCommand, LoginResult>
 
     public async Task<LoginResult> Handle(LoginCommand request, CancellationToken ct)
     {
+        var email = EmailText.Clean(request.Email);
         // Login'de henüz tenant bilinmiyor -> filtreyi bypass et, e-postayla global ara
         var user = await _db.Users
             .IgnoreQueryFilters()
-            .FirstOrDefaultAsync(u => u.Email == request.Email, ct);
+            .FirstOrDefaultAsync(u => u.Email.ToLower() == email, ct);
 
         // Boş hash = davet bekleyen kullanıcı (şifre hiç konmadı). BCrypt.Verify boş
         // hash'te false dönmez, PATLAR → önce ele: aynı "hatalı" cevabı ver (500 değil).

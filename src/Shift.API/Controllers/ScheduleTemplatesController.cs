@@ -23,6 +23,10 @@ public class ScheduleTemplatesController : ControllerBase
     public async Task<IActionResult> Save([FromBody] SaveScheduleTemplateCommand command)
         => Ok(new { id = await _mediator.Send(command) });
 
+    // İhtiyaçtan hafta kur: taslak vardiyaları açar, düzeni şablon olarak saklar.
+    [HttpPost("plan")]
+    public async Task<IActionResult> Plan([FromBody] PlanWeekCommand command) => Ok(await _mediator.Send(command));
+
     [HttpPut("{id}")]
     public async Task<IActionResult> Rename(Guid id, [FromBody] RenameScheduleTemplateCommand command)
     {

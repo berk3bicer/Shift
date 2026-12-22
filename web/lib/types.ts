@@ -839,6 +839,26 @@ export interface CopyWeekResultDto {
   shiftIds: string[]; // eklenenler; "Geri al" bunları siler
 }
 
+// ── Kolay kurulum (/api/setup, /api/staff/bulk) ──
+
+// Ana sayfadaki "Başlangıç" kartı; adımlar gerçek kayıtlardan okunur. draftWeek: yayın bekleyen ilk haftanın Pazartesi'si.
+export interface SetupGuideDto {
+  show: boolean;
+  team: boolean;
+  checklists: boolean;
+  week: boolean;
+  published: boolean;
+  clockIn: boolean;
+  draftWeek: string | null;
+}
+
+export const StaffRowOutcome = { Invited: 0, MailFailed: 1, Rejected: 2 } as const;
+
+export interface StaffRowResult {
+  outcome: number; // StaffRowOutcome
+  message: string | null;
+}
+
 // ── Vardiya nabzı ve takdir (/api/pulse) ──
 
 // Son vardiyanın sorusu; cevap verildiyse score dolu. managers/owners: cevabı görecek kişiler.

@@ -7,7 +7,7 @@ import { ROLE_LABELS, RoleType } from "@/lib/types";
 import { resendInvite, deactivateStaff, reactivateStaff, ApiClientError } from "@/lib/api-client";
 import { formatMoney } from "@/lib/format";
 import { canDecideFor, isOwner } from "@/lib/roles";
-import { Users, UserPlus, MailPlus, UserX, UserCheck, BriefcaseBusiness, ShieldCheck } from "lucide-react";
+import { Users, UserPlus, ClipboardPaste, MailPlus, UserX, UserCheck, BriefcaseBusiness, ShieldCheck } from "lucide-react";
 import {
   Alert,
   Avatar,
@@ -27,6 +27,7 @@ import {
   useConfirm,
 } from "@/components/ui";
 import TeamModal from "./TeamModal";
+import BulkInviteModal from "./BulkInviteModal";
 import PositionChangeModal from "./PositionChangeModal";
 import AccessModal from "./AccessModal";
 import PositionsPanel from "./PositionsPanel";
@@ -45,7 +46,9 @@ export default function TeamBoard({
   branches,
   positions,
   me,
+  openList,
 }: {
+  openList: boolean; // Başlangıç kartından gelince toplu davet açık başlar
   me: MeResponse;
   staff: StaffDto[];
   branches: BranchDto[];
@@ -55,6 +58,7 @@ export default function TeamBoard({
   const canSetRate = isOwner(me.roles); // saat ücreti, rol ve şube yalnız işletme sahibinde
   const { confirm, confirmDialog } = useConfirm();
   const [modalOpen, setModalOpen] = useState(false);
+  const [bulkOpen, setBulkOpen] = useState(openList);
   const [feedback, setFeedback] = useState<Feedback>(null);
   const [pendingId, setPendingId] = useState<string | null>(null);
   const [filter, setFilter] = useState<Filter>("all");
@@ -76,6 +80,21 @@ export default function TeamBoard({
   function onInvited(email: string) {
     setModalOpen(false);
     setFeedback({ type: "success", text: `Davet gönderildi, ${email} adresine e-posta yollandı.` });
+    router.refresh();
+  }
+
+  function closeBulk() {
+    setBulkOpen(false);
+    if (openList) router.replace("/ekip"); // yenileyince pencere tekrar açılmasın
+  }
+
+  function onListSent(invited: number, mailFailed: string[], allDone: boolean) {
+    setFeedback(
+      mailFailed.length > 0
+        ? { type: "error", text: `${mailFailed.join(", ")} eklendi ama davet e-postası gitmedi. Satırından yeniden gönder.` }
+        : { type: "success", text: `${invited} kişiye davet e-postası gönderildi.` },
+    );
+    if (allDone) closeBulk();
     router.refresh();
   }
 
@@ -128,9 +147,14 @@ export default function TeamBoard({
   }
 
   const inviteButton = (
-    <Button type="button" leftIcon={<UserPlus />} onClick={() => setModalOpen(true)}>
-      Personel davet et
-    </Button>
+    <div className="flex flex-wrap gap-2">
+      <Button type="button" variant="secondary" leftIcon={<ClipboardPaste />} onClick={() => setBulkOpen(true)}>
+        Listeden davet et
+      </Button>
+      <Button type="button" leftIcon={<UserPlus />} onClick={() => setModalOpen(true)}>
+        Personel davet et
+      </Button>
+    </div>
   );
 
   return (
@@ -343,6 +367,16 @@ export default function TeamBoard({
           canInviteManager={canSetRate}
           onClose={() => setModalOpen(false)}
           onInvited={onInvited}
+        />
+      )}
+      {bulkOpen && (
+        <BulkInviteModal
+          branches={branches}
+          positions={positions}
+          teamEmails={staff.map((s) => s.email)}
+          emailVerified={me.emailVerified}
+          onClose={closeBulk}
+          onSent={onListSent}
         />
       )}
       {confirmDialog}

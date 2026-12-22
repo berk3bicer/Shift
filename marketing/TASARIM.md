@@ -62,7 +62,7 @@ Bir kafe günü    07:30 açılış listesi → 08:00 giriş → 11:00 görev �
 Modül gezgini    solda modül listesi (sekme) | sağda o modülün ekranı (foam masa)
 Kurallar sistemde  mesai hesabı "fişi" (Elif, Aralık) + İş Kanunu / KVKK maddeleri
 Ekibin cebinde   telefon çerçevesinde personel "Bugün" ekranı + 3 kısa madde
-Fiyatlar         tek çerçeve, 4 sütun; önerilen sütun espresso
+Fiyatlar         kişi sayısına göre 3 aralık + koyu panelde herkese açık özellik listesi (paket yok)
 [espresso bant]  büyük kapanış başlığı + CTA → footer aynı bantta devam
 ```
 

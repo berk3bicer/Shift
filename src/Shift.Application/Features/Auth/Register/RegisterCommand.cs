@@ -8,7 +8,8 @@ public record RegisterCommand(
     int BusinessType,
     string FullName,
     string Email,
-    string Password
+    string Password,
+    string? Phone = null
 ) : IRequest<RegisterResult>;
 
 public record RegisterResult(Guid TenantId, Guid UserId);

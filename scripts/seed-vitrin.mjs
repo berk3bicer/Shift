@@ -230,6 +230,9 @@ async function main() {
     if (!reg.ok) throw new Error(`Register başarısız: ${reg.status} ${JSON.stringify(reg.data)}`);
     token = await login(OWNER.email, OWNER.password);
     if (!token) throw new Error("Register sonrası login başarısız.");
+    // Personel daveti doğrulanmış e-posta ister; demo adresine posta gitmediği için burada doğrulanır.
+    execFileSync("psql", ["-d", DB, "-v", "ON_ERROR_STOP=1", "-q", "-c",
+      `UPDATE "Users" SET "EmailVerifiedAt" = now() WHERE "Email" = '${OWNER.email}'`], { stdio: "inherit" });
     console.log(`+ tenant kuruldu: ${TENANT_NAME} / owner ${OWNER.email}`);
   }
 

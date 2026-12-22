@@ -159,6 +159,13 @@ export function formatInstant(iso: string): string {
   return `${get("day")} ${get("month")} ${get("hour")}:${get("minute")}`;
 }
 
+/** GERÇEK bir an → İstanbul'a göre günü: "21 Ocak 2027". */
+export function formatInstantDate(iso: string): string {
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return "";
+  return new Intl.DateTimeFormat("tr-TR", { timeZone: BUSINESS_TZ, day: "numeric", month: "long", year: "numeric" }).format(d);
+}
+
 /** İşletmenin (İstanbul) bu haftasının pazartesisi — `mondayOf(new Date())` gece 00–03
  *  arası UTC'de önceki güne düşüp önceki haftayı verir. */
 export function thisMondayIso(): string {

@@ -78,6 +78,11 @@ public static class ReminderSweep
                      && s.EndTime > now && s.StartTime > now.AddHours(-12))
             .Select(s => new { s.Id, s.TenantId, s.BranchId, UserId = s.UserId!.Value, s.StartTime }).ToListAsync(ct);
         if (shifts.Count == 0) return 0;
+        // Süresi biten işletmede giriş kapalıdır: kimse "gelmedi" sayılmaz.
+        var ids = shifts.Select(s => s.TenantId).Distinct().ToList();
+        var locked = (await db.Tenants.AsNoTracking().Where(t => ids.Contains(t.Id)).ToListAsync(ct))
+            .Where(t => !SubscriptionRules.Of(t, DateTime.UtcNow).CanWrite).Select(t => t.Id).ToHashSet();
+        shifts.RemoveAll(s => locked.Contains(s.TenantId));
         var done = await AlreadyNotifiedAsync(db, NotificationType.NoShow, shifts.Select(s => s.Id).ToList(), ct);
         var n = 0;
         foreach (var s in shifts.Where(s => !done.Contains(s.Id)))

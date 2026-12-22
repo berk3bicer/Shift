@@ -7,11 +7,11 @@ public static class BusinessTime
 {
     private static readonly TimeZoneInfo Zone = Resolve();
 
-    public static DateTime Now()
-    {
-        var local = TimeZoneInfo.ConvertTimeFromUtc(DateTime.UtcNow, Zone);
-        return DateTime.SpecifyKind(local, DateTimeKind.Utc);
-    }
+    public static DateTime Now() => FromUtc(DateTime.UtcNow);
+
+    // Gerçek UTC anı → duvar saati (UTC etiketli).
+    public static DateTime FromUtc(DateTime utc)
+        => DateTime.SpecifyKind(TimeZoneInfo.ConvertTimeFromUtc(utc, Zone), DateTimeKind.Utc);
 
     private static TimeZoneInfo Resolve()
     {

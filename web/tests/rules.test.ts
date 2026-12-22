@@ -4,10 +4,13 @@ import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 import { unavailabilityFor } from "@/lib/availability";
 import { notificationTarget } from "@/lib/notification-target";
+import { isPhone, telHref, whatsappHref } from "@/lib/phone";
 import { canDecideFor, homePathFor } from "@/lib/roles";
 import { workingBranch } from "@/lib/staff-branch";
-import { RoleType, type AvailabilityDto } from "@/lib/types";
-import { navFor } from "@/components/shell/nav";
+import { subscriptionNotice } from "@/lib/subscription";
+import { daysTone, endingSoon, trialColumns } from "@/lib/trials";
+import { RoleType, SubscriptionState, type AdminTenantDto, type AvailabilityDto, type SubscriptionStatus } from "@/lib/types";
+import { footerNavFor, navFor } from "@/components/shell/nav";
 
 const TYPES = Array.from({ length: 33 }, (_, i) => i);
 const APP = fileURLToPath(new URL("../app/", import.meta.url));
@@ -91,4 +94,71 @@ test("personel şubesi: süren vardiyanın şubesi, yoksa birincil şube", () =>
   assert.equal(id([inB], "2026-12-23T09:00"), "a");
   assert.equal(id([shift("c", "2026-12-22T09:00", "2026-12-22T17:00")], "2026-12-22T10:00"), "a"); // kadrosu olmayan şube
   assert.equal(workingBranch({ branches: [] }, [inB], "2026-12-22T18:00"), null);
+});
+
+const status = (state: SubscriptionState, daysLeft = 0): SubscriptionStatus => ({
+  state,
+  daysLeft,
+  endsAt: "2027-01-21T11:00:00Z",
+  canWrite: state <= SubscriptionState.Grace,
+});
+
+test("abonelik: deneme uyarısı yalnız sahibe ve son 7 günde", () => {
+  assert.equal(subscriptionNotice(status(SubscriptionState.Trial, 8), true), null);
+  assert.match(subscriptionNotice(status(SubscriptionState.Trial, 7), true)!.title, /7 gün/);
+  assert.match(subscriptionNotice(status(SubscriptionState.Trial, 1), true)!.title, /son günü/);
+  assert.equal(subscriptionNotice(status(SubscriptionState.Trial, 1), false), null);
+  assert.equal(subscriptionNotice(status(SubscriptionState.Grace, 3), false), null);
+});
+
+test("abonelik: salt okunurken herkes uyarılır, ödeme bağlantısını yalnız sahip görür", () => {
+  for (const s of [SubscriptionState.ReadOnly, SubscriptionState.Suspended]) {
+    assert.ok(subscriptionNotice(status(s), true)!.link);
+    assert.equal(subscriptionNotice(status(s), false)!.link, undefined);
+  }
+  assert.equal(subscriptionNotice(status(SubscriptionState.Active, 20), true), null);
+});
+
+test("abonelik sayfası yalnız sahibin menüsünde", () => {
+  const has = (role: string) => navFor([role]).some((g) => g.items.some((i) => i.href === "/abonelik"));
+  assert.deepEqual(["Owner", "Manager", "AssistantManager"].map(has), [true, false, false]);
+});
+
+test("telefon: arama ve WhatsApp bağlantısı ülke koduyla", () => {
+  for (const p of ["0532 123 45 67", "532 123 45 67", "+90 (532) 123 45 67", "0090 532 123 45 67"]) {
+    assert.equal(telHref(p), "tel:+905321234567");
+    assert.equal(whatsappHref(p), "https://wa.me/905321234567");
+  }
+  assert.equal(telHref("0212 123 45 67"), "tel:+902121234567");
+  assert.equal(whatsappHref("0212 123 45 67"), null); // sabit hat
+  assert.deepEqual(["", "0532 123 45 67", "12345", "0532 abc 45 67"].map(isPhone), [true, true, false, false]);
+  assert.equal(whatsappHref("+49 151 23456789"), "https://wa.me/4915123456789");
+});
+
+test("Bize yaz yalnız sahibin menüsünde, Ayarlar herkeste", () => {
+  const hrefs = (role: string) => footerNavFor([role]).map((i) => i.href);
+  assert.deepEqual(hrefs("Owner"), ["/bize-yaz", "/settings"]);
+  assert.deepEqual(hrefs("Manager"), ["/settings"]);
+});
+
+test("deneme takibi: kalan güne göre sütunlar, önce biten üstte", () => {
+  const tenant = (name: string, state: SubscriptionState, daysLeft: number, endsAt = `2027-01-${String(daysLeft).padStart(2, "0")}`) =>
+    ({ name, status: { ...status(state, daysLeft), endsAt } }) as AdminTenantDto;
+  const all = [
+    tenant("yirmi", SubscriptionState.Trial, 20),
+    tenant("yedi", SubscriptionState.Trial, 7),
+    tenant("iki", SubscriptionState.Trial, 2),
+    tenant("sekiz", SubscriptionState.Trial, 8),
+    tenant("on dört", SubscriptionState.Trial, 14),
+    tenant("ödeyen", SubscriptionState.Active, 3),
+    tenant("eski", SubscriptionState.ReadOnly, 0, "2026-11-01"),
+    tenant("yeni bitti", SubscriptionState.ReadOnly, 0, "2026-12-20"),
+    tenant("askıda", SubscriptionState.Suspended, 0),
+  ];
+  assert.deepEqual(
+    trialColumns(all).map((c) => c.tenants.map((t) => t.name)),
+    [["iki", "yedi"], ["sekiz", "on dört"], ["yirmi"], ["yeni bitti", "eski"]],
+  );
+  assert.deepEqual(endingSoon(all).map((t) => t.name), ["iki", "yedi"]);
+  assert.deepEqual([3, 4, 7, 8].map(daysTone), ["danger", "warning", "warning", "neutral"]);
 });

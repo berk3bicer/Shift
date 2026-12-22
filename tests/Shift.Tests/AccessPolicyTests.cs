@@ -75,7 +75,7 @@ public class AccessPolicyTests
         var w = new World { Db = db, Tenant = tenant, A = a.Id, B = b.Id, Position = pos.Id };
         void Person(string name, RoleType role, Guid? branch)
         {
-            var u = new User { TenantId = tenant, FullName = name, Email = name + "@x.com", PasswordHash = "x", IsActive = true, HourlyRateOverride = 150 };
+            var u = new User { TenantId = tenant, FullName = name, Email = name + "@x.com", PasswordHash = "x", IsActive = true, HourlyRateOverride = 150, EmailVerifiedAt = DateTime.UtcNow };
             db.Users.Add(u);
             db.UserRoles.Add(new UserRole { TenantId = tenant, UserId = u.Id, RoleId = roles[role].Id });
             if (branch is { } br) db.UserBranches.Add(new UserBranch { TenantId = tenant, UserId = u.Id, BranchId = br });
@@ -139,6 +139,18 @@ public class AccessPolicyTests
         (await w.Db.Users.FirstAsync(u => u.FullName == "yonetici")).IsActive = false;
         await w.Db.SaveChangesAsync();
         await Assert.ThrowsAsync<UnauthorizedAccessException>(() => w.As("yonetici").Check(new ListStaffQuery()));
+    }
+
+    [Fact]
+    public async Task Epostasi_Dogrulanmamis_Sahip_Davet_Gonderemez()
+    {
+        var w = (await SetupAsync()).As("sahip");
+        var invite = new CreateStaffCommand("Yeni", "yeni@x.com", RoleType.Staff, w.A, null);
+        await w.Check(invite);
+        (await w.Db.Users.FirstAsync(u => u.FullName == "sahip")).EmailVerifiedAt = null;
+        await w.Db.SaveChangesAsync();
+        await w.Denied(invite);
+        await w.Check(new ListStaffQuery()); // geri kalan her şey açık
     }
 
     // ── Onay hiyerarşisi ──

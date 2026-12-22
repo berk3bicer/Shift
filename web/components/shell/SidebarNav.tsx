@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { cn } from "@/lib/cn";
-import { SETTINGS_NAV, isActivePath, navFor, type NavItem } from "./nav";
+import { footerNavFor, isActivePath, navFor, type NavItem } from "./nav";
 
 // Kenar menü listesi. Aktif sayfa: beyaz "kabarık" hap (yüzey + ince halka) — kenar
 // menünün sıcak gri zemininden net ayrışır; renk değil kontrast ile vurgular.
@@ -15,7 +15,7 @@ function NavLink({ item, active, onNavigate }: { item: NavItem; active: boolean;
       onClick={onNavigate}
       aria-current={active ? "page" : undefined}
       className={cn(
-        "group flex h-9 [@media(max-height:860px)]:h-8 items-center gap-2.5 rounded-lg px-2.5 text-sm font-medium transition-colors",
+        "group flex h-9 [@media(max-height:1010px)]:h-8 items-center gap-2.5 rounded-lg px-2.5 text-sm font-medium transition-colors",
         active
           ? "bg-surface text-ink shadow-xs ring-1 ring-ink/[0.07]"
           : "text-ink-soft hover:bg-ink/[0.045] hover:text-ink",
@@ -35,7 +35,7 @@ export function SidebarNav({ roles, onNavigate }: { roles: string[]; onNavigate?
   const pathname = usePathname();
   return (
     <div className="flex min-h-full flex-col">
-      <nav aria-label="Ana menü" className="space-y-5 [@media(max-height:860px)]:space-y-3">
+      <nav aria-label="Ana menü" className="space-y-5 [@media(max-height:1010px)]:space-y-3">
         {navFor(roles).map((group, i) => (
           <div key={group.label ?? i}>
             {group.label && (
@@ -51,12 +51,10 @@ export function SidebarNav({ roles, onNavigate }: { roles: string[]; onNavigate?
           </div>
         ))}
       </nav>
-      <div className="mt-auto pt-6">
-        <NavLink
-          item={SETTINGS_NAV}
-          active={isActivePath(pathname, SETTINGS_NAV.href)}
-          onNavigate={onNavigate}
-        />
+      <div className="mt-auto space-y-0.5 pt-6 [@media(max-height:1010px)]:pt-3">
+        {footerNavFor(roles).map((item) => (
+          <NavLink key={item.href} item={item} active={isActivePath(pathname, item.href)} onNavigate={onNavigate} />
+        ))}
       </div>
     </div>
   );

@@ -1,9 +1,13 @@
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Shift.Application.Features.TimeClocks.Approve;
 using Shift.Application.Features.TimeClocks.ClockIn;
 using Shift.Application.Features.TimeClocks.ClockOut;
+using Shift.Application.Features.TimeClocks.Correct;
 using Shift.Application.Features.TimeClocks.List;
+using Shift.Application.Features.TimeClocks.Qr;
+using Shift.Application.Features.TimeClocks.Scan;
 
 namespace Shift.API.Controllers;
 
@@ -29,9 +33,9 @@ public class TimeClocksController : ControllerBase
 
     // Çıkış yapma: login olan herkes. Açık kayıt otomatik bulunur, parametre yok.
     [HttpPost("clock-out")]
-    public async Task<IActionResult> ClockOut()
+    public async Task<IActionResult> ClockOut([FromBody] ClockOutCommand? command)
     {
-        var result = await _mediator.Send(new ClockOutCommand());
+        var result = await _mediator.Send(command ?? new ClockOutCommand());
         return Ok(result);
     }
 
@@ -46,7 +50,7 @@ public class TimeClocksController : ControllerBase
     }
 
     // Bir şubenin tüm puantajı: yalnızca yönetici/sahip.
-    [Authorize(Roles = "Owner,Manager")]
+    [Authorize(Roles = Roles.Leads)]
     [HttpGet]
     public async Task<IActionResult> List(
         [FromQuery] Guid branchId,
@@ -57,4 +61,43 @@ public class TimeClocksController : ControllerBase
             new ListTimeClocksQuery(Mine: false, BranchId: branchId, From: from, To: to));
         return Ok(result);
     }
+
+    // QR okutma: açık kayıt varsa çıkış, yoksa giriş. Kim olduğu token'dan gelir.
+    [HttpPost("scan")]
+    public async Task<IActionResult> Scan([FromBody] ScanClockCommand command)
+    {
+        var result = await _mediator.Send(command);
+        return Ok(result);
+    }
+
+    // Şubenin şu anki dönen QR kodu (ekranda gösterilir, ~20 sn'de yenilenir).
+    [Authorize(Roles = Roles.Leads)]
+    [HttpGet("qr")]
+    public async Task<IActionResult> Qr([FromQuery] Guid branchId)
+    {
+        var result = await _mediator.Send(new GetClockQrQuery(branchId));
+        return Ok(result);
+    }
+
+    // Geç giriş / erken çıkışı onayla (bordroda kesinti olmasın).
+    [Authorize(Roles = Roles.Managers)]
+    [HttpPatch("{id:guid}/approval")]
+    public async Task<IActionResult> Approve(Guid id, [FromBody] ApproveBody body)
+    {
+        await _mediator.Send(new ApproveTimeClockCommand(id, body.LateApproved, body.EarlyLeaveApproved, User.IsInRole("Owner")));
+        return NoContent();
+    }
+
+    // Yönetici düzeltmesi: unutulan çıkış / yanlış saat (neden zorunlu, orijinal saklanır).
+    [Authorize(Roles = Roles.Managers)]
+    [HttpPatch("{id:guid}/correction")]
+    public async Task<IActionResult> Correct(Guid id, [FromBody] CorrectBody body)
+    {
+        await _mediator.Send(new CorrectTimeClockCommand(id, body.CheckInTime, body.CheckOutTime, body.Note, User.IsInRole("Owner")));
+        return NoContent();
+    }
+
+    public record CorrectBody(DateTime CheckInTime, DateTime? CheckOutTime, string Note);
+
+    public record ApproveBody(bool LateApproved, bool EarlyLeaveApproved);
 }

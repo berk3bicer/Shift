@@ -20,7 +20,7 @@ public class ShiftPoolSettingsController : ControllerBase
 
     // Onay modunu getir. Owner + Manager görebilir. Kayıt yoksa lazy default (Open) döner.
     [HttpGet]
-    [Authorize(Roles = "Owner,Manager")]
+    [Authorize(Roles = Roles.Leads)]
     public async Task<IActionResult> Get(CancellationToken ct)
     {
         var result = await _mediator.Send(new GetShiftPoolSettingsQuery(), ct);

@@ -1,7 +1,8 @@
-import { getTasks, getBranches, getPositions, getStaff } from "@/lib/api-server";
+import { getTasks, getBranches, getMe, getPositions, getStaff } from "@/lib/api-server";
 import { selectBranch } from "@/lib/branch";
 import { Building2 } from "lucide-react";
 import { EmptyState } from "@/components/ui";
+import { assignableStaff } from "@/lib/roles";
 import TasksBoard from "@/components/tasks/TasksBoard";
 
 export const metadata = {
@@ -25,10 +26,11 @@ export default async function TasksPage() {
   const branch = (await selectBranch(branches))!;
 
   // Verileri paralel çek
-  const [tasks, positions, staff] = await Promise.all([
+  const [tasks, positions, staff, me] = await Promise.all([
     getTasks(branch.id),
     getPositions(),
-    getStaff()
+    getStaff(),
+    getMe(),
   ]);
 
   return (
@@ -36,7 +38,7 @@ export default async function TasksPage() {
       initialTasks={tasks} 
       branch={branch} 
       positions={positions} 
-      staff={staff} 
+      staff={assignableStaff(me, staff, branch.id)}
     />
   );
 }

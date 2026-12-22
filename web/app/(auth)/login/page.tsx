@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { AuthShell, authLinkClass } from "@/components/shell/AuthShell";
 import { Alert, Button, Field, Input } from "@/components/ui";
+import { afterLogin } from "@/lib/device-cleanup";
 
 export default function LoginPage() {
   const router = useRouter();
@@ -29,6 +30,7 @@ export default function LoginPage() {
         setError(body?.title ?? "Giriş başarısız.");
         return;
       }
+      await afterLogin();
       // Cookie set edildi; köke geç — server tarafı role göre yönlendirir
       // (yönetici → /dashboard, Staff → /today).
       router.replace("/");

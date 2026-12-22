@@ -1,7 +1,9 @@
+import Link from "next/link";
 import { Avatar, Badge, Card, CardHeader } from "@/components/ui";
-import type { ShiftDto } from "@/lib/types";
+import type { PositionDto, ShiftDto, StaffDto } from "@/lib/types";
+import { estimateLaborCost } from "@/lib/labor-cost";
 import { formatWeekdayShort, shiftDay } from "@/lib/date";
-import { formatHours } from "@/lib/format";
+import { formatHours, formatMoney } from "@/lib/format";
 import { cn } from "@/lib/cn";
 
 // Haftalık saat özeti: kişi başı toplam; İş Kanunu sınırları (haftalık 45, günlük 11 saat)
@@ -10,7 +12,20 @@ const WEEK_LIMIT = 45;
 const DAY_LIMIT = 11;
 const hoursOf = (s: ShiftDto) => Math.max(0, (Date.parse(s.endTime) - Date.parse(s.startTime)) / 3_600_000);
 
-export default function WeekSummary({ shifts }: { shifts: ShiftDto[] }) {
+export default function WeekSummary({
+  shifts,
+  positions,
+  overtime,
+  staff,
+  showCost,
+}: {
+  shifts: ShiftDto[];
+  positions: PositionDto[];
+  overtime: { thresholdHours: number; multiplier: number };
+  staff: StaffDto[];
+  showCost: boolean;
+}) {
+  const cost = estimateLaborCost(shifts, positions, overtime, staff);
   const people = new Map<string, { name: string; total: number; days: Map<string, number> }>();
   let openCount = 0;
   for (const s of shifts) {
@@ -34,6 +49,45 @@ export default function WeekSummary({ shifts }: { shifts: ShiftDto[] }) {
         description={`Toplam ${formatHours(total)}${openCount ? ` · ${openCount} açık vardiya` : ""}`}
         divider
       />
+      {showCost && (
+      <div className="border-b border-line px-5 py-4">
+        <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1">
+          <div>
+            <p className="text-xs text-muted">Tahmini işçilik maliyeti</p>
+            <p className="text-2xl font-semibold tabular-nums text-ink">
+              {cost.hoursPaid > 0 ? formatMoney(cost.total) : "—"}
+            </p>
+          </div>
+          {cost.overtimeHours > 0 && (
+            <p className="text-xs text-muted">
+              İçinde {formatHours(cost.overtimeHours)} fazla mesai primi var
+            </p>
+          )}
+        </div>
+        {cost.byPosition.length > 0 && (
+          <ul className="mt-3 flex flex-wrap gap-x-5 gap-y-1 text-xs text-muted">
+            {cost.byPosition.map((p) => (
+              <li key={p.positionId}>
+                {p.name}{" "}
+                <span className="tabular-nums text-ink-soft">
+                  {p.rate == null ? "ücret yok" : formatMoney(p.cost)}
+                </span>{" "}
+                <span className="tabular-nums">({formatHours(p.hours)})</span>
+              </li>
+            ))}
+          </ul>
+        )}
+        {cost.hoursUnrated > 0 && (
+          <p className="mt-3 text-xs text-warning-ink">
+            {formatHours(cost.hoursUnrated)} için saat ücreti tanımlı değil, maliyete katılmadı.{" "}
+            <Link href="/ekip" className="underline underline-offset-2">Ekip sayfasından ücret gir</Link>
+          </p>
+        )}
+        <p className="mt-2 text-xs text-faint">
+          Planlanan saatlere göre tahmin. Gece, hafta sonu ve tatil primi bordro kapanışında eklenir.
+        </p>
+      </div>
+      )}
       <ul className="grid gap-x-8 px-5 py-2 sm:grid-cols-2 xl:grid-cols-3">
         {rows.map(([id, p]) => {
           const longDays = [...p.days].filter(([, h]) => h > DAY_LIMIT);

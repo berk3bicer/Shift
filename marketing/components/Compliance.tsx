@@ -22,8 +22,8 @@ const RULES = [
   },
   {
     icon: ShieldCheck,
-    title: "KVKK",
-    text: "Verilerin Avrupa ve Türkiye veri merkezlerinde tutulur; personel verisi senin kontrolünde.",
+    title: "Personel verisi",
+    text: "Ücret ve bordroyu yalnızca sahip ve yöneticiler görür; her işletme yalnızca kendi verisine ulaşır.",
   },
 ];
 

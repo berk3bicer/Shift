@@ -13,7 +13,7 @@ namespace Shift.API.Controllers;
 // görevine/checklist işaretine kanıt fotoğrafı ekler.
 [ApiController]
 [Route("api/[controller]")]
-[Authorize(Roles = "Owner,Manager,Staff")]
+[Authorize(Roles = Roles.Team)]
 public class AttachmentsController : ControllerBase
 {
     private readonly IMediator _mediator;

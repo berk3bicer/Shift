@@ -1,29 +1,23 @@
 "use client";
 
 import { useState } from "react";
-import type { StaffDto, AvailabilityDto } from "@/lib/types";
+import { AvailabilityStatus, type StaffDto, type AvailabilityDto, type PendingAvailabilityDto } from "@/lib/types";
+import { DAY_LABELS, byWeekday, formatHoursOff } from "@/lib/availability";
 import { useOptimisticList } from "@/lib/useOptimisticList";
 import { deleteAvailability } from "@/lib/api-client";
 import { CalendarX2, Plus, Trash2 } from "lucide-react";
 import { Alert, Avatar, Badge, Button, Card, CardHeader, EmptyState, IconButton, PageHeader, Select, useConfirm } from "@/components/ui";
 import { cn } from "@/lib/cn";
 import AvailabilityModal from "./AvailabilityModal";
-
-const DAY_LABELS = [
-  "Pazar",
-  "Pazartesi",
-  "Salı",
-  "Çarşamba",
-  "Perşembe",
-  "Cuma",
-  "Cumartesi",
-];
+import AvailabilityRequests from "./AvailabilityRequests";
 
 export default function AvailabilityBoard({
   initialAvailabilities,
+  requests,
   staff,
 }: {
   initialAvailabilities: AvailabilityDto[];
+  requests: PendingAvailabilityDto[]; // personelin bildirdiği, onay bekleyen
   staff: StaffDto[];
 }) {
   const { items: availabilities, setItems: setAvailabilities, feedback, setFeedback, pendingId, mutate } =
@@ -65,12 +59,8 @@ export default function AvailabilityBoard({
     return acc;
   }, {} as Record<string, AvailabilityDto[]>);
 
-  // Sort inside group by DayOfWeek, then StartTime
   Object.keys(grouped).forEach(uid => {
-    grouped[uid].sort((a, b) => {
-      if (a.dayOfWeek !== b.dayOfWeek) return a.dayOfWeek - b.dayOfWeek;
-      return a.startTime.localeCompare(b.startTime);
-    });
+    grouped[uid].sort(byWeekday);
   });
 
   return (
@@ -109,12 +99,19 @@ export default function AvailabilityBoard({
           </Alert>
         )}
 
+        <AvailabilityRequests
+          requests={selectedStaff === "all" ? requests : requests.filter((r) => r.userId === selectedStaff)}
+          onApproved={(items) =>
+            setAvailabilities((cur) => [...items.map((r) => ({ ...r, status: AvailabilityStatus.Approved })), ...cur])
+          }
+        />
+
         {Object.keys(grouped).length === 0 ? (
           <EmptyState
             bordered
             icon={<CalendarX2 />}
             title="Kısıt yok"
-            description="Bu personel için girilmiş bir müsaitlik kısıtı yok."
+            description="Onaylı bir müsaitlik kısıtı yok. Personel kendi ekranından da bildirebilir."
           />
         ) : (
           Object.entries(grouped).map(([userId, userAvails]) => {
@@ -138,16 +135,16 @@ export default function AvailabilityBoard({
                     <li
                       key={av.id}
                       className={cn(
-                        "flex items-center gap-4 px-5 py-3.5",
+                        "flex items-center gap-x-4 px-5 py-3.5 max-sm:flex-wrap",
                         pendingId === av.id && "pointer-events-none opacity-60",
                       )}
                     >
                       <span className="w-24 shrink-0 text-sm font-medium text-ink">{DAY_LABELS[av.dayOfWeek]}</span>
                       <span className="w-28 shrink-0 text-sm tabular-nums text-ink">
-                        {av.startTime.substring(0, 5)}–{av.endTime.substring(0, 5)}
+                        {formatHoursOff(av)}
                       </span>
-                      <span className="min-w-0 flex-1 truncate text-sm text-muted">{av.reason ?? ""}</span>
-                      <IconButton label="Sil" type="button" onClick={() => onDelete(av.id)}>
+                      <span className="min-w-0 flex-1 truncate text-sm text-muted max-sm:order-last max-sm:basis-full">{av.reason ?? ""}</span>
+                      <IconButton label="Sil" type="button" className="max-sm:ml-auto" onClick={() => onDelete(av.id)}>
                         <Trash2 />
                       </IconButton>
                     </li>

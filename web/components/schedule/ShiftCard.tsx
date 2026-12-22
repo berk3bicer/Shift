@@ -33,6 +33,9 @@ export default function ShiftCard({ shift }: { shift: ShiftDto }) {
         {formatTime(shift.startTime)}–{formatTime(shift.endTime)}
       </span>
       <span className="block truncate text-xs text-faint">{shift.positionName}</span>
+      {shift.status === ShiftStatus.UpForGrabs && (
+        <span className="block truncate text-xs font-medium text-warning-ink">Havuzda</span>
+      )}
     </div>
   );
 }

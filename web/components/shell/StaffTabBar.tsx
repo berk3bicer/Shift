@@ -22,7 +22,7 @@ const TABS: Tab[] = [
   },
   { href: "/today/clock", label: "Giriş/Çıkış", icon: Clock, match: under("/today/clock") },
   { href: "/today/tasks", label: "Görevler", icon: ListTodo, match: under("/today/tasks") },
-  { href: "/today/timeoff", label: "İzin", icon: Palmtree, match: under("/today/timeoff") },
+  { href: "/today/timeoff", label: "İzin", icon: Palmtree, match: (p) => under("/today/timeoff")(p) || under("/today/availability")(p) },
 ];
 
 export function StaffTabBar() {

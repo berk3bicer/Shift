@@ -34,8 +34,8 @@ const FAQ = [
     a: "Bu modüller henüz yayında değil — stok ve tedarik yakında, hijyen/HACCP ise planlanıyor. Yayınlandıklarında tabloda göründükleri pakete ek ücretsiz dahil olacaklar. Bugün çalışan çekirdek: vardiya, görev/checklist, giriş-çıkış & mesai, vardiya havuzu ve duyurular.",
   },
   {
-    q: "Verilerim nerede tutuluyor?",
-    a: "Avrupa/Türkiye veri merkezinde, KVKK'ya uygun olarak. Verilerin yurt dışına, farklı hukuk bölgelerine gitmez.",
+    q: "Verilerimi kim görebilir?",
+    a: "Her işletme yalnızca kendi verisini görür. İşletme içinde neyin açılacağını roller belirler: ücret ve bordroyu yalnızca sahip ve yöneticiler görür. İşlenen veriler ve hakların KVKK aydınlatma metninde yazıyor.",
   },
   {
     q: "Paket değiştirmek istersem?",

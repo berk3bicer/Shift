@@ -14,11 +14,16 @@ public static class DependencyInjection
         services.AddMediatR(cfg =>
         {
             cfg.RegisterServicesFromAssembly(assembly);
+            // Sıra önemli: önce yetki, sonra doğrulama, en içte işletme kilidi.
+            cfg.AddOpenBehavior(typeof(Common.Behaviors.AuthorizationBehavior<,>));
             cfg.AddOpenBehavior(typeof(Common.Behaviors.ValidationBehavior<,>));
+            cfg.AddOpenBehavior(typeof(Common.Behaviors.TenantLockBehavior<,>));
         });
 
         // FluentValidation: bu assembly'deki tüm validator'ları otomatik bulup kaydeder
         services.AddValidatorsFromAssembly(assembly);
+
+        services.AddScoped<Common.Authorization.AccessPolicy>();
 
         // Vardiya iş kuralları servisi — Create ve Update handler'ları kullanır.
         // Scoped: DbContext ile aynı yaşam döngüsü (her HTTP isteğinde bir örnek).

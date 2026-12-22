@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Mvc;
 using Shift.Application.Features.Announcements.Create;
 using Shift.Application.Features.Announcements.List;
 using Shift.Application.Features.Announcements.Get;
+using Shift.Application.Features.Announcements.Mine;
 
 namespace Shift.API.Controllers;
 
@@ -22,7 +23,7 @@ public class AnnouncementsController : ControllerBase
     }
 
     // Duyuru yayınla + hedef kullanıcılara bildirim: yöneticiden.
-    [Authorize(Roles = "Owner,Manager")]
+    [Authorize(Roles = Roles.Managers)]
     [HttpPost]
     public async Task<IActionResult> Create([FromBody] CreateAnnouncementCommand command)
     {
@@ -31,7 +32,7 @@ public class AnnouncementsController : ControllerBase
     }
 
     // Duyuru listesi (yönetim görünümü).
-    [Authorize(Roles = "Owner,Manager")]
+    [Authorize(Roles = Roles.Managers)]
     [HttpGet]
     public async Task<IActionResult> List(
         [FromQuery] Guid? branchId,
@@ -41,8 +42,13 @@ public class AnnouncementsController : ControllerBase
         return Ok(result);
     }
 
+    // Bana yönelik duyurular: personel ekranı.
+    [Authorize(Roles = Roles.Team)]
+    [HttpGet("mine")]
+    public async Task<IActionResult> Mine() => Ok(await _mediator.Send(new MyAnnouncementsQuery()));
+
     // Tek duyuru: personel bildirimden tıklayıp okur.
-    [Authorize(Roles = "Owner,Manager,Staff")]
+    [Authorize(Roles = Roles.Team)]
     [HttpGet("{id}")]
     public async Task<IActionResult> Get(Guid id)
     {

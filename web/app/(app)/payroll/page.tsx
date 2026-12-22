@@ -1,18 +1,48 @@
-import { getOvertimeRecords, getStaff } from "@/lib/api-server";
+import { requireManager } from "@/lib/require-manager";
+import { getOvertimeRecords, getOvertimeSettings, getOvertimeSummary, getStaff } from "@/lib/api-server";
 import PayrollBoard from "@/components/payroll/PayrollBoard";
+import { canDecideFor, isOwner } from "@/lib/roles";
+import type { OvertimeSummaryDto } from "@/lib/types";
+import { todayIso } from "@/lib/date";
 import { Metadata } from "next";
 
 export const metadata: Metadata = {
   title: "Bordro | Shiftle",
 };
 
-export default async function PayrollPage() {
-  const [records, staff] = await Promise.all([
+export default async function PayrollPage({ searchParams }: { searchParams: Promise<{ month?: string }> }) {
+  const me = await requireManager();
+  const { month } = await searchParams;
+  const [records, staff, settings] = await Promise.all([
     getOvertimeRecords(),
     getStaff(),
+    getOvertimeSettings().catch(() => null),
   ]);
+  const requireOvertimeApproval = settings?.requireOvertimeApproval ?? false;
+
+  // Fazla mesai onayı açıksa içinde bulunulan ayın canlı haftalık özetini çek
+  // (onay durumu yalnız canlı özetten gelir). Hata olursa onay paneli boş kalır.
+  // Seçili ay ?month=yyyy-MM ile gelir (geçersizse içinde bulunulan ay): eski dönemler de onaylanabilir.
+  const summaryMonth = month && /^\d{4}-(0[1-9]|1[0-2])$/.test(month) ? month : todayIso().slice(0, 7);
+  let summaries: OvertimeSummaryDto[] = [];
+  if (requireOvertimeApproval) {
+    const [y, m] = summaryMonth.split("-").map(Number);
+    const lastDay = new Date(Date.UTC(y, m, 0)).getUTCDate();
+    const from = `${summaryMonth}-01`;
+    const to = `${summaryMonth}-${String(lastDay).padStart(2, "0")}`;
+    const results = await Promise.all(staff.map((s) => getOvertimeSummary(s.id, from, to).catch(() => null)));
+    summaries = results.filter((r): r is OvertimeSummaryDto => r !== null);
+  }
 
   return (
-    <PayrollBoard initialRecords={records} staff={staff} />
+    <PayrollBoard
+      initialRecords={records}
+      staff={staff}
+      canClose={isOwner(me.roles)}
+      decidableIds={staff.filter((s) => canDecideFor(me, s)).map((s) => s.id)}
+      requireOvertimeApproval={requireOvertimeApproval}
+      summaries={summaries}
+      summaryMonth={summaryMonth}
+    />
   );
 }

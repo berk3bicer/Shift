@@ -88,6 +88,29 @@ public class MineQueryTests
         Assert.Single(result);
     }
 
+    // ── /shifts/mine: taslak yayınlanana kadar görünmez; havuzdaki ve havuzdan alınan görünür ──
+    [Fact]
+    public async Task MyShifts_Taslak_Yayinlanana_Kadar_Gorunmez()
+    {
+        var (db, ayseId, _, branchId, positionId) = Setup();
+        var range = new DateTime(2026, 7, 6, 0, 0, 0, DateTimeKind.Utc);
+        foreach (var status in Enum.GetValues<ShiftStatus>())
+        {
+            var s = Shift(branchId, positionId, ayseId, range.AddDays((int)status).AddHours(9));
+            s.Status = status;
+            db.Shifts.Add(s);
+        }
+        await db.SaveChangesAsync();
+        var handler = new MyShiftsHandler(db, new FakeCurrentUserProvider { CurrentUserId = ayseId });
+        var query = new MyShiftsQuery(range, range.AddDays(7));
+
+        Assert.Equal([1, 2, 3], (await handler.Handle(query, CancellationToken.None)).Select(s => s.Status));
+
+        (await db.Shifts.SingleAsync(s => s.Status == ShiftStatus.Draft)).Status = ShiftStatus.Published;
+        await db.SaveChangesAsync();
+        Assert.Equal(4, (await handler.Handle(query, CancellationToken.None)).Count);
+    }
+
     // ── /shifts/mine: kimlik yoksa 401 (UnauthorizedAccessException) ──
     [Fact]
     public async Task MyShifts_Kimliksiz_401_Firlatir()
@@ -142,5 +165,31 @@ public class MineQueryTests
 
         Assert.Single(result);
         Assert.Equal((int)TaskItemStatus.Done, result[0].Status);
+    }
+
+    // Pozisyona atanan görev, o pozisyondaki ve o şubedeki herkesin listesinde görünür.
+    [Fact]
+    public async Task MyTasks_Pozisyona_Atanan_Gorev_Gorunur()
+    {
+        var (db, ayseId, mehmetId, branchId, positionId) = Setup();
+        (await db.Users.FindAsync(ayseId))!.PositionId = positionId;
+        db.UserBranches.Add(new UserBranch { UserId = ayseId, BranchId = branchId });
+        db.UserBranches.Add(new UserBranch { UserId = mehmetId, BranchId = branchId }); // pozisyonsuz
+        var otherBranch = new Branch { Name = "Diğer Şube" };
+        db.Branches.Add(otherBranch);
+        TaskItem Task(string title, Guid branch, Guid? user) => new()
+            { Title = title, BranchId = branch, AssignedPositionId = positionId, AssignedUserId = user };
+        db.Tasks.AddRange(
+            Task("Barista görevi", branchId, null),
+            Task("Başka şubenin görevi", otherBranch.Id, null),
+            Task("Kişiye verilmiş", branchId, mehmetId));
+        await db.SaveChangesAsync();
+
+        async Task<string[]> TitlesOf(Guid user) =>
+            (await new MyTasksHandler(db, new FakeCurrentUserProvider { CurrentUserId = user })
+                .Handle(new MyTasksQuery(null), CancellationToken.None)).Select(t => t.Title).ToArray();
+
+        Assert.Equal(["Barista görevi"], await TitlesOf(ayseId));
+        Assert.Equal(["Kişiye verilmiş"], await TitlesOf(mehmetId));
     }
 }

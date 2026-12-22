@@ -23,7 +23,7 @@ public class TasksController : ControllerBase
     }
 
     // Görev oluşturma/atama: yönetici işi.
-    [Authorize(Roles = "Owner,Manager")]
+    [Authorize(Roles = Roles.Leads)]
     [HttpPost]
     public async Task<IActionResult> Create([FromBody] CreateTaskCommand command)
     {
@@ -33,7 +33,7 @@ public class TasksController : ControllerBase
 
     // Pano listesi: sahip/yönetici tüm panoyu görür. (Personel görünümü ileride
     // "bana atananlar" ile ayrı uçtan; şimdilik yönetim panosu.)
-    [Authorize(Roles = "Owner,Manager")]
+    [Authorize(Roles = Roles.Leads)]
     [HttpGet]
     public async Task<IActionResult> List(
         [FromQuery] Guid branchId,
@@ -56,7 +56,7 @@ public class TasksController : ControllerBase
     }
 
     // Görev içeriği/atama güncelleme: yönetici işi. URL'deki id otorite.
-    [Authorize(Roles = "Owner,Manager")]
+    [Authorize(Roles = Roles.Leads)]
     [HttpPut("{id}")]
     public async Task<IActionResult> Update(Guid id, [FromBody] UpdateTaskCommand command)
     {
@@ -65,7 +65,7 @@ public class TasksController : ControllerBase
     }
 
     // Görev silme: yönetici işi.
-    [Authorize(Roles = "Owner,Manager")]
+    [Authorize(Roles = Roles.Leads)]
     [HttpDelete("{id}")]
     public async Task<IActionResult> Delete(Guid id)
     {
@@ -75,7 +75,7 @@ public class TasksController : ControllerBase
 
     // Kanban sütun taşıma (state machine). Personel de kendi görevini ilerletebilir
     // → Owner/Manager/Staff hepsi. Body: { "newStatus": 1 } (TaskItemStatus).
-    [Authorize(Roles = "Owner,Manager,Staff")]
+    [Authorize(Roles = Roles.Team)]
     [HttpPost("{id}/move")]
     public async Task<IActionResult> Move(Guid id, [FromBody] MoveTaskRequest body)
     {

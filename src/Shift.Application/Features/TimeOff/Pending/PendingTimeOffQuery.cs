@@ -3,6 +3,6 @@ using Shift.Application.Features.TimeOff.List;
 
 namespace Shift.Application.Features.TimeOff.Pending;
 
-// Yöneticinin onay kuyruğu: tüm personelin BEKLEYEN (Pending) talepleri.
-// Tenant izolasyonu global filter'dan; ekstra UserId filtresi yok (hepsi).
+// Yöneticinin onay kuyruğu: karar verebileceği kişilerin BEKLEYEN (Pending) talepleri.
+// Tenant izolasyonu global filter'dan; kişi süzgeci AccessScope'tan.
 public record PendingTimeOffQuery() : IRequest<IReadOnlyList<TimeOffListItem>>;

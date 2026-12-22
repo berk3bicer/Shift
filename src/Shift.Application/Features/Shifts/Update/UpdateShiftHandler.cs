@@ -1,6 +1,8 @@
 using MediatR;
 using Microsoft.EntityFrameworkCore;
 using Shift.Application.Common.Interfaces;
+using Shift.Application.Common.Services;
+using Shift.Domain.Entities;
 
 namespace Shift.Application.Features.Shifts.Update;
 
@@ -38,12 +40,31 @@ public class UpdateShiftHandler : IRequestHandler<UpdateShiftCommand, UpdateShif
         var warnings = await _ruleChecker.CheckAsync(
             request.UserId, request.StartTime, request.EndTime, excludeShiftId: shift.Id, ct);
 
+        var oldUserId = shift.UserId;
+        var oldStart = shift.StartTime;
+        var oldEnd = shift.EndTime;
+
         // Güncelle. BranchId değişmez (vardiya şubesi sabit); pozisyon/personel/saat/not güncellenir.
         shift.PositionId = request.PositionId;
         shift.UserId = request.UserId;
         shift.StartTime = request.StartTime;
         shift.EndTime = request.EndTime;
         shift.Notes = request.Notes;
+
+        // Yalnız YAYINDAKİ vardiya personeli ilgilendirir (taslak henüz görünmez).
+        if (ShiftMatcher.Assigned.Contains(shift.Status))
+        {
+            var when = $"{shift.StartTime:dd.MM HH:mm}–{shift.EndTime:HH:mm}";
+            if (oldUserId.HasValue && oldUserId != shift.UserId)
+                Notifier.Add(_db, oldUserId.Value, NotificationType.ShiftCancelled,
+                    $"{oldStart:dd.MM HH:mm} vardiyan başka birine verildi.", shift.Id);
+            if (shift.UserId.HasValue && shift.UserId != oldUserId)
+                Notifier.Add(_db, shift.UserId.Value, NotificationType.ShiftChanged,
+                    $"Sana yeni bir vardiya atandı: {when}.", shift.Id);
+            else if (shift.UserId.HasValue && (oldStart != shift.StartTime || oldEnd != shift.EndTime))
+                Notifier.Add(_db, shift.UserId.Value, NotificationType.ShiftChanged,
+                    $"Vardiyan güncellendi: {when}.", shift.Id);
+        }
 
         await _db.SaveChangesAsync(ct);
 

@@ -1,6 +1,6 @@
 import { redirect } from "next/navigation";
 import { getMe, getBranches, getPositions, ApiError } from "@/lib/api-server";
-import { isManager } from "@/lib/roles";
+import { homePathFor, isOwner } from "@/lib/roles";
 import OnboardingWizard from "@/components/OnboardingWizard";
 import type { BranchDto, PositionDto } from "@/lib/types";
 
@@ -14,11 +14,11 @@ export default async function OnboardingPage() {
   try {
     const me = await getMe();
     // Staff buraya düşmez (davetle gelir, şubesi vardır) → kendi ana ekranına yolla.
-    if (!isManager(me.roles)) redirect("/today");
+    if (!isOwner(me.roles)) redirect(homePathFor(me.roles));
     branches = await getBranches();
     positions = await getPositions();
   } catch (e) {
-    if (e instanceof ApiError && e.status === 401) redirect("/login");
+    if (e instanceof ApiError && e.status === 401) redirect("/login?oturum=bitti");
     throw e;
   }
 

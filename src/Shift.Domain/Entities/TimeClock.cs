@@ -34,6 +34,27 @@ public class TimeClock : BaseEntity, ITenantEntity
     // Geç giriş tespit edildi mi? (o anki vardiyaya göre).
     // Mesai/raporlamada ve yönetici bildiriminde kullanılır.
     public bool IsLate { get; set; } = false;
+
+    // Giriş anında eşleşen planlı vardiya (yoksa plansız giriş). Bordro, ücretlendirilecek
+    // süreyi bu vardiyanın saatlerine göre toleranslı hesaplar. FK YOK (vardiya silinirse
+    // kayıt kalsın; hesap gerçek saatlere döner).
+    public Guid? ShiftId { get; set; }
+
+    // Yönetici onayları: onaylı geç giriş / erken çıkış → ücret vardiya saatine tamamlanır
+    // (tolerans süresini aşsa bile). Dönem kapanmadan değiştirilebilir.
+    public bool LateApproved { get; set; } = false;
+    public bool EarlyLeaveApproved { get; set; } = false;
+    public Guid? ApprovedByUserId { get; set; }
+    public DateTime? ApprovedAt { get; set; }
+
+    // ── Yönetici düzeltmesi (denetim izi) ──
+    // Unutulan çıkış / yanlış giriş saatini yönetici düzeltir. İlk düzeltmede orijinal saatler
+    // saklanır, neden zorunlu; kim/ne zaman kayıtlıdır.
+    public DateTime? OriginalCheckInTime { get; set; }
+    public DateTime? OriginalCheckOutTime { get; set; }
+    public Guid? CorrectedByUserId { get; set; }
+    public DateTime? CorrectedAt { get; set; }
+    public string? CorrectionNote { get; set; }
 }
 
 // Giriş-çıkış yöntemi. Spec: QR (personel telefonu) + PIN (tablet/Kiosk).
@@ -41,5 +62,6 @@ public class TimeClock : BaseEntity, ITenantEntity
 public enum ClockMethod
 {
     QR = 0,    // Personel kendi telefonundan QR okutur
-    PIN = 1    // Paylaşılan tablet (Kiosk Mode) üzerinden PIN
+    PIN = 1,   // Paylaşılan tablet (Kiosk Mode) üzerinden PIN
+    Manual = 2 // Panelden "Giriş yap / Çıkış yap" düğmesi (QR zorunlu değilse)
 }

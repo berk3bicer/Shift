@@ -37,10 +37,10 @@ public class ResetPasswordHandler : IRequestHandler<ResetPasswordCommand>
         // Açık oturumları düşür (şifre değişti — eski refresh token'lar artık güvenilmez).
         var activeSessions = await _db.RefreshTokens
             .IgnoreQueryFilters()
-            .Where(rt => rt.UserId == token.UserId && !rt.IsRevoked)
+            .Where(rt => rt.UserId == token.UserId && (!rt.IsRevoked || rt.RotatedAt != null))
             .ToListAsync(ct);
         foreach (var session in activeSessions)
-            session.IsRevoked = true;
+            session.Revoke();
 
         await _db.SaveChangesAsync(ct);
     }

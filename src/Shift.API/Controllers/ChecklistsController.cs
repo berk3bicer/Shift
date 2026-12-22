@@ -22,7 +22,7 @@ public class ChecklistsController : ControllerBase
     }
 
     // Şablon oluşturma: yönetici işi.
-    [Authorize(Roles = "Owner,Manager")]
+    [Authorize(Roles = Roles.Managers)]
     [HttpPost]
     public async Task<IActionResult> Create([FromBody] CreateChecklistCommand command)
     {
@@ -31,7 +31,7 @@ public class ChecklistsController : ControllerBase
     }
 
     // Şablon listesi: personel de görür (ne yapacağını bilmeli).
-    [Authorize(Roles = "Owner,Manager,Staff")]
+    [Authorize(Roles = Roles.Team)]
     [HttpGet]
     public async Task<IActionResult> List(
         [FromQuery] int? type,
@@ -42,7 +42,7 @@ public class ChecklistsController : ControllerBase
     }
 
     // Şablon güncelleme (ad/tür/madde listesi replace): yönetici. URL'deki id otorite.
-    [Authorize(Roles = "Owner,Manager")]
+    [Authorize(Roles = Roles.Managers)]
     [HttpPut("{id}")]
     public async Task<IActionResult> Update(Guid id, [FromBody] UpdateChecklistCommand command)
     {
@@ -51,7 +51,7 @@ public class ChecklistsController : ControllerBase
     }
 
     // Şablon silme = soft-disable (IsActive=false; geçmiş çalıştırmalar korunur): yönetici.
-    [Authorize(Roles = "Owner,Manager")]
+    [Authorize(Roles = Roles.Managers)]
     [HttpDelete("{id}")]
     public async Task<IActionResult> Delete(Guid id)
     {

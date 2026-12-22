@@ -1,8 +1,7 @@
 import { NextResponse } from "next/server";
+import { API_BASE_URL, clientHeaders } from "@/lib/backend";
 import { setSession } from "@/lib/session";
 import type { LoginResponse, ProblemDetails } from "@/lib/types";
-
-const BASE_URL = process.env.API_BASE_URL ?? "http://localhost:5203";
 
 // BFF login: tarayıcı buraya (same-origin) POST'lar → biz .NET'e gider, dönen token'ı
 // httpOnly cookie'ye yazar. Token tarayıcı JS'ine HİÇ verilmez (gövdede dönmez).
@@ -16,13 +15,13 @@ export async function POST(req: Request) {
   const isMockMode = process.env.NEXT_PUBLIC_USE_MOCK === "true";
   if (isMockMode) {
     console.log("[MOCK] Logging in with fake token");
-    await setSession("fake-jwt-token-for-testing");
+    await setSession({ token: "fake-jwt-token-for-testing" });
     return NextResponse.json({ ok: true });
   }
 
-  const res = await fetch(`${BASE_URL}/api/auth/login`, {
+  const res = await fetch(`${API_BASE_URL}/api/auth/login`, {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
+    headers: { "Content-Type": "application/json", ...clientHeaders(req.headers) },
     body: JSON.stringify({ email: body.email, password: body.password }),
     cache: "no-store",
   });
@@ -36,7 +35,7 @@ export async function POST(req: Request) {
   }
 
   const data = (await res.json()) as LoginResponse;
-  await setSession(data.token); // token cookie'ye; gövdeye koymuyoruz
+  await setSession(data); // token'lar cookie'ye; gövdeye koymuyoruz
 
   return NextResponse.json({ ok: true });
 }

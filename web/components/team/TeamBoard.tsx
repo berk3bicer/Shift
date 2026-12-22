@@ -2,10 +2,12 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import type { BranchDto, PositionDto, StaffDto } from "@/lib/types";
-import { ROLE_LABELS } from "@/lib/types";
-import { resendInvite, deactivateStaff, ApiClientError } from "@/lib/api-client";
-import { Users, UserPlus, MailPlus, UserX } from "lucide-react";
+import type { BranchDto, MeResponse, PositionDto, StaffDto } from "@/lib/types";
+import { ROLE_LABELS, RoleType } from "@/lib/types";
+import { resendInvite, deactivateStaff, reactivateStaff, ApiClientError } from "@/lib/api-client";
+import { formatMoney } from "@/lib/format";
+import { canDecideFor, isOwner } from "@/lib/roles";
+import { Users, UserPlus, MailPlus, UserX, UserCheck, BriefcaseBusiness, ShieldCheck } from "lucide-react";
 import {
   Alert,
   Avatar,
@@ -25,6 +27,9 @@ import {
   useConfirm,
 } from "@/components/ui";
 import TeamModal from "./TeamModal";
+import PositionChangeModal from "./PositionChangeModal";
+import AccessModal from "./AccessModal";
+import PositionsPanel from "./PositionsPanel";
 
 type Feedback = { type: "success" | "error"; text: string } | null;
 type Filter = "all" | "active" | "pending";
@@ -39,18 +44,26 @@ export default function TeamBoard({
   staff,
   branches,
   positions,
+  me,
 }: {
+  me: MeResponse;
   staff: StaffDto[];
   branches: BranchDto[];
   positions: PositionDto[];
 }) {
   const router = useRouter();
+  const canSetRate = isOwner(me.roles); // saat ücreti, rol ve şube yalnız işletme sahibinde
   const { confirm, confirmDialog } = useConfirm();
   const [modalOpen, setModalOpen] = useState(false);
   const [feedback, setFeedback] = useState<Feedback>(null);
   const [pendingId, setPendingId] = useState<string | null>(null);
   const [filter, setFilter] = useState<Filter>("all");
   const [query, setQuery] = useState("");
+  const [changing, setChanging] = useState<StaffDto | null>(null);
+  const [access, setAccess] = useState<StaffDto | null>(null);
+  const branchName = new Map(branches.map((b) => [b.id, b.name]));
+  const branchesOf = (m: StaffDto) =>
+    m.roles.includes(RoleType.Owner) ? "Tüm şubeler" : m.branchIds.map((id) => branchName.get(id)).filter(Boolean).join(", ");
 
   const activeCount = staff.filter((s) => s.isActive).length;
   const needle = query.trim().toLocaleLowerCase("tr-TR");
@@ -100,6 +113,20 @@ export default function TeamBoard({
     }
   }
 
+  async function onReactivate(member: StaffDto) {
+    setFeedback(null);
+    setPendingId(member.id);
+    try {
+      await reactivateStaff(member.id);
+      setFeedback({ type: "success", text: `${member.fullName} yeniden aktifleştirildi.` });
+      router.refresh();
+    } catch (err) {
+      setFeedback({ type: "error", text: err instanceof ApiClientError ? err.message : "İşlem başarısız." });
+    } finally {
+      setPendingId(null);
+    }
+  }
+
   const inviteButton = (
     <Button type="button" leftIcon={<UserPlus />} onClick={() => setModalOpen(true)}>
       Personel davet et
@@ -110,7 +137,7 @@ export default function TeamBoard({
     <>
       <PageHeader
         title="Ekip"
-        description="Personeli davet et, rollerini ve durumlarını yönet."
+        description={canSetRate ? "Personeli davet et; rol, şube, pozisyon ve ücretini düzenle." : "Personeli davet et, pozisyonunu düzenle, pasifleştir ya da yeniden aç."}
         actions={staff.length > 0 ? inviteButton : undefined}
       >
         {staff.length > 0 && (
@@ -189,38 +216,81 @@ export default function TeamBoard({
                       </TD>
                       <TD className="hidden sm:table-cell">
                         <p className="text-ink-soft">{roleLabel(member.roles)}</p>
-                        <p className="text-xs text-muted">{member.positionName ?? "Pozisyon yok"}</p>
+                        {branches.length > 1 && <p className="text-xs text-muted">{branchesOf(member)}</p>}
+                        <p className="text-xs text-muted">
+                          {member.positionName ?? "Pozisyon yok"}
+                          {member.hourlyRateOverride != null && (
+                            <span className="tabular-nums"> · Özel ücret {formatMoney(member.hourlyRateOverride)}</span>
+                          )}
+                        </p>
                       </TD>
                       <TD className="hidden sm:table-cell">
                         {member.isActive ? (
                           <Badge tone="success" dot>Aktif</Badge>
                         ) : (
-                          <Badge tone="warning" dot>Beklemede / Pasif</Badge>
+                          <Badge tone="warning" dot>{member.inviteAccepted ? "Pasif" : "Davet bekliyor"}</Badge>
                         )}
                       </TD>
                       <TD align="right">
-                        {member.isActive ? (
+                        {canDecideFor(me, member) && (
+                        <div className="flex justify-end gap-1">
+                          {canSetRate && !member.roles.includes(RoleType.Owner) && (
+                            <Button
+                              type="button"
+                              variant="ghost"
+                              size="sm"
+                              leftIcon={<ShieldCheck />}
+                              disabled={busy}
+                              onClick={() => setAccess(member)}
+                            >
+                              <span className="sr-only whitespace-nowrap! xl:not-sr-only">Rol</span>
+                            </Button>
+                          )}
                           <Button
                             type="button"
                             variant="ghost"
                             size="sm"
-                            leftIcon={<UserX />}
+                            leftIcon={<BriefcaseBusiness />}
                             disabled={busy}
-                            onClick={() => onDeactivate(member)}
+                            onClick={() => setChanging(member)}
                           >
-                            <span className="sr-only sm:not-sr-only">Pasifleştir</span>
+                            <span className="sr-only whitespace-nowrap! xl:not-sr-only">Pozisyon</span>
                           </Button>
-                        ) : (
-                          <Button
-                            type="button"
-                            variant="ghost"
-                            size="sm"
-                            leftIcon={<MailPlus />}
-                            disabled={busy}
-                            onClick={() => onResend(member)}
-                          >
-                            <span className="sr-only sm:not-sr-only">Yeniden davet et</span>
-                          </Button>
+                          {member.isActive ? (
+                            <Button
+                              type="button"
+                              variant="ghost"
+                              size="sm"
+                              leftIcon={<UserX />}
+                              disabled={busy}
+                              onClick={() => onDeactivate(member)}
+                            >
+                              <span className="sr-only whitespace-nowrap! xl:not-sr-only">Pasifleştir</span>
+                            </Button>
+                          ) : member.inviteAccepted ? (
+                            <Button
+                              type="button"
+                              variant="ghost"
+                              size="sm"
+                              leftIcon={<UserCheck />}
+                              disabled={busy}
+                              onClick={() => onReactivate(member)}
+                            >
+                              <span className="sr-only whitespace-nowrap! xl:not-sr-only">Yeniden aç</span>
+                            </Button>
+                          ) : (
+                            <Button
+                              type="button"
+                              variant="ghost"
+                              size="sm"
+                              leftIcon={<MailPlus />}
+                              disabled={busy}
+                              onClick={() => onResend(member)}
+                            >
+                              <span className="sr-only whitespace-nowrap! xl:not-sr-only">Yeniden davet et</span>
+                            </Button>
+                          )}
+                        </div>
                         )}
                       </TD>
                     </TR>
@@ -235,10 +305,42 @@ export default function TeamBoard({
         )}
       </div>
 
+      <div className="mt-8">
+        <PositionsPanel positions={positions} staff={staff} canSetRate={canSetRate} />
+      </div>
+
+      {changing && (
+        <PositionChangeModal
+          member={changing}
+          positions={positions}
+          canSetRate={canSetRate}
+          onClose={() => setChanging(null)}
+          onSaved={() => {
+            setFeedback({ type: "success", text: `${changing.fullName} için pozisyon ve ücret güncellendi.` });
+            setChanging(null);
+            router.refresh();
+          }}
+        />
+      )}
+
+      {access && (
+        <AccessModal
+          member={access}
+          branches={branches}
+          onClose={() => setAccess(null)}
+          onSaved={() => {
+            setFeedback({ type: "success", text: `${access.fullName} için rol ve şube güncellendi.` });
+            setAccess(null);
+            router.refresh();
+          }}
+        />
+      )}
+
       {modalOpen && (
         <TeamModal
           branches={branches}
           positions={positions}
+          canInviteManager={canSetRate}
           onClose={() => setModalOpen(false)}
           onInvited={onInvited}
         />

@@ -33,7 +33,7 @@ export default function StaffClock({
     setBusy(true);
     setError(null);
     try {
-      await clockIn(branchId, 0); // QR=0 (kendi telefonu)
+      await clockIn(branchId, 2); // Manual: QR zorunluysa backend reddeder, mesaj gösterilir
       router.refresh();
     } catch (err) {
       setError(err instanceof Error ? err.message : "Giriş yapılamadı.");

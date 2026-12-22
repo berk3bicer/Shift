@@ -1,6 +1,6 @@
 import { redirect } from "next/navigation";
 import { getMe, getBranches, ApiError } from "@/lib/api-server";
-import { homePathFor, isManager } from "@/lib/roles";
+import { homePathFor, isOwner } from "@/lib/roles";
 
 // Kök: role göre yönlendir. Yönetici → /dashboard, Staff → /today.
 // Kurulum tespiti (Part C, saf frontend): yönetici + 0 şube → henüz kurulmamış →
@@ -12,14 +12,14 @@ export default async function Home() {
   let target: string;
   try {
     const me = await getMe();
-    if (isManager(me.roles)) {
+    if (isOwner(me.roles)) {
       const branches = await getBranches();
       target = branches.length === 0 ? "/onboarding" : "/dashboard";
     } else {
       target = homePathFor(me.roles);
     }
   } catch (e) {
-    if (e instanceof ApiError && e.status === 401) redirect("/login");
+    if (e instanceof ApiError && e.status === 401) redirect("/login?oturum=bitti");
     throw e;
   }
   redirect(target);

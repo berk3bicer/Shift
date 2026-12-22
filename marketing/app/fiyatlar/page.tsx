@@ -42,8 +42,8 @@ const FAQ = [
     a: "Yaklaşık 10 dakika: e-postanı doğrula, şubeni aç, pozisyonları seç, ekibini davet et. Teknik bilgi gerekmez.",
   },
   {
-    q: "Stok, tedarik ve hijyen modülleri fiyata dahil mi?",
-    a: "Bu modüller henüz yayında değil: stok ve tedarik yakında, hijyen planlanıyor. Buradaki fiyatlar bugün çalışan özellikler içindir.",
+    q: "Stok ve tedarik modülü fiyata dahil mi?",
+    a: "Bu modül henüz yayında değil, yakında. Hijyen defteri ise bugün her pakette var. Buradaki fiyatlar bugün çalışan özellikler içindir.",
   },
   {
     q: "Verilerimi kim görebilir?",

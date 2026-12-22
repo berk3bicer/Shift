@@ -14,7 +14,7 @@ import { ArrowRight } from "lucide-react";
 export const metadata: Metadata = {
   title: "Modüller — Shiftle",
   description:
-    "Vardiya, görev, giriş-çıkış, vardiya havuzu bugün; stok, tedarik ve hijyen yol haritasında. Shiftle'nin tüm modülleri tek sayfada.",
+    "Vardiya, görev, giriş-çıkış, vardiya havuzu, hijyen defteri bugün; stok ve tedarik yol haritasında. Shiftle'nin tüm modülleri tek sayfada.",
 };
 
 const JOURNEY = [
@@ -83,8 +83,8 @@ export default function ModulesIndexPage() {
 
       <Section className="pt-0 sm:pt-0">
         <SectionHeading
-          title="Yol haritasındakiler"
-          lead="Hepsini aynı anda değil, sırayla inşa ediyoruz; derinlik genişlikten önce gelir."
+          title="Diğer modüller ve sıradakiler"
+          lead="Bugün kullanabileceklerin ve sırayla ekleyeceklerimiz."
         />
         <ul className="mt-10 divide-y divide-line overflow-hidden rounded-xl border border-line">
           {ROADMAP_MODULES.map((m) => (

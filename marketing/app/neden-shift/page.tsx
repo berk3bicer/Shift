@@ -69,7 +69,7 @@ export default function WhyShiftPage() {
       <Section className="bg-foam">
         <SectionHeading
           title="Shiftle farkı"
-          lead="Çekirdek ekip operasyonu tek çatıda; stok ve hijyen yol haritasında. Mesai 4857'ye göre, veri KVKK'ya göre, arayüz ekibinin konuştuğu dille."
+          lead="Çekirdek ekip operasyonu tek çatıda; stok yol haritasında. Mesai 4857'ye göre, veri KVKK'ya göre, arayüz ekibinin konuştuğu dille."
         />
         <dl className="mt-12 grid overflow-hidden rounded-xl border border-line bg-milk sm:grid-cols-2 lg:grid-cols-4">
           {WHY_CARDS.map((c) => (

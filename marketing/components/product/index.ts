@@ -10,4 +10,6 @@ export { default as PayrollScreen } from "./PayrollScreen";
 export { default as NotesScreen } from "./NotesScreen";
 export { default as AnnouncementsScreen } from "./AnnouncementsScreen";
 export { default as ComingSoonScreen } from "./ComingSoonScreen";
+export { default as HygieneScreen } from "./HygieneScreen";
+export { default as PulseScreen } from "./PulseScreen";
 export { default as StaffTodayScreen } from "./StaffTodayScreen";

@@ -6,12 +6,14 @@ import {
   ChartColumn,
   ClipboardCheck,
   Clock,
+  HeartHandshake,
   LayoutDashboard,
   ListTodo,
   Megaphone,
   NotebookPen,
   Palmtree,
   Settings,
+  Thermometer,
   Users,
   Wallet,
   type LucideIcon,
@@ -28,8 +30,10 @@ export type NavLabel =
   | "Puantaj"
   | "İzinler"
   | "Müsaitlik"
+  | "Nabız ve Takdir"
   | "Görevler"
   | "Kontrol Listeleri"
+  | "Hijyen Defteri"
   | "Vardiya Defteri"
   | "Duyurular"
   | "Bordro"
@@ -45,6 +49,7 @@ const NAV: { label?: string; items: { label: NavLabel; icon: LucideIcon }[] }[] 
       { label: "Puantaj", icon: Clock },
       { label: "İzinler", icon: Palmtree },
       { label: "Müsaitlik", icon: CalendarClock },
+      { label: "Nabız ve Takdir", icon: HeartHandshake },
     ],
   },
   {
@@ -52,6 +57,7 @@ const NAV: { label?: string; items: { label: NavLabel; icon: LucideIcon }[] }[] 
     items: [
       { label: "Görevler", icon: ListTodo },
       { label: "Kontrol Listeleri", icon: ClipboardCheck },
+      { label: "Hijyen Defteri", icon: Thermometer },
       { label: "Vardiya Defteri", icon: NotebookPen },
       { label: "Duyurular", icon: Megaphone },
     ],

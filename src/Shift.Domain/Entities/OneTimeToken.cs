@@ -2,11 +2,12 @@ using Shift.Domain.Common;
 
 namespace Shift.Domain.Entities;
 
-// Tek-kullanımlık, süreli token'ın amacı: davet kabulü mü, şifre sıfırlama mı?
+// Tek-kullanımlık, süreli token'ın amacı: davet kabulü, şifre sıfırlama, e-posta doğrulama.
 public enum TokenPurpose
 {
     Invite = 1,
     PasswordReset = 2,
+    EmailVerify = 3,
 }
 
 // Davet + şifre-sıfırlama token'ı — RefreshToken deseninin kopyası:

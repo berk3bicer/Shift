@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Shift.Application.Common.Interfaces;
+using Shift.Application.Features.Subscription;
 using Shift.Infrastructure.Authentication;
 using Shift.Infrastructure.MultiTenancy;
 using Shift.Infrastructure.Email;
@@ -81,6 +82,12 @@ public static class DependencyInjection
             services.AddScoped<IEmailSender, SmtpEmailSender>();
         else
             services.AddScoped<IEmailSender, ConsoleEmailSender>();
+        services.AddScoped<Shift.Infrastructure.Background.SubscriptionReminders>();
+
+        // "Abonelik" sayfasında gösterilen ödeme ve iletişim bilgisi. Boş alan gösterilmez.
+        string? Billing(string key) => configuration[$"Billing:{key}"] is { Length: > 0 } v ? v : null;
+        services.AddSingleton(new BillingInfo(
+            Billing("AccountName"), Billing("Iban"), Billing("ContactEmail"), Billing("ContactPhone")));
 
         return services;
     }

@@ -44,6 +44,9 @@ public class ShiftDbContext : DbContext, IShiftDbContext
     public DbSet<ShiftSwap> ShiftSwaps => Set<ShiftSwap>();
     public DbSet<ShiftPoolSettings> ShiftPoolSettings => Set<ShiftPoolSettings>();
     public DbSet<OneTimeToken> OneTimeTokens => Set<OneTimeToken>();
+    public DbSet<SubscriptionEvent> SubscriptionEvents => Set<SubscriptionEvent>();
+    public DbSet<TenantNote> TenantNotes => Set<TenantNote>();
+    public DbSet<Feedback> Feedbacks => Set<Feedback>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -655,6 +658,37 @@ public class ShiftDbContext : DbContext, IShiftDbContext
 
         modelBuilder.Entity<OneTimeToken>().HasQueryFilter(
             t => t.TenantId == _tenantProvider.GetTenantId());
+
+        // SubscriptionEvent: yönetim ekranının işlem geçmişi (süre, ödeme, askı).
+        modelBuilder.Entity<SubscriptionEvent>()
+            .HasOne(e => e.Tenant)
+            .WithMany()
+            .HasForeignKey(e => e.TenantId)
+            .OnDelete(DeleteBehavior.Cascade);
+        modelBuilder.Entity<SubscriptionEvent>().Property(e => e.Amount).HasPrecision(10, 2);
+        modelBuilder.Entity<SubscriptionEvent>().Property(e => e.Note).HasMaxLength(500);
+        modelBuilder.Entity<SubscriptionEvent>().Property(e => e.By).HasMaxLength(200);
+        modelBuilder.Entity<SubscriptionEvent>().HasIndex(e => new { e.TenantId, e.CreatedAt });
+        modelBuilder.Entity<SubscriptionEvent>().HasQueryFilter(
+            e => e.TenantId == _tenantProvider.GetTenantId());
+
+        // TenantNote: kurucunun görüşme notu. Feedback: sahibin kurucuya mesajı.
+        modelBuilder.Entity<TenantNote>()
+            .HasOne(n => n.Tenant).WithMany().HasForeignKey(n => n.TenantId).OnDelete(DeleteBehavior.Cascade);
+        modelBuilder.Entity<TenantNote>().Property(n => n.Text).HasMaxLength(2000);
+        modelBuilder.Entity<TenantNote>().Property(n => n.By).HasMaxLength(200);
+        modelBuilder.Entity<TenantNote>().HasIndex(n => new { n.TenantId, n.CreatedAt });
+        modelBuilder.Entity<TenantNote>().HasQueryFilter(
+            n => n.TenantId == _tenantProvider.GetTenantId());
+
+        modelBuilder.Entity<Feedback>()
+            .HasOne(f => f.Tenant).WithMany().HasForeignKey(f => f.TenantId).OnDelete(DeleteBehavior.Cascade);
+        modelBuilder.Entity<Feedback>()
+            .HasOne(f => f.User).WithMany().HasForeignKey(f => f.UserId).OnDelete(DeleteBehavior.Cascade);
+        modelBuilder.Entity<Feedback>().Property(f => f.Text).HasMaxLength(2000);
+        modelBuilder.Entity<Feedback>().HasIndex(f => new { f.TenantId, f.CreatedAt });
+        modelBuilder.Entity<Feedback>().HasQueryFilter(
+            f => f.TenantId == _tenantProvider.GetTenantId());
     }
 
     // SaveChanges damgalama: yeni eklenen ITenantEntity kayıtlarına

@@ -4,7 +4,9 @@ import { useState } from "react";
 import type { AvailabilityDto, PositionDto, ShiftDto, StaffDto } from "@/lib/types";
 import { ShiftStatus } from "@/lib/types";
 import { createShift, ApiClientError } from "@/lib/api-client";
-import { formatDayLong } from "@/lib/date";
+import { addDaysIso, formatDayLong } from "@/lib/date";
+import { minBreakMinutes, shiftMinutes } from "@/lib/labor-rules";
+import { hasLeft } from "@/lib/roles";
 import { describeUnavailability, unavailabilityFor } from "@/lib/availability";
 import { Alert, Button, Field, Input, Modal, ModalBody, ModalFooter, Select } from "@/components/ui";
 
@@ -17,6 +19,7 @@ export default function ShiftModal({
   positions,
   staff,
   availabilities,
+  showBreakHint,
   onClose,
   onCreated,
 }: {
@@ -25,6 +28,7 @@ export default function ShiftModal({
   positions: PositionDto[];
   staff: StaffDto[];
   availabilities: AvailabilityDto[];
+  showBreakHint: boolean;
   onClose: () => void;
   onCreated: (shift: ShiftDto, warnings: string[]) => void;
 }) {
@@ -36,17 +40,22 @@ export default function ShiftModal({
   const [saving, setSaving] = useState(false);
 
   // Yalnız seçilen pozisyondaki kişiler.
-  const candidates = staff.filter((m) => m.positionId === positionId);
+  const candidates = staff.filter((m) => m.positionId === positionId && !hasLeft(m));
   const conflicts = userId ? unavailabilityFor(availabilities, userId, dayIso, start, end) : [];
+
+  // Bitiş başlangıçtan küçükse vardiya ertesi gün biter (gece vardiyası).
+  const minutes = start && end ? shiftMinutes(start, end) : 0;
+  const overnight = minutes > 0 && end < start;
+  const breakMin = minBreakMinutes(minutes);
 
   async function onSubmit(e: React.FormEvent) {
     e.preventDefault();
     setError(null);
     if (!positionId) { setError("Pozisyon seçin."); return; }
-    if (end <= start) { setError("Bitiş, başlangıçtan sonra olmalı."); return; }
+    if (!minutes) { setError("Başlangıç ve bitiş saati farklı olmalı."); return; }
 
     const startTime = `${dayIso}T${start}:00Z`;
-    const endTime = `${dayIso}T${end}:00Z`;
+    const endTime = `${overnight ? addDaysIso(dayIso, 1) : dayIso}T${end}:00Z`;
     setSaving(true);
     try {
       const { shiftId, warnings } = await createShift({
@@ -102,6 +111,12 @@ export default function ShiftModal({
               <Input id="shift-end" type="time" value={end} onChange={(e) => setEnd(e.target.value)} />
             </Field>
           </div>
+          {minutes > 0 && (overnight || showBreakHint) && (
+            <p className="-mt-2 text-xs text-muted">
+              {overnight && `Ertesi gün (${formatDayLong(addDaysIso(dayIso, 1))}) biter. `}
+              {showBreakHint && `Önerilen mola: ${breakMin === 60 ? "1 saat" : `${breakMin} dakika`}.`}
+            </p>
+          )}
 
           <Field
             label="Kişi"

@@ -7,6 +7,7 @@ import { moveTask } from "@/lib/api-client";
 import { CATEGORY_LABEL } from "@/lib/taskMeta";
 import { TASK_PRIORITY, TASK_STATUS, metaOr } from "@/lib/status";
 import { Alert, Badge, Button, Card, EmptyState, type ButtonVariant } from "@/components/ui";
+import TaskDue from "@/components/tasks/TaskDue";
 import type { TaskItemDto } from "@/lib/types";
 
 // Personel "Görevlerim" — GET /tasks/mine (kendine ya da pozisyonuna atanmış). Move ucu (POST /tasks/{id}/move)
@@ -77,6 +78,7 @@ export default function StaffTasks({ initialTasks }: { initialTasks: TaskItemDto
                   <Badge tone={st.tone} dot>
                     {st.label}
                   </Badge>
+                  <TaskDue task={t} />
                 </div>
                 {next && (
                   <Button

@@ -11,6 +11,7 @@ import {
 } from "@/components/ui";
 import { TASK_PRIORITY, TASK_STATUS, metaOr } from "@/lib/status";
 import { CATEGORY_LABEL } from "@/lib/taskMeta";
+import TaskDue from "./TaskDue";
 
 const errMsg = (e: unknown) => (e instanceof Error ? e.message : "");
 
@@ -141,6 +142,7 @@ export default function TasksBoard({
   const [category, setCategory] = useState<number>(0);
   const [assigneeType, setAssigneeType] = useState<"none" | "user" | "position">("none");
   const [assigneeId, setAssigneeId] = useState<string>("");
+  const [dueDate, setDueDate] = useState("");
 
   // Oluşturma da taşıma/silme ile AYNI optimistic desen (tutarlılık): kart geçici id ile
   // ANINDA "Yapılacak"a düşer, createTask dönen gerçek id ile değiştirilir, hata olursa
@@ -157,6 +159,7 @@ export default function TasksBoard({
       category,
       assignedUserId: assigneeType === "user" ? assigneeId : null,
       assignedPositionId: assigneeType === "position" ? assigneeId : null,
+      dueDate: dueDate || null,
     };
     const tempId = `temp-${Date.now()}`;
     const optimisticTask: TaskItemDto = {
@@ -184,6 +187,7 @@ export default function TasksBoard({
       setCategory(0);
       setAssigneeType("none");
       setAssigneeId("");
+      setDueDate("");
       router.refresh();
     } catch (err) {
       setTasks((prev) => prev.filter((t) => t.id !== tempId)); // rollback — hayalet kart kalmasın
@@ -289,6 +293,7 @@ export default function TasksBoard({
                         <div className="mt-2 flex flex-wrap items-center gap-2">
                           <Badge tone={prio.tone}>{prio.label}</Badge>
                           <span className="text-xs text-muted">{CATEGORY_LABEL[task.category] ?? ""}</span>
+                          <TaskDue task={task} />
                         </div>
 
                         {task.photoUrl && (
@@ -422,6 +427,7 @@ export default function TasksBoard({
                 </Field>
               </div>
 
+              <div className="grid gap-4 sm:grid-cols-2">
               <Field label="Kime atanacak?" htmlFor="task-assignee-type">
                 <Select
                   id="task-assignee-type"
@@ -436,6 +442,10 @@ export default function TasksBoard({
                   <option value="position">Bir pozisyona</option>
                 </Select>
               </Field>
+              <Field label="Son gün" htmlFor="task-due" optional>
+                <Input id="task-due" type="date" value={dueDate} onChange={(e) => setDueDate(e.target.value)} />
+              </Field>
+              </div>
 
               {assigneeType === "user" && (
                 <Field label="Personel" htmlFor="task-assignee">

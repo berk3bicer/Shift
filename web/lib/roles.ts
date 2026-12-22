@@ -30,6 +30,9 @@ export function canDecideFor(me: Me, member: Pick<StaffDto, "id" | "roles">): bo
   return member.roles.every((r) => r > RoleType.Manager);
 }
 
+// Ekipten ayrılmış kişi (davet bekleyen de pasiftir ama ayrılmış değildir). Yeni işe yazılmaz.
+export const hasLeft = (m: StaffDto) => !m.isActive && m.inviteAccepted;
+
 // Vardiya/görev atanabilecekler: sahip herkesi, diğerleri yalnız o şubede çalışanları seçer.
 export function assignableStaff(me: Me, staff: StaffDto[], branchId: string): StaffDto[] {
   return isOwner(me.roles) ? staff : staff.filter((s) => s.branchIds.includes(branchId));

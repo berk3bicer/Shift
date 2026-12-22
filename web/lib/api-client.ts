@@ -1,4 +1,4 @@
-import type { ShiftDto, NotificationDto, TradeShiftDto, CopyWeekResultDto, ShiftSwapDto } from "./types";
+import type { ChecklistInput, CoverDto, OpenCoverDto, ScheduleTemplateDto, LaborCheckSettingsDto, ScheduleIssueDto, ShiftDto, NotificationDto, TradeShiftDto, CopyWeekResultDto, ShiftSwapDto, MyPulseDto, PulseSettingsDto, SaveTrainingCardInput, ScheduleDocumentDto, SkillGapDto, TipPreviewDto } from "./types";
 
 // Client (tarayıcı) tarafı mutation'lar — hepsi BFF proxy üzerinden (same-origin → CORS
 // yok; token sunucuda eklenir). Server'daki api-server.ts'in client kardeşi.
@@ -189,15 +189,42 @@ export async function publishWeek(
   branchId: string,
   rangeStartIso: string,
   rangeEndIso: string,
+  laborReason?: string,
 ): Promise<{ publishedCount: number; notifiedUserCount: number }> {
   const res = await fetch(`/api/proxy/api/shifts/publish-week`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ branchId, rangeStart: rangeStartIso, rangeEnd: rangeEndIso }),
+    body: JSON.stringify({ branchId, rangeStart: rangeStartIso, rangeEnd: rangeEndIso, laborReason: laborReason ?? null }),
   });
   await ensureOk(res, "Yayınlanamadı");
   const data = await res.json();
   return { publishedCount: data.publishedCount ?? 0, notifiedUserCount: data.notifiedUserCount ?? 0 };
+}
+
+// Kanun denetimi: her plan değişikliğinden sonra yeniden okunur.
+export async function fetchScheduleIssues(branchId: string, rangeStartIso: string, rangeEndIso: string): Promise<ScheduleIssueDto[]> {
+  const qs = new URLSearchParams({ branchId, rangeStart: rangeStartIso, rangeEnd: rangeEndIso });
+  const res = await fetch(`/api/proxy/api/shifts/compliance?${qs}`);
+  await ensureOk(res, "Kanun denetimi okunamadı");
+  return res.json();
+}
+
+export async function setLaborReason(branchId: string, issue: ScheduleIssueDto, reason: string): Promise<void> {
+  const res = await fetch(`/api/proxy/api/shifts/compliance/reason`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ branchId, userId: issue.userId, rule: issue.rule, period: issue.period, reason }),
+  });
+  await ensureOk(res, "Gerekçe kaydedilemedi");
+}
+
+export async function updateLaborCheckSettings(payload: LaborCheckSettingsDto): Promise<void> {
+  const res = await fetch(`/api/proxy/api/shifts/compliance/settings`, {
+    method: "PUT",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload),
+  });
+  await ensureOk(res, "Ayar kaydedilemedi");
 }
 
 // ── Kanban görev ──
@@ -219,11 +246,13 @@ export async function createTask(payload: {
   category: number;
   assignedUserId: string | null;
   assignedPositionId: string | null;
+  dueDate: string | null; // yyyy-mm-dd
+  noteId?: string; // vardiya defterindeki nottan açıldıysa
 }): Promise<{ taskId: string }> {
   const res = await fetch(`/api/proxy/api/tasks`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ ...payload, dueDate: null }),
+    body: JSON.stringify({ ...payload, dueDate: payload.dueDate && `${payload.dueDate}T00:00:00Z` }),
   });
   await ensureOk(res, "Oluşturulamadı");
   const data = await res.json();
@@ -256,38 +285,38 @@ export async function startChecklistRun(payload: {
 export async function checkChecklistItem(
   runId: string,
   itemId: string,
-  isChecked: boolean,
+  change: { isChecked: boolean; value?: number; skip?: boolean; note?: string },
 ): Promise<void> {
   const res = await fetch(`/api/proxy/api/checklistruns/${runId}/items/${itemId}/check`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ isChecked }),
+    body: JSON.stringify(change),
   });
   await ensureOk(res, "İşaretlenemedi");
 }
 
-// Backend CreateChecklistCommand.Items = string[] (madde metinleri; sıra=indeks).
-// FE eskiden [{text,orderIndex}] yolluyordu → 400 ("could not be converted to String").
-export async function createChecklist(payload: {
-  name: string;
-  type: number;
-  items: string[];
-}): Promise<{ checklistId: string }> {
+// Sınır dışı ölçümden sonra ne yapıldığı.
+export async function correctReading(runId: string, itemId: string, note: string): Promise<void> {
+  const res = await fetch(`/api/proxy/api/checklistruns/${runId}/items/${itemId}/correction`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ note }),
+  });
+  await ensureOk(res, "Not kaydedilemedi");
+}
+
+export async function createChecklist(payload: ChecklistInput): Promise<{ checklistId: string }> {
   const res = await fetch(`/api/proxy/api/checklists`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(payload),
   });
-  await ensureOk(res, "Şablon oluşturulamadı");
+  await ensureOk(res, "Liste oluşturulamadı");
   const data = await res.json();
   return { checklistId: data.checklistId };
 }
 
-export async function updateChecklist(id: string, payload: {
-  name: string;
-  type: number;
-  items: string[];
-}): Promise<void> {
+export async function updateChecklist(id: string, payload: ChecklistInput): Promise<void> {
   const res = await fetch(`/api/proxy/api/checklists/${id}`, {
     method: "PUT",
     headers: { "Content-Type": "application/json" },
@@ -305,17 +334,37 @@ export async function deleteChecklist(id: string): Promise<void> {
 
 export async function createShiftNote(payload: {
   branchId: string;
-  noteDate: string;
+  noteDate: string | null; // null: süren vardiyanın günü (gece kapanışı dünün notudur)
   content: string;
-}): Promise<{ noteId: string }> {
+  category: number;
+  subject: string | null;
+  managersOnly: boolean;
+}): Promise<{ noteId: string; noteDate: string }> {
   const res = await fetch(`/api/proxy/api/shiftnotes`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(payload),
   });
   await ensureOk(res, "Not eklenemedi");
-  const data = await res.json();
-  return { noteId: data.noteId };
+  return res.json();
+}
+
+export async function readShiftNotes(branchId: string, noteIds: string[]): Promise<void> {
+  const res = await fetch(`/api/proxy/api/shiftnotes/read`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ branchId, noteIds }),
+  });
+  await ensureOk(res, "Okundu bilgisi kaydedilemedi");
+}
+
+export async function resolveShiftNote(id: string, resolved: boolean): Promise<void> {
+  const res = await fetch(`/api/proxy/api/shiftnotes/${id}/resolved`, {
+    method: "PUT",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ resolved }),
+  });
+  await ensureOk(res, "Not güncellenemedi");
 }
 
 export async function deleteShiftNote(id: string): Promise<void> {
@@ -449,6 +498,89 @@ export async function copyWeek(branchId: string, sourceWeekStart: string, target
   });
   await ensureOk(res, "Hafta kopyalanamadı");
   return res.json();
+}
+
+// Az önce eklenen taslakları geri alır; bu arada yayınlananlara dokunmaz.
+export async function deleteDrafts(branchId: string, shiftIds: string[]): Promise<number> {
+  const res = await fetch(`/api/proxy/api/shifts/delete-drafts`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ branchId, shiftIds }),
+  });
+  await ensureOk(res, "Geri alınamadı");
+  return (await res.json()).deleted;
+}
+
+// ── Yerine bul ──
+async function coverRequest(path: string, method: string, body: unknown, fallback: string): Promise<Response> {
+  const res = await fetch(`/api/proxy/api/shift-cover${path}`, {
+    method,
+    headers: { "Content-Type": "application/json" },
+    body: body === undefined ? undefined : JSON.stringify(body),
+  });
+  await ensureOk(res, fallback);
+  return res;
+}
+
+export async function fetchCover(shiftId: string): Promise<CoverDto> {
+  return (await coverRequest(`/${shiftId}`, "GET", undefined, "Liste alınamadı")).json();
+}
+
+export async function fetchOpenCovers(branchId: string): Promise<OpenCoverDto[]> {
+  return (await coverRequest(`/open?branchId=${branchId}`, "GET", undefined, "Liste alınamadı")).json();
+}
+
+export async function askCover(shiftId: string, userIds: string[], note: string | null): Promise<number> {
+  return (await (await coverRequest(`/${shiftId}/ask`, "POST", { userIds, note }, "Sorulamadı")).json()).asked;
+}
+
+export async function cancelCover(shiftId: string): Promise<void> {
+  await coverRequest(`/${shiftId}/cancel`, "POST", undefined, "Vazgeçilemedi");
+}
+
+export async function respondCover(offerId: string, accept: boolean, arriveInMinutes: number): Promise<void> {
+  await coverRequest(`/offers/${offerId}/respond`, "POST", { accept, arriveInMinutes }, "Yanıt gönderilemedi");
+}
+
+// ── Hafta şablonları ──
+async function templateRequest(path: string, method: string, body: unknown, fallback: string): Promise<Response> {
+  const res = await fetch(`/api/proxy/api/schedule-templates${path}`, {
+    method,
+    headers: { "Content-Type": "application/json" },
+    body: body === undefined ? undefined : JSON.stringify(body),
+  });
+  await ensureOk(res, fallback);
+  return res;
+}
+
+export async function fetchTemplates(branchId: string): Promise<ScheduleTemplateDto[]> {
+  return (await templateRequest(`?branchId=${branchId}`, "GET", undefined, "Şablonlar alınamadı")).json();
+}
+
+// templateId verilirse o şablonun içeriği bu haftayla değişir.
+export async function saveTemplate(branchId: string, weekStart: string, name: string, templateId?: string): Promise<void> {
+  await templateRequest("", "POST", { branchId, weekStart, name, templateId }, "Şablon kaydedilemedi");
+}
+
+export async function renameTemplate(id: string, name: string): Promise<void> {
+  await templateRequest(`/${id}`, "PUT", { name }, "Ad değiştirilemedi");
+}
+
+export async function deleteTemplate(id: string): Promise<void> {
+  await templateRequest(`/${id}`, "DELETE", undefined, "Şablon silinemedi");
+}
+
+export async function applyTemplate(id: string, weekStart: string): Promise<CopyWeekResultDto> {
+  return (await templateRequest(`/${id}/apply`, "POST", { weekStart }, "Şablon uygulanamadı")).json();
+}
+
+export async function updatePublishReminder(days: number): Promise<void> {
+  const res = await fetch(`/api/proxy/api/shifts/publish-reminder`, {
+    method: "PUT",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ days }),
+  });
+  await ensureOk(res, "Hatırlatma ayarı kaydedilemedi");
 }
 
 export async function markNotificationAsRead(id: string): Promise<void> {
@@ -744,15 +876,15 @@ export async function exportOvertimeCsv(from: string, to: string): Promise<void>
 }
 
 // ── Fotoğraf eki (presigned URL akışı) ──
-// AttachmentOwnerType: Task=0, ChecklistRunItem=1.
+// AttachmentOwnerType: Task=0, ChecklistRunItem=1, TrainingCard=2.
 // 1) upload-url al → 2) dosyayı (proxy üzerinden) yükle → 3) confirm ile kalıcı kaydet.
 // Anlık önizleme için objectURL döner (reload'da List+downloadUrl ile gelir — Adım C).
 export async function uploadPhoto(
   file: File,
-  entityType: "task" | "checklist",
+  entityType: "task" | "checklist" | "training",
   entityId: string,
 ): Promise<string> {
-  const ownerType = entityType === "task" ? 0 : 1;
+  const ownerType = { task: 0, checklist: 1, training: 2 }[entityType];
 
   const urlRes = await fetch(`/api/proxy/api/attachments/upload-url`, {
     method: "POST",
@@ -776,4 +908,130 @@ export async function uploadPhoto(
   await ensureOk(confirmRes, "Fotoğraf kaydedilemedi");
 
   return URL.createObjectURL(file);
+}
+
+// ── Vardiya nabzı ve takdir ──
+
+const sendJson = (path: string, method: string, body: unknown) =>
+  fetch(`/api/proxy/api/pulse${path}`, { method, headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+
+/** Biten vardiyanın sorusu; sorulacak bir şey yoksa null. */
+export async function fetchMyPulse(): Promise<MyPulseDto | null> {
+  const res = await fetch(`/api/proxy/api/pulse/mine`, { cache: "no-store" });
+  await ensureOk(res, "Soru yüklenemedi");
+  return res.status === 204 ? null : res.json();
+}
+
+export async function savePulse(payload: { timeClockId: string; score: number; comment: string | null; ownerOnly: boolean }): Promise<void> {
+  await ensureOk(await sendJson("/mine", "PUT", payload), "Cevabın kaydedilemedi");
+}
+
+export async function deletePulse(timeClockId: string): Promise<void> {
+  await ensureOk(await fetch(`/api/proxy/api/pulse/mine/${timeClockId}`, { method: "DELETE" }), "Cevabın silinemedi");
+}
+
+export async function sayThanks(payload: { branchId: string; userId: string; workDate: string; message: string }): Promise<void> {
+  await ensureOk(await sendJson("/thanks", "POST", payload), "Teşekkür gönderilemedi");
+}
+
+export async function updatePulseSettings(payload: PulseSettingsDto): Promise<void> {
+  await ensureOk(await sendJson("/settings", "PUT", payload), "Ayar kaydedilemedi");
+}
+
+// ── Eğitim kartları ve beceri tablosu ──
+
+const sendTraining = (path: string, method: string, body?: unknown) =>
+  fetch(`/api/proxy/api/training${path}`, {
+    method,
+    ...(body === undefined ? {} : { headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }),
+  });
+
+export async function saveTrainingCard(payload: SaveTrainingCardInput): Promise<string> {
+  const res = await sendTraining("/cards", "PUT", payload);
+  await ensureOk(res, "Kart kaydedilemedi");
+  return (await res.json()).id;
+}
+
+export async function deleteTrainingCard(id: string): Promise<void> {
+  await ensureOk(await sendTraining(`/cards/${id}`, "DELETE"), "Kart silinemedi");
+}
+
+export async function deleteTrainingPhoto(id: string): Promise<void> {
+  await ensureOk(await sendTraining(`/photos/${id}`, "DELETE"), "Fotoğraf silinemedi");
+}
+
+export async function markTrainingReady(cardId: string, ready: boolean): Promise<void> {
+  await ensureOk(await sendTraining("/ready", "POST", { cardId, ready }), "Kaydedilemedi");
+}
+
+export async function approveTraining(cardId: string, userId: string, approved: boolean): Promise<void> {
+  await ensureOk(await sendTraining("/approve", "POST", { cardId, userId, approved }), "Onay kaydedilemedi");
+}
+
+export async function fetchSkillGaps(branchId: string, from: string, to: string): Promise<SkillGapDto[]> {
+  const res = await fetch(`/api/proxy/api/training/gaps?${new URLSearchParams({ branchId, from, to })}`, { cache: "no-store" });
+  await ensureOk(res, "Beceri bilgisi okunamadı");
+  return res.json();
+}
+
+// ── Personel belge takibi ──
+
+const sendDocuments = (path: string, method: string, body?: unknown) =>
+  fetch(`/api/proxy/api/documents${path}`, {
+    method,
+    ...(body === undefined ? {} : { headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }),
+  });
+
+export async function saveDocumentType(payload: {
+  id: string | null; name: string; positionId: string | null; hasExpiry: boolean; warnOnSchedule: boolean;
+}): Promise<void> {
+  await ensureOk(await sendDocuments("/types", "PUT", payload), "Belge kaydedilemedi");
+}
+
+export async function deleteDocumentType(id: string): Promise<void> {
+  await ensureOk(await sendDocuments(`/types/${id}`, "DELETE"), "Belge silinemedi");
+}
+
+export async function markDocument(payload: { userId: string; typeId: string; received: boolean; expiresOn: string | null }): Promise<void> {
+  await ensureOk(await sendDocuments("/mark", "POST", payload), "Kaydedilemedi");
+}
+
+export async function fetchScheduleDocuments(branchId: string, from: string, to: string): Promise<ScheduleDocumentDto[]> {
+  const res = await fetch(`/api/proxy/api/documents/schedule?${new URLSearchParams({ branchId, from, to })}`, { cache: "no-store" });
+  await ensureOk(res, "Belge bilgisi okunamadı");
+  return res.json();
+}
+
+// ── Bahşiş paylaşımı ──
+
+const sendTips = (path: string, method: string, body?: unknown) =>
+  fetch(`/api/proxy/api/tips${path}`, {
+    method,
+    ...(body === undefined ? {} : { headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }),
+  });
+
+export async function fetchTipPreview(branchId: string, from: string, to: string): Promise<TipPreviewDto> {
+  const res = await fetch(`/api/proxy/api/tips/preview?${new URLSearchParams({ branchId, from, to })}`, { cache: "no-store" });
+  await ensureOk(res, "Çalışma saatleri okunamadı");
+  return res.json();
+}
+
+export async function distributeTips(payload: {
+  branchId: string; from: string; to: string; amount: number; people: { userId: string; hours: number; points: number }[];
+}): Promise<string> {
+  const res = await sendTips("", "POST", payload);
+  await ensureOk(res, "Bahşiş dağıtılamadı");
+  return (await res.json()).id;
+}
+
+export async function markTipsPaid(id: string, paid: boolean): Promise<void> {
+  await ensureOk(await sendTips(`/${id}/paid`, "PUT", { paid }), "Kaydedilemedi");
+}
+
+export async function deleteTips(id: string): Promise<void> {
+  await ensureOk(await sendTips(`/${id}`, "DELETE"), "Dağıtım silinemedi");
+}
+
+export async function setTipPoints(positionId: string, points: number): Promise<void> {
+  await ensureOk(await sendTips("/points", "PUT", { positionId, points }), "Puan kaydedilemedi");
 }

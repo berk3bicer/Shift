@@ -19,8 +19,7 @@ import {
   Megaphone,
   Palmtree,
   Repeat,
-  type LucideIcon,
-} from "lucide-react";
+  type LucideIcon, FileClock, GraduationCap, HandCoins, HeartHandshake, Thermometer } from "lucide-react";
 import type { NotificationDto } from "@/lib/types";
 import { markNotificationAsRead, fetchNotifications } from "@/lib/api-client";
 import { cn } from "@/lib/cn";
@@ -71,6 +70,18 @@ const NOTIFICATION_META: Record<number, { label: string; icon: LucideIcon }> = {
   30: { label: "Vardiya takası sonuçlandı", icon: Repeat },
   31: { label: "Müsaitliğin onaylandı", icon: CalendarDays },
   32: { label: "Müsaitliğin onaylanmadı", icon: CalendarDays },
+  33: { label: "Plan yayınlanmadı", icon: CalendarDays },
+  34: { label: "Vardiyaya gelebilir misin?", icon: CalendarDays },
+  35: { label: "Yerine kişi arama", icon: CalendarDays },
+  36: { label: "Kontrol listeni bitir", icon: ClipboardCheck },
+  37: { label: "Kontrol listesi bitmedi", icon: ClipboardCheck },
+  38: { label: "Ölçüm sınır dışında", icon: Thermometer },
+  39: { label: "Teşekkür aldın", icon: HeartHandshake },
+  40: { label: "Ekibine teşekkür et", icon: HeartHandshake },
+  41: { label: "Göstermeye hazır", icon: GraduationCap },
+  42: { label: "Yeni bir iş öğrendin", icon: GraduationCap },
+  43: { label: "Belgenin süresi doluyor", icon: FileClock },
+  44: { label: "Bahşiş payın hazır", icon: HandCoins },
 };
 
 function relativeTime(iso: string): string {

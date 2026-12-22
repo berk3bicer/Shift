@@ -1,7 +1,7 @@
 import "server-only";
 import { getToken } from "./session";
 import { API_BASE_URL } from "./backend";
-import type { AvailabilityDto, PendingAvailabilityDto, BranchDto, MeResponse, PositionDto, ProblemDetails, ShiftDto, StaffDto, TaskItemDto, TimeOffRequestDto, TimeClockDto, OvertimeSettingsDto, OvertimeSummaryDto, OvertimeRecordDto, ChecklistDto, ChecklistRunDto, ChecklistRunSummaryDto, ShiftNoteDto, AnnouncementDto, NotificationDto, ShiftPoolItemDto, MyPoolOfferDto, PendingShiftSwapDto, ShiftPoolSettingsDto, ShiftTradeDto, SubscriptionDto, TradeColleagueDto } from "./types";
+import type { AvailabilityDto, PendingAvailabilityDto, BranchDto, MeResponse, PositionDto, ProblemDetails, ScheduleIssueDto, ScheduleTemplateDto, OpenCoverDto, MyCoverOfferDto, LaborCheckSettingsDto, ShiftDto, StaffDto, TaskItemDto, TimeOffRequestDto, TimeClockDto, OvertimeSettingsDto, OvertimeSummaryDto, OvertimeRecordDto, ChecklistDto, ChecklistRunDto, ChecklistRunSummaryDto, LogbookDto, MyChecklistDto, ShiftNoteDto, NoteSubjectDto, DaySummaryDto, AnnouncementDto, NotificationDto, ShiftPoolItemDto, MyPoolOfferDto, PendingShiftSwapDto, ShiftPoolSettingsDto, ShiftTradeDto, SubscriptionDto, TradeColleagueDto, MyPulseDto, PulseWeekDto, PulseSettingsDto, ThanksDto, TrainingBoardDto, MyTrainingDto, SkillGapDto, DocumentBoardDto, DocumentStateDto, ScheduleDocumentDto, TipBoardDto, MyTipDto } from "./types";
 
 // SUNUCU tarafı API istemcisi. Server component / route handler buradan .NET'i DOĞRUDAN
 // çağırır (server-to-server → CORS YOK; backend'e dokunmadan). Token httpOnly cookie'den.
@@ -63,9 +63,12 @@ export const getChecklists = () => apiFetch<ChecklistDto[]>("/api/checklists");
 
 // Backend tek gün filtresini fromDate=toDate ile yapar (runDate param'ı YOK SAYILIYORDU).
 // Liste hafif özet döner (madde yok) → maddeler için getChecklistRun detayına gidilir.
-export const getChecklistRuns = (branchId: string, date: string) =>
+export const getChecklistRuns = (branchId: string, date: string, toDate = date) =>
   apiFetch<ChecklistRunSummaryDto[]>(
-    `/api/checklistruns?branchId=${branchId}&fromDate=${date}&toDate=${date}`);
+    `/api/checklistruns?branchId=${branchId}&fromDate=${date}&toDate=${toDate}`);
+export const getLogbook = (branchId: string, from: string, to: string) =>
+  apiFetch<LogbookDto>(`/api/checklistruns/logbook?branchId=${branchId}&from=${from}&to=${to}`);
+export const getMyChecklists = () => apiFetch<MyChecklistDto[]>("/api/checklistruns/mine");
 
 // Tek çalıştırmanın tam detayı (maddeler + kim/ne zaman + kanıt fotoğrafları).
 export const getChecklistRun = (runId: string) =>
@@ -74,6 +77,32 @@ export const getChecklistRun = (runId: string) =>
 // Backend gün filtresini fromDate/toDate aralığıyla yapar; tek gün için iki uç aynıdır.
 export const getShiftNotes = (branchId: string, fromDate: string, toDate = fromDate) =>
   apiFetch<ShiftNoteDto[]>(`/api/shiftnotes?branchId=${branchId}&fromDate=${fromDate}&toDate=${toDate}`);
+// Hallolmamış arıza ve biten ürünler; günü geçse de listede kalır.
+export const getOpenNotes = (branchId: string) =>
+  apiFetch<ShiftNoteDto[]>(`/api/shiftnotes?branchId=${branchId}&openOnly=true`);
+export const searchNotes = (branchId: string, filters: Record<string, string>) =>
+  apiFetch<ShiftNoteDto[]>(`/api/shiftnotes?${new URLSearchParams({ branchId, ...filters })}`);
+export const getNoteSubjects = (branchId: string, category: number) =>
+  apiFetch<NoteSubjectDto[]>(`/api/shiftnotes/subjects?branchId=${branchId}&category=${category}`);
+export const getDaySummary = (branchId: string, date: string) =>
+  apiFetch<DaySummaryDto>(`/api/shiftnotes/summary?branchId=${branchId}&date=${date}`);
+
+// ── Vardiya nabzı ve takdir ──
+export const getMyPulse = async () => (await apiFetch<MyPulseDto | undefined>("/api/pulse/mine")) ?? null;
+export const getMyThanks = () => apiFetch<ThanksDto[]>("/api/pulse/thanks/mine");
+export const getPulseWeek = (branchId: string, weekStart: string) =>
+  apiFetch<PulseWeekDto>(`/api/pulse/week?branchId=${branchId}&weekStart=${weekStart}`);
+export const getTrainingBoard = (branchId: string) => apiFetch<TrainingBoardDto>(`/api/training?branchId=${branchId}`);
+export const getMyTraining = () => apiFetch<MyTrainingDto>("/api/training/mine");
+export const getSkillGaps = (branchId: string, from: string, to: string) =>
+  apiFetch<SkillGapDto[]>(`/api/training/gaps?${new URLSearchParams({ branchId, from, to })}`);
+export const getDocumentBoard = (branchId: string) => apiFetch<DocumentBoardDto>(`/api/documents?branchId=${branchId}`);
+export const getMyDocuments = () => apiFetch<DocumentStateDto[]>("/api/documents/mine");
+export const getScheduleDocuments = (branchId: string, from: string, to: string) =>
+  apiFetch<ScheduleDocumentDto[]>(`/api/documents/schedule?${new URLSearchParams({ branchId, from, to })}`);
+export const getTipBoard = (branchId: string) => apiFetch<TipBoardDto>(`/api/tips?branchId=${branchId}`);
+export const getMyTips = () => apiFetch<MyTipDto[]>("/api/tips/mine");
+export const getPulseSettings = () => apiFetch<PulseSettingsDto>("/api/pulse/settings");
 
 export const getAnnouncements = (branchId: string) =>
   apiFetch<AnnouncementDto[]>(`/api/announcements?branchId=${branchId}`);
@@ -92,6 +121,18 @@ export function getShifts(branchId: string, rangeStartIso: string, rangeEndIso: 
   });
   return apiFetch<ShiftDto[]>(`/api/shifts?${qs.toString()}`);
 }
+
+export function getScheduleIssues(branchId: string, rangeStartIso: string, rangeEndIso: string) {
+  const qs = new URLSearchParams({ branchId, rangeStart: rangeStartIso, rangeEnd: rangeEndIso });
+  return apiFetch<ScheduleIssueDto[]>(`/api/shifts/compliance?${qs.toString()}`);
+}
+
+export const getOpenCovers = (branchId: string) => apiFetch<OpenCoverDto[]>(`/api/shift-cover/open?branchId=${branchId}`);
+export const getMyCoverOffers = () => apiFetch<MyCoverOfferDto[]>("/api/shift-cover/mine");
+export const getPublishReminder = () => apiFetch<{ days: number }>("/api/shifts/publish-reminder");
+export const getScheduleTemplates = (branchId: string) =>
+  apiFetch<ScheduleTemplateDto[]>(`/api/schedule-templates?branchId=${branchId}`);
+export const getLaborCheckSettings = () => apiFetch<LaborCheckSettingsDto>("/api/shifts/compliance/settings");
 
 // ── Staff self-read (JWT userId ile handler'da sınırlı; Owner/Manager listelerinden AYRI) ──
 

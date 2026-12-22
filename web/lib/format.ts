@@ -21,3 +21,6 @@ export function formatDuration(totalMinutes: number): string {
 export function formatHours(hours: number): string {
   return `${new Intl.NumberFormat("tr-TR", { maximumFractionDigits: 2 }).format(hours)} sa`;
 }
+
+/** 7.5 → "7,5" (en çok 2 hane) */
+export const formatNumber = (n: number) => new Intl.NumberFormat("tr-TR", { maximumFractionDigits: 2 }).format(n);

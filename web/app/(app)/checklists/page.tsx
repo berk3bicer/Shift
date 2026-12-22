@@ -1,16 +1,17 @@
-import { todayIso } from "@/lib/date";
-import { getChecklists, getChecklistRuns, getChecklistRun, getBranches, getMe } from "@/lib/api-server";
+import { addDaysIso, nowWallClock } from "@/lib/date";
+import { getBranches, getChecklistRun, getChecklistRuns, getChecklists, getMe, getPositions } from "@/lib/api-server";
 import { selectBranch } from "@/lib/branch";
+import { listsFor } from "@/lib/checklist";
 import { Building2 } from "lucide-react";
 import { EmptyState } from "@/components/ui";
-import { isManager } from "@/lib/roles";
+import { isManager, isOwner } from "@/lib/roles";
 import ChecklistsBoard from "@/components/checklists/ChecklistsBoard";
 
 export const metadata = {
   title: "Kontrol Listeleri | Shiftle",
 };
 
-export default async function ChecklistsPage() {
+export default async function ChecklistsPage({ searchParams }: { searchParams: Promise<{ date?: string }> }) {
   const branches = await getBranches();
   if (branches.length === 0) {
     return (
@@ -24,30 +25,36 @@ export default async function ChecklistsPage() {
   }
 
   const branch = (await selectBranch(branches))!;
+  const now = nowWallClock();
+  const today = now.slice(0, 10);
+  const asked = (await searchParams).date ?? "";
+  const valid = /^\d{4}-\d{2}-\d{2}$/.test(asked) && !Number.isNaN(Date.parse(asked)) && asked < today;
+  const date = valid ? asked : today;
 
-  // Bugünün tarihi
-  const today = todayIso(); // İstanbul — gece 00–03 arası dünü vermesin
-
-  // Liste ucu hafif özet döner (madde yok). Pano maddeleri inline işaretlediği için
-  // her özet için tam detayı (madde + kim/ne zaman + foto) çekeriz — bounded N+1
-  // (günde birkaç çalıştırma). Availability'deki per-user deseninin aynısı.
-  const [checklists, summaries, me] = await Promise.all([
+  // Liste ucu hafif özet döner; gösterilen günün maddeleri tek tek detaydan gelir (günde birkaç liste).
+  const [checklists, summaries, history, me, positions] = await Promise.all([
     getChecklists(),
-    getChecklistRuns(branch.id, today),
+    getChecklistRuns(branch.id, date),
+    getChecklistRuns(branch.id, addDaysIso(today, -7), addDaysIso(today, -1)),
     getMe(),
+    getPositions(),
   ]);
-
-  const initialRuns = await Promise.all(
-    summaries.map((s) => getChecklistRun(s.id))
-  );
+  const initialRuns = await Promise.all(summaries.map((s) => getChecklistRun(s.id)));
 
   return (
     <ChecklistsBoard
-      checklists={checklists}
+      key={`${branch.id}-${date}`}
+      checklists={listsFor(checklists, branch.id)}
       initialRuns={initialRuns}
+      history={history}
       branch={branch}
-      runDate={today}
+      branches={branches}
+      positions={positions}
+      date={date}
+      today={today}
+      now={now}
       canEditTemplates={isManager(me.roles)}
+      allBranches={isOwner(me.roles)}
     />
   );
 }

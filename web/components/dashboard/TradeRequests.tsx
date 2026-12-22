@@ -111,6 +111,13 @@ export default function TradeRequests({ requests }: { requests: ShiftTradeDto[] 
                       </div>
                     )}
                     {r.note && <p className="mt-1 text-xs text-muted">{r.note}</p>}
+                    {r.warnings.length > 0 && (
+                      <ul className="mt-1.5 space-y-1 text-xs leading-4 text-warning-ink">
+                        {r.warnings.map((w) => (
+                          <li key={w}>{w}</li>
+                        ))}
+                      </ul>
+                    )}
                     <p className="mt-1 text-xs text-muted">Onaylarsan vardiyalar hemen el değiştirir.</p>
                   </div>
                 </div>

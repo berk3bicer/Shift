@@ -1,143 +1,87 @@
 "use client";
 
-import { useState, useEffect } from "react";
-import type { ChecklistDto, ChecklistRunDto, BranchDto } from "@/lib/types";
-import { createChecklist, deleteChecklist, updateChecklist } from "@/lib/api-client";
-import { CHECKLIST_TYPE, metaOr } from "@/lib/status";
-import { Play, Plus, X, ListPlus, Trash2, Pencil, ClipboardCheck } from "lucide-react";
+import { useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
-import {
-  Alert, Badge, Button, Card, CardHeader, EmptyState, Field, IconButton, Input, Modal,
-  ModalBody, ModalFooter, PageHeader, Select, useConfirm,
-} from "@/components/ui";
+import { ChevronLeft, ChevronRight, ClipboardCheck, ListPlus, Pencil, Play, Plus, Trash2 } from "lucide-react";
+import type { BranchDto, ChecklistDto, ChecklistRunDto, ChecklistRunSummaryDto, PositionDto } from "@/lib/types";
+import { deleteChecklist } from "@/lib/api-client";
+import { doneRate, repeatLabel } from "@/lib/checklist";
+import { addDaysIso, formatDayLong } from "@/lib/date";
+import { CHECKLIST_TYPE, metaOr } from "@/lib/status";
+import { Alert, Badge, Button, ButtonLink, Card, CardHeader, EmptyState, IconButton, PageHeader, useConfirm } from "@/components/ui";
+import ChecklistForm from "./ChecklistForm";
 import ChecklistRunCard from "./ChecklistRunCard";
 import { useChecklistRuns } from "./useChecklistRuns";
-
-const errMsg = (e: unknown) => (e instanceof Error ? e.message : "");
 
 export default function ChecklistsBoard({
   checklists,
   initialRuns,
+  history,
   branch,
-  runDate,
+  branches,
+  positions,
+  date,
+  today,
+  now,
   canEditTemplates,
+  allBranches,
 }: {
   checklists: ChecklistDto[];
   initialRuns: ChecklistRunDto[];
+  history: ChecklistRunSummaryDto[]; // bugünden önceki 7 gün
   branch: BranchDto;
-  runDate: string;
+  branches: BranchDto[];
+  positions: PositionDto[];
+  date: string; // gösterilen gün
+  today: string;
+  now: string;
   canEditTemplates: boolean;
+  allBranches: boolean;
 }) {
   const router = useRouter();
   const { confirm, confirmDialog } = useConfirm();
+  const { runs, error, setError, flashError, startingId, start, uploadingItemId, save, correct, addPhoto } =
+    useChecklistRuns(initialRuns, branch.id, today);
+  const [form, setForm] = useState<{ editing: ChecklistDto | null } | null>(null);
+  const [deletingId, setDeletingId] = useState<string | null>(null);
 
-  // Optimistic UX için local state, ama prop değişince (router.refresh sonrası server
-  // taze veriyle render eder) DB gerçeğine RESYNC ederiz — useState tek başına ilk
-  // mount'tan sonra prop'u yok sayardı (bayatlama). Kaynak nihai olarak DB.
-  const [localChecklists, setLocalChecklists] = useState<ChecklistDto[]>(checklists);
-  // eslint-disable-next-line react-hooks/set-state-in-effect -- bilinçli resync
-  useEffect(() => { setLocalChecklists(checklists); }, [checklists]);
+  const isToday = date === today;
+  const yesterday = addDaysIso(today, -1);
+  const leftYesterday = history.filter((r) => r.runDate === yesterday && !r.completedAt);
 
-  const { runs, error, setError, flashError, startingId, start, uploadingItemId, toggle, addPhoto } =
-    useChecklistRuns(initialRuns, branch.id, runDate);
-
-  const [isModalOpen, setIsModalOpen] = useState(false);
-  const [editingId, setEditingId] = useState<string | null>(null);
-  const [isSubmitting, setIsSubmitting] = useState(false);
-  const [tplName, setTplName] = useState("");
-  const [tplType, setTplType] = useState<number>(0);
-  const [tplItems, setTplItems] = useState<{ id: string; text: string }[]>([
-    { id: "1", text: "" }
-  ]);
-
-  const handleCreateTemplate = async (e: React.FormEvent) => {
-    e.preventDefault();
-    const items = tplItems.map(i => i.text.trim()).filter(t => t !== "");
-    if (items.length === 0) {
-      flashError("En az bir madde yaz.");
-      return;
-    }
-
-    setIsSubmitting(true);
-    setError(null);
-    try {
-      // Backend madde metinlerini string[] bekler (sıra = indeks).
-      const payload = { name: tplName, type: tplType, items };
-      if (editingId) {
-        await updateChecklist(editingId, payload);
-      } else {
-        await createChecklist(payload);
-      }
-      handleCloseModal();
-      router.refresh(); // şablon listesi DB'den tazelensin
-    } catch (err) {
-      flashError(errMsg(err) || "İşlem başarısız oldu");
-    } finally {
-      setIsSubmitting(false);
-    }
-  };
-
-  const openCreateModal = () => {
-    setEditingId(null);
-    setTplName("");
-    setTplType(0);
-    setTplItems([{ id: "1", text: "" }]);
-    setIsModalOpen(true);
-  };
-
-  const openEditModal = (checklist: ChecklistDto) => {
-    setEditingId(checklist.id);
-    setTplName(checklist.name);
-    setTplType(checklist.type);
-    setTplItems(checklist.items.map(i => ({ id: Math.random().toString(), text: i.text })));
-    setIsModalOpen(true);
-  };
-
-  const handleCloseModal = () => {
-    setIsModalOpen(false);
-    setEditingId(null);
-  };
-
-  const handleDeleteTemplate = async (id: string) => {
+  async function remove(list: ChecklistDto) {
     const ok = await confirm({
-      title: "Şablonu sil",
-      description: "Geçmiş çalıştırmalar etkilenmez.",
+      title: `${list.name} silinsin mi?`,
+      description: "Yeni günlerde açılmaz. Geçmiş kayıtlar durur.",
       confirmLabel: "Sil",
       tone: "danger",
     });
     if (!ok) return;
-
-    const removedIndex = localChecklists.findIndex(c => c.id === id);
-    const removed = localChecklists[removedIndex];
-    setLocalChecklists(prev => prev.filter(c => c.id !== id)); // optimistic
-
+    setDeletingId(list.id);
     try {
-      await deleteChecklist(id);
+      await deleteChecklist(list.id);
       router.refresh();
     } catch (err) {
-      if (removed) {
-        setLocalChecklists(prev => {
-          if (prev.some(c => c.id === removed.id)) return prev;
-          const next = [...prev];
-          next.splice(Math.min(removedIndex, next.length), 0, removed);
-          return next;
-        }); // rollback
-      }
-      flashError(errMsg(err) || "Şablon silinemedi");
+      flashError(err instanceof Error ? err.message : "Liste silinemedi");
+    } finally {
+      setDeletingId(null);
     }
-  };
+  }
+
+  const newButton = (
+    <Button type="button" leftIcon={<ListPlus />} onClick={() => setForm({ editing: null })}>
+      Yeni liste
+    </Button>
+  );
 
   return (
     <div>
       {confirmDialog}
       <PageHeader
         title="Kontrol Listeleri"
-        description="Açılış ve kapanış kontrollerini şablonla, günlük ilerlemeyi takip et."
-        actions={canEditTemplates ? (
-          <Button type="button" leftIcon={<ListPlus />} onClick={openCreateModal}>
-            Şablon oluştur
-          </Button>
-        ) : undefined}
+        description="Listeyi bir kez hazırla, günü gelince vardiyadaki kişinin telefonuna düşsün."
+        actions={canEditTemplates ? newButton : undefined}
       />
 
       <div className="space-y-6">
@@ -146,162 +90,141 @@ export default function ChecklistsBoard({
             {error}
           </Alert>
         )}
+        {isToday && leftYesterday.length > 0 && (
+          <Alert tone="warning">
+            Dün bitmeyen: {leftYesterday.map((r) => `${r.checklistName} (${r.checkedCount}/${r.totalCount})`).join(", ")}.{" "}
+            <Link href={`/checklists?date=${yesterday}`} className="font-medium underline underline-offset-2">
+              Düne bak
+            </Link>
+          </Alert>
+        )}
 
         <section className="space-y-3">
-          <h2 className="text-heading text-ink">Bugünkü listeler</h2>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 className="text-heading text-ink">{isToday ? "Bugünkü listeler" : formatDayLong(date)}</h2>
+            <div className="flex items-center gap-1">
+              <ButtonLink href={`/checklists?date=${addDaysIso(date, -1)}`} variant="ghost" size="sm" aria-label="Önceki gün">
+                <ChevronLeft className="size-4" />
+              </ButtonLink>
+              {!isToday && (
+                <>
+                  <ButtonLink href="/checklists" variant="secondary" size="sm">
+                    Bugün
+                  </ButtonLink>
+                  <ButtonLink href={`/checklists?date=${addDaysIso(date, 1)}`} variant="ghost" size="sm" aria-label="Sonraki gün">
+                    <ChevronRight className="size-4" />
+                  </ButtonLink>
+                </>
+              )}
+            </div>
+          </div>
 
           {runs.length === 0 && (
             <EmptyState
               bordered
               compact
               icon={<ClipboardCheck />}
-              title="Bugün liste başlatılmadı"
-              description="Aşağıdaki şablonlardan birini başlat."
+              title={isToday ? "Bugün açık liste yok" : "O gün liste açılmamış"}
+              description={isToday ? "Tekrarlayan listeler ilk vardiyadan 1 saat önce kendiliğinden açılır." : undefined}
             />
           )}
-
           {runs.map((run) => (
             <ChecklistRunCard
               key={run.id}
               run={run}
+              now={now}
+              readOnly={!isToday}
               uploadingItemId={uploadingItemId}
-              onToggle={toggle}
+              onSave={save}
+              onCorrect={correct}
               onPhoto={addPhoto}
             />
           ))}
         </section>
 
-        <Card>
-          <CardHeader title="Şablonlar" description="Bir şablonu günde bir kez başlatabilirsin." divider />
-          {localChecklists.length === 0 ? (
-            <EmptyState
-              compact
-              icon={<ListPlus />}
-              title="Henüz şablon yok"
-              description={canEditTemplates ? "İlk şablonu oluşturarak başla." : "Şablonları yönetici oluşturur."}
-              action={canEditTemplates ? (
-                <Button type="button" leftIcon={<Plus />} onClick={openCreateModal}>
-                  Şablon oluştur
-                </Button>
-              ) : undefined}
-            />
-          ) : (
-            <ul className="divide-y divide-line">
-              {localChecklists.map((checklist) => {
-                const hasRunToday = runs.some((r) => r.checklistId === checklist.id);
-                const meta = metaOr(CHECKLIST_TYPE, checklist.type);
-                return (
-                  <li key={checklist.id} className="flex flex-wrap items-center gap-x-4 gap-y-2 px-5 py-3.5">
-                    <div className="min-w-0 flex-1 max-sm:basis-3/5">
-                      <p className="truncate text-sm font-medium text-ink">{checklist.name}</p>
-                      <p className="mt-0.5 text-xs tabular-nums text-muted">{checklist.items.length} madde</p>
-                    </div>
-                    <Badge tone={meta.tone}>{meta.label}</Badge>
-                    <div className="flex items-center gap-1 max-sm:w-full">
-                      <Button
-                        type="button"
-                        variant="secondary"
-                        size="sm"
-                        leftIcon={<Play />}
-                        loading={startingId === checklist.id}
-                        disabled={hasRunToday}
-                        onClick={() => start(checklist.id)}
-                      >
-                        {hasRunToday ? "Bugün başlatıldı" : "Başlat"}
-                      </Button>
-                      {canEditTemplates && (<>
-                      <IconButton type="button" label="Şablonu düzenle" onClick={() => openEditModal(checklist)}>
-                        <Pencil />
-                      </IconButton>
-                      <IconButton type="button" label="Şablonu sil" onClick={() => handleDeleteTemplate(checklist.id)}>
-                        <Trash2 />
-                      </IconButton>
-                      </>)}
-                    </div>
-                  </li>
-                );
-              })}
-            </ul>
-          )}
-        </Card>
+        {isToday && (
+          <Card>
+            <CardHeader title="Listelerin" divider />
+            {checklists.length === 0 ? (
+              <EmptyState
+                compact
+                icon={<ListPlus />}
+                title="Henüz liste yok"
+                description={canEditTemplates ? "Hazır açılış listesiyle başlayıp kendine göre düzelt." : "Listeleri yönetici hazırlar."}
+                action={canEditTemplates ? (
+                  <Button type="button" leftIcon={<Plus />} onClick={() => setForm({ editing: null })}>
+                    Yeni liste
+                  </Button>
+                ) : undefined}
+              />
+            ) : (
+              <ul className="divide-y divide-line">
+                {checklists.map((list) => {
+                  const started = runs.some((r) => r.checklistId === list.id);
+                  const meta = metaOr(CHECKLIST_TYPE, list.type);
+                  const rate = doneRate(history, list.id);
+                  const facts = [
+                    repeatLabel(list.days),
+                    list.days !== 0 && (list.positionName ?? "Bütün pozisyonlar"),
+                    list.days !== 0 && list.dueTime && `Bitirme saati ${list.dueTime.slice(0, 5)}`,
+                    branches.length > 1 && (list.branchName ?? "Bütün şubeler"),
+                    `${list.items.length} madde`,
+                    list.inLogbook && "Hijyen defterinde",
+                  ].filter(Boolean);
+                  return (
+                    <li key={list.id} className="flex flex-wrap items-center gap-x-4 gap-y-2 px-5 py-3.5">
+                      <div className="min-w-0 flex-1 max-sm:basis-3/5">
+                        <p className="truncate text-sm font-medium text-ink">{list.name}</p>
+                        <p className="mt-0.5 text-xs tabular-nums text-muted">{facts.join(" · ")}</p>
+                        {rate && (
+                          <p className="mt-0.5 text-xs tabular-nums text-muted">
+                            Son 7 günde {rate.total} listeden {rate.done} tanesi bitti
+                          </p>
+                        )}
+                      </div>
+                      <Badge tone={meta.tone}>{meta.label}</Badge>
+                      <div className="flex items-center gap-1 max-sm:w-full">
+                        <Button
+                          type="button"
+                          variant="secondary"
+                          size="sm"
+                          leftIcon={<Play />}
+                          loading={startingId === list.id}
+                          disabled={started}
+                          onClick={() => start(list.id)}
+                        >
+                          {started ? "Bugün açık" : "Şimdi başlat"}
+                        </Button>
+                        {list.canEdit && (
+                          <>
+                            <IconButton type="button" label={`${list.name}: düzenle`} onClick={() => setForm({ editing: list })}>
+                              <Pencil />
+                            </IconButton>
+                            <IconButton type="button" label={`${list.name}: sil`} loading={deletingId === list.id} onClick={() => remove(list)}>
+                              <Trash2 />
+                            </IconButton>
+                          </>
+                        )}
+                      </div>
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
+          </Card>
+        )}
       </div>
 
-      {isModalOpen && (
-        <Modal
-          title={editingId ? "Şablonu düzenle" : "Şablon oluştur"}
-          size="lg"
-          onClose={handleCloseModal}
-        >
-          <form onSubmit={handleCreateTemplate} className="flex min-h-0 flex-1 flex-col">
-            <ModalBody>
-              <div className="grid gap-4 sm:grid-cols-2">
-                <Field label="Şablon adı" htmlFor="tpl-name">
-                  <Input
-                    id="tpl-name"
-                    required
-                    value={tplName}
-                    onChange={(e) => setTplName(e.target.value)}
-                    placeholder="Örn: Haftalık depo sayımı"
-                  />
-                </Field>
-                <Field label="Tür" htmlFor="tpl-type">
-                  <Select id="tpl-type" value={tplType} onChange={(e) => setTplType(Number(e.target.value))}>
-                    <option value={0}>Açılış listesi</option>
-                    <option value={1}>Kapanış listesi</option>
-                    <option value={2}>Özel liste</option>
-                  </Select>
-                </Field>
-              </div>
-
-              <div className="space-y-2">
-                <p className="text-[13px] font-medium text-ink-soft">Maddeler</p>
-                {tplItems.map((item, index) => (
-                  <div key={item.id} className="flex items-center gap-2">
-                    <span className="w-5 text-right text-xs tabular-nums text-faint">{index + 1}</span>
-                    <Input
-                      required
-                      aria-label={`Madde ${index + 1}`}
-                      value={item.text}
-                      onChange={(e) => {
-                        const updated = [...tplItems];
-                        updated[index].text = e.target.value;
-                        setTplItems(updated);
-                      }}
-                      placeholder="Madde metni"
-                    />
-                    {tplItems.length > 1 && (
-                      <IconButton
-                        type="button"
-                        size="sm"
-                        label="Maddeyi sil"
-                        onClick={() => setTplItems(tplItems.filter((i) => i.id !== item.id))}
-                      >
-                        <X />
-                      </IconButton>
-                    )}
-                  </div>
-                ))}
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="sm"
-                  leftIcon={<Plus />}
-                  onClick={() => setTplItems([...tplItems, { id: Math.random().toString(), text: "" }])}
-                >
-                  Madde ekle
-                </Button>
-              </div>
-            </ModalBody>
-            <ModalFooter>
-              <Button type="button" variant="secondary" onClick={handleCloseModal}>
-                Vazgeç
-              </Button>
-              <Button type="submit" loading={isSubmitting}>
-                Kaydet
-              </Button>
-            </ModalFooter>
-          </form>
-        </Modal>
+      {form && (
+        <ChecklistForm
+          editing={form.editing}
+          branches={branches}
+          positions={positions}
+          currentBranchId={branch.id}
+          allBranches={allBranches}
+          onSaved={() => { setForm(null); router.refresh(); }}
+          onClose={() => setForm(null)}
+        />
       )}
     </div>
   );

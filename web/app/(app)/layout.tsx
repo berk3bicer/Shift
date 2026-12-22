@@ -67,7 +67,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
 
   return (
     <div className="min-h-dvh bg-canvas">
-      <header className="fixed inset-x-0 top-0 z-40 flex h-14 items-center gap-1 border-b border-line bg-surface/90 px-2 backdrop-blur-md [--bell-bg:var(--color-surface)] lg:right-auto lg:w-64 lg:border-r lg:bg-sidebar lg:px-3 lg:backdrop-blur-none lg:[--bell-bg:var(--color-sidebar)]">
+      <header className="print:hidden fixed inset-x-0 top-0 z-40 flex h-14 items-center gap-1 border-b border-line bg-surface/90 px-2 backdrop-blur-md [--bell-bg:var(--color-surface)] lg:right-auto lg:w-64 lg:border-r lg:bg-sidebar lg:px-3 lg:backdrop-blur-none lg:[--bell-bg:var(--color-sidebar)]">
         <MobileNav
           roles={roles}
           branchSwitcher={<BranchSwitcher branches={branches} currentId={currentBranchId} />}
@@ -86,7 +86,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
         </div>
       </header>
 
-      <aside className="fixed bottom-0 left-0 top-14 z-30 hidden w-64 flex-col border-r border-line bg-sidebar lg:flex">
+      <aside className="print:hidden fixed bottom-0 left-0 top-14 z-30 hidden w-64 flex-col border-r border-line bg-sidebar lg:flex">
         <div className="shrink-0 px-3 pt-3">
           <BranchSwitcher branches={branches} currentId={currentBranchId} />
           <CommandMenu roles={roles} />
@@ -99,9 +99,9 @@ export default async function AppLayout({ children }: { children: React.ReactNod
         </div>
       </aside>
 
-      <div className="pt-14 lg:pl-64 lg:pt-0">
-        <main className="mx-auto w-full max-w-[1240px] px-4 pb-16 pt-6 sm:px-6 lg:px-10 lg:pt-9">
-          {account && <AccountNotices me={account} />}
+      <div className="pt-14 lg:pl-64 lg:pt-0 print:p-0">
+        <main className="mx-auto w-full max-w-[1240px] px-4 pb-16 pt-6 sm:px-6 lg:px-10 lg:pt-9 print:max-w-none print:p-px">
+          <div className="print:hidden">{account && <AccountNotices me={account} />}</div>
           {children}
         </main>
       </div>

@@ -360,6 +360,7 @@ export interface TaskItemDto {
   status: number; // backend numeric enum (0=ToDo,1=InProgress,2=Done)
   priority: number; // 0=Düşük,1=Orta,2=Yüksek,3=Acil
   category: number; // 0=Temizlik..5=Eğitim
+  dueDate: string | null; // son gün (saat taşımaz)
   
   // Atama (XOR)
   assignedUserId: string | null;
@@ -384,7 +385,7 @@ export interface TaskItemDto {
 export enum ChecklistType {
   Opening = 0, // Açılış
   Closing = 1, // Kapanış
-  Custom = 2   // Diğer
+  Custom = 2   // Gün içi
 }
 
 // Backend ChecklistItemDto: (id, text, sortOrder). orderIndex/checklistId YOK.
@@ -392,15 +393,53 @@ export interface ChecklistItemDto {
   id: string;
   text: string;
   sortOrder: number;
+  kind: number; // 0 işaretle, 1 sayı yaz, 2 fotoğraf
+  unit: string | null;
+  min: number | null; // sayı maddesinin sınırı; işletme yazar
+  max: number | null;
 }
 
-// Backend ChecklistDto: (id, type, name, isActive, items). Alan adıyla eşleşir.
+export type ChecklistItemInput = { text: string; kind: number; unit: string | null; min: number | null; max: number | null };
+
+// Oluşturma/güncelleme gövdesi.
+export interface ChecklistInput {
+  name: string;
+  type: number;
+  items: ChecklistItemInput[];
+  days: number;
+  branchId: string | null;
+  positionId: string | null;
+  dueTime: string | null; // "HH:mm:ss"
+  notifyMissed: boolean;
+  inLogbook: boolean;
+}
+
 export interface ChecklistDto {
   id: string;
   type: ChecklistType;
   name: string;
   isActive: boolean;
   items: ChecklistItemDto[];
+  days: number; // 0. bit Pazartesi … 6. bit Pazar; 0 = elle başlatılır
+  branchId: string | null; // null = bütün şubeler
+  branchName: string | null;
+  positionId: string | null; // null = bütün pozisyonlar
+  positionName: string | null;
+  dueTime: string | null;
+  notifyMissed: boolean;
+  inLogbook: boolean; // hijyen defterinde görünür
+  canEdit: boolean; // ortak listeyi yalnız bütün şubelere bakan değiştirir
+}
+
+// Vardiyam gereği bana düşen, bitmemiş liste (GET /api/checklistruns/mine).
+export interface MyChecklistDto {
+  runId: string;
+  name: string;
+  type: ChecklistType;
+  branchName: string;
+  dueAt: string;
+  done: number;
+  total: number;
 }
 
 // Run LİSTE ucu hafif özet döner (madde YOK). "Bugün açılış yapıldı mı?" sorusu için.
@@ -411,8 +450,11 @@ export interface ChecklistRunSummaryDto {
   type: ChecklistType;
   runDate: string;
   completedAt: string | null;
-  checkedCount: number;
+  checkedCount: number; // yapılamayanlar dahil
   totalCount: number;
+  checklistId: string;
+  dueAt: string | null; // vardiyaya bağlı değilse null
+  outCount: number; // son ölçümü sınır dışında kalan madde sayısı
 }
 
 // Madde kanıt fotoğrafı (presigned indirme URL'li). Backend ChecklistItemAttachmentDto.
@@ -433,6 +475,55 @@ export interface ChecklistRunItemDto {
   checkedAt: string | null;
   note: string | null;
   attachments: ChecklistItemAttachmentDto[]; // reload'da kalıcı kanıt fotoğrafları
+  kind: number; // 0 işaretle, 1 sayı yaz, 2 fotoğraf
+  unit: string | null;
+  value: number | null;
+  isSkipped: boolean; // yapılamadı; nedeni note'ta
+  min: number | null;
+  max: number | null;
+  readings: ChecklistReadingDto[]; // bütün ölçümler, eskiden yeniye
+}
+
+// Tek ölçüm: silinmez, değeri değişmez. correction: sınır dışıysa ne yapıldığı.
+export interface ChecklistReadingDto {
+  value: number;
+  isOut: boolean;
+  correction: string | null;
+  byName: string | null;
+  at: string;
+}
+
+// Hijyen defteri dökümü (GET /api/checklistruns/logbook).
+export interface LogbookItemDto {
+  text: string;
+  kind: number;
+  unit: string | null;
+  min: number | null;
+  max: number | null;
+  isChecked: boolean;
+  isSkipped: boolean;
+  note: string | null;
+  byName: string | null;
+  at: string | null;
+  photoCount: number;
+  readings: ChecklistReadingDto[];
+}
+
+export interface LogbookRunDto {
+  runId: string;
+  checklistId: string;
+  name: string;
+  type: ChecklistType;
+  day: string;
+  completedAt: string | null;
+  items: LogbookItemDto[];
+}
+
+export interface LogbookDto {
+  businessName: string;
+  branchName: string;
+  branchAddress: string | null;
+  runs: LogbookRunDto[];
 }
 
 export interface ChecklistRunDto {
@@ -451,6 +542,8 @@ export interface ChecklistRunDto {
   checkedCount: number;
   totalCount: number;
   items: ChecklistRunItemDto[];
+  dueAt: string | null;
+  assignees: { userId: string; fullName: string }[];
 }
 
 // -----------------------------------------------------------------------------
@@ -465,6 +558,56 @@ export interface ShiftNoteDto {
   createdByUserId: string | null;
   createdByUserName: string | null; // backend DTO alanı (yazar silinmişse null)
   createdAt: string; // Gerçek yazıldığı UTC anı
+  category: NoteCategory;
+  subject: string | null; // arızada cihaz, biten üründe ürün
+  managersOnly: boolean;
+  resolvedAt: string | null;
+  resolvedByName: string | null;
+  task: NoteTaskDto | null; // nottan açılan görev
+  readByMe: boolean;
+  readers: string[]; // yalnız yazana ve kıdemli/yöneticiye dolu gelir
+}
+
+export enum NoteCategory {
+  Handover = 0,
+  Equipment = 1,
+  Supply = 2,
+  Customer = 3,
+  Incident = 4,
+}
+
+export interface NoteTaskDto {
+  id: string;
+  title: string;
+  status: number;
+  assignee: string | null;
+  dueDate: string | null;
+}
+
+export interface NoteSubjectDto {
+  subject: string;
+  count: number;
+  lastDate: string;
+  isOpen: boolean;
+}
+
+export interface DaySummaryDto {
+  shiftCount: number;
+  openShiftCount: number;
+  plannedHours: number;
+  hasClock: boolean; // o gün hiç giriş kaydı yoksa kimse eksik sayılmaz
+  workedHours: number;
+  insideCount: number;
+  late: { name: string; minutes: number }[];
+  notClockedIn: string[];
+  notClockedOut: string[];
+  brokenClocks: string[]; // giriş–çıkış arası inandırıcı değil, toplama girmez
+  checklistDone: number;
+  checklistTotal: number;
+  unfinishedChecklists: string[];
+  outReadings: number;
+  uncorrectedReadings: number;
+  tasksDone: number;
 }
 
 // -----------------------------------------------------------------------------
@@ -574,6 +717,30 @@ export interface PendingShiftSwapDto {
   requestedByUserId: string;
   requestedByUserName: string;
   createdAt: string;
+  warnings: string[]; // onaylanırsa doğacak kanun uyarıları
+}
+
+// Çizelgenin kanun denetimi (GET /api/shifts/compliance). rule: lib/labor-rules.ts.
+export interface ScheduleIssueDto {
+  userId: string;
+  userFullName: string;
+  rule: number;
+  period: string; // yyyy-MM-dd: uyarının günü ya da haftası
+  value: number;
+  message: string;
+  isLimit: boolean; // false → yalnız fazla mesai bilgisi
+  needsReason: boolean; // işletme sıkı denetimi seçtiyse sınır aşımı gerekçe ister
+  blocksPublish: boolean; // gerekçe yazılmadan taslaklar yayınlanamaz
+  reason: string | null;
+  reasonBy: string | null;
+  shiftIds: string[]; // çizelgede işaretlenecek vardiyalar
+}
+
+// Kanun denetiminin sıkılığı (GET/PUT /api/shifts/compliance/settings).
+export interface LaborCheckSettingsDto {
+  mode: number; // 0 kapalı, 1 yalnız bilgi, 2 gerekçe zorunlu
+  toleranceMinutes: number;
+  disabledRules: number[];
 }
 
 // ── Vardiya takası (personeller arası; yönetici onaylar) — backend ShiftTradeDto ──
@@ -600,6 +767,7 @@ export interface ShiftTradeDto {
   createdAt: string;
   requesterShifts: TradeShiftDto[]; // talep edenin vereceği vardiyalar
   targetShifts: TradeShiftDto[]; // karşı personelin vereceği (boşsa devir)
+  warnings: string[]; // onaylanırsa doğacak kanun uyarıları (yalnız yönetici listesinde dolu)
 }
 
 export interface TradeColleagueDto {
@@ -608,9 +776,297 @@ export interface TradeColleagueDto {
   positionName: string | null;
 }
 
+// Yerine bul: aday listesi (GET /api/shift-cover/{shiftId}). group: 0 uygun, 1 olabilir, 2 gelemez.
+// answer: null sorulmadı, 0 yanıt bekleniyor, 2 gelemiyor.
+export interface CoverCandidateDto {
+  userId: string;
+  fullName: string;
+  positionName: string | null;
+  group: number;
+  notes: string[];
+  weekHours: number;
+  weekHoursAfter: number;
+  canAsk: boolean;
+  answer: number | null;
+}
+
+export interface CoverDto {
+  shiftId: string;
+  startTime: string;
+  endTime: string;
+  positionName: string;
+  currentUserName: string | null;
+  askBlocked: string | null; // neden ekibe sorulamıyor; null = sorulabilir
+  canAssign: boolean;
+  isOpen: boolean;
+  note: string | null;
+  candidates: CoverCandidateDto[];
+}
+
+export interface OpenCoverDto {
+  shiftId: string;
+  startTime: string;
+  asked: number;
+  waiting: number;
+}
+
+// Personele sorulan, hâlâ açık vardiya (GET /api/shift-cover/mine).
+export interface MyCoverOfferDto {
+  id: string;
+  branchName: string;
+  positionName: string;
+  positionColor: string | null;
+  startTime: string;
+  endTime: string;
+  note: string | null;
+}
+
+// Kayıtlı hafta şablonu (GET /api/schedule-templates?branchId=).
+export interface ScheduleTemplateDto {
+  id: string;
+  name: string;
+  shiftCount: number;
+  personCount: number;
+  openCount: number;
+  hours: number;
+}
+
 export interface CopyWeekResultDto {
   copied: number;
   skipped: number;
   reasons: string[];
   warnings: string[];
+  shiftIds: string[]; // eklenenler; "Geri al" bunları siler
+}
+
+// ── Vardiya nabzı ve takdir (/api/pulse) ──
+
+// Son vardiyanın sorusu; cevap verildiyse score dolu. managers/owners: cevabı görecek kişiler.
+export interface MyPulseDto {
+  timeClockId: string;
+  workDate: string;
+  branchName: string;
+  managers: string[];
+  owners: string[];
+  score: number | null;
+  comment: string | null;
+  ownerOnly: boolean;
+}
+
+export interface PulseReasonDto {
+  shiftCount: number;
+  openShiftCount: number;
+  missing: string[];
+  lateCount: number;
+}
+
+export interface PulseAnswerDto {
+  id: string;
+  userId: string;
+  name: string;
+  workDate: string;
+  score: number;
+  comment: string | null;
+  ownerOnly: boolean;
+}
+
+export interface ThanksDto {
+  id: string;
+  toUserId: string;
+  toName: string;
+  fromName: string;
+  workDate: string;
+  message: string;
+  createdAt: string;
+}
+
+export interface PulseMemberDto {
+  userId: string;
+  name: string;
+  shiftCount: number; // o hafta bitirdiği vardiya
+  lastWorkDate: string | null;
+  lastThankedAt: string | null;
+}
+
+export interface PulseWeekDto {
+  enabled: boolean;
+  weekStart: string;
+  average: number | null;
+  previousAverage: number | null;
+  shiftCount: number;
+  days: { date: string; average: number; count: number; reason: PulseReasonDto | null }[];
+  answers: PulseAnswerDto[];
+  watch: { userId: string; name: string; scores: number[] }[];
+  thanks: ThanksDto[];
+  team: PulseMemberDto[];
+}
+
+export interface PulseSettingsDto {
+  pulseEnabled: boolean;
+  thanksReminder: boolean;
+}
+
+// ── Eğitim kartları ve beceri tablosu (/api/training) ──
+
+export interface TrainingPhotoDto {
+  id: string;
+  url: string;
+}
+
+export interface TrainingCardDto {
+  id: string;
+  branchId: string | null; // null → bütün şubeler
+  positionId: string | null; // null → herkes öğrenir
+  positionName: string | null;
+  title: string;
+  steps: string[];
+  videoUrl: string | null;
+  day: number | null; // ilk iki haftanın kaçıncı günü
+  neededOnShift: boolean; // çizelgede her an bilen biri aransın
+  photos: TrainingPhotoDto[];
+}
+
+export interface TrainingMarkDto {
+  cardId: string;
+  readyAt: string | null;
+  approvedAt: string | null;
+  approvedBy: string | null;
+}
+
+export interface TrainingPersonDto {
+  userId: string;
+  name: string;
+  positionId: string | null;
+  positionName: string | null;
+  startedOn: string; // yyyy-MM-dd
+  canMark: boolean;
+  marks: TrainingMarkDto[];
+}
+
+export interface TrainingBoardDto {
+  cards: TrainingCardDto[];
+  people: TrainingPersonDto[];
+}
+
+export interface MyTrainingDto {
+  dayNo: number;
+  cards: { card: TrainingCardDto; readyAt: string | null; approvedAt: string | null; approvedBy: string | null }[];
+  waiting: { cardId: string; cardTitle: string; userId: string; name: string; readyAt: string }[];
+}
+
+export interface SaveTrainingCardInput {
+  id: string | null;
+  branchId: string | null;
+  positionId: string | null;
+  title: string;
+  steps: string[];
+  videoUrl: string | null;
+  day: number | null;
+  neededOnShift: boolean;
+}
+
+export interface SkillGapDto {
+  cardId: string;
+  title: string;
+  knownBy: string[]; // boşsa henüz kimse işaretlenmemiş
+  gaps: { start: string; end: string; onShift: string[] }[];
+}
+
+// ── Personel belge takibi (/api/documents): yalnız var/yok ve son tarih, dosya yok ──
+
+export const DocumentState = { Missing: 0, Ok: 1, Expiring: 2, Expired: 3 } as const;
+
+export interface DocumentTypeDto {
+  id: string;
+  name: string;
+  positionId: string | null; // null → herkesten istenir
+  positionName: string | null;
+  hasExpiry: boolean;
+  warnOnSchedule: boolean;
+}
+
+export interface DocumentStateDto {
+  typeId: string;
+  name: string;
+  state: number; // DocumentState
+  expiresOn: string | null; // yyyy-MM-dd
+}
+
+export interface DocumentPersonDto {
+  userId: string;
+  name: string;
+  positionName: string | null;
+  documents: DocumentStateDto[];
+}
+
+export interface DocumentBoardDto {
+  types: DocumentTypeDto[];
+  people: DocumentPersonDto[];
+}
+
+export interface ScheduleDocumentDto {
+  typeId: string;
+  name: string;
+  people: string[];
+}
+
+// ── Bahşiş paylaşımı (/api/tips): tek havuz, saat × puan ──
+export interface TipShareDto {
+  userId: string;
+  name: string;
+  hours: number;
+  points: number;
+  amount: number;
+  isAdjusted: boolean; // saat ya da puan elle değiştirildi
+}
+
+export interface TipPoolDto {
+  id: string;
+  from: string; // yyyy-mm-dd
+  to: string; // dahil
+  amount: number;
+  createdAt: string;
+  createdBy: string;
+  paidAt: string | null;
+  shares: TipShareDto[];
+}
+
+export interface TipPositionDto {
+  id: string;
+  name: string;
+  points: number;
+}
+
+export interface TipBoardDto {
+  pools: TipPoolDto[];
+  positions: TipPositionDto[];
+}
+
+export interface TipPersonDto {
+  userId: string;
+  name: string;
+  positionName: string | null;
+  hours: number;
+  points: number;
+}
+
+export interface TipPreviewDto {
+  people: TipPersonDto[];
+  openClocks: string[]; // çıkışı eksik olduğu için saati sayılmayanlar
+  overlaps: { from: string; to: string; amount: number }[];
+}
+
+export interface MyTipDto {
+  id: string;
+  branchName: string;
+  from: string;
+  to: string;
+  poolAmount: number;
+  peopleCount: number;
+  totalWeight: number;
+  hours: number;
+  points: number;
+  amount: number;
+  isAdjusted: boolean;
+  paidAt: string | null;
 }

@@ -1,6 +1,7 @@
 import { Building2 } from "lucide-react";
 import { getChecklistRun, getChecklistRuns, getChecklists, getMe, getMyShifts } from "@/lib/api-server";
 import { addDaysIso, nowWallClock } from "@/lib/date";
+import { listsFor } from "@/lib/checklist";
 import { workingBranch } from "@/lib/staff-branch";
 import { EmptyState, PageHeader } from "@/components/ui";
 import StaffChecklists from "@/components/staff/StaffChecklists";
@@ -26,8 +27,8 @@ export default async function StaffChecklistsPage() {
       title="Kontrol listeleri"
       description={
         me.branches.length > 1 && branch
-          ? `${branch.name} için bugünün açılış ve kapanış adımları.`
-          : "Bugünün açılış ve kapanış adımları. İşaretlediğini ekibin de görür."
+          ? `${branch.name} için bugünün listeleri.`
+          : "Bugünün listeleri. İşaretlediğini ekibin de görür."
       }
     />
   );
@@ -59,7 +60,14 @@ export default async function StaffChecklistsPage() {
   return (
     <div>
       {header}
-      <StaffChecklists checklists={checklists} initialRuns={runs} branchId={branch.id} today={today} />
+      <StaffChecklists
+        checklists={listsFor(checklists, branch.id)}
+        initialRuns={runs}
+        branchId={branch.id}
+        today={today}
+        now={now}
+        myId={me.userId}
+      />
     </div>
   );
 }

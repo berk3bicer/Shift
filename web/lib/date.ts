@@ -159,6 +159,10 @@ export function formatInstant(iso: string): string {
   return `${get("day")} ${get("month")} ${get("hour")}:${get("minute")}`;
 }
 
+/** GERÇEK bir an → İstanbul saati: "09:42". */
+export const formatInstantTime = (iso: string) =>
+  new Intl.DateTimeFormat("tr-TR", { timeZone: BUSINESS_TZ, hour: "2-digit", minute: "2-digit" }).format(new Date(iso));
+
 /** GERÇEK bir an → İstanbul'a göre günü: "21 Ocak 2027". */
 export function formatInstantDate(iso: string): string {
   const d = new Date(iso);

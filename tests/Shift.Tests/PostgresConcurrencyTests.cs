@@ -1,3 +1,15 @@
+using Shift.Application.Features.ChecklistRuns.Start;
+using Shift.Application.Features.ChecklistRuns.Logbook;
+using Shift.Application.Features.ChecklistRuns.Correct;
+using Shift.Application.Features.ChecklistRuns.Check;
+using Shift.Application.Features.ChecklistRuns.Get;
+using Shift.Application.Features.ChecklistRuns.List;
+using Shift.Application.Features.Checklists.Delete;
+using Shift.Application.Features.Checklists.Update;
+using Shift.Application.Features.Checklists.Create;
+using Shift.Application.Features.Shifts.Delete;
+using Shift.Application.Features.ShiftCover;
+using Shift.Application.Features.ScheduleTemplates;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
@@ -19,6 +31,16 @@ using Shift.Application.Features.ShiftPool;
 using Shift.Application.Features.ShiftPool.Take;
 using Shift.Application.Features.Shifts.Create;
 using Shift.Application.Features.TimeClocks.ClockIn;
+using Shift.Application.Features.Pulse;
+using Shift.Application.Features.ShiftNotes.Create;
+using Shift.Application.Features.ShiftNotes.Delete;
+using Shift.Application.Features.ShiftNotes.List;
+using Shift.Application.Features.ShiftNotes.Read;
+using Shift.Application.Features.ShiftNotes.Resolve;
+using Shift.Application.Features.ShiftNotes.Subjects;
+using Shift.Application.Features.ShiftNotes.Summary;
+using Shift.Application.Features.Tasks.Create;
+using Shift.Application.Features.Tasks.Delete;
 using Shift.Domain.Entities;
 using Shift.Infrastructure;
 using Shift.Infrastructure.Background;
@@ -276,5 +298,210 @@ public class PostgresConcurrencyTests : IClassFixture<PostgresFixture>
                 throw new InvalidOperationException("yarıda kaldı");
             }, CancellationToken.None)));
         Assert.Equal(0, await AsAsync(w.Tenant, null, sp => sp.GetRequiredService<ShiftDbContext>().Notifications.CountAsync()));
+    }
+
+    // İki yönetici aynı şablonu aynı anda uygularsa hafta bir kez dolar; üzerine kaydetme ve
+    // yayın hatırlatması da gerçek veritabanında çalışır.
+    [PostgresFact]
+    public async Task Sablon_Ayni_Anda_Iki_Kez_Uygulansa_Da_Hafta_Bir_Kez_Dolar()
+    {
+        var w = await SeedAsync();
+        var monday = new DateTime(2027, 4, 5, 0, 0, 0, DateTimeKind.Utc);
+        ShiftEntity New(Guid? user, int day, ShiftStatus status = ShiftStatus.Published) => new()
+        {
+            BranchId = w.Branch, PositionId = w.Position, UserId = user, Status = status,
+            StartTime = monday.AddDays(day).AddHours(20), EndTime = monday.AddDays(day).AddHours(29)
+        };
+        await AsAsync(w.Tenant, null, async sp =>
+        {
+            var db = sp.GetRequiredService<ShiftDbContext>();
+            db.Shifts.AddRange(New(w.Staff[0], 0), New(w.Staff[1], 6), New(null, 2), New(null, 2));
+            return await db.SaveChangesAsync();
+        });
+        Task<T> Send<T>(IRequest<T> r) => AsAsync(w.Tenant, w.Owner, sp => sp.GetRequiredService<IMediator>().Send(r));
+        var id = await Send(new SaveScheduleTemplateCommand(w.Branch, new(2027, 4, 5), "Hafta"));
+        Assert.Equal(id, await Send(new SaveScheduleTemplateCommand(w.Branch, new(2027, 4, 5), "Hafta", id)));
+        Assert.Equal((4, 36m), (await Send(new ListScheduleTemplatesQuery(w.Branch))).Select(t => (t.ShiftCount, t.Hours)).Single());
+
+        var apply = new ApplyScheduleTemplateCommand(id, new(2027, 4, 12));
+        var (ok, errors) = await RaceAsync(w, Enumerable.Repeat((w.Owner, (IRequest<FillResult>)apply), 4));
+        Assert.Empty(errors);
+        Assert.Equal(4, ok);
+        var filled = await AsAsync(w.Tenant, null, sp => sp.GetRequiredService<ShiftDbContext>().Shifts
+            .CountAsync(s => s.StartTime >= monday.AddDays(7)));
+        Assert.Equal(4, filled);
+
+        var friday = monday.AddDays(4).AddHours(12);
+        async Task<int> Sweep() => await AsAsync(w.Tenant, null, async sp =>
+        {
+            var db = sp.GetRequiredService<ShiftDbContext>();
+            await ReminderSweep.RunAsync(db, friday, default);
+            return await db.Notifications.CountAsync(n => n.Type == NotificationType.PublishReminder);
+        });
+        Assert.Equal(1, await Sweep());
+        Assert.Equal(1, await Sweep());
+    }
+
+    [PostgresFact]
+    public async Task Yerine_Aranan_Vardiyayi_Ayni_Anda_Kabul_Edenlerden_Yalniz_Biri_Alir()
+    {
+        var w = await SeedAsync();
+        var start = DateTime.SpecifyKind(BusinessTime.Now().Date.AddDays(10).AddHours(9), DateTimeKind.Utc);
+        var shiftId = await AsAsync(w.Tenant, null, async sp =>
+        {
+            var db = sp.GetRequiredService<ShiftDbContext>();
+            var s = new ShiftEntity
+            {
+                BranchId = w.Branch, PositionId = w.Position, UserId = w.Staff[0], Status = ShiftStatus.Published,
+                StartTime = start, EndTime = start.AddHours(8)
+            };
+            db.Shifts.Add(s);
+            await db.SaveChangesAsync();
+            return s.Id;
+        });
+        Task<T> Send<T>(Guid user, IRequest<T> r) => AsAsync(w.Tenant, user, sp => sp.GetRequiredService<IMediator>().Send(r));
+        var others = w.Staff.Skip(1).ToList();
+        var list = await Send(w.Owner, new ShiftCoverQuery(shiftId));
+        Assert.All(others, id => Assert.Contains(list.Candidates, c => c.UserId == id && c.CanAsk));
+        Assert.Equal(others.Count, await Send(w.Owner, new AskCoverCommand(shiftId, others, "Acil")));
+
+        var results = await Task.WhenAll(others.Select(async id =>
+        {
+            var offer = (await Send(id, new MyCoverOffersQuery())).Single();
+            Assert.Equal("Acil", offer.Note);
+            try
+            {
+                await AsAsync(w.Tenant, id, async sp => { await sp.GetRequiredService<IMediator>().Send(new RespondCoverCommand(offer.Id, true)); return 0; });
+                return true;
+            }
+            catch (InvalidOperationException) { return false; }
+        }));
+        Assert.Equal(1, results.Count(x => x));
+        var owner = await AsAsync(w.Tenant, null, sp => sp.GetRequiredService<ShiftDbContext>().Shifts.Where(s => s.Id == shiftId).Select(s => s.UserId).SingleAsync());
+        Assert.Contains(owner!.Value, others);
+        Assert.Empty(await Send(w.Owner, new OpenCoversQuery(w.Branch)));
+        // Vardiya silinince talep de gider (cascade).
+        await AsAsync(w.Tenant, w.Owner, async sp => { await sp.GetRequiredService<IMediator>().Send(new DeleteShiftCommand(shiftId)); return 0; });
+        Assert.Equal(0, await AsAsync(w.Tenant, null, sp => sp.GetRequiredService<ShiftDbContext>().CoverOffers.CountAsync()));
+    }
+
+    [PostgresFact]
+    public async Task Tekrarlayan_Liste_Gercek_Veritabaninda_Acilir_Yenilenir_Ve_Birden_Fazla_Taramada_Tek_Kalir()
+    {
+        var w = await SeedAsync();
+        Task<T> Send<T>(Guid user, IRequest<T> r) => AsAsync(w.Tenant, user, sp => sp.GetRequiredService<IMediator>().Send(r));
+        var now = DateTime.SpecifyKind(BusinessTime.Now().Date.AddHours(9), DateTimeKind.Utc);
+        await AsAsync(w.Tenant, null, async sp =>
+        {
+            var db = sp.GetRequiredService<ShiftDbContext>();
+            db.Shifts.Add(new ShiftEntity
+            {
+                BranchId = w.Branch, PositionId = w.Position, UserId = w.Staff[0], Status = ShiftStatus.Published,
+                StartTime = now, EndTime = now.AddHours(8)
+            });
+            return await db.SaveChangesAsync();
+        });
+        var id = (await Send(w.Owner, new CreateChecklistCommand(ChecklistType.Opening, "Açılış",
+            [new("Işıklar"), new("Kasa", ChecklistItemKind.Number, "TL")], 127, w.Branch, w.Position))).ChecklistId;
+
+        // İki sunucu aynı anda tararsa benzersizlik kuralı tek tur bırakır, tarama düşmez.
+        await Task.WhenAll(Enumerable.Range(0, 4).Select(_ => AsAsync(w.Tenant, null, sp =>
+            ReminderSweep.RunAsync(sp.GetRequiredService<ShiftDbContext>(), now, default))));
+        var run = (await Send(w.Staff[0], new ListChecklistRunsQuery(w.Branch, null, null, null))).Single();
+        Assert.Equal((id, 2, now.AddHours(1)), (run.ChecklistId, run.TotalCount, run.DueAt!.Value));
+
+        await Send(w.Owner, new UpdateChecklistCommand(id, ChecklistType.Opening, "Açılış", [new("Bir"), new("İki"), new("Üç")], 127, w.Branch));
+        var dto = (await Send(w.Staff[0], new GetChecklistRunQuery(run.Id)))!;
+        Assert.Equal(["Bir", "İki", "Üç"], dto.Items.Select(i => i.Text));
+        await Task.WhenAll(dto.Items.Select(i => Send(w.Staff[0], new CheckChecklistItemCommand(run.Id, i.Id, true, null))));
+        Assert.NotNull((await Send(w.Staff[0], new GetChecklistRunQuery(run.Id)))!.CompletedAt);
+        await Send(w.Owner, new DeleteChecklistCommand(id));
+        Assert.Single(await Send(w.Owner, new ListChecklistRunsQuery(w.Branch, null, null, null)));   // geçmiş durur
+    }
+
+    [PostgresFact]
+    public async Task Olcumler_Gercek_Veritabaninda_Kaybolmaz_Ve_Listeyle_Silinmez()
+    {
+        var w = await SeedAsync();
+        Task<T> Send<T>(Guid user, IRequest<T> r) => AsAsync(w.Tenant, user, sp => sp.GetRequiredService<IMediator>().Send(r));
+        var today = DateOnly.FromDateTime(BusinessTime.Now());
+        var id = (await Send(w.Owner, new CreateChecklistCommand(ChecklistType.Opening, "Sıcaklık",
+            [new("Süt dolabı", ChecklistItemKind.Number, "°C", 0.5m, 5.25m)], InLogbook: true))).ChecklistId;
+        var run = await Send(w.Staff[0], new StartChecklistRunCommand(id, w.Branch, null));
+        var item = (await Send(w.Staff[0], new GetChecklistRunQuery(run.RunId)))!.Items.Single();
+        await Task.WhenAll(Enumerable.Range(6, 4).Select(v => Send(w.Staff[0], new CheckChecklistItemCommand(run.RunId, item.Id, true, null, v))));
+        await Send(w.Staff[0], new CorrectReadingCommand(run.RunId, item.Id, "Kapı kapatıldı"));
+        await Send(w.Staff[0], new CheckChecklistItemCommand(run.RunId, item.Id, false, null));
+        await Send(w.Owner, new UpdateChecklistCommand(id, ChecklistType.Opening, "Yeni", [new("x")]));
+        await Send(w.Owner, new DeleteChecklistCommand(id));
+
+        var row = (await Send(w.Owner, new LogbookQuery(w.Branch, today, today))).Runs.Single().Items.Single();
+        Assert.Equal((0.5m, 5.25m, 4), (row.Min, row.Max, row.Readings.Count));
+        Assert.Equal("Kapı kapatıldı", row.Readings[^1].Correction);
+        Assert.Equal(1, await AsAsync(w.Tenant, null, sp => sp.GetRequiredService<ShiftDbContext>().Notifications
+            .Where(n => n.Type == NotificationType.LimitExceeded && n.UserId == w.Owner).CountAsync()));   // dört ölçüm, tek haber
+        var summary = (await Send(w.Owner, new ListChecklistRunsQuery(w.Branch, null, today, today))).Single();
+        Assert.Equal(0, summary.OutCount);
+    }
+
+    [PostgresFact]
+    public async Task Vardiya_Defteri_Gercek_Veritabaninda_Okunur_Gorevle_Baglanir_Ve_Silinir()
+    {
+        var w = await SeedAsync();
+        Task<T> Send<T>(Guid user, IRequest<T> r) => AsAsync(w.Tenant, user, sp => sp.GetRequiredService<IMediator>().Send(r));
+        var id = (await Send(w.Staff[0], new CreateShiftNoteCommand(w.Branch, null, null, NoteCategory.Supply, "Yulaf Sütü"))).NoteId;
+
+        // Çift dokunuş: okundu tek satır, görev tek kayıt.
+        await Task.WhenAll(Enumerable.Range(0, 4).Select(_ => Send(w.Staff[1], new ReadShiftNotesCommand(w.Branch, [id]))));
+        var opened = await Task.WhenAll(Enumerable.Range(0, 4).Select(async _ =>
+        {
+            try { await Send(w.Owner, new CreateTaskCommand(w.Branch, "Sipariş", null, null, TaskPriority.Medium, TaskCategory.Supply, null, null, id)); return 1; }
+            catch (InvalidOperationException) { return 0; }
+        }));
+        Assert.Equal(1, opened.Sum());
+        var note = (await Send(w.Owner, new ListShiftNotesQuery(w.Branch, null, null, Search: "yulaf sutu", OpenOnly: true))).Single();
+        Assert.Single(note.Readers);
+        Assert.True((await Send(w.Owner, new NoteSubjectsQuery(w.Branch, NoteCategory.Supply))).Single().IsOpen);
+
+        await Send(w.Owner, new DeleteTaskCommand(note.Task!.Id));   // görev silinince not durur
+        Assert.Null((await Send(w.Owner, new ListShiftNotesQuery(w.Branch, null, null))).Single().Task);
+        await Send(w.Staff[0], new ResolveShiftNoteCommand(id, true));
+        Assert.Empty(await Send(w.Owner, new ListShiftNotesQuery(w.Branch, null, null, OpenOnly: true)));
+        await Send(w.Owner, new DaySummaryQuery(w.Branch, DateOnly.FromDateTime(BusinessTime.Now())));
+        await Send(w.Staff[0], new DeleteShiftNoteCommand(id, false));
+        Assert.Equal(0, await AsAsync(w.Tenant, null, sp => sp.GetRequiredService<ShiftDbContext>().ShiftNoteReads.CountAsync()));
+    }
+
+    [PostgresFact]
+    public async Task Vardiya_Nabzi_Gercek_Veritabaninda_Tek_Cevap_Tutar_Ve_Haftaya_Yansir()
+    {
+        var w = await SeedAsync();
+        Task<T> Send<T>(Guid user, IRequest<T> r) => AsAsync(w.Tenant, user, sp => sp.GetRequiredService<IMediator>().Send(r));
+        Task<bool> Do(Guid user, IRequest r) => AsAsync(w.Tenant, user, async sp => { await sp.GetRequiredService<IMediator>().Send(r); return true; });
+        var now = BusinessTime.Now();
+        var clock = await AsAsync(w.Tenant, null, async sp =>
+        {
+            var db = sp.GetRequiredService<ShiftDbContext>();
+            var c = new TimeClock { UserId = w.Staff[0], BranchId = w.Branch, CheckInTime = now.AddHours(-8), CheckOutTime = now.AddMinutes(-1), Method = ClockMethod.QR };
+            db.Add(c);
+            await db.SaveChangesAsync();
+            return c.Id;
+        });
+        var day = (await Send(w.Staff[0], new MyPulseQuery()))!.WorkDate;
+
+        // Çift dokunuş: tek cevap, tek teşekkür.
+        await Task.WhenAll(Enumerable.Range(0, 4).Select(i => Do(w.Staff[0], new SavePulseCommand(clock, 2, "Yetişemedik"))));
+        await Task.WhenAll(Enumerable.Range(0, 4).Select(i => Do(w.Owner, new SayThanksCommand(w.Branch, w.Staff[0], day, "Eline sağlık"))));
+
+        var week = await Send(w.Owner, new PulseWeekQuery(w.Branch, day));
+        Assert.Equal((2d, 1), (week.Average, week.ShiftCount));
+        Assert.Equal("Yetişemedik", Assert.Single(week.Answers).Comment);
+        Assert.NotNull(week.Days.Single().Reason);
+        Assert.NotNull(week.Team.Single(t => t.UserId == w.Staff[0]).LastThankedAt);
+        Assert.Single(await Send(w.Staff[0], new MyThanksQuery()));
+        await AsAsync(w.Tenant, null, sp => ReminderSweep.RunAsync(sp.GetRequiredService<ShiftDbContext>(), new DateTime(2026, 6, 5, 16, 0, 0, DateTimeKind.Utc), default));
+
+        await Do(w.Staff[0], new DeletePulseCommand(clock));
+        Assert.Empty((await Send(w.Owner, new PulseWeekQuery(w.Branch, day))).Answers);
     }
 }

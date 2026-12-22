@@ -56,7 +56,7 @@ export const SHIFT_STATUS: Record<number, StatusMeta> = {
 export const CHECKLIST_TYPE: Record<number, StatusMeta> = {
   0: { label: "Açılış", tone: "accent" },
   1: { label: "Kapanış", tone: "info" },
-  2: { label: "Özel", tone: "neutral" },
+  2: { label: "Gün içi", tone: "neutral" },
 };
 
 export function metaOr(map: Record<number, StatusMeta>, key: number): StatusMeta {

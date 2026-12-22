@@ -13,7 +13,8 @@ public record CreateTaskCommand(
     TaskPriority Priority,
     TaskCategory Category,
     Guid? AssignedUserId,       // kişiye atama
-    Guid? AssignedPositionId    // pozisyona atama ("tüm garsonlar")
+    Guid? AssignedPositionId,   // pozisyona atama ("tüm garsonlar")
+    Guid? NoteId = null         // vardiya defterindeki nottan açıldıysa
 ) : IRequest<CreateTaskResult>;
 
 public record CreateTaskResult(Guid TaskId);

@@ -16,5 +16,8 @@ public class Position : BaseEntity, ITenantEntity
     // Saat ücreti — mesai/bordro hesabı için. Para olduğu için decimal.
     public decimal? HourlyRate { get; set; }
 
+    // Bahşiş payında saatin çarpanı: 1 = eşit, 0 = pay almaz. Yalnız işletme sahibi değiştirir.
+    public decimal TipPoints { get; set; } = 1m;
+
     public bool IsActive { get; set; } = true;
 }

@@ -3,9 +3,11 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { CircleCheck, LogIn, LogOut, TriangleAlert } from "lucide-react";
-import { scanClock } from "@/lib/api-client";
+import { fetchMyPulse, scanClock } from "@/lib/api-client";
 import { formatTime } from "@/lib/date";
+import type { MyPulseDto } from "@/lib/types";
 import { ButtonLink, Card, Spinner } from "@/components/ui";
+import PulseCard from "@/components/pulse/PulseCard";
 
 type State =
   | { kind: "working" }
@@ -18,20 +20,24 @@ export default function QrScan({ branchId, token }: { branchId: string | null; t
   const [state, setState] = useState<State>(
     branchId && token ? { kind: "working" } : { kind: "error", message: "Geçersiz QR bağlantısı. Şubedeki kodu yeniden okut." },
   );
+  const [pulse, setPulse] = useState<MyPulseDto | null>(null);
   const started = useRef(false);
 
   useEffect(() => {
     if (!branchId || !token || started.current) return;
     started.current = true; // geliştirme modunda çift çalışmasın: ikinci istek "zaten açık kayıt" hatası verirdi
     scanClock(branchId, token)
-      .then((r) => setState({ kind: "done", action: r.action, at: r.at, isLate: r.isLate }))
+      .then((r) => {
+        setState({ kind: "done", action: r.action, at: r.at, isLate: r.isLate });
+        if (r.action === "out") fetchMyPulse().then(setPulse).catch(() => {}); // soru gelmese de çıkış yapıldı
+      })
       .catch((err) =>
         setState({ kind: "error", message: err instanceof Error ? err.message : "İşlem yapılamadı." }),
       );
   }, [branchId, token]);
 
   return (
-    <main className="mx-auto flex min-h-dvh max-w-sm items-center px-4">
+    <main className="mx-auto flex min-h-dvh max-w-sm flex-col justify-center gap-4 px-4 py-6">
       <Card className="w-full">
         <div className="flex flex-col items-center gap-3 p-8 text-center" role="status" aria-live="polite">
           {state.kind === "working" && (
@@ -71,6 +77,7 @@ export default function QrScan({ branchId, token }: { branchId: string | null; t
           )}
         </div>
       </Card>
+      {pulse && <PulseCard pulse={pulse} />}
     </main>
   );
 }

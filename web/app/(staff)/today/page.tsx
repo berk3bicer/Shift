@@ -1,34 +1,63 @@
-import { ArrowLeftRight, CalendarPlus, CalendarX2, ChevronRight, ClipboardCheck, Clock, ListChecks, Megaphone, NotebookPen, Repeat } from "lucide-react";
+import { cookies } from "next/headers";
+import { ArrowLeftRight, CalendarPlus, CalendarX2, ChevronRight, ClipboardCheck, Clock, FileCheck, HandCoins, GraduationCap, HeartHandshake, ListChecks, Megaphone, NotebookPen, Repeat } from "lucide-react";
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { getMe, getMyShifts } from "@/lib/api-server";
-import { addDaysIso, formatDayLong, formatDayShort, formatTime, greeting, todayIso, thisMondayIso } from "@/lib/date";
+import { getMe, getMyChecklists, getMyDocuments, getMyCoverOffers, getMyTips, getMyPulse, getMyShifts, getShiftNotes } from "@/lib/api-server";
+import { addDaysIso, formatDayLong, formatDayShort, formatTime, greeting, nowWallClock, todayIso, thisMondayIso } from "@/lib/date";
+import { isLate } from "@/lib/checklist";
+import { workingBranch } from "@/lib/staff-branch";
 import { SHIFT_STATUS } from "@/lib/status";
-import { Badge, ButtonLink, Card, CardBody } from "@/components/ui";
+import { PULSE_SKIP_COOKIE } from "@/lib/pulse";
+import PulseCard from "@/components/pulse/PulseCard";
+import { Badge, ButtonLink, Card, CardBody, CardHeader } from "@/components/ui";
+import StaffCover from "@/components/staff/StaffCover";
+import StaffHandover from "@/components/staff/StaffHandover";
 import InstallHint from "@/components/staff/InstallHint";
 
 export const metadata = { title: "Bugün | Shiftle" };
 
 // Personel ana ekranı: selamlama + bugünün vardiyası + hızlı erişim.
 // Pencere: bu haftanın Pazartesi'sinden +4 hafta (Vardiyalarım ile aynı).
-const QUICK: { href: string; title: string; desc: string; icon: ReactNode }[] = [
-  { href: "/today/pool", title: "Vardiya havuzu", desc: "Vardiya bırak ya da al", icon: <Repeat /> },
-  { href: "/today/trades", title: "Vardiya takası", desc: "Arkadaşınla vardiya ya da hafta değiş", icon: <ArrowLeftRight /> },
-  { href: "/today/timeoff", title: "İzin talebi", desc: "Yeni talep oluştur, geçmişine bak", icon: <CalendarPlus /> },
-  { href: "/today/availability", title: "Müsaitliğim", desc: "Her hafta çalışamayacağın saatleri bildir", icon: <CalendarX2 /> },
-  { href: "/today/tasks", title: "Görevlerim", desc: "Sana ve pozisyonuna atanan işler", icon: <ListChecks /> },
-  { href: "/today/checklists", title: "Kontrol listeleri", desc: "Açılış ve kapanış adımlarını işaretle", icon: <ClipboardCheck /> },
-  { href: "/today/notes", title: "Vardiya defteri", desc: "Sonraki vardiyaya not bırak", icon: <NotebookPen /> },
-  { href: "/today/announcements", title: "Duyurular", desc: "Yöneticinin ekibe yazdıkları", icon: <Megaphone /> },
+const QUICK: { href: string; title: string; icon: ReactNode }[] = [
+  { href: "/today/pool", title: "Vardiya havuzu", icon: <Repeat /> },
+  { href: "/today/trades", title: "Vardiya takası", icon: <ArrowLeftRight /> },
+  { href: "/today/timeoff", title: "İzin talebi", icon: <CalendarPlus /> },
+  { href: "/today/availability", title: "Müsaitliğim", icon: <CalendarX2 /> },
+  { href: "/today/tasks", title: "Görevlerim", icon: <ListChecks /> },
+  { href: "/today/checklists", title: "Kontrol listeleri", icon: <ClipboardCheck /> },
+  { href: "/today/notes", title: "Vardiya defteri", icon: <NotebookPen /> },
+  { href: "/today/announcements", title: "Duyurular", icon: <Megaphone /> },
+  { href: "/today/training", title: "İş kartları", icon: <GraduationCap /> },
+  { href: "/today/thanks", title: "Teşekkürler", icon: <HeartHandshake /> },
 ];
+
+// Yalnız işletme belge takibi yapıyorsa görünür.
+const DOCUMENTS = { href: "/today/documents", title: "Belgelerim", icon: <FileCheck /> };
+
+// Yalnız bir bahşiş payı varsa görünür.
+const TIPS = { href: "/today/tips", title: "Bahşişim", icon: <HandCoins /> };
 
 export default async function StaffTodayPage() {
   const weekStart = thisMondayIso();
   const rangeStart = `${weekStart}T00:00:00.000Z`;
   const rangeEnd = `${addDaysIso(weekStart, 28)}T00:00:00.000Z`;
-  const [me, shifts] = await Promise.all([getMe(), getMyShifts(rangeStart, rangeEnd)]);
+  const [me, shifts, offers, checklists, pulse, documents, tips, jar] = await Promise.all([
+    getMe(),
+    getMyShifts(rangeStart, rangeEnd),
+    getMyCoverOffers().catch(() => []),
+    getMyChecklists().catch(() => []),
+    getMyPulse().catch(() => null),
+    getMyDocuments().catch(() => []),
+    getMyTips().catch(() => []),
+    cookies(),
+  ]);
 
   const today = todayIso();
+  const now = nowWallClock();
+  const branch = workingBranch(me, shifts, now);
+  const unread = branch
+    ? (await getShiftNotes(branch.id, addDaysIso(today, -1), today).catch(() => [])).filter((n) => !n.readByMe)
+    : [];
   const sorted = [...shifts].sort((a, b) => a.startTime.localeCompare(b.startTime));
   const todayShift = sorted.find((s) => s.startTime.slice(0, 10) === today) ?? null;
   const nextShift = sorted.find((s) => s.startTime.slice(0, 10) > today) ?? null;
@@ -43,6 +72,8 @@ export default async function StaffTodayPage() {
         </h1>
         <p className="mt-1 text-sm text-muted">{formatDayLong(today)}</p>
       </header>
+
+      <StaffCover offers={offers} now={now} />
 
       <Card>
         <CardBody className="space-y-4 p-5">
@@ -85,27 +116,47 @@ export default async function StaffTodayPage() {
         </CardBody>
       </Card>
 
-      <Card>
-        <ul className="divide-y divide-line">
-          {QUICK.map((q) => (
-            <li key={q.href}>
-              <Link
-                href={q.href}
-                className="flex items-center gap-3 px-5 py-3.5 transition-colors hover:bg-subtle"
-              >
-                <span className="flex size-9 shrink-0 items-center justify-center rounded-lg border border-line bg-subtle text-muted [&_svg]:size-4">
-                  {q.icon}
-                </span>
-                <span className="min-w-0 flex-1">
-                  <span className="block text-sm font-medium text-ink">{q.title}</span>
-                  <span className="block text-[13px] text-muted">{q.desc}</span>
-                </span>
-                <ChevronRight className="size-4 shrink-0 text-faint" aria-hidden="true" />
-              </Link>
-            </li>
-          ))}
-        </ul>
-      </Card>
+      {pulse && pulse.score === null && jar.get(PULSE_SKIP_COOKIE)?.value !== pulse.timeClockId && (
+        <PulseCard key={pulse.timeClockId} pulse={pulse} />
+      )}
+
+      {branch && <StaffHandover notes={unread} branchId={branch.id} userId={me.userId} />}
+
+      {checklists.length > 0 && (
+        <Card>
+          <CardHeader divider title="Sana düşen listeler" />
+          <ul className="divide-y divide-line">
+            {checklists.map((c) => (
+              <li key={c.runId}>
+                <Link href="/today/checklists" className="flex items-center gap-3 px-5 py-3.5 transition-colors hover:bg-subtle">
+                  <span className="min-w-0 flex-1">
+                    <span className="block text-sm font-medium text-ink">{c.name}</span>
+                    <span className="block text-[13px] tabular-nums text-muted">
+                      {c.done}/{c.total} madde · Bitirme saati {formatTime(c.dueAt)}
+                    </span>
+                  </span>
+                  {isLate({ completedAt: null, dueAt: c.dueAt }, now) && <Badge tone="warning">Saati geçti</Badge>}
+                  <ChevronRight className="size-4 shrink-0 text-faint" aria-hidden="true" />
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </Card>
+      )}
+
+      <ul className="grid grid-cols-2 gap-3">
+        {[...QUICK, ...(tips.length > 0 ? [TIPS] : []), ...(documents.length > 0 ? [DOCUMENTS] : [])].map((q) => (
+          <li key={q.href}>
+            <Link
+              href={q.href}
+              className="flex h-full min-h-16 items-center gap-3 rounded-xl border border-line bg-surface px-3.5 py-3 shadow-card transition-colors hover:bg-subtle"
+            >
+              <span className="shrink-0 text-muted [&_svg]:size-5">{q.icon}</span>
+              <span className="min-w-0 text-sm font-medium leading-5 text-ink">{q.title}</span>
+            </Link>
+          </li>
+        ))}
+      </ul>
 
       <InstallHint />
     </div>

@@ -122,4 +122,62 @@ public class NotificationAutomationTests
             .Handle(new CorrectTimeClockCommand(tc.Id, tc.CheckInTime, tc.CheckOutTime!.Value.AddMinutes(10), "Saat farkı"), CancellationToken.None);
         Assert.Equal(1, await CountAsync(c, NotificationType.ClockCorrected, c.Staff));
     }
+
+    // ── Plan yayını hatırlatması ── (Now = 1 Haziran 2026 Pazartesi; sonraki hafta 8 Haziran)
+
+    private static async Task<Ctx> ActiveBranchAsync(int? days = null)
+    {
+        var c = await SetupAsync();
+        c.Db.Tenants.Add(new Tenant { Id = c.Tenant, Name = "K", PaidUntil = DateTime.UtcNow.AddYears(1) });
+        c.Db.Shifts.Add(MakeShift(c, Now.AddDays(-1).AddHours(-4), Now.AddDays(-1).AddHours(2)));   // çizelge kullanılıyor
+        if (days is { } d) c.Db.OvertimeSettings.Add(new OvertimeSettings { TenantId = c.Tenant, PublishReminderDays = d });
+        await c.Db.SaveChangesAsync();
+        return c;
+    }
+
+    private static async Task<List<string>> RemindersAsync(Ctx c, params DateTime[] at)
+    {
+        foreach (var t in at) await ReminderSweep.RunAsync(c.Db, t, CancellationToken.None);
+        return await c.Db.Notifications.IgnoreQueryFilters().Where(n => n.Type == NotificationType.PublishReminder)
+            .Select(n => n.UserId == c.Manager ? n.Message : "yanlış kişi").ToListAsync();
+    }
+
+    [Fact]
+    public async Task Yayinlanmayan_Hafta_Cuma_Gunu_Bir_Kez_Hatirlatilir()
+    {
+        var c = await ActiveBranchAsync();
+        c.Db.Shifts.Add(MakeShift(c, Now.AddDays(8), Now.AddDays(8).AddHours(6), published: false));
+        await c.Db.SaveChangesAsync();
+        var friday = Now.AddDays(4);
+        Assert.Empty(await RemindersAsync(c, Now, Now.AddDays(3), friday.AddHours(-3)));   // erken gün, erken saat
+        Assert.Equal("B: 8 Haziran haftasının planı henüz yayınlanmadı. 1 taslak bekliyor.",
+            Assert.Single(await RemindersAsync(c, friday, friday.AddMinutes(1), friday.AddDays(1), friday.AddDays(2))));
+        Assert.Equal(2, (await RemindersAsync(c, friday.AddDays(7))).Count);              // ertesi hafta için yeniden
+    }
+
+    [Fact]
+    public async Task Yayinlanmis_Hafta_Kullanilmayan_Sube_Ve_Kapali_Ayar_Hatirlatilmaz()
+    {
+        var friday = Now.AddDays(4);
+        var c = await ActiveBranchAsync();
+        c.Db.Shifts.Add(MakeShift(c, Now.AddDays(8), Now.AddDays(8).AddHours(6)));
+        await c.Db.SaveChangesAsync();
+        Assert.Empty(await RemindersAsync(c, friday));
+
+        Assert.Empty(await RemindersAsync(await ActiveBranchAsync(0), friday));
+        Assert.Empty(await RemindersAsync(await SetupAsync(), friday));                   // hiç vardiya yazmamış
+
+        var expired = await ActiveBranchAsync();
+        var tenant = (await expired.Db.Tenants.FindAsync(expired.Tenant))!;
+        (tenant.PaidUntil, tenant.TrialEndsAt) = (null, DateTime.UtcNow.AddYears(-1));
+        await expired.Db.SaveChangesAsync();
+        Assert.Empty(await RemindersAsync(expired, friday));
+    }
+
+    [Theory]
+    [InlineData(7, 0, "8 Haziran")]     // Pazartesi, bir hafta kala
+    [InlineData(14, 0, "15 Haziran")]   // Pazartesi, iki hafta kala
+    [InlineData(14, 2, "15 Haziran")]   // sunucu iki gün kapalıydı
+    public async Task Hatirlatma_Gunu_Secilebilir(int days, int dayOffset, string week)
+        => Assert.Contains(week, Assert.Single(await RemindersAsync(await ActiveBranchAsync(days), Now.AddDays(dayOffset))));
 }

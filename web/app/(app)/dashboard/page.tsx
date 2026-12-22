@@ -1,9 +1,11 @@
 import { Building2 } from "lucide-react";
 import { EmptyState } from "@/components/ui";
-import { getBranches, getMe, getShifts, getTimeOffRequests, getShiftNotes, getStaff, getPositions, getPendingAvailabilities, getPendingShiftSwaps, getPendingShiftTrades } from "@/lib/api-server";
+import { getBranches, getMe, getShifts, getTimeOffRequests, getOpenNotes, getShiftNotes, getStaff, getPositions, getPendingAvailabilities, getPendingShiftSwaps, getPendingShiftTrades, getOpenCovers, getChecklistRuns, getPublishReminder, getPulseWeek } from "@/lib/api-server";
 import { selectBranch } from "@/lib/branch";
-import { addDaysIso, mondayOf, rangeForWeek, todayIso } from "@/lib/date";
+import { addDaysIso, mondayOf, nowWallClock, rangeForWeek, todayIso } from "@/lib/date";
+import { isLate } from "@/lib/checklist";
 import { isManager } from "@/lib/roles";
+import { firstUnpublishedWeek, weeksToRemind } from "@/lib/publish-reminder";
 import DashboardBoard from "@/components/dashboard/DashboardBoard";
 
 export const metadata = {
@@ -36,17 +38,31 @@ export default async function DashboardPage() {
   const monday = mondayOf(new Date(`${today}T00:00:00.000Z`));
   const week = rangeForWeek(monday);
 
+  // Ayarlardaki hatırlatma süresine giren ve henüz yayınlanmamış ilk hafta.
+  const upcoming = (async () => {
+    const { days } = await getPublishReminder();
+    const weeks = weeksToRemind(today, days);
+    if (weeks.length === 0) return null;
+    const planned = await getShifts(branch.id, rangeForWeek(weeks[0]).startIso, rangeForWeek(weeks[weeks.length - 1]).endIso);
+    return firstUnpublishedWeek(weeks, planned);
+  })().catch(() => null);
+
   // Paralel Veri Çekimi
-  const [weekShifts, shifts, timeOffs, notes, staff, positions, poolRequests, tradeRequests, availabilityRequests] = await Promise.all([
+  const [weekShifts, shifts, timeOffs, notes, staff, positions, poolRequests, tradeRequests, availabilityRequests, unpublishedWeek, covers, checklistRuns, openNotes, pulse] = await Promise.all([
     getShifts(branch.id, week.startIso, week.endIso),
     getShifts(branch.id, startOfDay, endOfDay),
     canApprove ? getTimeOffRequests() : [],
-    getShiftNotes(branch.id, today),
+    getShiftNotes(branch.id, addDaysIso(today, -1), today),
     getStaff(),
     getPositions(),
     canApprove ? getPendingShiftSwaps().catch(() => []) : [],
     canApprove ? getPendingShiftTrades().catch(() => []) : [],
     canApprove ? getPendingAvailabilities().catch(() => []) : [],
+    upcoming,
+    getOpenCovers(branch.id).catch(() => []),
+    getChecklistRuns(branch.id, today).catch(() => []),
+    getOpenNotes(branch.id).catch(() => []),
+    canApprove ? getPulseWeek(branch.id, monday).catch(() => null) : null,
   ]);
 
   // Sadece bekleyen (status === 0) izinleri filtrele
@@ -57,8 +73,14 @@ export default async function DashboardPage() {
       branch={branch}
       todayShifts={shifts}
       weekShifts={weekShifts}
+      unpublishedWeek={unpublishedWeek}
+      covers={covers}
+      outReadings={checklistRuns.reduce((n, r) => n + r.outCount, 0)}
+      lateChecklists={checklistRuns.filter((r) => isLate(r, nowWallClock())).map((r) => r.checklistName)}
       pendingTimeOffs={pendingTimeOffs}
       recentNotes={notes}
+      openNotes={openNotes}
+      struggling={pulse?.watch.map((w) => w.name) ?? []}
       staffList={staff}
       positions={positions}
       pendingAvailabilities={availabilityRequests.length}

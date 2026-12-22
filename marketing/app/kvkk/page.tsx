@@ -55,7 +55,12 @@ const SECTIONS: { title: string; body: React.ReactNode }[] = [
         </li>
         <li>
           <strong>Çalışma verileri:</strong> vardiya planları, giriş-çıkış saatleri, mesai
-          kayıtları, görev ve izin kayıtları
+          kayıtları, görev ve izin kayıtları, vardiya sonunda isteğe bağlı verilen cevap ve
+          yorumlar, yönetici teşekkürleri, iş eğitimi onayları, bahşiş payı
+        </li>
+        <li>
+          <strong>Belge takibi verileri:</strong> işletmenin istediği belgelerin teslim edilip
+          edilmediği ve geçerlilik tarihi (belgenin kendisi yüklenmez)
         </li>
         <li>
           <strong>İşlem güvenliği verileri:</strong> IP adresi, oturum kayıtları, sistem giriş

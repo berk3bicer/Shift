@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import type { OvertimeSettingsDto } from "@/lib/types";
+import type { LaborCheckSettingsDto, OvertimeSettingsDto, PulseSettingsDto } from "@/lib/types";
 import { updateOvertimeSettings, updateShiftPoolSettings, ApiClientError } from "@/lib/api-client";
 import { Clock, QrCode, Repeat } from "lucide-react";
 import {
@@ -18,13 +18,22 @@ import {
   Select,
 } from "@/components/ui";
 import { useRouter } from "next/navigation";
+import LaborCheckForm from "./LaborCheckForm";
+import PublishReminderForm from "./PublishReminderForm";
+import PulseSettingsForm from "./PulseSettingsForm";
 
 export default function OvertimeSettingsForm({
   initialSettings,
+  laborCheck,
+  reminderDays,
+  pulse,
   poolMode,
   canEditPool,
 }: {
   initialSettings: OvertimeSettingsDto;
+  laborCheck: LaborCheckSettingsDto;
+  reminderDays: number;
+  pulse: PulseSettingsDto;
   poolMode: number;
   canEditPool: boolean;
 }) {
@@ -405,6 +414,12 @@ export default function OvertimeSettingsForm({
             </Card>
           </fieldset>
         </form>
+
+        <PublishReminderForm initialDays={reminderDays} canEdit={canEditPool} />
+
+        <PulseSettingsForm initial={pulse} canEdit={canEditPool} />
+
+        <LaborCheckForm initial={laborCheck} canEdit={canEditPool} />
 
         <form onSubmit={onPoolSubmit}>
           <Card>

@@ -3,7 +3,11 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import type { ChecklistRunDto, ChecklistRunItemDto } from "@/lib/types";
-import { checkChecklistItem, startChecklistRun, uploadPhoto } from "@/lib/api-client";
+import { isOut } from "@/lib/checklist";
+import { checkChecklistItem, correctReading, startChecklistRun, uploadPhoto } from "@/lib/api-client";
+
+// Bir maddede yapılan değişiklik: işaretle/geri al, değer yaz ya da nedeniyle atla.
+export type ItemChange = { isChecked: boolean; value?: number; skip?: boolean; note?: string };
 
 const errMsg = (e: unknown) => (e instanceof Error ? e.message : "");
 
@@ -41,22 +45,45 @@ export function useChecklistRuns(initialRuns: ChecklistRunDto[], branchId: strin
     }
   };
 
-  // İyimser işaretleme; hatada yalnız bu madde geri alınır.
-  const toggle = async (runId: string, item: ChecklistRunItemDto) => {
-    const mark = (isChecked: boolean) =>
+  // İyimser kayıt; hatada yalnız bu madde geri alınır.
+  const save = async (runId: string, item: ChecklistRunItemDto, change: ItemChange) => {
+    const put = (next: ChecklistRunItemDto) =>
       setRuns((prev) => prev.map((r) => {
         if (r.id !== runId) return r;
-        const items = r.items.map((i) => (i.id === item.id ? { ...i, isChecked } : i));
-        return { ...r, items, completedAt: items.every((i) => i.isChecked) ? new Date().toISOString() : null };
+        const items = r.items.map((i) => (i.id === item.id ? { ...next, attachments: i.attachments } : i));
+        return { ...r, items, completedAt: items.every((i) => i.isChecked || i.isSkipped) ? new Date().toISOString() : null };
       }));
 
-    mark(!item.isChecked);
+    put({
+      ...item,
+      isChecked: change.isChecked,
+      isSkipped: change.skip ?? false,
+      value: change.value ?? null,
+      note: change.note ?? null,
+      readings: change.isChecked && change.value !== undefined
+        ? [...item.readings, { value: change.value, isOut: isOut(change.value, item.min, item.max), correction: null, byName: null, at: new Date().toISOString() }]
+        : item.readings,
+      checkedAt: null,
+      checkedByUserName: null, // kim ve saat sunucudan gelir
+    });
     try {
-      await checkChecklistItem(runId, item.id, !item.isChecked);
+      await checkChecklistItem(runId, item.id, change);
       router.refresh();
     } catch (err) {
-      mark(item.isChecked);
+      put(item);
       flashError(errMsg(err) || "İşaretlenemedi");
+    }
+  };
+
+  // Not bekleyen son sınır dışı ölçüme yazılır. true = kaydedildi.
+  const correct = async (runId: string, item: ChecklistRunItemDto, note: string) => {
+    try {
+      await correctReading(runId, item.id, note);
+      router.refresh();
+      return true;
+    } catch (err) {
+      flashError(errMsg(err) || "Not kaydedilemedi");
+      return false;
     }
   };
 
@@ -71,7 +98,9 @@ export function useChecklistRuns(initialRuns: ChecklistRunDto[], branchId: strin
           ? { ...i, attachments: [...i.attachments, { id: `temp-${Date.now()}`, fileName: file.name, contentType: file.type, downloadUrl }] }
           : i)),
       })));
-      router.refresh();
+      // Fotoğrafla kapanan maddede fotoğraf zaten kanıttır; ayrıca işaretletme.
+      if (item.kind === 2 && !item.isChecked) await save(runId, item, { isChecked: true });
+      else router.refresh();
     } catch {
       flashError("Fotoğraf yüklenemedi.");
     } finally {
@@ -79,5 +108,5 @@ export function useChecklistRuns(initialRuns: ChecklistRunDto[], branchId: strin
     }
   };
 
-  return { runs, error, setError, flashError, startingId, start, uploadingItemId, toggle, addPhoto };
+  return { runs, error, setError, flashError, startingId, start, uploadingItemId, save, correct, addPhoto };
 }

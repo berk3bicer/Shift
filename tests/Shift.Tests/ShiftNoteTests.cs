@@ -61,7 +61,7 @@ public class ShiftNoteTests
         await handler.Handle(new CreateShiftNoteCommand(branchId, new DateOnly(2026, 6, 26), "Bugun"), CancellationToken.None);
         await handler.Handle(new CreateShiftNoteCommand(branchId, new DateOnly(2026, 6, 25), "Ara"), CancellationToken.None);
 
-        var feed = await new ListShiftNotesHandler(db).Handle(
+        var feed = await new ListShiftNotesHandler(db, new FakeCurrentUserProvider { CurrentUserId = staffId }).Handle(
             new ListShiftNotesQuery(branchId, null, null), CancellationToken.None);
 
         Assert.Equal(3, feed.Count);
@@ -80,7 +80,7 @@ public class ShiftNoteTests
         await handler.Handle(new CreateShiftNoteCommand(branchId, new DateOnly(2026, 6, 20), "Eski"), CancellationToken.None);
         await handler.Handle(new CreateShiftNoteCommand(branchId, new DateOnly(2026, 6, 25), "Icinde"), CancellationToken.None);
 
-        var feed = await new ListShiftNotesHandler(db).Handle(
+        var feed = await new ListShiftNotesHandler(db, new FakeCurrentUserProvider { CurrentUserId = staffId }).Handle(
             new ListShiftNotesQuery(branchId, new DateOnly(2026, 6, 24), new DateOnly(2026, 6, 26)),
             CancellationToken.None);
 

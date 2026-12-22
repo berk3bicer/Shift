@@ -2,6 +2,7 @@ using MediatR;
 using Microsoft.EntityFrameworkCore;
 using Shift.Application.Common.Authorization;
 using Shift.Application.Common.Interfaces;
+using Shift.Application.Common.Services;
 using Shift.Domain.Entities;
 
 namespace Shift.Application.Features.ShiftPool.Pending;
@@ -45,6 +46,14 @@ public class PendingShiftSwapsHandler
                 s.CreatedAt))
             .ToListAsync(ct);
 
+        for (var i = 0; i < items.Count; i++)
+        {
+            if (items[i].Type != (int)SwapType.Take) continue;
+            var x = items[i];
+            var issues = await LaborCompliance.ForAssignmentAsync(_db, x.RequestedByUserId,
+                [new PlannedShift(x.ShiftId, x.StartTime, x.EndTime)], null, ct);
+            items[i] = x with { Warnings = issues.Select(l => l.Message).ToList() };
+        }
         return items;
     }
 }

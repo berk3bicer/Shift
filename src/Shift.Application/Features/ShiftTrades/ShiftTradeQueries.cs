@@ -48,8 +48,25 @@ public class ShiftTradeQueryHandlers :
                      && (scope.IsOwner || mine.Contains(t.BranchId))
                      && subordinates.Contains(t.RequesterUserId) && subordinates.Contains(t.TargetUserId))
             .OrderBy(t => t.CreatedAt).ToListAsync(ct);
-        return await ShiftTradeRules.ToDtosAsync(_db, trades, BusinessTime.Now(), ct);
+        var dtos = await ShiftTradeRules.ToDtosAsync(_db, trades, BusinessTime.Now(), ct);
+        for (var i = 0; i < dtos.Count; i++)
+        {
+            var t = dtos[i];
+            dtos[i] = t with
+            {
+                Warnings = [.. await ReceiverWarningsAsync(t.TargetUserId, t.TargetName, t.RequesterShifts, t.TargetShifts, ct),
+                            .. await ReceiverWarningsAsync(t.RequesterUserId, t.RequesterName, t.TargetShifts, t.RequesterShifts, ct)]
+            };
+        }
+        return dtos;
     }
+
+    private async Task<IEnumerable<string>> ReceiverWarningsAsync(
+        Guid userId, string name, IReadOnlyList<TradeShiftDto> incoming, IReadOnlyList<TradeShiftDto> leaving, CancellationToken ct)
+        => (await LaborCompliance.ForAssignmentAsync(_db, userId,
+                incoming.Select(s => new PlannedShift(s.Id, s.StartTime, s.EndTime)).ToList(),
+                leaving.Select(s => s.Id).ToList(), ct))
+            .Select(i => $"{name}: {i.Message}");
 
     // Takas önerebileceğim kişiler: aynı şubede çalışan aktif personel.
     public async Task<IReadOnlyList<TradeColleagueDto>> Handle(TradeColleaguesQuery q, CancellationToken ct)

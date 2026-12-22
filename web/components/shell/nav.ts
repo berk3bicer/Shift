@@ -16,6 +16,11 @@ import {
   Users,
   Wallet,
   type LucideIcon,
+  FileCheck,
+  GraduationCap,
+  HandCoins,
+  HeartHandshake,
+  Thermometer,
 } from "lucide-react";
 import { isManager, isOwner } from "@/lib/roles";
 
@@ -40,6 +45,9 @@ const MANAGER_NAV: NavGroup[] = [
       { href: "/timeclock", label: "Puantaj", icon: Clock },
       { href: "/timeoff", label: "İzinler", icon: Palmtree, managerOnly: true },
       { href: "/availability", label: "Müsaitlik", icon: CalendarClock, managerOnly: true },
+      { href: "/documents", label: "Belgeler", icon: FileCheck, ownerOnly: true },
+      { href: "/training", label: "Eğitim ve Beceri", icon: GraduationCap },
+      { href: "/pulse", label: "Nabız ve Takdir", icon: HeartHandshake, managerOnly: true },
     ],
   },
   {
@@ -47,6 +55,7 @@ const MANAGER_NAV: NavGroup[] = [
     items: [
       { href: "/tasks", label: "Görevler", icon: ListTodo },
       { href: "/checklists", label: "Kontrol Listeleri", icon: ClipboardCheck },
+      { href: "/hygiene", label: "Hijyen Defteri", icon: Thermometer },
       { href: "/shift-notes", label: "Vardiya Defteri", icon: NotebookPen },
       { href: "/announcements", label: "Duyurular", icon: Megaphone, managerOnly: true },
     ],
@@ -55,6 +64,7 @@ const MANAGER_NAV: NavGroup[] = [
     label: "Finans",
     items: [
       { href: "/payroll", label: "Bordro", icon: Wallet, managerOnly: true },
+      { href: "/tips", label: "Bahşiş", icon: HandCoins, managerOnly: true },
       { href: "/reports", label: "Raporlar", icon: ChartColumn, managerOnly: true },
       { href: "/abonelik", label: "Abonelik", icon: CreditCard, ownerOnly: true },
     ],

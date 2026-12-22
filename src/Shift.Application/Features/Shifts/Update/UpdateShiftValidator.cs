@@ -11,6 +11,9 @@ public class UpdateShiftValidator : AbstractValidator<UpdateShiftCommand>
         RuleFor(x => x.EndTime)
             .GreaterThan(x => x.StartTime)
             .WithMessage("Bitiş zamanı başlangıç zamanından sonra olmalı.");
+        RuleFor(x => x.EndTime)
+            .LessThan(x => x.StartTime.AddHours(24))
+            .WithMessage("Bir vardiya 24 saatten kısa olmalı.");
         RuleFor(x => x.Notes).MaximumLength(500);
     }
 }

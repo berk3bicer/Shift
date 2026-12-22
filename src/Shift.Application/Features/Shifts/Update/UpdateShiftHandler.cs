@@ -51,6 +51,11 @@ public class UpdateShiftHandler : IRequestHandler<UpdateShiftCommand, UpdateShif
         shift.EndTime = request.EndTime;
         shift.Notes = request.Notes;
 
+        if (shift.UserId != oldUserId)
+            await ShiftHandover.CloseOpenAsync(_db, shift, shift.UserId, ct);
+        else if (shift.StartTime != oldStart || shift.EndTime != oldEnd)
+            await ShiftHandover.CancelCoverAsync(_db, shift.Id, ct);
+
         // Yalnız YAYINDAKİ vardiya personeli ilgilendirir (taslak henüz görünmez).
         if (ShiftMatcher.Assigned.Contains(shift.Status))
         {

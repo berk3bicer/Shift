@@ -326,6 +326,7 @@ async function main() {
     branchId: branch.id,
     rangeStart: `${WEEK_START}T00:00:00Z`,
     rangeEnd: `${weekEndExclusive}T00:00:00Z`,
+    laborReason: "Örnek veri", // kanun uyarısı çıkarsa yayınlama gerekçe ister
   });
   if (pub.ok) console.log(`✓ hafta yayınlandı (${pub.data.publishedCount ?? 0} vardiya)`);
 
@@ -358,7 +359,7 @@ async function main() {
   const lists = (await api("GET", "/api/checklists")).data;
   let checklist = lists.find((c) => c.name === CHECKLIST.name);
   if (!checklist) {
-    const r = await api("POST", "/api/checklists", { type: CHECKLIST.type, name: CHECKLIST.name, items: CHECKLIST.items });
+    const r = await api("POST", "/api/checklists", { type: CHECKLIST.type, name: CHECKLIST.name, items: CHECKLIST.items.map((text) => ({ text })) });
     if (!r.ok) throw new Error(`Checklist eklenemedi: ${r.status} ${JSON.stringify(r.data)}`);
     checklist = { id: r.data.checklistId };
     console.log(`  + checklist şablonu: ${CHECKLIST.name}`);

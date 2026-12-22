@@ -1,3 +1,8 @@
+using Shift.Application.Features.ChecklistRuns.Correct;
+using Shift.Application.Features.ChecklistRuns.Logbook;
+using Shift.Application.Features.Checklists.Delete;
+using Shift.Application.Features.Checklists.Update;
+using Shift.Application.Features.ChecklistRuns.Mine;
 using System.Runtime.CompilerServices;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
@@ -17,20 +22,32 @@ using Shift.Application.Features.Overtime.Records.List;
 using Shift.Application.Features.Overtime.Summary;
 using Shift.Application.Features.OvertimeSettings.Get;
 using Shift.Application.Features.Positions.List;
+using Shift.Application.Features.Pulse;
 using Shift.Application.Features.ShiftNotes.Create;
+using Shift.Application.Features.ShiftNotes.Delete;
+using Shift.Application.Features.ShiftNotes.Read;
+using Shift.Application.Features.ShiftNotes.Resolve;
+using Shift.Application.Features.ShiftNotes.Subjects;
+using Shift.Application.Features.ShiftNotes.Summary;
 using Shift.Application.Features.ShiftNotes.List;
 using Shift.Application.Features.ShiftPool.Decide;
 using Shift.Application.Features.ShiftPool.Pending;
 using Shift.Application.Features.ShiftPool.Take;
+using Shift.Application.Features.ScheduleTemplates;
+using Shift.Application.Features.Shifts.PublishWeek;
+using Shift.Application.Features.Shifts.Delete;
+using Shift.Application.Features.Shifts.Compliance;
 using Shift.Application.Features.Shifts.Create;
 using Shift.Application.Features.Shifts.List;
 using Shift.Application.Features.Shifts.Update;
 using Shift.Application.Features.ShiftTrades;
+using Shift.Application.Features.ShiftCover;
 using Shift.Application.Features.Staff.Create;
 using Shift.Application.Features.Staff.Deactivate;
 using Shift.Application.Features.Staff.List;
 using Shift.Application.Features.Staff.SetRate;
 using Shift.Application.Features.Staff.UpdateAccess;
+using Shift.Application.Features.Tasks.Create;
 using Shift.Application.Features.Tasks.Move;
 using Shift.Application.Features.TimeClocks.Approve;
 using Shift.Application.Features.TimeClocks.ClockIn;
@@ -343,6 +360,93 @@ public class AccessPolicyTests
     // ── Personel ──
 
     [Fact]
+    public async Task Kanun_Denetimi_Ve_Gerekce_Yalniz_Kendi_Subesinin_Yoneticisine_Acik()
+    {
+        var w = await SetupAsync();
+        var from = new DateTime(2027, 1, 4, 0, 0, 0, DateTimeKind.Utc);
+        ScheduleComplianceQuery Read(Guid b) => new(b, from, from.AddDays(7));
+        SetLaborReasonCommand Write(Guid b) => new(b, w.Id["personel"], 1, new(2027, 1, 4), "x");
+        await w.As("kidemli").Check(Read(w.A));
+        await w.Check(Write(w.A));
+        await w.Denied(Read(w.B));
+        await w.Denied(Write(w.B));
+        await w.Check(new GetLaborCheckSettingsQuery());
+        await w.As("yonetici").Denied(new UpdateLaborCheckSettingsCommand(0, 0, []));   // sıkılığı yalnız sahip seçer
+        await w.As("sahip").Check(new UpdateLaborCheckSettingsCommand(0, 0, []));
+        await w.As("personel").Denied(Read(w.A));
+        await w.Denied(Write(w.A));
+    }
+
+    [Fact]
+    public async Task Hafta_Sablonu_Yalniz_Kendi_Subesinin_Cizelge_Yoneticisine_Acik()
+    {
+        var w = await SetupAsync();
+        var mine = (await w.Add(new ScheduleTemplate { TenantId = w.Tenant, BranchId = w.A, Name = "A" })).Id;
+        var theirs = (await w.Add(new ScheduleTemplate { TenantId = w.Tenant, BranchId = w.B, Name = "B" })).Id;
+        object[] On(Guid branch, Guid id) =>
+        [
+            new ListScheduleTemplatesQuery(branch), new SaveScheduleTemplateCommand(branch, new(2027, 1, 4), "x"),
+            new RenameScheduleTemplateCommand(id, "x"), new DeleteScheduleTemplateCommand(id), new ApplyScheduleTemplateCommand(id, new(2027, 1, 4)),
+            new DeleteDraftsCommand(branch, [Guid.NewGuid()])
+        ];
+        foreach (var r in On(w.A, mine)) { await w.As("kidemli").Check(r); await w.As("personel").Denied(r); }
+        foreach (var r in On(w.B, theirs)) { await w.As("yonetici").Denied(r); await w.As("sahip").Check(r); }
+        await w.As("kidemli").Check(new GetPublishReminderQuery());
+        await w.As("yonetici").Denied(new UpdatePublishReminderCommand(7));
+        await w.As("sahip").Check(new UpdatePublishReminderCommand(7));
+    }
+
+    [Fact]
+    public async Task Ortak_Kontrol_Listesini_Yalniz_Butun_Subelere_Yetkili_Olan_Degistirir()
+    {
+        var w = await SetupAsync();
+        async Task<Guid> List(Guid? branch) => (await w.Add(new Checklist { TenantId = w.Tenant, Name = "L", BranchId = branch })).Id;
+        CreateChecklistCommand New(Guid? branch) => new(ChecklistType.Opening, "L", [new("x")], 127, branch);
+        UpdateChecklistCommand Edit(Guid id, Guid? branch) => new(id, ChecklistType.Opening, "L", [new("x")], 127, branch);
+        var (shared, mine, theirs) = (await List(null), await List(w.A), await List(w.B));
+
+        w.As("yonetici");
+        await w.Check(New(w.A)); await w.Check(Edit(mine, w.A)); await w.Check(new DeleteChecklistCommand(mine));
+        foreach (var r in new object[] { New(null), New(w.B), Edit(shared, w.A), Edit(mine, null), Edit(mine, w.B), Edit(theirs, w.A),
+                     new DeleteChecklistCommand(shared), new DeleteChecklistCommand(theirs) }) await w.Denied(r);
+        w.As("kidemli");
+        await w.Denied(New(w.A));
+        w.As("sahip");
+        foreach (var r in new object[] { New(null), Edit(shared, w.B), new DeleteChecklistCommand(theirs) }) await w.Check(r);
+        w.As("personel");
+        await w.Check(new MyChecklistsQuery());
+    }
+
+    [Fact]
+    public async Task Hijyen_Defterini_Kidemli_Kendi_Subesinde_Acar_Personel_Acamaz()
+    {
+        var w = await SetupAsync();
+        LogbookQuery Book(Guid branch) => new(branch, new DateOnly(2026, 6, 1), new DateOnly(2026, 6, 30));
+        async Task<Guid> Run(Guid branch) => (await w.Add(new ChecklistRun { TenantId = w.Tenant, BranchId = branch, ChecklistName = "L" })).Id;
+        var (mine, theirs) = (await Run(w.A), await Run(w.B));
+
+        w.As("kidemli");
+        await w.Check(Book(w.A)); await w.Denied(Book(w.B));
+        w.As("personel");
+        await w.Denied(Book(w.A));
+        await w.Check(new CorrectReadingCommand(mine, Guid.NewGuid(), "x"));
+        await w.Denied(new CorrectReadingCommand(theirs, Guid.NewGuid(), "x"));
+    }
+
+    [Fact]
+    public async Task Yerine_Bul_Kendi_Subesinin_Cizelge_Yoneticisine_Yanit_Personele_Acik()
+    {
+        var w = await SetupAsync();
+        object[] On(Guid branch, Guid shift) =>
+            [new ShiftCoverQuery(shift), new OpenCoversQuery(branch), new AskCoverCommand(shift, [w.Id["personel"]], null), new CancelCoverCommand(shift)];
+        var (mine, theirs) = ((await Shift(w, w.A, "personel")).Id, (await Shift(w, w.B, null)).Id);
+        foreach (var r in On(w.A, mine)) { await w.As("kidemli").Check(r); await w.As("personel").Denied(r); }
+        foreach (var r in On(w.B, theirs)) { await w.As("yonetici").Denied(r); await w.As("sahip").Check(r); }
+        await w.As("personel").Check(new MyCoverOffersQuery());
+        await w.Check(new RespondCoverCommand(Guid.NewGuid(), true));
+    }
+
+    [Fact]
     public async Task Personel_Calismadigi_Subede_Islem_Yapamaz()
     {
         var w = (await SetupAsync()).As("personel");
@@ -381,7 +485,7 @@ public class AccessPolicyTests
         await w.Denied(new CheckChecklistItemCommand(other.Id, other.Items.First().Id, true, null));
         await w.Denied(new CreateShiftNoteCommand(w.B, null, "Süt bitti"));
         // Şablonları yönetici hazırlar.
-        await w.Denied(new CreateChecklistCommand(ChecklistType.Opening, "Açılış", ["Işıklar"]));
+        await w.Denied(new CreateChecklistCommand(ChecklistType.Opening, "Açılış", [new("Işıklar")]));
     }
 
     [Fact]
@@ -401,5 +505,63 @@ public class AccessPolicyTests
         await w.Denied(new MoveTaskCommand(others, TaskItemStatus.Done));
         await w.Denied(new ListAttachmentsQuery(AttachmentOwnerType.Task, others));
         await w.As("kidemli").Check(new MoveTaskCommand(others, TaskItemStatus.Done));
+    }
+
+    [Fact]
+    public async Task Vardiya_Defteri_Gizli_Not_Ozet_Ve_Nottan_Gorev()
+    {
+        var w = await SetupAsync();
+        async Task<Guid> Note(Guid branch, bool secret, string by) => (await w.Add(new ShiftNote
+        {
+            TenantId = w.Tenant, BranchId = branch, Content = "x", Category = NoteCategory.Equipment, ManagersOnly = secret, CreatedByUserId = w.Id[by]
+        })).Id;
+        var (open, secret, own, far) = (await Note(w.A, false, "personel2"), await Note(w.A, true, "personel2"), await Note(w.A, true, "personel"), await Note(w.B, false, "sahip"));
+        object[] On(Guid id) => [new ResolveShiftNoteCommand(id, true), new DeleteShiftNoteCommand(id, false)];
+        CreateTaskCommand Task_(Guid id) => new(w.A, "t", null, null, TaskPriority.Low, TaskCategory.Technical, null, null, id);
+        var today = DateOnly.FromDateTime(BusinessTime.Now());
+
+        w.As("personel");
+        foreach (var r in On(open).Concat(On(own))) await w.Check(r);
+        foreach (var r in On(secret).Concat(On(far))) await w.Denied(r);
+        await w.Check(new ReadShiftNotesCommand(w.A, [open]));
+        await w.Check(new NoteSubjectsQuery(w.A, NoteCategory.Equipment));
+        await w.Denied(new ReadShiftNotesCommand(w.B, [far]));
+        await w.Denied(new NoteSubjectsQuery(w.B, NoteCategory.Equipment));
+        await w.Denied(new DaySummaryQuery(w.A, today));   // geç gelenlerin adı personele açılmaz
+        await w.Denied(Task_(open));
+
+        w.As("kidemli");
+        await w.Check(new DaySummaryQuery(w.A, today));
+        await w.Check(Task_(open));
+        await w.Denied(Task_(secret));
+        foreach (var r in On(secret)) await w.Denied(r);
+
+        w.As("yonetici");
+        await w.Check(Task_(secret));
+        foreach (var r in On(secret)) await w.Check(r);
+        await w.Denied(new DaySummaryQuery(w.B, today));
+        await w.Denied(Task_(far));
+    }
+
+    [Fact]
+    public async Task Vardiya_Nabzi_Kidemliye_Kapali_Kendi_Cevabi_Herkese_Acik()
+    {
+        var w = await SetupAsync();
+        var today = DateOnly.FromDateTime(BusinessTime.Now());
+        foreach (var who in new[] { "personel", "kidemli" })
+        {
+            w.As(who);
+            await w.Check(new MyPulseQuery());
+            await w.Check(new SavePulseCommand(Guid.NewGuid(), 3));
+            await w.Check(new MyThanksQuery());
+            await w.Denied(new PulseWeekQuery(w.A, today));
+            await w.Denied(new SayThanksCommand(w.A, w.Id["personel2"], today, "Eline sağlık"));
+            await w.Denied(new UpdatePulseSettingsCommand(false, false));
+        }
+        w.As("yonetici");
+        await w.Check(new PulseWeekQuery(w.A, today));
+        await w.Denied(new PulseWeekQuery(w.B, today));
+        await w.Denied(new UpdatePulseSettingsCommand(false, false));
+        await w.As("sahip").Check(new UpdatePulseSettingsCommand(false, false));
     }
 }

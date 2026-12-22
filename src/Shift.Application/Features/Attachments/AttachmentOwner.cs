@@ -17,6 +17,8 @@ internal static class AttachmentOwner
             // Run item ayrı DbSet değil → sahibi ChecklistRun üzerinden ara.
             AttachmentOwnerType.ChecklistRunItem =>
                 await db.ChecklistRuns.AnyAsync(r => r.Items.Any(i => i.Id == ownerId), ct),
+            AttachmentOwnerType.TrainingCard =>
+                await db.TrainingCards.AnyAsync(c => c.Id == ownerId && c.IsActive, ct),
             _ => false
         };
 

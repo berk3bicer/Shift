@@ -62,5 +62,7 @@ public class ProductionConfigGuardTests
     {
         Assert.DoesNotContain("tablo", GlobalExceptionHandler.Describe(new Exception("gizli tablo adı")).Detail);
         Assert.Equal("kural", GlobalExceptionHandler.Describe(new InvalidOperationException("kural")).Detail);
+        Assert.Equal("Ad zorunlu. Sayı büyük.", GlobalExceptionHandler.Describe(new FluentValidation.ValidationException(
+            [new("Ad", "Ad zorunlu."), new("X", "Sayı büyük."), new("Y", "Sayı büyük.")])).Detail);
     }
 }

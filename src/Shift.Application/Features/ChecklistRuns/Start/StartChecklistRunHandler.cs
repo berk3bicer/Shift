@@ -1,7 +1,7 @@
 using MediatR;
 using Microsoft.EntityFrameworkCore;
 using Shift.Application.Common.Interfaces;
-using Shift.Domain.Entities;
+using Shift.Application.Common.Services;
 
 namespace Shift.Application.Features.ChecklistRuns.Start;
 
@@ -36,8 +36,11 @@ public class StartChecklistRunHandler
             throw new InvalidOperationException("Kontrol listesi şablonu bulunamadı.");
         if (!checklist.IsActive)
             throw new InvalidOperationException("Pasif şablondan çalıştırma başlatılamaz.");
+        if (checklist.BranchId is { } only && only != request.BranchId)
+            throw new InvalidOperationException("Bu liste başka bir şube için hazırlanmış.");
 
-        var runDate = request.RunDate ?? DateOnly.FromDateTime(DateTime.UtcNow);
+        var runDate = request.RunDate ?? DateOnly.FromDateTime(BusinessTime.Now());
+        Measurements.EnsureOpen(checklist.InLogbook, runDate);
 
         // ── Tekillik: aynı şube + şablon + gün için TEK çalıştırma ──
         // (DB'de unique index de var; burada erken ve anlamlı hata veriyoruz.)
@@ -49,28 +52,7 @@ public class StartChecklistRunHandler
             throw new InvalidOperationException(
                 "Bu şube ve gün için bu liste zaten başlatılmış.");
 
-        var run = new ChecklistRun
-        {
-            // TenantId YOK — interceptor run'ı ve maddelerini (ITenantEntity) damgalar.
-            BranchId = request.BranchId,
-            ChecklistId = checklist.Id,
-            RunDate = runDate,
-            ChecklistName = checklist.Name,     // snapshot: ad
-            Type = checklist.Type,              // snapshot: tür
-            StartedByUserId = _currentUser.GetUserId(),
-
-            // Maddeleri şablondan kopyala — metin + sıra donar, hepsi işaretsiz başlar.
-            Items = checklist.Items
-                .OrderBy(i => i.SortOrder)
-                .Select(i => new ChecklistRunItem
-                {
-                    Text = i.Text,
-                    SortOrder = i.SortOrder,
-                    IsChecked = false
-                })
-                .ToList()
-        };
-
+        var run = ChecklistPlanner.Open(checklist, request.BranchId, runDate, _currentUser.GetUserId());
         _db.ChecklistRuns.Add(run);
         await _db.SaveChangesAsync(ct);
 

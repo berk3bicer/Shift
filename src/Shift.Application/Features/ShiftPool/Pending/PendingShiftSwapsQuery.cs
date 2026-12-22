@@ -19,4 +19,8 @@ public record PendingShiftSwapDto(
     Guid RequestedByUserId,
     string RequestedByUserName,
     DateTime CreatedAt
-);
+)
+{
+    // Onaylanırsa doğacak kanun uyarıları (yalnız vardiya alma talebinde).
+    public IReadOnlyList<string> Warnings { get; init; } = [];
+}

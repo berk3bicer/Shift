@@ -53,7 +53,9 @@ public class GlobalExceptionHandler : IExceptionHandler
 
         return exception switch
         {
-            ValidationException => (StatusCodes.Status400BadRequest, "Doğrulama hatası", exception.Message),
+            // vex.Message "Validation failed: -- Alan: …" biçimindedir; ekrana yalnız yazdığımız cümleler gider.
+            ValidationException vex => (StatusCodes.Status400BadRequest, "Doğrulama hatası",
+                vex.Errors.Any() ? string.Join(" ", vex.Errors.Select(e => e.ErrorMessage).Distinct()) : vex.Message),
             UnauthorizedAccessException => (StatusCodes.Status401Unauthorized, "Yetkisiz", exception.Message),
             SubscriptionInactiveException => (StatusCodes.Status402PaymentRequired, "Abonelik gerekli", exception.Message),
             ForbiddenAccessException => (StatusCodes.Status403Forbidden, "Yetkisiz erişim", exception.Message),

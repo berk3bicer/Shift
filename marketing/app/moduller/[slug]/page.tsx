@@ -8,7 +8,7 @@ import { Container, Section, SectionHeading } from "@/components/ui";
 import Scene from "@/components/openings/Scene";
 import NextUp from "@/components/openings/NextUp";
 import CtaBand from "@/components/CtaBand";
-import { PanelFrame, PayrollScreen, PoolScreen, ScheduleScreen } from "@/components/product";
+import { HygieneScreen, PanelFrame, PayrollScreen, PoolScreen, ScheduleScreen } from "@/components/product";
 import ModuleIcon from "@/components/ModuleIcon";
 import RestRule from "@/components/visuals/RestRule";
 import TaskFlow from "@/components/visuals/TaskFlow";
@@ -72,10 +72,18 @@ function Visual({ visual }: { visual: string }) {
           </div>
         </div>
       );
+    case "hygiene":
+      return (
+        <div className="rounded-3xl bg-foam p-3 sm:p-6">
+          <PanelFrame active="Hijyen Defteri">
+            <HygieneScreen />
+          </PanelFrame>
+        </div>
+      );
     default:
       return (
         <div className="rounded-3xl bg-foam px-3 py-8">
-          <HairlineFigure name={visual === "stock" ? "raf" : "dolap"} />
+          <HairlineFigure name="raf" />
         </div>
       );
   }
@@ -87,7 +95,7 @@ const CLOSING: Record<string, string> = {
   "giris-cikis": "Bu ayın mesaisini elle sayma.",
   "vardiya-havuzu": "Bir sonraki “gelemiyorum”a hazır ol.",
   "stok-tedarik": "Stok gelene kadar ekibini düzene koy.",
-  hijyen: "Listelerinle bugünden başla.",
+  hijyen: "Yarın sabahın ölçümünü telefondan yazdır.",
 };
 
 export default async function ModuleDetailPage({ params }: { params: Promise<{ slug: string }> }) {

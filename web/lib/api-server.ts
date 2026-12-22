@@ -1,7 +1,7 @@
 import "server-only";
 import { getToken } from "./session";
 import { API_BASE_URL } from "./backend";
-import type { AvailabilityDto, PendingAvailabilityDto, BranchDto, MeResponse, PositionDto, ProblemDetails, ShiftDto, StaffDto, TaskItemDto, TimeOffRequestDto, TimeClockDto, OvertimeSettingsDto, OvertimeSummaryDto, OvertimeRecordDto, ChecklistDto, ChecklistRunDto, ChecklistRunSummaryDto, ShiftNoteDto, AnnouncementDto, NotificationDto, ShiftPoolItemDto, MyPoolOfferDto, PendingShiftSwapDto, ShiftPoolSettingsDto, ShiftTradeDto, TradeColleagueDto } from "./types";
+import type { AvailabilityDto, PendingAvailabilityDto, BranchDto, MeResponse, PositionDto, ProblemDetails, ShiftDto, StaffDto, TaskItemDto, TimeOffRequestDto, TimeClockDto, OvertimeSettingsDto, OvertimeSummaryDto, OvertimeRecordDto, ChecklistDto, ChecklistRunDto, ChecklistRunSummaryDto, ShiftNoteDto, AnnouncementDto, NotificationDto, ShiftPoolItemDto, MyPoolOfferDto, PendingShiftSwapDto, ShiftPoolSettingsDto, ShiftTradeDto, SubscriptionDto, TradeColleagueDto } from "./types";
 
 // SUNUCU tarafı API istemcisi. Server component / route handler buradan .NET'i DOĞRUDAN
 // çağırır (server-to-server → CORS YOK; backend'e dokunmadan). Token httpOnly cookie'den.
@@ -47,6 +47,8 @@ async function apiFetch<T>(path: string, init?: RequestInit): Promise<T> {
 }
 
 export const getMe = () => apiFetch<MeResponse>("/api/auth/me");
+
+export const getSubscription = () => apiFetch<SubscriptionDto>("/api/subscription");
 
 export const getBranches = () => apiFetch<BranchDto[]>("/api/branches");
 

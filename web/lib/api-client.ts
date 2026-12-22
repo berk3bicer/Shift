@@ -123,6 +123,23 @@ export async function deactivateStaff(userId: string): Promise<void> {
   await ensureOk(res, "Personel pasifleştirilemedi");
 }
 
+// E-posta doğrulama bağlantısını yeniden gönder (önceki bağlantı geçersiz olur).
+export async function resendVerification(): Promise<void> {
+  const res = await fetch(`/api/proxy/api/auth/resend-verification`, { method: "POST" });
+  if (res.status === 429) throw new ApiClientError(429, "Çok sık denedin. 15 dakika sonra tekrar dene.");
+  await ensureOk(res, "E-posta gönderilemedi");
+}
+
+// "Bize yaz": mesaj kurucunun yönetim ekranına düşer. kind: 0 sorun, 1 öneri, 2 soru.
+export async function sendFeedback(kind: number, text: string): Promise<void> {
+  const res = await fetch(`/api/proxy/api/feedback`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ kind, text }),
+  });
+  await ensureOk(res, "Mesaj gönderilemedi");
+}
+
 // ── Vardiya (Shift) ──
 
 export async function updateShift(

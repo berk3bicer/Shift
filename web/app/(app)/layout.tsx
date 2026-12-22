@@ -12,7 +12,8 @@ import { MobileNav } from "@/components/shell/MobileNav";
 import { CommandMenu } from "@/components/shell/CommandMenu";
 import { UserCard } from "@/components/shell/UserCard";
 import { roleLabel } from "@/components/shell/nav";
-import type { BranchDto, NotificationDto } from "@/lib/types";
+import { AccountNotices, TrialLink } from "@/components/shell/AccountNotices";
+import type { BranchDto, MeResponse, NotificationDto } from "@/lib/types";
 
 // Korumalı yönetici düzeni (Panel Yeniden Tasarım). Sunucuda /me ile kullanıcıyı çözer
 // (token geçersizse 401 → login).
@@ -27,6 +28,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   let branches: BranchDto[] = [];
   let currentBranchId = "";
   let staff = false;
+  let account: MeResponse | null = null;
   let needsOnboarding = false;
   try {
     const me = await getMe();
@@ -35,6 +37,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
     if (!canOpenPanel(me.roles)) {
       staff = true;
     } else {
+      account = me;
       name = me.name ?? "";
       roles = me.roles;
       notifications = await getNotifications();
@@ -55,6 +58,12 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   if (needsOnboarding) redirect("/onboarding");
 
   const role = roleLabel(roles);
+  const userCard = (
+    <>
+      {account && <TrialLink me={account} />}
+      <UserCard name={name} role={role} />
+    </>
+  );
 
   return (
     <div className="min-h-dvh bg-canvas">
@@ -62,7 +71,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
         <MobileNav
           roles={roles}
           branchSwitcher={<BranchSwitcher branches={branches} currentId={currentBranchId} />}
-          userCard={<UserCard name={name} role={role} />}
+          userCard={userCard}
         />
         <Link
           href="/dashboard"
@@ -86,12 +95,15 @@ export default async function AppLayout({ children }: { children: React.ReactNod
           <SidebarNav roles={roles} />
         </div>
         <div className="shrink-0 border-t border-line p-2">
-          <UserCard name={name} role={role} />
+          {userCard}
         </div>
       </aside>
 
       <div className="pt-14 lg:pl-64 lg:pt-0">
-        <main className="mx-auto w-full max-w-[1240px] px-4 pb-16 pt-6 sm:px-6 lg:px-10 lg:pt-9">{children}</main>
+        <main className="mx-auto w-full max-w-[1240px] px-4 pb-16 pt-6 sm:px-6 lg:px-10 lg:pt-9">
+          {account && <AccountNotices me={account} />}
+          {children}
+        </main>
       </div>
     </div>
   );

@@ -12,7 +12,10 @@ using Shift.Application.Features.Auth.Logout;
 using Shift.Application.Features.Auth.Refresh;
 using Shift.Application.Features.Auth.AcceptInvite;
 using Shift.Application.Features.Auth.ForgotPassword;
+using Shift.Application.Features.Auth.ResendVerification;
 using Shift.Application.Features.Auth.ResetPassword;
+using Shift.Application.Features.Auth.VerifyEmail;
+using Shift.Application.Common.Services;
 
 namespace Shift.API.Controllers;
 
@@ -72,7 +75,31 @@ public class AuthController : ControllerBase
             : [];
         Guid? branchId = branches.Count > 0 ? branches[0].id : null;
 
-        return Ok(new { userId, tenantId, name, roles, branchId, branches });
+        // Panel bandı ve salt okunur uyarısı: asıl engel SubscriptionBehavior'da.
+        var account = await _db.Users.AsNoTracking().Include(u => u.Tenant).FirstOrDefaultAsync(u => u.Id == uid);
+        if (account is null) return Unauthorized();
+        var emailVerified = account.EmailVerifiedAt is not null;
+        var subscription = SubscriptionRules.Of(account.Tenant, DateTime.UtcNow);
+
+        return Ok(new { userId, tenantId, name, roles, branchId, branches, email = account.Email, emailVerified, subscription });
+    }
+
+    [AllowAnonymous]
+    [EnableRateLimiting(AuthRateLimitPolicies.AuthStrict)]
+    [HttpPost("verify-email")]
+    public async Task<IActionResult> VerifyEmail([FromBody] VerifyEmailCommand command)
+    {
+        await _mediator.Send(command);
+        return NoContent();
+    }
+
+    [Authorize]
+    [EnableRateLimiting(AuthRateLimitPolicies.AuthStrict)]
+    [HttpPost("resend-verification")]
+    public async Task<IActionResult> ResendVerification()
+    {
+        await _mediator.Send(new ResendVerificationCommand());
+        return NoContent();
     }
 
     [HttpPost("refresh")]

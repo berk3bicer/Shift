@@ -1,4 +1,5 @@
 using FluentValidation;
+using Shift.Application.Common.Services;
 
 namespace Shift.Application.Features.Auth.Register;
 
@@ -11,5 +12,6 @@ public class RegisterValidator : AbstractValidator<RegisterCommand>
         RuleFor(x => x.FullName).NotEmpty().MaximumLength(150);
         RuleFor(x => x.Email).NotEmpty().EmailAddress();
         RuleFor(x => x.Password).NotEmpty().MinimumLength(8);
+        RuleFor(x => x.Phone).Must(PhoneNumbers.IsValid).WithMessage(PhoneNumbers.Error);
     }
 }

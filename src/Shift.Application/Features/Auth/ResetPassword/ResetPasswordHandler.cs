@@ -32,6 +32,7 @@ public class ResetPasswordHandler : IRequestHandler<ResetPasswordCommand>
             throw new InvalidOperationException("Şifre sıfırlama bağlantısı geçersiz veya süresi dolmuş.");
 
         token.User.PasswordHash = BCrypt.Net.BCrypt.HashPassword(request.NewPassword);
+        token.User.EmailVerifiedAt ??= DateTime.UtcNow; // bağlantı bu adrese gitmişti
         token.IsUsed = true;
 
         // Açık oturumları düşür (şifre değişti — eski refresh token'lar artık güvenilmez).

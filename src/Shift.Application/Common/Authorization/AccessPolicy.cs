@@ -15,7 +15,9 @@ using Shift.Application.Features.Auth.Login;
 using Shift.Application.Features.Auth.Logout;
 using Shift.Application.Features.Auth.Refresh;
 using Shift.Application.Features.Auth.Register;
+using Shift.Application.Features.Auth.ResendVerification;
 using Shift.Application.Features.Auth.ResetPassword;
+using Shift.Application.Features.Auth.VerifyEmail;
 using Shift.Application.Features.Availabilities.Create;
 using Shift.Application.Features.Availabilities.Decide;
 using Shift.Application.Features.Availabilities.Delete;
@@ -34,6 +36,7 @@ using Shift.Application.Features.Checklists.Create;
 using Shift.Application.Features.Checklists.Delete;
 using Shift.Application.Features.Checklists.List;
 using Shift.Application.Features.Checklists.Update;
+using Shift.Application.Features.Feedbacks;
 using Shift.Application.Features.Notifications.List;
 using Shift.Application.Features.Notifications.MarkRead;
 using Shift.Application.Features.Overtime.Approvals;
@@ -78,6 +81,7 @@ using Shift.Application.Features.Staff.Reactivate;
 using Shift.Application.Features.Staff.ResendInvite;
 using Shift.Application.Features.Staff.SetRate;
 using Shift.Application.Features.Staff.UpdateAccess;
+using Shift.Application.Features.Subscription;
 using Shift.Application.Features.Tasks.Create;
 using Shift.Application.Features.Tasks.Delete;
 using Shift.Application.Features.Tasks.List;
@@ -124,7 +128,8 @@ public class AccessPolicy
     {
         // Oturumsuz uçlar.
         if (request is RegisterCommand or LoginCommand or RefreshCommand or LogoutCommand
-            or AcceptInviteCommand or ForgotPasswordCommand or ResetPasswordCommand)
+            or AcceptInviteCommand or ForgotPasswordCommand or ResetPasswordCommand
+            or VerifyEmailCommand)
             return;
 
         var me = await AccessScope.LoadAsync(_db, _currentUser, ct);
@@ -139,12 +144,15 @@ public class AccessPolicy
             case UnlockOvertimeRecordCommand:
             case UpdateOvertimeSettingsCommand:
             case UpdateShiftPoolSettingsCommand:
+            case GetSubscriptionQuery:
+            case SendFeedbackCommand:
                 Need(me, Owner);
                 break;
 
             // ── Kendi verisi: kimlik token'dan gelir, kapsamı handler sınırlar ──
             case ListNotificationsQuery:
             case MarkNotificationReadCommand:
+            case ResendVerificationCommand:
             case SubscribePushCommand:
             case UnsubscribePushCommand:
                 break;
@@ -288,11 +296,13 @@ public class AccessPolicy
             // ── Ekip ──
             case CreateStaffCommand c:
                 Need(me, Manager); Branch(me, c.BranchId);
+                await VerifiedAsync(me, ct);
                 if (!me.IsOwner && c.Role <= me.Role)
                     throw new ForbiddenAccessException("Yöneticiyi yalnızca işletme sahibi davet edebilir.");
                 break;
             case ResendInviteCommand c:
                 Need(me, Manager); await SubordinateAsync(me, c.UserId, ct);
+                await VerifiedAsync(me, ct);
                 break;
             case DeactivateStaffCommand c:
                 Need(me, Manager); await SubordinateAsync(me, c.UserId, ct);
@@ -459,6 +469,13 @@ public class AccessPolicy
             throw new ForbiddenAccessException("Kendi kaydın için karar veremezsin; işletme sahibi karar verir.");
         await PersonAsync(me, userId, ct);
         throw new ForbiddenAccessException("Bir yönetici için yalnızca işletme sahibi karar verebilir.");
+    }
+
+    // Sahte adresle açılan hesap üzerinden başkalarına davet e-postası gönderilemesin.
+    private async Task VerifiedAsync(AccessScope me, CancellationToken ct)
+    {
+        if (await _db.Users.AnyAsync(u => u.Id == me.UserId && u.EmailVerifiedAt == null, ct))
+            throw new ForbiddenAccessException("Ekibini davet etmeden önce e-postanı doğrula. Sana gönderdiğimiz bağlantıya tıkla.");
     }
 
     // Yönetici ve kıdemli, vardiyayı/görevi yalnız o şubede çalışan birine verebilir.

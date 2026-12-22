@@ -1,0 +1,99 @@
+using System.Security.Claims;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
+using Shift.API.RateLimiting;
+using Shift.Application.Features.Admin;
+
+namespace Shift.API.Controllers;
+
+// Kurucunun yönetim ekranı. İşletme oturumu burada, yönetim oturumu işletme uçlarında geçmez.
+[ApiController]
+[Route("api/admin")]
+[Authorize(AuthenticationSchemes = AdminAuth.Scheme)]
+public class AdminController : ControllerBase
+{
+    private readonly TenantAdminService _admin;
+    private readonly IConfiguration _config;
+
+    public AdminController(TenantAdminService admin, IConfiguration config)
+    {
+        _admin = admin;
+        _config = config;
+    }
+
+    public record LoginBody(string? Email, string? Password);
+    public record DaysBody(int Days, string? Note);
+    public record PaymentBody(int Months, decimal Amount, string? Note);
+    public record NoteBody(string? Note);
+    public record TalkBody(string? Text, DateOnly? CallBackOn);
+    public record PhoneBody(string? Phone);
+
+    private string Me => User.FindFirstValue(ClaimTypes.Email)!;
+
+    [AllowAnonymous]
+    [EnableRateLimiting(AuthRateLimitPolicies.AuthLogin)]
+    [HttpPost("login")]
+    public IActionResult Login([FromBody] LoginBody body)
+        => AdminAuth.Login(_config, body.Email, body.Password) is { } token
+            ? Ok(new { token })
+            : throw new UnauthorizedAccessException("E-posta ya da şifre hatalı.");
+
+    [HttpGet("tenants")]
+    public async Task<IActionResult> Tenants(CancellationToken ct) => Ok(await _admin.ListAsync(ct));
+
+    [HttpGet("tenants/{id:guid}/history")]
+    public async Task<IActionResult> History(Guid id, CancellationToken ct) => Ok(await _admin.HistoryAsync(id, ct));
+
+    [HttpGet("messages")]
+    public async Task<IActionResult> Messages(CancellationToken ct) => Ok(await _admin.OpenMessagesAsync(ct));
+
+    [HttpPost("messages/{id:guid}/handled")]
+    public async Task<IActionResult> HandleMessage(Guid id, CancellationToken ct)
+    {
+        await _admin.HandleMessageAsync(id, ct);
+        return NoContent();
+    }
+
+    [HttpPost("tenants/{id:guid}/notes")]
+    public async Task<IActionResult> AddNote(Guid id, [FromBody] TalkBody body, CancellationToken ct)
+    {
+        await _admin.AddNoteAsync(id, body.Text, body.CallBackOn, Me, ct);
+        return NoContent();
+    }
+
+    [HttpPost("tenants/{id:guid}/phone")]
+    public async Task<IActionResult> SetPhone(Guid id, [FromBody] PhoneBody body, CancellationToken ct)
+    {
+        await _admin.SetPhoneAsync(id, body.Phone, ct);
+        return NoContent();
+    }
+
+    [HttpPost("tenants/{id:guid}/days")]
+    public async Task<IActionResult> AddDays(Guid id, [FromBody] DaysBody body, CancellationToken ct)
+    {
+        await _admin.AddDaysAsync(id, body.Days, body.Note, Me, ct);
+        return NoContent();
+    }
+
+    [HttpPost("tenants/{id:guid}/payment")]
+    public async Task<IActionResult> Payment(Guid id, [FromBody] PaymentBody body, CancellationToken ct)
+    {
+        await _admin.MarkPaidAsync(id, body.Months, body.Amount, body.Note, Me, ct);
+        return NoContent();
+    }
+
+    [HttpPost("tenants/{id:guid}/suspend")]
+    public async Task<IActionResult> Suspend(Guid id, [FromBody] NoteBody body, CancellationToken ct)
+    {
+        await _admin.SetSuspendedAsync(id, true, body.Note, Me, ct);
+        return NoContent();
+    }
+
+    [HttpPost("tenants/{id:guid}/resume")]
+    public async Task<IActionResult> Resume(Guid id, [FromBody] NoteBody body, CancellationToken ct)
+    {
+        await _admin.SetSuspendedAsync(id, false, body.Note, Me, ct);
+        return NoContent();
+    }
+}

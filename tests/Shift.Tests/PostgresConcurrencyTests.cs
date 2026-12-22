@@ -7,12 +7,21 @@ using Shift.API.Middleware;
 using Shift.Application;
 using Shift.Application.Common;
 using Shift.Application.Common.Interfaces;
+using Shift.Application.Common.Exceptions;
+using Shift.Application.Common.Services;
+using Shift.Application.Features.Admin;
+using Shift.Application.Features.Auth.Register;
+using Shift.Application.Features.Feedbacks;
+using Shift.Application.Features.Branches.Create;
+using Shift.Application.Features.Branches.List;
+using Shift.Application.Features.Subscription;
 using Shift.Application.Features.ShiftPool;
 using Shift.Application.Features.ShiftPool.Take;
 using Shift.Application.Features.Shifts.Create;
 using Shift.Application.Features.TimeClocks.ClockIn;
 using Shift.Domain.Entities;
 using Shift.Infrastructure;
+using Shift.Infrastructure.Background;
 using Shift.Infrastructure.MultiTenancy;
 using Shift.Infrastructure.Persistence;
 using Shift.Infrastructure.Push;
@@ -131,6 +140,54 @@ public class PostgresConcurrencyTests : IClassFixture<PostgresFixture>
     public async Task Modelde_Migrationsiz_Degisiklik_Yok()
         => Assert.False(await AsAsync(Guid.NewGuid(), null, sp =>
             Task.FromResult(sp.GetRequiredService<ShiftDbContext>().Database.HasPendingModelChanges())));
+
+    // Kayıttan ödemeye bütün yol, gerçek istek hattı ve gerçek veritabanıyla.
+    [PostgresFact]
+    public async Task Kayit_Deneme_Salt_Okunur_Odeme()
+    {
+        var mail = $"{Guid.NewGuid():N}@x.com";
+        await using var anonymous = _pg.Services.CreateAsyncScope();
+        var reg = await anonymous.ServiceProvider.GetRequiredService<IMediator>()
+            .Send(new RegisterCommand("Yeni Kafe", 0, "Sahip", mail, "uzun-sifre"));
+        Task<T> Send<T>(IRequest<T> r) => AsAsync(reg.TenantId, reg.UserId, sp => sp.GetRequiredService<IMediator>().Send(r));
+        // Yönetim isteği ve arka plan işi: işletme bağlamı yok.
+        async Task<T> NoTenant<T>(Func<IServiceProvider, Task<T>> f)
+        {
+            await using var scope = _pg.Services.CreateAsyncScope();
+            return await f(scope.ServiceProvider);
+        }
+        Task<T> Admin<T>(Func<TenantAdminService, Task<T>> f) => NoTenant(sp => f(sp.GetRequiredService<TenantAdminService>()));
+        async Task<AdminTenantDto> Row() => (await Admin(a => a.ListAsync(default))).Single(t => t.Id == reg.TenantId);
+
+        await Send(new CreateBranchCommand("Merkez", null, null, null));
+        var row = await Row();
+        Assert.Equal((SubscriptionState.Trial, 30, mail, false, 1, 499m),
+            (row.Status.State, row.Status.DaysLeft, row.OwnerEmail, row.OwnerVerified, row.Branches, row.Monthly));
+
+        await Admin(async a => { await a.AddDaysAsync(reg.TenantId, -31, "deneme bitti", "k@x.com", default); return 0; });
+        await Assert.ThrowsAsync<SubscriptionInactiveException>(() => Send(new CreateBranchCommand("İkinci", null, null, null)));
+        Assert.Single(await Send(new ListBranchesQuery()));
+        Assert.Equal(SubscriptionState.ReadOnly, (await Send(new GetSubscriptionQuery())).Status.State);
+
+        await Admin(async a => { await a.MarkPaidAsync(reg.TenantId, 1, 499, null, "k@x.com", default); return 0; });
+        await Send(new CreateBranchCommand("İkinci", null, null, null));
+        Assert.Equal(SubscriptionState.Active, (await Row()).Status.State);
+        Assert.Equal([SubscriptionEventType.Paid, SubscriptionEventType.TimeAdded],
+            (await Admin(a => a.EventsAsync(reg.TenantId, default))).Select(e => e.Type));
+
+        // Mesaj ve görüşme notu, gerçek sorgularla.
+        await AsAsync(reg.TenantId, reg.UserId, async sp => { await sp.GetRequiredService<IMediator>().Send(new SendFeedbackCommand(FeedbackKind.Idea, "Koyu tema")); return 0; });
+        await Admin(async a => { await a.AddNoteAsync(reg.TenantId, "Konuştuk", DateOnly.FromDateTime(BusinessTime.Now()), "k@x.com", default); return 0; });
+        await Admin(async a => { await a.SetPhoneAsync(reg.TenantId, "0532 123 45 67", default); return 0; });
+        row = await Row();
+        Assert.Equal((new SetupProgress(false, true, false, false, false), "0532 123 45 67"), (row.Setup, row.OwnerPhone));
+        Assert.Equal([AttentionReason.CallBack, AttentionReason.Message], row.Attention);
+        var message = (await Admin(a => a.OpenMessagesAsync(default))).Single(m => m.TenantId == reg.TenantId);
+        await Admin(async a => { await a.HandleMessageAsync(message.Id, default); return 0; });
+        var history = await Admin(a => a.HistoryAsync(reg.TenantId, default));
+        Assert.Equal((1, true), (history.Notes.Count, history.Messages.Single().HandledAt is not null));
+        await NoTenant(sp => sp.GetRequiredService<SubscriptionReminders>().RunAsync(DateTime.UtcNow, default));
+    }
 
     [PostgresFact]
     public async Task Ayni_Anda_Giris_Tek_Kayit_Olusturur()

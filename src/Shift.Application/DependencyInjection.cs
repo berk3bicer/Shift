@@ -14,8 +14,9 @@ public static class DependencyInjection
         services.AddMediatR(cfg =>
         {
             cfg.RegisterServicesFromAssembly(assembly);
-            // Sıra önemli: önce yetki, sonra doğrulama, en içte işletme kilidi.
+            // Sıra önemli: önce yetki, sonra abonelik (salt okunur mu), doğrulama, en içte işletme kilidi.
             cfg.AddOpenBehavior(typeof(Common.Behaviors.AuthorizationBehavior<,>));
+            cfg.AddOpenBehavior(typeof(Common.Behaviors.SubscriptionBehavior<,>));
             cfg.AddOpenBehavior(typeof(Common.Behaviors.ValidationBehavior<,>));
             cfg.AddOpenBehavior(typeof(Common.Behaviors.TenantLockBehavior<,>));
         });
@@ -35,6 +36,12 @@ public static class DependencyInjection
 
         // Davet gönderimi — CreateStaff (ilk davet) ve resend-invite paylaşır.
         services.AddScoped<Common.Interfaces.IInvitationService, Common.Services.InvitationService>();
+
+        // E-posta doğrulama bağlantısı — kayıt ve "yeniden gönder" paylaşır.
+        services.AddScoped<Common.Services.EmailVerificationService>();
+
+        // Kurucunun yönetim ekranı (işletme oturumundan ayrı).
+        services.AddScoped<Features.Admin.TenantAdminService>();
 
         return services;
     }

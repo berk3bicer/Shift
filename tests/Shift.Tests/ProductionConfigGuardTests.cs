@@ -38,6 +38,24 @@ public class ProductionConfigGuardTests
         Assert.StartsWith(key, Assert.Single(Problems(values)));
     }
 
+    // Yönetim ekranı isteğe bağlı; yarım ya da bilinen değerle açılmaz.
+    [Fact]
+    public void Yonetim_Girisi_Ya_Tam_Verilir_Ya_Hic()
+    {
+        var hash = BCrypt.Net.BCrypt.HashPassword("uzun-bir-sifre", 4);
+        List<string> With(string? email, string? value)
+        {
+            var values = Valid();
+            values["Admin:Email"] = email;
+            values["Admin:PasswordHash"] = value;
+            return Problems(values).ToList();
+        }
+        Assert.Empty(With("a@b.com", hash));
+        Assert.StartsWith("Admin:Email", Assert.Single(With("", hash)));
+        Assert.StartsWith("Admin:PasswordHash", Assert.Single(With("a@b.com", "acik-sifre")));
+        Assert.StartsWith("Admin:PasswordHash", Assert.Single(With("a@b.com", AdminAuth.DevelopmentHash)));
+    }
+
     // İç hata metni (SQL, dosya yolu) dışarı sızmaz; iş kuralı mesajı aynen gider.
     [Fact]
     public void Sunucu_Hatasinin_Ic_Metni_Gosterilmez()

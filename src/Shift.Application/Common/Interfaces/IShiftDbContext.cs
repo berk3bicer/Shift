@@ -33,6 +33,9 @@ public interface IShiftDbContext
     DbSet<ShiftSwap> ShiftSwaps { get; }
     DbSet<ShiftPoolSettings> ShiftPoolSettings { get; }
     DbSet<OneTimeToken> OneTimeTokens { get; }
+    DbSet<SubscriptionEvent> SubscriptionEvents { get; }
+    DbSet<TenantNote> TenantNotes { get; }
+    DbSet<Feedback> Feedbacks { get; }
 
     Task<int> SaveChangesAsync(CancellationToken cancellationToken = default);
 }

@@ -84,7 +84,7 @@ export default function AnnouncementsBoard({
 
   const sortedAnns = [...announcements].sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
   const audienceOf = (role: number | null) =>
-    role === null ? null : role === 1 ? "Yöneticiler" : role === 2 ? "Mutfak ve bar ekibi" : "Özel rol";
+    role === null ? null : role === 1 ? "Yöneticiler" : role === 2 ? "Kıdemliler" : role === 3 ? "Personel" : "Özel rol";
   const publishButton = (
     <Button type="button" leftIcon={<Plus />} onClick={() => setIsModalOpen(true)}>
       Duyuru yayınla
@@ -171,7 +171,8 @@ export default function AnnouncementsBoard({
                 >
                   <option value="all">Tüm şube</option>
                   <option value={1}>Yalnız yöneticiler</option>
-                  <option value={2}>Yalnız mutfak ve bar ekibi</option>
+                  <option value={2}>Yalnız kıdemliler</option>
+                  <option value={3}>Yalnız personel</option>
                 </Select>
               </Field>
             </ModalBody>

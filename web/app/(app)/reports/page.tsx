@@ -1,3 +1,4 @@
+import { requireManager } from "@/lib/require-manager";
 import { getOvertimeSummary, getStaff } from "@/lib/api-server";
 import OvertimeSummaryBoard from "@/components/reports/OvertimeSummaryBoard";
 import { todayIso } from "@/lib/date";
@@ -12,6 +13,7 @@ export default async function ReportsPage() {
   // her personel için paralel çağırıyoruz (Availability ile aynı N+1 deseni).
   // İçinde bulunulan ayın ilk ve son günü (date-only "yyyy-MM-dd"). Ay seçici Faz 2
   // (server component; seçici client'a çevirmeyi gerektirir — şimdilik doğru ay yeter).
+  await requireManager();
   const [y, mm] = todayIso().split("-").map(Number);
   const m = mm - 1; // 0-indexed
   const pad = (n: number) => String(n).padStart(2, "0");

@@ -1,8 +1,7 @@
 import { NextResponse } from "next/server";
+import { API_BASE_URL, clientHeaders } from "@/lib/backend";
 import { setSession } from "@/lib/session";
 import type { LoginResponse, ProblemDetails } from "@/lib/types";
-
-const BASE_URL = process.env.API_BASE_URL ?? "http://localhost:5203";
 
 // BFF register: tarayıcı buraya (same-origin) POST'lar → biz .NET'e /api/auth/register
 // gönderir. Backend YALNIZ {tenantId, userId} döner (token DÖNMEZ) → başarıda aynı
@@ -15,9 +14,9 @@ export async function POST(req: Request) {
   }
 
   // 1) Kayıt (yeni Tenant + Owner User + Owner rolü)
-  const regRes = await fetch(`${BASE_URL}/api/auth/register`, {
+  const regRes = await fetch(`${API_BASE_URL}/api/auth/register`, {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
+    headers: { "Content-Type": "application/json", ...clientHeaders(req.headers) },
     body: JSON.stringify({
       businessName: body.businessName,
       businessType: body.businessType ?? 0,
@@ -38,9 +37,9 @@ export async function POST(req: Request) {
   }
 
   // 2) Otomatik oturum: aynı kimlikle login → token cookie'ye (login route ile aynı desen)
-  const loginRes = await fetch(`${BASE_URL}/api/auth/login`, {
+  const loginRes = await fetch(`${API_BASE_URL}/api/auth/login`, {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
+    headers: { "Content-Type": "application/json", ...clientHeaders(req.headers) },
     body: JSON.stringify({ email: body.email, password: body.password }),
     cache: "no-store",
   });
@@ -54,7 +53,7 @@ export async function POST(req: Request) {
   }
 
   const data = (await loginRes.json()) as LoginResponse;
-  await setSession(data.token); // token cookie'ye; gövdeye koymuyoruz
+  await setSession(data); // token'lar cookie'ye; gövdeye koymuyoruz
 
   return NextResponse.json({ ok: true });
 }

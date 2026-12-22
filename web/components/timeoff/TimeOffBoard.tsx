@@ -32,10 +32,12 @@ function dayCount(startIso: string, endIso: string): number {
 
 export default function TimeOffBoard({
   initialRequests,
+  canDecideOwn,
   currentUserId,
   currentUserName,
 }: {
   initialRequests: TimeOffRequestDto[];
+  canDecideOwn: boolean; // yalnız sahip kendi talebini sonuçlandırır
   currentUserId: string;
   currentUserName: string | null;
 }) {
@@ -144,7 +146,10 @@ export default function TimeOffBoard({
                     </div>
                     <div className="flex shrink-0 items-center gap-2 pl-11 sm:pl-0">
                       <Badge tone={status.tone} dot>{status.label}</Badge>
-                      {req.status === TimeOffStatus.Pending && (
+                      {req.status === TimeOffStatus.Pending && !canDecideOwn && req.userId === currentUserId && (
+                        <span className="text-xs text-muted">İşletme sahibi karar verecek</span>
+                      )}
+                      {req.status === TimeOffStatus.Pending && (canDecideOwn || req.userId !== currentUserId) && (
                         <>
                           <Button
                             type="button"

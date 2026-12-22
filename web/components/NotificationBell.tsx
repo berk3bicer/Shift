@@ -8,7 +8,14 @@ import {
   CalendarDays,
   CircleCheck,
   Clock,
+  ClipboardCheck,
   ListTodo,
+  NotebookPen,
+  UserCheck,
+  UserPlus,
+  Wallet,
+  Volume2,
+  VolumeX,
   Megaphone,
   Palmtree,
   Repeat,
@@ -17,29 +24,53 @@ import {
 import type { NotificationDto } from "@/lib/types";
 import { markNotificationAsRead, fetchNotifications } from "@/lib/api-client";
 import { cn } from "@/lib/cn";
+import { notificationTarget } from "@/lib/notification-target";
+import { disablePush, enablePush, getPushState, type PushState } from "@/lib/push-client";
+import { isSoundEnabled, playNotificationSound, setSoundEnabled, unlockNotificationSound } from "@/lib/notification-sound";
 
 // Zili canlı tutan poll aralığı. SignalR/websocket bu turun kapsamı değil (#13 gap);
 // yeni duyuru F5 olmadan makul gecikmeyle düşsün diye hafif polling yeterli.
-const POLL_MS = 45_000;
+const POLL_MS = 20_000;       // sekme açıkken
+const POLL_HIDDEN_MS = 60_000; // arka planda (telefon kilitliyken tarayıcı zaten kısar)
 
-// Backend NotificationType enum'ı (int) → başlık + ikon + tıklama hedefi.
+// Backend NotificationType enum'ı (int) → başlık + ikon. Tıklama hedefi role bağlı: lib/notification-target.ts
 // 0=ShiftPublished, 1=LateClockIn, 2=TaskAssigned, 3=TaskCompleted, 4=AnnouncementPosted,
 // 5=ShiftUpForGrabs, 6=ShiftPoolActionRequested, 7=ShiftTaken, 8=ShiftPoolApproved,
 // 9=ShiftPoolRejected, 10=TimeOffRequested, 11=TimeOffApproved, 12=TimeOffRejected.
-const NOTIFICATION_META: Record<number, { label: string; href: string; icon: LucideIcon }> = {
-  0: { label: "Vardiya programı yayınlandı", href: "/schedule", icon: CalendarDays },
-  1: { label: "Geç giriş", href: "/timeclock", icon: Clock },
-  2: { label: "Görev atandı", href: "/tasks", icon: ListTodo },
-  3: { label: "Görev tamamlandı", href: "/tasks", icon: CircleCheck },
-  4: { label: "Yeni duyuru", href: "/announcements", icon: Megaphone },
-  5: { label: "Havuzda açık vardiya", href: "/schedule", icon: Repeat },
-  6: { label: "Vardiya onayı bekliyor", href: "/schedule", icon: Repeat },
-  7: { label: "Vardiya dolduruldu", href: "/schedule", icon: Repeat },
-  8: { label: "Vardiya talebin onaylandı", href: "/schedule", icon: Repeat },
-  9: { label: "Vardiya talebin reddedildi", href: "/schedule", icon: Repeat },
-  10: { label: "İzin talebi", href: "/timeoff", icon: Palmtree },
-  11: { label: "İzin onaylandı", href: "/timeoff", icon: Palmtree },
-  12: { label: "İzin reddedildi", href: "/timeoff", icon: Palmtree },
+const NOTIFICATION_META: Record<number, { label: string; icon: LucideIcon }> = {
+  0: { label: "Vardiya programı yayınlandı", icon: CalendarDays },
+  1: { label: "Geç giriş", icon: Clock },
+  2: { label: "Görev atandı", icon: ListTodo },
+  3: { label: "Görev tamamlandı", icon: CircleCheck },
+  4: { label: "Yeni duyuru", icon: Megaphone },
+  5: { label: "Havuzda açık vardiya", icon: Repeat },
+  6: { label: "Vardiya onayı bekliyor", icon: Repeat },
+  7: { label: "Vardiya dolduruldu", icon: Repeat },
+  8: { label: "Vardiya talebin onaylandı", icon: Repeat },
+  9: { label: "Vardiya talebin reddedildi", icon: Repeat },
+  10: { label: "İzin talebi", icon: Palmtree },
+  11: { label: "İzin onaylandı", icon: Palmtree },
+  12: { label: "İzin reddedildi", icon: Palmtree },
+  13: { label: "Vardiyan güncellendi", icon: CalendarDays },
+  14: { label: "Vardiyan iptal edildi", icon: CalendarDays },
+  15: { label: "Geç giriş / erken çıkış onaylandı", icon: Clock },
+  16: { label: "Puantaj kaydın düzeltildi", icon: Clock },
+  17: { label: "Fazla mesai onaylandı", icon: Wallet },
+  18: { label: "Bordro dönemin kapandı", icon: Wallet },
+  19: { label: "Pozisyonun değişti", icon: UserCheck },
+  20: { label: "Yeni ekip üyesi katıldı", icon: UserPlus },
+  21: { label: "Vardiyan yaklaşıyor", icon: Clock },
+  22: { label: "Çıkış yapılmadı", icon: Clock },
+  23: { label: "Giriş yapılmadı", icon: Clock },
+  24: { label: "Vardiya defterine yeni not", icon: NotebookPen },
+  25: { label: "Müsaitlik onayı bekliyor", icon: CalendarDays },
+  26: { label: "Kontrol listesi tamamlandı", icon: ClipboardCheck },
+  27: { label: "Vardiya takası önerildi", icon: Repeat },
+  28: { label: "Takas onay aşamasında", icon: Repeat },
+  29: { label: "Vardiya takası onaylandı", icon: Repeat },
+  30: { label: "Vardiya takası sonuçlandı", icon: Repeat },
+  31: { label: "Müsaitliğin onaylandı", icon: CalendarDays },
+  32: { label: "Müsaitliğin onaylanmadı", icon: CalendarDays },
 };
 
 function relativeTime(iso: string): string {
@@ -52,20 +83,38 @@ function relativeTime(iso: string): string {
   return date.toLocaleDateString("tr-TR", { day: "numeric", month: "short" });
 }
 
-// align: "right" → panel zilin sağ kenarına yaslanır (personel başlığı).
+// align: "right" → panel zilin sağ kenarına yaslanır (personel başlığı). Telefonda zilin sağındaki
+// çıkış düğmesi kadar (42px) taşar; yoksa panel ekranın solundan kesilir.
 // "responsive" → mobilde sağa, masaüstünde (zil kenar menünün tepesinde) sola yaslanıp
 // içerik alanına doğru açılır.
 export default function NotificationBell({
   initialNotifications,
+  roles,
   align = "right",
 }: {
   initialNotifications: NotificationDto[];
+  roles: string[];
   align?: "right" | "responsive";
 }) {
   const router = useRouter();
   const [notifications, setNotifications] = useState<NotificationDto[]>(initialNotifications);
   const [isOpen, setIsOpen] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
+  // Yalnız açılır panelde kullanılır (SSR'da render edilmez) → lazy init hydration riski yok.
+  const [soundOn, setSoundOn] = useState(() => isSoundEnabled());
+  const [pushState, setPushState] = useState<PushState>("unsupported");
+  const [pushBusy, setPushBusy] = useState(false);
+  const [pushError, setPushError] = useState<string | null>(null);
+  // Daha önce görülmüş id'ler: yalnız GERÇEKTEN yeni gelenler ses çalar.
+  const seenRef = useRef<Set<string>>(new Set(initialNotifications.map((n) => n.id)));
+
+  useEffect(() => {
+    // Tarayıcı sesi etkileşimsiz engeller: ilk dokunuşta ses motorunu uyandır.
+    void getPushState().then(setPushState);
+    const unlock = () => unlockNotificationSound();
+    window.addEventListener("pointerdown", unlock, { once: true });
+    return () => window.removeEventListener("pointerdown", unlock);
+  }, []);
 
   // Optimistic okundu işaretlerini poll ezmesin: yerel olarak okunmuş id'leri tut,
   // sunucudan gelen listeye uygula (backend commit'i yakalayana kadar flicker olmasın).
@@ -77,10 +126,24 @@ export default function NotificationBell({
     let cancelled = false;
 
     async function refresh() {
-      if (document.hidden) return;
       try {
         const fresh = await fetchNotifications();
         if (cancelled) return;
+        // Yeni + okunmamış bildirim varsa ses çal (ve sekme arkadaysa sistem bildirimi göster).
+        const incoming = fresh.filter((n) => !n.isRead && !seenRef.current.has(n.id));
+        fresh.forEach((n) => seenRef.current.add(n.id));
+        if (incoming.length > 0) {
+          playNotificationSound();
+          if (document.hidden && typeof Notification !== "undefined" && Notification.permission === "granted") {
+            const first = incoming[0];
+            const note = new Notification(NOTIFICATION_META[first.type]?.label ?? "Yeni bildirim", {
+              body: incoming.length > 1 ? `${first.message} (+${incoming.length - 1} bildirim daha)` : first.message,
+              icon: "/icon-192x192.png",
+              tag: "shiftle-notification",
+            });
+            note.onclick = () => { window.focus(); note.close(); };
+          }
+        }
         setNotifications(
           fresh.map((n) => (readIdsRef.current.has(n.id) ? { ...n, isRead: true } : n)),
         );
@@ -89,7 +152,8 @@ export default function NotificationBell({
       }
     }
 
-    const timer = setInterval(refresh, POLL_MS);
+    const timer = setInterval(() => { if (!document.hidden) refresh(); }, POLL_MS);
+    const hiddenTimer = setInterval(() => { if (document.hidden) refresh(); }, POLL_HIDDEN_MS);
     // Sekmeye geri dönünce hemen tazele (bekleyen aralığı bekleme).
     const onVisible = () => {
       if (!document.hidden) refresh();
@@ -99,6 +163,7 @@ export default function NotificationBell({
     return () => {
       cancelled = true;
       clearInterval(timer);
+      clearInterval(hiddenTimer);
       document.removeEventListener("visibilitychange", onVisible);
     };
   }, []);
@@ -136,10 +201,7 @@ export default function NotificationBell({
 
     setIsOpen(false);
 
-    const target = NOTIFICATION_META[notif.type]?.href;
-    if (target) {
-      router.push(target);
-    }
+    router.push(notificationTarget(notif.type, roles));
   };
 
   return (
@@ -167,17 +229,68 @@ export default function NotificationBell({
         <div
           className={cn(
             "absolute top-full z-50 mt-2 w-[min(22rem,calc(100vw-1.5rem))] animate-pop-in overflow-hidden origin-top-right lg:origin-top-left rounded-xl border border-line bg-surface shadow-float",
-            align === "responsive" ? "right-0 lg:left-0 lg:right-auto" : "right-0",
+            align === "responsive" ? "right-0 lg:left-0 lg:right-auto" : "-right-[42px] sm:right-0",
           )}
         >
           <div className="flex items-center justify-between border-b border-line px-4 py-3">
             <h3 className="text-sm font-semibold text-ink">Bildirimler</h3>
-            {unreadCount > 0 && (
-              <span className="rounded-md bg-accent-soft px-1.5 py-0.5 text-xs font-medium text-accent-ink tabular-nums">
-                {unreadCount} yeni
-              </span>
-            )}
+            <div className="flex items-center gap-2">
+              {unreadCount > 0 && (
+                <span className="rounded-md bg-accent-soft px-1.5 py-0.5 text-xs font-medium text-accent-ink tabular-nums">
+                  {unreadCount} yeni
+                </span>
+              )}
+              <button
+                type="button"
+                onClick={() => {
+                  const next = !soundOn;
+                  setSoundOn(next);
+                  setSoundEnabled(next);
+                  unlockNotificationSound();
+                  if (next) playNotificationSound(); // açınca örnek çal
+                }}
+                aria-label={soundOn ? "Bildirim sesini kapat" : "Bildirim sesini aç"}
+                aria-pressed={soundOn}
+                className="flex size-8 items-center justify-center rounded-lg text-muted transition-colors hover:bg-ink/[0.05] hover:text-ink"
+              >
+                {soundOn ? <Volume2 aria-hidden="true" className="size-4" /> : <VolumeX aria-hidden="true" className="size-4" />}
+              </button>
+            </div>
           </div>
+          {(pushState === "available" || pushState === "subscribed" || pushState === "denied") && (
+            <div className="border-b border-line bg-subtle px-4 py-2 text-xs text-muted">
+              {pushState === "denied" ? (
+                <p>Telefon bildirimleri tarayıcı ayarlarında engellenmiş. İzni oradan açabilirsin.</p>
+              ) : (
+                <div className="flex items-center justify-between gap-3">
+                  <p>
+                    {pushState === "subscribed"
+                      ? "Telefon bildirimi açık: uygulama kapalıyken de ses gelir."
+                      : "Uygulama kapalıyken de ses ve bildirim gelsin."}
+                  </p>
+                  <button
+                    type="button"
+                    disabled={pushBusy}
+                    onClick={async () => {
+                      setPushBusy(true);
+                      setPushError(null);
+                      try {
+                        setPushState(pushState === "subscribed" ? await disablePush() : await enablePush());
+                      } catch {
+                        setPushError("Bildirim açılamadı. Daha sonra tekrar dene.");
+                      } finally {
+                        setPushBusy(false);
+                      }
+                    }}
+                    className="shrink-0 rounded-md px-2 py-1 font-medium text-ink transition-colors hover:bg-ink/[0.06] disabled:opacity-50"
+                  >
+                    {pushState === "subscribed" ? "Kapat" : "Aç"}
+                  </button>
+                </div>
+              )}
+              {pushError && <p className="mt-1 text-danger-ink">{pushError}</p>}
+            </div>
+          )}
 
           <div className="max-h-[min(24rem,60vh)] overflow-y-auto">
             {notifications.length === 0 ? (

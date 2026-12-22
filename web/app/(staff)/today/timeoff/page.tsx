@@ -1,5 +1,5 @@
 import { getMe, getMyTimeOffRequests } from "@/lib/api-server";
-import { PageHeader } from "@/components/ui";
+import { ButtonLink, PageHeader } from "@/components/ui";
 import StaffTimeOff from "@/components/staff/StaffTimeOff";
 
 export const metadata = { title: "İzin talebi | Shiftle" };
@@ -11,7 +11,15 @@ export default async function StaffTimeOffPage() {
 
   return (
     <div>
-      <PageHeader title="İzin" description="Yeni izin talebi oluştur, önceki taleplerinin durumuna bak." />
+      <PageHeader
+        title="İzin"
+        description="Yeni izin talebi oluştur, önceki taleplerinin durumuna bak."
+        actions={
+          <ButtonLink href="/today/availability" variant="secondary" size="sm">
+            Müsaitliğim
+          </ButtonLink>
+        }
+      />
       <StaffTimeOff userId={me.userId} initialRequests={requests} />
     </div>
   );

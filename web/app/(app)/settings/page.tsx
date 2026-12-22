@@ -1,4 +1,4 @@
-import { getOvertimeSettings } from "@/lib/api-server";
+import { getMe, getOvertimeSettings, getShiftPoolSettings } from "@/lib/api-server";
 import OvertimeSettingsForm from "@/components/settings/OvertimeSettingsForm";
 import { Metadata } from "next";
 
@@ -7,9 +7,17 @@ export const metadata: Metadata = {
 };
 
 export default async function SettingsPage() {
-  const settings = await getOvertimeSettings();
+  const [settings, pool, me] = await Promise.all([
+    getOvertimeSettings(),
+    getShiftPoolSettings(),
+    getMe(),
+  ]);
 
   return (
-    <OvertimeSettingsForm initialSettings={settings} />
+    <OvertimeSettingsForm
+      initialSettings={settings}
+      poolMode={pool.approvalMode}
+      canEditPool={me.roles.includes("Owner")}
+    />
   );
 }

@@ -2,7 +2,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getMe, getNotifications, getBranches, ApiError } from "@/lib/api-server";
 import { selectBranch } from "@/lib/branch";
-import { isManager } from "@/lib/roles";
+import { canOpenPanel, isOwner } from "@/lib/roles";
 import NotificationBell from "@/components/NotificationBell";
 import BranchSwitcher from "@/components/BranchSwitcher";
 import ShiftleMark from "@/components/brand/ShiftleMark";
@@ -32,23 +32,23 @@ export default async function AppLayout({ children }: { children: React.ReactNod
     const me = await getMe();
     // GUARD: Staff bu yönetici route grubuna girmemeli. getBranches/getStaff gibi
     // M/O-only uçları çağırmadan ÖNCE yönlendir — yoksa Staff'a 403 → 500 (eski bug).
-    if (!isManager(me.roles)) {
+    if (!canOpenPanel(me.roles)) {
       staff = true;
     } else {
       name = me.name ?? "";
       roles = me.roles;
       notifications = await getNotifications();
       branches = await getBranches();
-      // Kurulum yapılmamış yönetici (0 şube) doğrudan /dashboard yazsa şube seçici boş
+      // Kurulum yapılmamış sahip (0 şube; şubeyi yalnız sahip açar) doğrudan /dashboard yazsa şube seçici boş
       // kalır → kuruluma yolla (Part C emniyet ağı; kök yönlendirmeyle aynı karar).
-      if (branches.length === 0) {
+      if (branches.length === 0 && isOwner(me.roles)) {
         needsOnboarding = true;
       } else {
         currentBranchId = (await selectBranch(branches))?.id ?? "";
       }
     }
   } catch (e) {
-    if (e instanceof ApiError && e.status === 401) redirect("/login");
+    if (e instanceof ApiError && e.status === 401) redirect("/login?oturum=bitti");
     throw e;
   }
   if (staff) redirect("/today");
@@ -60,6 +60,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
     <div className="min-h-dvh bg-canvas">
       <header className="fixed inset-x-0 top-0 z-40 flex h-14 items-center gap-1 border-b border-line bg-surface/90 px-2 backdrop-blur-md [--bell-bg:var(--color-surface)] lg:right-auto lg:w-64 lg:border-r lg:bg-sidebar lg:px-3 lg:backdrop-blur-none lg:[--bell-bg:var(--color-sidebar)]">
         <MobileNav
+          roles={roles}
           branchSwitcher={<BranchSwitcher branches={branches} currentId={currentBranchId} />}
           userCard={<UserCard name={name} role={role} />}
         />
@@ -72,17 +73,17 @@ export default async function AppLayout({ children }: { children: React.ReactNod
           <Wordmark className="text-[19px] text-ink" />
         </Link>
         <div className="ml-auto">
-          <NotificationBell initialNotifications={notifications} align="responsive" />
+          <NotificationBell initialNotifications={notifications} roles={roles} align="responsive" />
         </div>
       </header>
 
       <aside className="fixed bottom-0 left-0 top-14 z-30 hidden w-64 flex-col border-r border-line bg-sidebar lg:flex">
         <div className="shrink-0 px-3 pt-3">
           <BranchSwitcher branches={branches} currentId={currentBranchId} />
-          <CommandMenu />
+          <CommandMenu roles={roles} />
         </div>
         <div className="min-h-0 flex-1 overflow-y-auto px-3 pb-3 pt-5">
-          <SidebarNav />
+          <SidebarNav roles={roles} />
         </div>
         <div className="shrink-0 border-t border-line p-2">
           <UserCard name={name} role={role} />

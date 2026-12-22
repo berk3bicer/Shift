@@ -29,9 +29,14 @@ export default async function StaffShiftsPage() {
         title="Vardiyalarım"
         description="Önümüzdeki 4 haftanın programı."
         actions={
-          <ButtonLink href="/today/pool" variant="secondary" size="sm">
-            Vardiya havuzu
-          </ButtonLink>
+          <div className="flex gap-2">
+            <ButtonLink href="/today/trades" variant="secondary" size="sm">
+              Takas
+            </ButtonLink>
+            <ButtonLink href="/today/pool" variant="secondary" size="sm">
+              Vardiya havuzu
+            </ButtonLink>
+          </div>
         }
       />
 

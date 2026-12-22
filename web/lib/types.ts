@@ -14,6 +14,7 @@ export interface MeResponse {
   name: string | null;
   roles: string[]; // ["Owner"] | ["Manager"] ...
   branchId: string | null; // birincil şube (Staff clock-in için); Owner'da null
+  branches: { id: string; name: string }[]; // çalıştığı şubeler; Owner'da boş
 }
 
 export interface BranchDto {
@@ -29,6 +30,8 @@ export interface BranchDto {
 export enum ShiftStatus {
   Draft = 0,
   Published = 1,
+  UpForGrabs = 2, // sahibi havuza sundu
+  Filled = 3, // havuzdan alındı
 }
 
 export interface ShiftDto {
@@ -84,6 +87,13 @@ export const ASSIGNABLE_ROLES: { value: RoleType; label: string; description: st
   { value: RoleType.Manager, label: "Yönetici", description: "İzin onaylar, personel ekler, rapor görür" },
 ];
 
+// Şubenin dönen QR kodu (GET /api/timeclocks/qr?branchId=). ~20 sn'de yenilenir.
+export interface ClockQrDto {
+  token: string;
+  stepSeconds: number;
+  secondsLeft: number;
+}
+
 // Ekip üyesi (GET /api/staff). Atama dropdown'unu besler.
 export interface StaffDto {
   id: string;
@@ -93,6 +103,9 @@ export interface StaffDto {
   positionName: string | null;
   roles: number[];
   isActive: boolean;
+  hourlyRateOverride: number | null; // kişiye özel saat ücreti (null = pozisyon ücreti)
+  branchIds: string[]; // çalıştığı/yönettiği şubeler (sahipte boş = hepsi)
+  inviteAccepted: boolean; // pasif + true = ayrılmış (yeniden açılır); pasif + false = davet bekliyor
 }
 
 // Removed old TaskDto
@@ -123,6 +136,25 @@ export interface AvailabilityDto {
   startTime: string; // "HH:mm" veya "HH:mm:ss"
   endTime: string;
   reason: string | null;
+  status: AvailabilityStatus;
+}
+
+export enum AvailabilityStatus {
+  Pending = 0, // personel bildirdi, yönetici kararı bekliyor
+  Approved = 1, // müsaitliğe yazıldı
+  Rejected = 2,
+}
+
+// Yöneticinin onay kuyruğu (GET /api/availabilities/pending).
+export interface PendingAvailabilityDto {
+  id: string;
+  userId: string;
+  userFullName: string;
+  dayOfWeek: DayOfWeek;
+  startTime: string;
+  endTime: string;
+  reason: string | null;
+  conflictCount: number; // o saatlere denk gelen ilerideki planlı vardiya sayısı
 }
 
 // ── İzin (Time Off) ──
@@ -160,9 +192,19 @@ export interface TimeClockDto {
   branchId: string;
   checkInTime: string; // ISO
   checkOutTime: string | null; // ISO (null = halen içeride/açık kayıt)
-  method: string; // "QR" | "PIN" (backend ClockMethod)
+  method: string; // "QR" | "PIN" | "Manual" (backend ClockMethod)
   isLate: boolean;
   workedMinutes: number | null; // checkOutTime doluysa hesaplanır
+  scheduledStart: string | null; // eşleşen planlı vardiya (plansız girişte null)
+  scheduledEnd: string | null;
+  lateApproved: boolean; // yönetici: geç giriş haberimdeydi (kesinti yok)
+  earlyLeaveApproved: boolean;
+  paidMinutes: number | null; // bordroya esas süre (tolerans + onay + yuvarlama + mola uygulanmış)
+  breakMinutes: number; // otomatik düşülen mola
+  corrected: boolean; // yönetici düzeltti
+  correctionNote: string | null;
+  originalCheckInTime: string | null;
+  originalCheckOutTime: string | null;
 }
 
 // ── Mesai Hesaplama (Overtime) ──
@@ -174,6 +216,14 @@ export interface OvertimeSettingsDto {
   nightEnd: string;   // "HH:mm" — gece penceresi sonu (backend zorunlu)
   weekendMultiplier: number;
   holidayMultiplier: number;
+  lateGraceMinutes: number; // geç giriş toleransı (dk): içindeyse kesinti yok
+  earlyLeaveGraceMinutes: number; // erken çıkış toleransı (dk)
+  requireQrClock: boolean; // true → giriş/çıkış yalnız şubenin QR'ıyla
+  clockRoundingMinutes: number; // 0 | 5 | 10 | 15: ücretlendirilen giriş-çıkış en yakın dakikaya
+  autoBreakAfterHours: number; // ücrete esas süre bunu aşarsa mola düşülür (0 = kapalı)
+  autoBreakMinutes: number;
+  requireOvertimeApproval: boolean; // onaysız fazla mesaili haftası olan dönem kapatılamaz
+  premiumOnlyAffectedHours: boolean; // gece/hafta sonu/tatil primi yalnız o saatlere
 }
 
 // Backend StaffOvertimeSummary ile birebir (tek personel, tek dönem; canlı hesap).
@@ -189,10 +239,12 @@ export interface OvertimeSummaryDto {
   overtimeMultiplier: number | null;
   nightPremium: number | null;
   weekendPremium: number | null;
+  holidayPremium: number | null;
   grossAmount: number | null;
 }
 
 export interface OvertimeWeekSnapshotDto {
+  approved?: boolean; // canlı özetten gelir (donmuş kayıtta yok): fazla mesai onayı
   weekStart: string;
   weekEnd: string;
   totalHours: number;
@@ -213,6 +265,7 @@ export interface OvertimeRecordDto {
   overtimeMultiplier: number | null;
   nightPremium: number | null;
   weekendPremium: number | null;
+  holidayPremium: number | null;
   grossAmount: number | null;
   isLocked: boolean;
   lockedAt: string | null;
@@ -377,6 +430,16 @@ export interface ShiftPoolItemDto {
   notes: string | null;
 }
 
+// Havuza bıraktığım, henüz alınmamış vardiya (GET /api/shift-pool/mine).
+export interface MyPoolOfferDto {
+  shiftId: string;
+  branchName: string;
+  positionName: string;
+  startTime: string; // ISO
+  endTime: string; // ISO
+  awaitingApproval: boolean; // yönetici onaylayınca havuza düşer
+}
+
 // Give/Take/Approve/Reject dönüşü — backend ShiftSwapDto ile birebir.
 export interface ShiftSwapDto {
   id: string;
@@ -404,3 +467,78 @@ export interface NotificationDto {
 
 
 
+
+// Havuz talebi (approve/reject yanıtı) — backend ShiftSwapDto.
+// type: 0=Give(sunma) 1=Take(alma) olarak backend enum'una bakın; status: 0=Pending 1=Approved 2=Rejected.
+export interface ShiftSwapDto {
+  id: string;
+  shiftId: string;
+  requestedByUserId: string;
+  requestedByUserName: string;
+  type: number;
+  status: number;
+  shiftStatus: number;
+  createdAt: string;
+}
+
+// Havuz onay modu (GET /api/shift-pool-settings). 0=Open 1=ApprovalRequired 2=Closed.
+export interface ShiftPoolSettingsDto {
+  approvalMode: number;
+}
+
+// Yönetici onay kuyruğu satırı (GET /api/shift-pool/pending) — backend PendingShiftSwapDto.
+// type: 0=Give (sahibi vardiyayı havuza sundu), 1=Take (biri vardiyayı almak istiyor).
+// Onay/red için kimlik: swapId (shiftId DEĞİL).
+export interface PendingShiftSwapDto {
+  swapId: string;
+  type: number;
+  shiftId: string;
+  branchId: string;
+  branchName: string;
+  positionId: string;
+  positionName: string;
+  startTime: string;
+  endTime: string;
+  requestedByUserId: string;
+  requestedByUserName: string;
+  createdAt: string;
+}
+
+// ── Vardiya takası (personeller arası; yönetici onaylar) — backend ShiftTradeDto ──
+// scope: 0=Tek vardiya, 1=Tüm hafta. status: 0=Karşı personel bekleniyor, 1=Yönetici onayı bekleniyor,
+// 2=Onaylandı, 3=Reddedildi, 4=Vazgeçildi.
+export interface TradeShiftDto {
+  id: string;
+  startTime: string;
+  endTime: string;
+  positionName: string;
+  branchName: string;
+}
+
+export interface ShiftTradeDto {
+  id: string;
+  scope: number;
+  status: number;
+  requesterUserId: string;
+  requesterName: string;
+  targetUserId: string;
+  targetName: string;
+  weekStart: string | null; // "yyyy-MM-dd" (Pazartesi), yalnız hafta takasında
+  note: string | null;
+  createdAt: string;
+  requesterShifts: TradeShiftDto[]; // talep edenin vereceği vardiyalar
+  targetShifts: TradeShiftDto[]; // karşı personelin vereceği (boşsa devir)
+}
+
+export interface TradeColleagueDto {
+  id: string;
+  fullName: string;
+  positionName: string | null;
+}
+
+export interface CopyWeekResultDto {
+  copied: number;
+  skipped: number;
+  reasons: string[];
+  warnings: string[];
+}

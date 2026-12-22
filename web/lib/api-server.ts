@@ -1,10 +1,10 @@
 import "server-only";
 import { getToken } from "./session";
-import type { AvailabilityDto, BranchDto, MeResponse, PositionDto, ProblemDetails, ShiftDto, StaffDto, TaskItemDto, TimeOffRequestDto, TimeClockDto, OvertimeSettingsDto, OvertimeSummaryDto, OvertimeRecordDto, ChecklistDto, ChecklistRunDto, ChecklistRunSummaryDto, ShiftNoteDto, AnnouncementDto, NotificationDto, ShiftPoolItemDto } from "./types";
+import { API_BASE_URL } from "./backend";
+import type { AvailabilityDto, PendingAvailabilityDto, BranchDto, MeResponse, PositionDto, ProblemDetails, ShiftDto, StaffDto, TaskItemDto, TimeOffRequestDto, TimeClockDto, OvertimeSettingsDto, OvertimeSummaryDto, OvertimeRecordDto, ChecklistDto, ChecklistRunDto, ChecklistRunSummaryDto, ShiftNoteDto, AnnouncementDto, NotificationDto, ShiftPoolItemDto, MyPoolOfferDto, PendingShiftSwapDto, ShiftPoolSettingsDto, ShiftTradeDto, TradeColleagueDto } from "./types";
 
 // SUNUCU tarafı API istemcisi. Server component / route handler buradan .NET'i DOĞRUDAN
 // çağırır (server-to-server → CORS YOK; backend'e dokunmadan). Token httpOnly cookie'den.
-const BASE_URL = process.env.API_BASE_URL ?? "http://localhost:5203";
 
 export class ApiError extends Error {
   constructor(
@@ -21,7 +21,7 @@ async function apiFetch<T>(path: string, init?: RequestInit): Promise<T> {
   const token = await getToken();
   if (!token) throw new ApiError(401, null, "Oturum yok.");
 
-  const res = await fetch(`${BASE_URL}${path}`, {
+  const res = await fetch(`${API_BASE_URL}${path}`, {
     ...init,
     headers: {
       Authorization: `Bearer ${token}`,
@@ -69,12 +69,15 @@ export const getChecklistRuns = (branchId: string, date: string) =>
 export const getChecklistRun = (runId: string) =>
   apiFetch<ChecklistRunDto>(`/api/checklistruns/${runId}`);
 
-export const getShiftNotes = (branchId: string, noteDate: string) =>
-  // Backend gün filtresini fromDate/toDate aralığıyla yapar; tek günü iki uca da veriyoruz.
-  apiFetch<ShiftNoteDto[]>(`/api/shiftnotes?branchId=${branchId}&fromDate=${noteDate}&toDate=${noteDate}`);
+// Backend gün filtresini fromDate/toDate aralığıyla yapar; tek gün için iki uç aynıdır.
+export const getShiftNotes = (branchId: string, fromDate: string, toDate = fromDate) =>
+  apiFetch<ShiftNoteDto[]>(`/api/shiftnotes?branchId=${branchId}&fromDate=${fromDate}&toDate=${toDate}`);
 
 export const getAnnouncements = (branchId: string) =>
   apiFetch<AnnouncementDto[]>(`/api/announcements?branchId=${branchId}`);
+
+// Bana yönelik duyurular (personel ekranı).
+export const getMyAnnouncements = () => apiFetch<AnnouncementDto[]>(`/api/announcements/mine`);
 
 export const getNotifications = () =>
   apiFetch<NotificationDto[]>(`/api/notifications`);
@@ -103,12 +106,23 @@ export const getMyTasks = (status?: number) => {
 };
 
 // Vardiya havuzu — GET /api/shift-pool (caller'ın pozisyon+şubesine göre; param yok).
+// Yönetici onay kuyruğu (Owner/Manager): bekleyen havuz talepleri.
+export const getPendingShiftSwaps = () => apiFetch<PendingShiftSwapDto[]>(`/api/shift-pool/pending`);
+export const getShiftPoolSettings = () => apiFetch<ShiftPoolSettingsDto>(`/api/shift-pool-settings`);
+// Takas: benim açtığım/bana gelen talepler, seçilebilir meslektaşlar, yönetici onay kuyruğu.
+export const getMyShiftTrades = () => apiFetch<ShiftTradeDto[]>(`/api/shift-trades/mine`);
+export const getTradeColleagues = () => apiFetch<TradeColleagueDto[]>(`/api/shift-trades/colleagues`);
+export const getPendingShiftTrades = () => apiFetch<ShiftTradeDto[]>(`/api/shift-trades/pending`);
+export const getMyPoolOffers = () => apiFetch<MyPoolOfferDto[]>(`/api/shift-pool/mine`);
 export const getShiftPool = () => apiFetch<ShiftPoolItemDto[]>(`/api/shift-pool`);
 
 // Staff'ın kendi puantaj kayıtları — GET /api/timeclocks/mine (açık kayıt + geçmiş).
 export const getMyTimeClocks = () => apiFetch<TimeClockDto[]>(`/api/timeclocks/mine`);
 
 // Backend controller'ı AvailabilitiesController → route api/availabilities (çoğul).
+export const getMyAvailabilities = () => apiFetch<AvailabilityDto[]>(`/api/availabilities/mine`);
+export const getPendingAvailabilities = () => apiFetch<PendingAvailabilityDto[]>(`/api/availabilities/pending`);
+// Yalnız ONAYLI kayıtlar döner.
 export const getAvailabilities = (userId?: string) => {
   const qs = userId ? `?userId=${userId}` : "";
   return apiFetch<AvailabilityDto[]>(`/api/availabilities${qs}`);

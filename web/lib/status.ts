@@ -1,7 +1,7 @@
 // Durum/tür → Türkçe etiket + rozet tonu. Tek kaynak: ekranlar renk/etiketi burada
 // bulur, inline eşleme yazmaz (eskiden izin durumu 3 ayrı yerde farklı renkteydi).
 import type { BadgeTone } from "@/components/ui/Badge";
-import { TimeOffStatus, TimeOffType } from "@/lib/types";
+import { AvailabilityStatus, TimeOffStatus, TimeOffType } from "@/lib/types";
 
 type StatusMeta = { label: string; tone: BadgeTone };
 
@@ -9,6 +9,13 @@ export const TIME_OFF_STATUS: Record<number, StatusMeta> = {
   [TimeOffStatus.Pending]: { label: "Bekliyor", tone: "warning" },
   [TimeOffStatus.Approved]: { label: "Onaylandı", tone: "success" },
   [TimeOffStatus.Rejected]: { label: "Reddedildi", tone: "danger" },
+};
+
+// Personelin bildirdiği müsaitlik
+export const AVAILABILITY_STATUS: Record<number, StatusMeta> = {
+  [AvailabilityStatus.Pending]: { label: "Yönetici onayı bekliyor", tone: "warning" },
+  [AvailabilityStatus.Approved]: { label: "Onaylandı", tone: "success" },
+  [AvailabilityStatus.Rejected]: { label: "Onaylanmadı", tone: "danger" },
 };
 
 export const TIME_OFF_TYPE: Record<number, string> = {
@@ -39,11 +46,17 @@ export const POOL_STATUS: Record<number, StatusMeta> = {
   3: { label: "Dolduruldu", tone: "success" },
 };
 
-// Personelin kendi vardiyası (ShiftStatus). 1=Yayında normal durumdur → rozet yok.
+// Personelin kendi vardiyası (ShiftStatus). Taslak (0) personele gelmez; 1=Yayında normal → rozet yok.
 export const SHIFT_STATUS: Record<number, StatusMeta> = {
-  0: { label: "Taslak", tone: "neutral" },
   2: { label: "Havuzda", tone: "warning" },
   3: { label: "Havuzdan alındı", tone: "success" },
+};
+
+// Kontrol listesi türü (0=Açılış, 1=Kapanış, 2=Özel)
+export const CHECKLIST_TYPE: Record<number, StatusMeta> = {
+  0: { label: "Açılış", tone: "accent" },
+  1: { label: "Kapanış", tone: "info" },
+  2: { label: "Özel", tone: "neutral" },
 };
 
 export function metaOr(map: Record<number, StatusMeta>, key: number): StatusMeta {

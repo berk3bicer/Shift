@@ -1,15 +1,17 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import type { ChecklistDto, ChecklistRunDto, ChecklistRunItemDto, BranchDto } from "@/lib/types";
-import { startChecklistRun, checkChecklistItem, createChecklist, deleteChecklist, updateChecklist, uploadPhoto } from "@/lib/api-client";
-import { Play, Plus, X, ListPlus, Trash2, Pencil, Camera, ClipboardCheck } from "lucide-react";
+import type { ChecklistDto, ChecklistRunDto, BranchDto } from "@/lib/types";
+import { createChecklist, deleteChecklist, updateChecklist } from "@/lib/api-client";
+import { CHECKLIST_TYPE, metaOr } from "@/lib/status";
+import { Play, Plus, X, ListPlus, Trash2, Pencil, ClipboardCheck } from "lucide-react";
 import { useRouter } from "next/navigation";
 import {
-  Alert, Badge, Button, Card, CardHeader, Checkbox, EmptyState, Field, IconButton, Input, Modal,
-  ModalBody, ModalFooter, PageHeader, Select, Spinner, useConfirm,
+  Alert, Badge, Button, Card, CardHeader, EmptyState, Field, IconButton, Input, Modal,
+  ModalBody, ModalFooter, PageHeader, Select, useConfirm,
 } from "@/components/ui";
-import type { BadgeTone } from "@/components/ui";
+import ChecklistRunCard from "./ChecklistRunCard";
+import { useChecklistRuns } from "./useChecklistRuns";
 
 const errMsg = (e: unknown) => (e instanceof Error ? e.message : "");
 
@@ -17,12 +19,14 @@ export default function ChecklistsBoard({
   checklists,
   initialRuns,
   branch,
-  runDate
+  runDate,
+  canEditTemplates,
 }: {
   checklists: ChecklistDto[];
   initialRuns: ChecklistRunDto[];
   branch: BranchDto;
   runDate: string;
+  canEditTemplates: boolean;
 }) {
   const router = useRouter();
   const { confirm, confirmDialog } = useConfirm();
@@ -30,67 +34,21 @@ export default function ChecklistsBoard({
   // Optimistic UX için local state, ama prop değişince (router.refresh sonrası server
   // taze veriyle render eder) DB gerçeğine RESYNC ederiz — useState tek başına ilk
   // mount'tan sonra prop'u yok sayardı (bayatlama). Kaynak nihai olarak DB.
-  const [runs, setRuns] = useState<ChecklistRunDto[]>(initialRuns);
   const [localChecklists, setLocalChecklists] = useState<ChecklistDto[]>(checklists);
-  // eslint-disable-next-line react-hooks/set-state-in-effect -- bilinçli: router.refresh sonrası sunucu verisine resync
-  useEffect(() => { setRuns(initialRuns); }, [initialRuns]);
   // eslint-disable-next-line react-hooks/set-state-in-effect -- bilinçli resync
   useEffect(() => { setLocalChecklists(checklists); }, [checklists]);
 
-  const [error, setError] = useState<string | null>(null);
-  const [isStarting, setIsStarting] = useState<string | null>(null);
+  const { runs, error, setError, flashError, startingId, start, uploadingItemId, toggle, addPhoto } =
+    useChecklistRuns(initialRuns, branch.id, runDate);
 
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [uploadingRunItemId, setUploadingRunItemId] = useState<string | null>(null);
   const [tplName, setTplName] = useState("");
   const [tplType, setTplType] = useState<number>(0);
   const [tplItems, setTplItems] = useState<{ id: string; text: string }[]>([
     { id: "1", text: "" }
   ]);
-
-  const flashError = (msg: string) => {
-    setError(msg);
-    setTimeout(() => setError(null), 3000);
-  };
-
-  // Çalıştırma başlat: sahte optimistic YOK. Gerçek uç → router.refresh → DB'den oku.
-  const handleStartRun = async (checklistId: string) => {
-    if (isStarting) return;
-    setError(null);
-    setIsStarting(checklistId);
-    try {
-      await startChecklistRun({ branchId: branch.id, checklistId, runDate });
-      router.refresh(); // yeni run + maddeleri DB'den gelir
-    } catch (err) {
-      flashError(errMsg(err) || "Başlatılamadı");
-    } finally {
-      setIsStarting(null);
-    }
-  };
-
-  // Madde işaretle: optimistic flip (snappy) + gerçek uç; başarıda DB'den tazele
-  // (kim/ne zaman + tamamlanma damgası gerçek gelsin), hatada geri al.
-  const handleToggleCheck = async (runId: string, item: ChecklistRunItemDto) => {
-    const newIsChecked = !item.isChecked;
-    const previousRuns = runs;
-
-    setRuns(prev => prev.map(r => {
-      if (r.id !== runId) return r;
-      const items = r.items.map(i => i.id === item.id ? { ...i, isChecked: newIsChecked } : i);
-      const allChecked = items.every(i => i.isChecked);
-      return { ...r, items, completedAt: allChecked ? new Date().toISOString() : null };
-    }));
-
-    try {
-      await checkChecklistItem(runId, item.id, newIsChecked);
-      router.refresh();
-    } catch (err) {
-      setRuns(previousRuns); // rollback
-      flashError(errMsg(err) || "İşaretlenemedi");
-    }
-  };
 
   const handleCreateTemplate = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -169,51 +127,17 @@ export default function ChecklistsBoard({
     }
   };
 
-  // Foto kanıt: uploadPhoto presigned+confirm ile Attachment'ı DB'ye YAZAR. Sonra
-  // router.refresh → run detayı attachments[]'i presigned URL ile geri okur (reload'da
-  // kalıcı). Anlık önizleme için dönen objectURL'i optimistic ekleriz.
-  const handlePhotoUpload = async (runId: string, item: ChecklistRunItemDto, e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-
-    setUploadingRunItemId(item.id);
-    try {
-      const previewUrl = await uploadPhoto(file, "checklist", item.id);
-      setRuns(prev => prev.map(r => r.id === runId ? {
-        ...r,
-        items: r.items.map(i => i.id === item.id
-          ? { ...i, attachments: [...i.attachments, { id: "temp-" + Date.now(), fileName: file.name, contentType: file.type, downloadUrl: previewUrl }] }
-          : i)
-      } : r));
-      router.refresh(); // kalıcı presigned URL ile resync
-    } catch {
-      flashError("Fotoğraf yüklenemedi.");
-    } finally {
-      setUploadingRunItemId(null);
-      e.target.value = '';
-    }
-  };
-
-  const TYPE_META: Record<number, { label: string; tone: BadgeTone }> = {
-    0: { label: "Açılış", tone: "accent" },
-    1: { label: "Kapanış", tone: "info" },
-    2: { label: "Özel", tone: "neutral" },
-  };
-  const typeMeta = (t: number) => TYPE_META[t] ?? TYPE_META[2];
-  const timeOf = (iso: string) =>
-    new Date(iso).toLocaleTimeString("tr-TR", { hour: "2-digit", minute: "2-digit", timeZone: "Europe/Istanbul" });
-
   return (
     <div>
       {confirmDialog}
       <PageHeader
         title="Kontrol Listeleri"
         description="Açılış ve kapanış kontrollerini şablonla, günlük ilerlemeyi takip et."
-        actions={
+        actions={canEditTemplates ? (
           <Button type="button" leftIcon={<ListPlus />} onClick={openCreateModal}>
             Şablon oluştur
           </Button>
-        }
+        ) : undefined}
       />
 
       <div className="space-y-6">
@@ -236,111 +160,15 @@ export default function ChecklistsBoard({
             />
           )}
 
-          {runs.map((run) => {
-            const isCompleted = !!run.completedAt;
-            const checked = run.items.filter((i) => i.isChecked).length;
-            const total = run.items.length;
-            const progress = total ? Math.round((checked / total) * 100) : 0;
-            const meta = typeMeta(run.type);
-
-            return (
-              <Card key={run.id} className="overflow-hidden">
-                <div className="flex flex-wrap items-center gap-x-4 gap-y-2 px-5 py-3.5">
-                  <Badge tone={meta.tone}>{meta.label}</Badge>
-                  <h3 className="min-w-0 flex-1 text-sm font-medium text-ink">{run.checklistName}</h3>
-                  <div className="flex w-full items-center gap-2.5 sm:w-52">
-                    <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-subtle">
-                      <div
-                        className="h-full rounded-full bg-success transition-[width] duration-500 ease-[var(--ease-out)] motion-reduce:transition-none"
-                        style={{ width: `${progress}%` }}
-                      />
-                    </div>
-                    <span className="text-xs tabular-nums text-muted">
-                      {checked}/{total}
-                    </span>
-                  </div>
-                  {isCompleted ? (
-                    <Badge tone="success" dot>
-                      Tamamlandı{run.completedByUserName ? ` · ${run.completedByUserName}` : ""}
-                    </Badge>
-                  ) : (
-                    <span className="text-xs text-muted">
-                      {timeOf(run.startedAt)}
-                      {run.startedByUserName ? ` · ${run.startedByUserName}` : ""}
-                    </span>
-                  )}
-                </div>
-
-                <ul className="divide-y divide-line border-t border-line">
-                  {run.items.map((item) => (
-                    <li key={item.id} className="px-5 py-3">
-                      <div className="flex items-start gap-3">
-                        <label className="flex min-w-0 flex-1 cursor-pointer items-start gap-3">
-                          <Checkbox
-                            className="mt-0.5"
-                            checked={item.isChecked}
-                            onChange={() => handleToggleCheck(run.id, item)}
-                          />
-                          <span className="min-w-0">
-                            <span
-                              data-on={item.isChecked}
-                              className={`ui-strike inline text-sm ${item.isChecked ? "text-muted" : "text-ink"}`}
-                            >
-                              {item.text}
-                            </span>
-                            {item.isChecked && item.checkedByUserName && (
-                              <span className="mt-0.5 block text-xs text-muted">
-                                {item.checkedByUserName}
-                                {item.checkedAt && ` · ${timeOf(item.checkedAt)}`}
-                              </span>
-                            )}
-                          </span>
-                        </label>
-
-                        {uploadingRunItemId === item.id ? (
-                          <span className="flex size-8 items-center justify-center">
-                            <Spinner />
-                          </span>
-                        ) : (
-                          <label
-                            className="focus-within:ring-2 focus-within:ring-accent/60 flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-lg text-muted transition-colors hover:bg-ink/[0.05] hover:text-ink"
-                            title="Kanıt fotoğrafı yükle"
-                          >
-                            <Camera className="size-4" />
-                            <span className="sr-only">Kanıt fotoğrafı yükle</span>
-                            <input
-                              type="file"
-                              accept="image/*"
-                              className="sr-only"
-                              onChange={(e) => handlePhotoUpload(run.id, item, e)}
-                            />
-                          </label>
-                        )}
-                      </div>
-
-                      {item.attachments.length > 0 && (
-                        <div className="ml-7 mt-2.5 flex flex-wrap gap-2">
-                          {item.attachments.map((att) => (
-                            <a
-                              key={att.id}
-                              href={att.downloadUrl}
-                              target="_blank"
-                              rel="noreferrer"
-                              className="block w-32 overflow-hidden rounded-lg border border-line"
-                              title={att.fileName ?? "Kanıt"}
-                            >
-                              {/* eslint-disable-next-line @next/next/no-img-element */}
-                              <img src={att.downloadUrl} alt="Kontrol kanıtı" className="h-20 w-full object-cover" />
-                            </a>
-                          ))}
-                        </div>
-                      )}
-                    </li>
-                  ))}
-                </ul>
-              </Card>
-            );
-          })}
+          {runs.map((run) => (
+            <ChecklistRunCard
+              key={run.id}
+              run={run}
+              uploadingItemId={uploadingItemId}
+              onToggle={toggle}
+              onPhoto={addPhoto}
+            />
+          ))}
         </section>
 
         <Card>
@@ -350,43 +178,45 @@ export default function ChecklistsBoard({
               compact
               icon={<ListPlus />}
               title="Henüz şablon yok"
-              description="İlk şablonu oluşturarak başla."
-              action={
+              description={canEditTemplates ? "İlk şablonu oluşturarak başla." : "Şablonları yönetici oluşturur."}
+              action={canEditTemplates ? (
                 <Button type="button" leftIcon={<Plus />} onClick={openCreateModal}>
                   Şablon oluştur
                 </Button>
-              }
+              ) : undefined}
             />
           ) : (
             <ul className="divide-y divide-line">
               {localChecklists.map((checklist) => {
                 const hasRunToday = runs.some((r) => r.checklistId === checklist.id);
-                const meta = typeMeta(checklist.type);
+                const meta = metaOr(CHECKLIST_TYPE, checklist.type);
                 return (
                   <li key={checklist.id} className="flex flex-wrap items-center gap-x-4 gap-y-2 px-5 py-3.5">
-                    <div className="min-w-0 flex-1">
+                    <div className="min-w-0 flex-1 max-sm:basis-3/5">
                       <p className="truncate text-sm font-medium text-ink">{checklist.name}</p>
                       <p className="mt-0.5 text-xs tabular-nums text-muted">{checklist.items.length} madde</p>
                     </div>
                     <Badge tone={meta.tone}>{meta.label}</Badge>
-                    <div className="flex items-center gap-1">
+                    <div className="flex items-center gap-1 max-sm:w-full">
                       <Button
                         type="button"
                         variant="secondary"
                         size="sm"
                         leftIcon={<Play />}
-                        loading={isStarting === checklist.id}
+                        loading={startingId === checklist.id}
                         disabled={hasRunToday}
-                        onClick={() => handleStartRun(checklist.id)}
+                        onClick={() => start(checklist.id)}
                       >
                         {hasRunToday ? "Bugün başlatıldı" : "Başlat"}
                       </Button>
+                      {canEditTemplates && (<>
                       <IconButton type="button" label="Şablonu düzenle" onClick={() => openEditModal(checklist)}>
                         <Pencil />
                       </IconButton>
                       <IconButton type="button" label="Şablonu sil" onClick={() => handleDeleteTemplate(checklist.id)}>
                         <Trash2 />
                       </IconButton>
+                      </>)}
                     </div>
                   </li>
                 );

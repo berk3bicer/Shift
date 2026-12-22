@@ -19,10 +19,19 @@ public static class DependencyInjection
     {
         var connectionString = configuration.GetConnectionString("DefaultConnection");
 
-        services.AddDbContext<ShiftDbContext>(options =>
-            options.UseNpgsql(connectionString));
+        // Web push: yeni Notification kaydı kalıcılaşınca cihazlara push gönderilir.
+        services.AddSingleton<Shift.Infrastructure.Push.VapidKeys>();
+        services.AddSingleton<IVapidKeys>(sp => sp.GetRequiredService<Shift.Infrastructure.Push.VapidKeys>());
+        services.AddSingleton<Shift.Infrastructure.Push.PushQueue>();
+        services.AddSingleton<Shift.Infrastructure.Push.PushDispatcher>();
+        services.AddScoped<Shift.Infrastructure.Push.PushNotificationInterceptor>();
+
+        services.AddDbContext<ShiftDbContext>((sp, options) =>
+            options.UseNpgsql(connectionString)
+                .AddInterceptors(sp.GetRequiredService<Shift.Infrastructure.Push.PushNotificationInterceptor>()));
 
         services.AddScoped<IShiftDbContext>(sp => sp.GetRequiredService<ShiftDbContext>());
+        services.AddScoped<ITenantLock, TenantLock>();
 
         services.AddScoped<IJwtTokenGenerator, JwtTokenGenerator>();
 
@@ -51,6 +60,9 @@ public static class DependencyInjection
         });
         services.AddScoped<LocalFileStorage>();
         services.AddScoped<IFileStorage>(sp => sp.GetRequiredService<LocalFileStorage>());
+
+        // Dönen giriş-çıkış QR kodu (imzalı, 20 sn).
+        services.AddScoped<IClockQrService, Shift.Infrastructure.Authentication.ClockQrService>();
 
         // E-posta: SMTP ayarı varsa gerçek gönderim (MailKit), yoksa dev fallback —
         // e-postayı (davet/reset linkiyle) loga basar, akış SMTP'siz test edilir.

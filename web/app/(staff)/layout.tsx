@@ -1,7 +1,9 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getMe, getNotifications, ApiError } from "@/lib/api-server";
-import { isManager } from "@/lib/roles";
+import { canOpenPanel, isOwner } from "@/lib/roles";
+import { LayoutDashboard } from "lucide-react";
+import { ButtonLink } from "@/components/ui";
 import LogoutButton from "@/components/LogoutButton";
 import NotificationBell from "@/components/NotificationBell";
 import ShiftleMark from "@/components/brand/ShiftleMark";
@@ -14,20 +16,22 @@ import type { NotificationDto } from "@/lib/types";
 // ÇAĞIRMAZ — Staff onlara 403 alır.
 export default async function StaffLayout({ children }: { children: React.ReactNode }) {
   let notifications: NotificationDto[] = [];
-  let manager = false;
+  let owner = false;
+  let roles: string[] = [];
   try {
     const me = await getMe();
     // GUARD: Yönetici bu Staff grubuna düşmemeli → kendi paneline.
-    if (isManager(me.roles)) {
-      manager = true;
+    if (isOwner(me.roles)) {
+      owner = true;
     } else {
+      roles = me.roles;
       notifications = await getNotifications();
     }
   } catch (e) {
-    if (e instanceof ApiError && e.status === 401) redirect("/login");
+    if (e instanceof ApiError && e.status === 401) redirect("/login?oturum=bitti");
     throw e;
   }
-  if (manager) redirect("/dashboard");
+  if (owner) redirect("/dashboard");
 
   return (
     <div className="min-h-dvh bg-canvas">
@@ -38,7 +42,12 @@ export default async function StaffLayout({ children }: { children: React.ReactN
             <Wordmark className="text-[19px] text-ink" />
           </Link>
           <div className="ml-auto flex items-center gap-0.5">
-            <NotificationBell initialNotifications={notifications} />
+            {canOpenPanel(roles) && (
+              <ButtonLink href="/dashboard" variant="ghost" size="sm" leftIcon={<LayoutDashboard />}>
+                Panel
+              </ButtonLink>
+            )}
+            <NotificationBell initialNotifications={notifications} roles={roles} />
             <LogoutButton className="size-10!" />
           </div>
         </div>

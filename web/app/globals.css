@@ -209,8 +209,10 @@
   }
 
   /* ── Modal (components/ui/Modal.tsx — native <dialog>) ─────────────────────── */
+  /* margin !important: pencere bir space-y-* kabının içinde render edilirse o sınıf boşluğu
+     ezer ve pencere ekranın üstüne yapışır. */
   .ui-modal {
-    margin: auto;
+    margin: auto !important;
     width: calc(100% - 2rem);
     max-width: 28rem;
     max-height: calc(100dvh - 2rem);
@@ -242,7 +244,7 @@
   /* Mobilde modal = alttan açılan sayfa (bottom sheet). */
   @media (max-width: 639px) {
     .ui-modal {
-      margin: auto 0 0;
+      margin: auto 0 0 !important;
       width: 100%;
       max-width: 100%;
       max-height: calc(100dvh - 2.5rem);

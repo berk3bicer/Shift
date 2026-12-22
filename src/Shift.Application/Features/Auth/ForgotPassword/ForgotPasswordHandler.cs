@@ -65,7 +65,7 @@ public class ForgotPasswordHandler : IRequestHandler<ForgotPasswordCommand>
             user.Email,
             "Shiftle — şifre sıfırlama",
             $"""
-            <p>Merhaba {user.FullName},</p>
+            <p>Merhaba {System.Net.WebUtility.HtmlEncode(user.FullName)},</p>
             <p>Şifrenizi sıfırlamak için bağlantıya tıklayın:</p>
             <p><a href="{link}">{link}</a></p>
             <p>Bu bağlantı 1 saat geçerlidir ve tek kullanımlıktır.

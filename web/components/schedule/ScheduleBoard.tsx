@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useRouter } from "next/navigation";
 import { ChevronLeft, ChevronRight, Copy, Plus, Send } from "lucide-react";
 import type { AvailabilityDto, PositionDto, ShiftDto, StaffDto } from "@/lib/types";
 import { ShiftStatus } from "@/lib/types";
@@ -24,7 +25,7 @@ import WeekSummary from "./WeekSummary";
 import WeekPicker from "./WeekPicker";
 import { unavailabilityFor } from "@/lib/availability";
 import {
-  createShift,
+  copyWeek,
   updateShift,
   deleteShift,
   publishWeek,
@@ -62,7 +63,11 @@ export default function ScheduleBoard({
   hrefs,
   previousShifts,
   availabilities,
+  overtime,
+  showCost,
 }: {
+  overtime: { thresholdHours: number; multiplier: number };
+  showCost: boolean; // kıdemli ücret ve maliyet görmez
   availabilities: AvailabilityDto[];
   previousShifts: ShiftDto[];
   branchName: string;
@@ -83,6 +88,15 @@ export default function ScheduleBoard({
   const [modalDay, setModalDay] = useState<string | null>(null);
   const [publishing, setPublishing] = useState(false);
   const [copying, setCopying] = useState(false);
+  const [copyingNext, setCopyingNext] = useState(false);
+  const [showNextLink, setShowNextLink] = useState(false);
+  const router = useRouter();
+  // router.refresh() aynı key ile yeni prop getirir; useState(initial) güncellenmediği için elle eşitle.
+  const [seenInitial, setSeenInitial] = useState(initialShifts);
+  if (seenInitial !== initialShifts) {
+    setSeenInitial(initialShifts);
+    setShifts(initialShifts);
+  }
   const { confirm, confirmDialog } = useConfirm();
 
   const days = weekDays(weekStartIso);
@@ -156,8 +170,30 @@ export default function ScheduleBoard({
     setFeedback(warnings.length > 0 ? { type: "warning", text: warnings.join("  •  ") } : null);
   }
 
-  // Geçen haftanın vardiyaları 7 gün ileriye TASLAK olarak açılır; yayınlamak ayrı adım.
-  // Sırayla: her kayıt sunucunun çakışma ve sınır kontrolünden geçer.
+  // Atomik hafta kopyası (sunucu): kaynak haftanın vardiyaları hedef haftaya TASLAK açılır;
+  // aynı kişi+saat, çakışan ve izinli olanlar atlanır. Yayınlamak ayrı adım.
+  async function runCopyWeek(source: string, target: string): Promise<boolean> {
+    setFeedback(null);
+    setShowNextLink(false);
+    try {
+      const res = await copyWeek(branchId, source, target);
+      const parts = [`${res.copied} vardiya taslak olarak eklendi.`];
+      if (res.skipped > 0) {
+        const why = res.reasons.length ? `: ${res.reasons.join(", ")}` : ".";
+        parts.push(`${res.skipped} vardiya atlandı${why}`);
+      }
+      parts.push(...res.warnings);
+      setFeedback({
+        type: res.skipped > 0 || res.warnings.length > 0 ? "warning" : "success",
+        text: parts.join("  •  "),
+      });
+      return true;
+    } catch (e) {
+      setFeedback({ type: "error", text: e instanceof ApiClientError ? e.message : "Hafta kopyalanamadı." });
+      return false;
+    }
+  }
+
   async function onCopyPrevious() {
     const ok = await confirm({
       title: "Geçen hafta kopyalansın mı?",
@@ -166,34 +202,22 @@ export default function ScheduleBoard({
     });
     if (!ok) return;
     setCopying(true);
-    setFeedback(null);
-    let added = 0;
-    let failed = 0;
-    const warnings = new Set<string>();
-    for (const s of previousShifts) {
-      const startTime = shiftIsoByDays(s.startTime, 7);
-      const endTime = shiftIsoByDays(s.endTime, 7);
-      try {
-        const res = await createShift({
-          branchId,
-          positionId: s.positionId,
-          userId: s.userId,
-          startTime,
-          endTime,
-          notes: s.notes,
-        });
-        res.warnings.forEach((w) => warnings.add(w));
-        setShifts((cur) => [...cur, { ...s, id: res.shiftId, startTime, endTime, status: ShiftStatus.Draft }]);
-        added++;
-      } catch {
-        failed++;
-      }
-    }
+    const done = await runCopyWeek(addDaysIso(weekStartIso, -7), weekStartIso);
     setCopying(false);
-    const parts = [`${added} vardiya taslak olarak eklendi.`];
-    if (failed) parts.push(`${failed} vardiya eklenemedi.`);
-    parts.push(...warnings);
-    setFeedback({ type: failed || warnings.size ? "warning" : "success", text: parts.join("  •  ") });
+    if (done) router.refresh();
+  }
+
+  async function onCopyToNext() {
+    const ok = await confirm({
+      title: "Bu hafta sonraki haftaya aktarılsın mı?",
+      description: `${shifts.length} vardiya sonraki haftaya taslak olarak eklenecek. Ekip, sen yayınlayana kadar bildirim almaz. Aynı kişi ve saatte zaten vardiya varsa atlanır.`,
+      confirmLabel: "Aktar",
+    });
+    if (!ok) return;
+    setCopyingNext(true);
+    const done = await runCopyWeek(weekStartIso, addDaysIso(weekStartIso, 7));
+    setCopyingNext(false);
+    if (done) setShowNextLink(true);
   }
 
   async function onPublishWeek() {
@@ -293,6 +317,11 @@ export default function ScheduleBoard({
             </div>
             <ButtonLink href={hrefs.current} variant="secondary" size="sm">Bu hafta</ButtonLink>
             <WeekPicker weekStartIso={weekStartIso} todayIso={todayStr} label={weekLabel} />
+            {shifts.length > 0 && (
+              <Button type="button" variant="secondary" size="sm" leftIcon={<Copy />} loading={copyingNext} onClick={onCopyToNext}>
+                Sonraki haftaya aktar
+              </Button>
+            )}
             <Button
               type="button"
               onClick={onPublishWeek}
@@ -314,6 +343,13 @@ export default function ScheduleBoard({
             onDismiss={() => setFeedback(null)}
           >
             {feedback.text}
+            {showNextLink && feedback.type !== "error" && (
+              <div className="mt-2">
+                <ButtonLink href={hrefs.next} variant="secondary" size="sm" rightIcon={<ChevronRight />}>
+                  Sonraki haftaya git
+                </ButtonLink>
+              </div>
+            )}
           </Alert>
         )}
 
@@ -422,7 +458,7 @@ export default function ScheduleBoard({
         </p>
         <p className="text-xs text-muted md:hidden">İpucu: karta dokunarak kişi ata.</p>
 
-        {shifts.length > 0 && <WeekSummary shifts={shifts} />}
+        {shifts.length > 0 && <WeekSummary shifts={shifts} positions={positions} overtime={overtime} staff={staff} showCost={showCost} />}
       </div>
 
       {modalDay && (

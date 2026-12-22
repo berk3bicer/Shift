@@ -29,6 +29,7 @@ public record OvertimeRecordListItem(
     decimal? OvertimeMultiplier,
     decimal? NightPremium,
     decimal? WeekendPremium,
+    decimal? HolidayPremium,
     decimal? GrossAmount,
     bool IsLocked,
     DateTime? LockedAt,

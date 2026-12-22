@@ -1,6 +1,5 @@
 import { NextResponse } from "next/server";
-
-const BASE_URL = process.env.API_BASE_URL ?? "http://localhost:5203";
+import { API_BASE_URL, clientHeaders } from "@/lib/backend";
 
 // Anonim BFF ucu: şifremi unuttum. Backend e-posta kayıtlı olsa da olmasa da
 // aynı 200'ü döner (enumeration koruması) — biz de aynen yansıtırız.
@@ -10,9 +9,9 @@ export async function POST(req: Request) {
     return NextResponse.json({ title: "E-posta gerekli." }, { status: 400 });
   }
 
-  const res = await fetch(`${BASE_URL}/api/auth/forgot-password`, {
+  const res = await fetch(`${API_BASE_URL}/api/auth/forgot-password`, {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
+    headers: { "Content-Type": "application/json", ...clientHeaders(req.headers) },
     body: JSON.stringify({ email: body.email }),
     cache: "no-store",
   });

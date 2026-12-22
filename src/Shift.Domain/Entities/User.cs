@@ -19,6 +19,10 @@ public class User : BaseEntity, ITenantEntity
     public Guid? PositionId { get; set; }
     public Position? Position { get; set; }
 
+    // Kişiye özel saat ücreti. Doluysa pozisyonun ücretinin YERİNE geçer (kıdem, pazarlık).
+    // null = pozisyon ücreti geçerli.
+    public decimal? HourlyRateOverride { get; set; }
+
     public ICollection<UserRole> UserRoles { get; set; } = new List<UserRole>();
 
     public ICollection<RefreshToken> RefreshTokens { get; set; } = new List<RefreshToken>();

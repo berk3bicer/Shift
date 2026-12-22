@@ -1,10 +1,10 @@
 "use client";
 
-import { useState } from "react";
-import type { OvertimeRecordDto, StaffDto } from "@/lib/types";
-import { closePeriod, unlockRecord, exportOvertimeCsv, ApiClientError } from "@/lib/api-client";
+import { useState, useTransition } from "react";
+import type { OvertimeRecordDto, OvertimeSummaryDto, StaffDto } from "@/lib/types";
+import { closePeriod, setOvertimeApproval, unlockRecord, exportOvertimeCsv, ApiClientError } from "@/lib/api-client";
 import { Check, Download, LockOpen, Wallet } from "lucide-react";
-import { formatMonthYear, todayIso } from "@/lib/date";
+import { formatDayShort, formatMonthYear, todayIso } from "@/lib/date";
 import { formatHours, formatMoney } from "@/lib/format";
 import {
   Alert,
@@ -26,12 +26,41 @@ import {
 } from "@/components/ui";
 import { useRouter } from "next/navigation";
 
+// Brüt tutarın içindeki primler (gece, hafta sonu, resmi tatil); hiç yoksa satır çıkmaz.
+function PremiumNote({ record }: { record: OvertimeRecordDto }) {
+  const parts = [
+    ["Gece", record.nightPremium],
+    ["Hafta sonu", record.weekendPremium],
+    ["Resmi tatil", record.holidayPremium],
+  ].filter((p): p is [string, number] => typeof p[1] === "number" && p[1] > 0);
+  if (parts.length === 0) return null;
+  return (
+    <span className="mt-0.5 block text-xs text-muted">
+      {parts.map(([label, amount]) => (
+        <span key={label} className="block">
+          {label} {formatMoney(amount)}
+        </span>
+      ))}
+    </span>
+  );
+}
+
 export default function PayrollBoard({
   initialRecords,
   staff,
+  decidableIds,
+  canClose,
+  requireOvertimeApproval = false,
+  summaries = [],
+  summaryMonth = "",
 }: {
   initialRecords: OvertimeRecordDto[];
   staff: StaffDto[];
+  canClose: boolean; // dönemi yalnız işletme sahibi kapatır ve açar
+  decidableIds: string[]; // fazla mesaisini onaylayabildiğim kişiler
+  requireOvertimeApproval?: boolean;
+  summaries?: OvertimeSummaryDto[];
+  summaryMonth?: string;
 }) {
   const router = useRouter();
   const { confirm, confirmDialog } = useConfirm();
@@ -41,7 +70,8 @@ export default function PayrollBoard({
   const records = initialRecords;
 
   // İçinde bulunulan ay "yyyy-MM" (İstanbul saati). Seçiciyle değiştirilebilir.
-  const [selectedMonth, setSelectedMonth] = useState<string>(() => todayIso().slice(0, 7));
+  const [selectedMonth, setSelectedMonth] = useState<string>(() => summaryMonth || todayIso().slice(0, 7));
+  const [monthPending, startMonth] = useTransition();
   
   const [loading, setLoading] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -73,6 +103,16 @@ export default function PayrollBoard({
   const lockedCount = gridData.filter(row => row.record?.isLocked).length;
   const totalGross = gridData.reduce((acc, row) => acc + (row.record?.grossAmount || 0), 0);
 
+  // Fazla mesai onayı: canlı özet yalnız içinde bulunulan ay için gelir. Fazla mesaisi olan
+  // haftalar kişi bazında listelenir; onaysız hafta varsa o kişinin dönemi kapatılamaz.
+  const approvalActive = requireOvertimeApproval && selectedMonth === summaryMonth;
+  const overtimeWeeksOf = (userId: string) =>
+    approvalActive
+      ? (summaries.find((x) => x.userId === userId)?.weeks ?? []).filter((w) => w.overtimeHours > 0)
+      : [];
+  const hasPendingApproval = (userId: string) => overtimeWeeksOf(userId).some((w) => w.approved === false);
+  // Süren ay kapatılamaz (API de reddeder): sonraki giriş-çıkışlar bordro dışında kalırdı.
+  const periodOpen = periodEnd >= todayIso();
   const isAllLocked = gridData.every(row => row.record?.isLocked);
 
   async function handleBulkClose() {
@@ -84,7 +124,15 @@ export default function PayrollBoard({
       // Backend her kişiyi gerçek clock verisinden hesaplayıp snapshot dondurur;
       // SAHTE veri ÜRETMEYİZ. Sonra router.refresh ile gerçek kayıtları geri okuruz
       // (optimistic illüzyon yok — ekrandaki saat/brüt DB'den gelir).
-      const toClose = gridData.filter(row => !row.record?.isLocked);
+      const unlocked = gridData.filter(row => !row.record?.isLocked);
+      // Onay bekleyen fazla mesaisi olan kişiler atlanır (backend 400 verirdi).
+      const toClose = unlocked.filter(row => !hasPendingApproval(row.staff.id));
+      const skipped = unlocked.length - toClose.length;
+
+      if (toClose.length === 0 && skipped > 0) {
+        setError(`${skipped} personelin fazla mesaisi onay bekliyor. Önce haftaları onayla.`);
+        return;
+      }
 
       if (toClose.length === 0) {
         setSuccess("Bu dönemde kapatılacak kayıt yok (tümü kilitli).");
@@ -92,21 +140,42 @@ export default function PayrollBoard({
         return;
       }
 
+      // Bir kişinin dönemi kapanamazsa (ör. çıkışı girilmemiş) diğerleri yine kapanır;
+      // kapanamayanlar nedeniyle listelenir.
       let closed = 0;
+      const failures: string[] = [];
       for (const row of toClose) {
-        await closePeriod({
-          userId: row.staff.id,
-          from: periodStart,
-          to: periodEnd,
-        });
-        closed++;
+        try {
+          await closePeriod({ userId: row.staff.id, from: periodStart, to: periodEnd });
+          closed++;
+        } catch (err) {
+          failures.push(`${row.staff.fullName}: ${err instanceof ApiClientError ? err.message : "dönem kapatılamadı."}`);
+        }
       }
 
-      setSuccess(`${closed} personelin dönemi gerçek puantajdan hesaplandı ve kilitlendi.`);
+      if (failures.length > 0) setError(failures.join(" "));
+      if (closed > 0) setSuccess(
+        `${closed} personelin dönemi gerçek puantajdan hesaplandı ve kilitlendi.` +
+          (skipped > 0 ? ` ${skipped} personel fazla mesai onayı bekliyor, atlandı.` : ""),
+      );
       router.refresh();
       setTimeout(() => setSuccess(null), 3000);
     } catch (err) {
       setError(err instanceof ApiClientError ? err.message : "Toplu dönem kapatılamadı.");
+    } finally {
+      setLoading(null);
+    }
+  }
+
+  async function handleApproval(userId: string, weekStart: string, approved: boolean) {
+    setError(null);
+    setSuccess(null);
+    setLoading(`approval-${userId}-${weekStart}`);
+    try {
+      await setOvertimeApproval(userId, weekStart, approved);
+      router.refresh();
+    } catch (err) {
+      setError(err instanceof ApiClientError ? err.message : "Onay kaydedilemedi.");
     } finally {
       setLoading(null);
     }
@@ -161,14 +230,21 @@ export default function PayrollBoard({
     <>
       <PageHeader
         title="Bordro"
-        description={`${formatMonthYear(periodStart)} dönemi puantajlarını incele, onayla ve dışa aktar.`}
+        description={`${formatMonthYear(periodStart)} dönemi puantajlarını ${canClose ? "incele, onayla ve dışa aktar" : "incele ve dışa aktar"}.`}
         actions={
           <>
             <Input
               type="month"
               aria-label="Dönem"
               value={selectedMonth}
-              onChange={(e) => e.target.value && setSelectedMonth(e.target.value)}
+              onChange={(e) => {
+                const v = e.target.value;
+                if (!v) return;
+                setSelectedMonth(v);
+                // Onay özeti seçili ay için sunucuda çekilir.
+                startMonth(() => router.replace(`/payroll?month=${v}`));
+              }}
+              aria-busy={monthPending}
               className="w-40!"
             />
             <Button
@@ -182,16 +258,19 @@ export default function PayrollBoard({
             >
               CSV indir
             </Button>
-            <Button
-              type="button"
-              variant="success"
-              leftIcon={<Check />}
-              onClick={handleBulkClose}
-              loading={loading === "bulk-close"}
-              disabled={isAllLocked}
-            >
-              {isAllLocked ? "Tümü onaylandı" : "Tümünü onayla"}
-            </Button>
+            {canClose && (
+              <Button
+                type="button"
+                variant="success"
+                leftIcon={<Check />}
+                onClick={handleBulkClose}
+                loading={loading === "bulk-close"}
+                disabled={isAllLocked || periodOpen}
+                title={periodOpen ? "Dönem bitince onaylanabilir" : undefined}
+              >
+                {isAllLocked ? "Tümü onaylandı" : "Tümünü onayla"}
+              </Button>
+            )}
           </>
         }
       />
@@ -199,6 +278,11 @@ export default function PayrollBoard({
       <div className="space-y-6">
         {error && <Alert tone="danger" onDismiss={() => setError(null)}>{error}</Alert>}
         {success && <Alert tone="success" onDismiss={() => setSuccess(null)}>{success}</Alert>}
+        {canClose && periodOpen && !isAllLocked && (
+          <Alert tone="info">
+            Bu dönem {formatDayShort(periodEnd)} günü bitiyor. Eksik giriş-çıkış kalmasın diye ancak ondan sonra onaylayabilirsin.
+          </Alert>
+        )}
 
         <div className="grid gap-4 sm:grid-cols-3">
           <StatCard label="Toplam saat" value={formatHours(totalGrand)} hint={`${formatHours(totalOvertime)} fazla mesai`} />
@@ -223,12 +307,44 @@ export default function PayrollBoard({
                 </TR>
               </THead>
               <TBody>
-                {gridData.map((row) => (
+                {gridData.map((row) => {
+                  const otWeeks = overtimeWeeksOf(row.staff.id);
+                  const pending = otWeeks.some((w) => w.approved === false);
+                  return (
                   <TR key={row.staff.id}>
                     <TD>
                       <div className="flex items-center gap-3">
                         <Avatar name={row.staff.fullName} />
-                        <span className="font-medium text-ink">{row.staff.fullName}</span>
+                        <div className="min-w-0">
+                          <span className="font-medium text-ink">{row.staff.fullName}</span>
+                          {otWeeks.length > 0 && (
+                            <ul className="mt-1.5 space-y-1">
+                              {otWeeks.map((w) => {
+                                const busy = loading === `approval-${row.staff.id}-${w.weekStart}`;
+                                return (
+                                  <li key={w.weekStart} className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted">
+                                    <span className="tabular-nums">
+                                      {formatDayShort(w.weekStart)} haftası · {formatHours(w.overtimeHours)} fazla mesai
+                                    </span>
+                                    {w.approved ? <Badge tone="success">Onaylı</Badge> : <Badge tone="warning">Onay bekliyor</Badge>}
+                                    {decidableIds.includes(row.staff.id) && (
+                                      <Button
+                                        type="button"
+                                        size="sm"
+                                        variant="ghost"
+                                        loading={busy}
+                                        disabled={loading !== null}
+                                        onClick={() => handleApproval(row.staff.id, w.weekStart, !w.approved)}
+                                      >
+                                        {w.approved ? "Onayı kaldır" : "Onayla"}
+                                      </Button>
+                                    )}
+                                  </li>
+                                );
+                              })}
+                            </ul>
+                          )}
+                        </div>
                       </div>
                     </TD>
                     <TD align="right" className="text-ink-soft">
@@ -243,7 +359,10 @@ export default function PayrollBoard({
                     <TD align="right" className="text-ink">
                       {row.record ? (
                         row.record.grossAmount !== null ? (
-                          formatMoney(row.record.grossAmount)
+                          <>
+                            {formatMoney(row.record.grossAmount)}
+                            <PremiumNote record={row.record} />
+                          </>
                         ) : (
                           <span title="Personele saatlik ücret tanımlanmamış">
                             <Badge tone="warning">Ücret yok</Badge>
@@ -263,7 +382,10 @@ export default function PayrollBoard({
                       )}
                     </TD>
                     <TD align="right">
-                      {row.record?.isLocked && (
+                      {!row.record?.isLocked && pending && (
+                        <span className="text-xs text-muted">Fazla mesai onay bekliyor</span>
+                      )}
+                      {canClose && row.record?.isLocked && (
                         <Button
                           type="button"
                           variant="secondary"
@@ -278,7 +400,8 @@ export default function PayrollBoard({
                       )}
                     </TD>
                   </TR>
-                ))}
+                  );
+                })}
               </TBody>
               <tfoot className="border-t border-line bg-subtle/70">
                 <tr>

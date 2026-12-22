@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { MARKETING_URL } from "@/lib/config";
+import { afterLogin } from "@/lib/device-cleanup";
 import { AuthShell, authLinkClass } from "@/components/shell/AuthShell";
 import { Alert, Button, Checkbox, Field, Input, Select } from "@/components/ui";
 
@@ -64,6 +65,7 @@ export default function RegisterPage() {
         setError(body?.title ?? "Kayıt başarısız.");
         return;
       }
+      await afterLogin();
       // Oturum açıldı; henüz şube/pozisyon yok → kuruluma düş (dashboard'a DEĞİL).
       router.replace("/onboarding");
       router.refresh();

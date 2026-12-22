@@ -1,22 +1,30 @@
 using MediatR;
 using Microsoft.EntityFrameworkCore;
+using Shift.Application.Common.Authorization;
 using Shift.Application.Common.Interfaces;
+using Shift.Domain.Entities;
 
 namespace Shift.Application.Features.Staff.List;
 
 public class ListStaffHandler : IRequestHandler<ListStaffQuery, IReadOnlyList<StaffDto>>
 {
     private readonly IShiftDbContext _db;
+    private readonly ICurrentUserProvider _currentUser;
 
-    public ListStaffHandler(IShiftDbContext db)
+    public ListStaffHandler(IShiftDbContext db, ICurrentUserProvider currentUser)
     {
         _db = db;
+        _currentUser = currentUser;
     }
 
     public async Task<IReadOnlyList<StaffDto>> Handle(ListStaffQuery request, CancellationToken ct)
     {
-        // Tenant filtresi otomatik. Rolleri UserRoles→Roles üzerinden topla (çok rol olabilir).
+        var me = await AccessScope.LoadAsync(_db, _currentUser, ct);
+        var visible = me.VisibleUserIds(_db);
+        var seesRates = me.AtLeast(RoleType.Manager); // kıdemli ücretleri görmez
+        // Tenant filtresi otomatik; yönetici ve kıdemli yalnız kendi şubesindekileri görür. Rolleri UserRoles→Roles üzerinden topla (çok rol olabilir).
         return await _db.Users
+            .Where(u => visible.Contains(u.Id))
             .OrderBy(u => u.FullName)
             .Select(u => new StaffDto(
                 u.Id,
@@ -28,7 +36,10 @@ public class ListStaffHandler : IRequestHandler<ListStaffQuery, IReadOnlyList<St
                     .Where(ur => ur.UserId == u.Id)
                     .Join(_db.Roles, ur => ur.RoleId, r => r.Id, (ur, r) => (int)r.Type)
                     .ToArray(),
-                u.IsActive))
+                u.IsActive,
+                u.PasswordHash != string.Empty,
+                seesRates ? u.HourlyRateOverride : null,
+                _db.UserBranches.Where(ub => ub.UserId == u.Id).Select(ub => ub.BranchId).ToArray()))
             .ToListAsync(ct);
     }
 }

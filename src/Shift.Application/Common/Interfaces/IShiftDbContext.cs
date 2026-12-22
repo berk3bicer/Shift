@@ -15,6 +15,9 @@ public interface IShiftDbContext
     DbSet<TimeClock> TimeClocks { get; }
     DbSet<OvertimeSettings> OvertimeSettings { get; }
     DbSet<OvertimeRecord> OvertimeRecords { get; }
+    DbSet<OvertimeApproval> OvertimeApprovals { get; }
+    DbSet<PushSubscription> PushSubscriptions { get; }
+    DbSet<ShiftTrade> ShiftTrades { get; }
     DbSet<TaskItem> Tasks { get; }
     DbSet<Checklist> Checklists { get; }
     DbSet<ChecklistItem> ChecklistItems { get; }

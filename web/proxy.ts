@@ -1,11 +1,17 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { SESSION_COOKIE_NAME } from "@/lib/session";
+import { requestRefresh } from "@/lib/backend";
+import {
+  REFRESH_COOKIE_NAME,
+  SESSION_COOKIE_NAME,
+  isAccessTokenFresh,
+  sessionCookies,
+} from "@/lib/session";
 
 // Next 16: "Middleware" → "Proxy" (dosya proxy.ts, fonksiyon proxy). İşlev aynı.
-// Rota koruması: oturum cookie'si yoksa korumalı sayfalar → /login. Oturum varken
-// /login'e gidersen → / (kök role göre yönlendirir: yönetici /dashboard, Staff /today).
-export function proxy(req: NextRequest) {
-  const hasSession = Boolean(req.cookies.get(SESSION_COOKIE_NAME)?.value);
+// Rota koruması: oturum yoksa korumalı sayfalar → /login. Oturum varken /login'e
+// gidersen → / (kök role göre yönlendirir: yönetici /dashboard, Staff /today).
+// Erişim token'ı dolmuşsa burada SESSİZCE yenilenir (server component cookie yazamaz).
+export async function proxy(req: NextRequest) {
   const { pathname } = req.nextUrl;
   // Oturumsuz erişilebilir auth sayfaları: giriş + kayıt. Yeni sahibin henüz oturumu
   // yoktur → /register guard'ın DIŞINDA olmalı (yoksa kayıt ekranı /login'e sekerdi).
@@ -20,19 +26,49 @@ export function proxy(req: NextRequest) {
     pathname.startsWith("/sifre-sifirla/");
   if (isTokenPage) return NextResponse.next();
 
-  if (!hasSession && !isAuthPage) {
-    const url = req.nextUrl.clone();
-    url.pathname = "/login";
-    return NextResponse.redirect(url);
+  // /login?oturum=bitti: API token'ı reddetti (ör. imza anahtarı değişti). Eldeki erişim
+  // token'ı yok sayılır; yoksa /login ↔ / arasında sonsuz yönlendirme olurdu.
+  const rejected = pathname === "/login" && req.nextUrl.searchParams.has("oturum");
+  const access = req.cookies.get(SESSION_COOKIE_NAME)?.value;
+  let hasSession = !rejected && isAccessTokenFresh(access);
+
+  // Yanıta işlenecek cookie değişiklikleri (yönlendirme yanıtlarına da uygulanır).
+  let apply = (res: NextResponse) => res;
+
+  if (!hasSession) {
+    const refreshToken = req.cookies.get(REFRESH_COOKIE_NAME)?.value;
+    const result = refreshToken ? await requestRefresh(refreshToken) : "invalid";
+    if (typeof result === "object") {
+      hasSession = true;
+      const next = sessionCookies(result);
+      // Bu isteği işleyen sayfa da yeni token'ı görsün.
+      for (const c of next) req.cookies.set(c.name, c.value);
+      apply = (res) => {
+        for (const c of next) res.cookies.set(c.name, c.value, c.options);
+        return res;
+      };
+    } else if (access || refreshToken) {
+      apply = (res) => {
+        res.cookies.delete(SESSION_COOKIE_NAME);
+        // API'ye ulaşılamadıysa yenileme token'ı kalır: API dönünce oturum sürer.
+        if (result === "invalid") res.cookies.delete(REFRESH_COOKIE_NAME);
+        return res;
+      };
+    }
   }
 
-  if (hasSession && isAuthPage) {
-    const url = req.nextUrl.clone();
-    url.pathname = "/"; // kök role göre yönlendirir (Staff'ı /schedule'a düşürme)
-    return NextResponse.redirect(url);
-  }
+  if (!hasSession && !isAuthPage) return apply(redirectTo(req, "/login"));
+  // Kök role göre yönlendirir (Staff'ı /schedule'a düşürme).
+  if (hasSession && isAuthPage) return apply(redirectTo(req, "/"));
 
-  return NextResponse.next();
+  return apply(NextResponse.next({ request: { headers: req.headers } }));
+}
+
+function redirectTo(req: NextRequest, pathname: string) {
+  const url = req.nextUrl.clone();
+  url.pathname = pathname;
+  url.search = "";
+  return NextResponse.redirect(url);
 }
 
 // Statik dosyalar, API route'ları ve Next iç yollarını dışarıda tut.

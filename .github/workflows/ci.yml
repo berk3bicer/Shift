@@ -1,0 +1,65 @@
+# Her PR'da ve main'e her birleştirmede: API derlenir ve test edilir (gerçek PostgreSQL ile),
+# panel ve pazarlama sitesi denetlenip derlenir. Yayına alma YOK; yalnız kontrol.
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  api:
+    name: API
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: ci # yalnız bu işin geçici veritabanı
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: 10.0.x
+      - run: dotnet build Shift.slnx --configuration Release
+      - run: dotnet test Shift.slnx --configuration Release --no-build
+        env:
+          SHIFT_TEST_POSTGRES: Host=localhost;Port=5432;Username=postgres;Password=ci
+
+  frontend:
+    name: ${{ matrix.app }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        app: [web, marketing]
+    defaults:
+      run:
+        working-directory: ${{ matrix.app }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: ${{ matrix.app }}/package-lock.json
+      - run: npm ci
+      - run: npm run lint
+      - run: npm test --if-present
+      # build tip denetimini de yapar
+      - run: npm run build

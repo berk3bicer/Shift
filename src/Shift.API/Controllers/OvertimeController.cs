@@ -2,6 +2,7 @@ using MediatR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Shift.Application.Features.Overtime.Summary;
+using Shift.Application.Features.Overtime.Approvals;
 using Shift.Application.Features.Overtime.Close;
 using Shift.Application.Features.Overtime.Records.List;
 using Shift.Application.Features.Overtime.Records.Get;
@@ -25,7 +26,7 @@ public class OvertimeController : ControllerBase
     // Bir personelin bir dönemdeki mesai özeti (saat bazlı, haftalık kırılımlı).
     // Owner + Manager erişebilir. Tarihler query string'den: ?from=2026-06-01&to=2026-06-30
     [HttpGet("summary")]
-    [Authorize(Roles = "Owner,Manager")]
+    [Authorize(Roles = Roles.Managers)]
     public async Task<IActionResult> Summary(
         [FromQuery] Guid userId,
         [FromQuery] DateOnly from,
@@ -53,7 +54,7 @@ public class OvertimeController : ControllerBase
     // Kapanmış mesai kayıtlarını listeler (özet, haftalık kırılım YOK).
     // Owner + Manager. Tüm filtreler opsiyonel: ?userId=&from=&to=
     [HttpGet("records")]
-    [Authorize(Roles = "Owner,Manager")]
+    [Authorize(Roles = Roles.Managers)]
     public async Task<IActionResult> ListRecords(
         [FromQuery] Guid? userId,
         [FromQuery] DateOnly? from,
@@ -69,7 +70,7 @@ public class OvertimeController : ControllerBase
     // Owner + Manager. Filtreler ListRecords ile aynı: ?userId=&from=&to=
     // Fark: JSON değil, indirilebilir CSV döner. Sadece kilitli kayıtlar.
     [HttpGet("records/export")]
-    [Authorize(Roles = "Owner,Manager")]
+    [Authorize(Roles = Roles.Managers)]
     public async Task<IActionResult> ExportRecords(
         [FromQuery] Guid? userId,
         [FromQuery] DateOnly? from,
@@ -84,7 +85,7 @@ public class OvertimeController : ControllerBase
     // Tek bir kapanmış mesai kaydının tam detayı (haftalık kırılım dahil).
     // Owner + Manager. Bulunamazsa 404.
     [HttpGet("records/{id:guid}")]
-    [Authorize(Roles = "Owner,Manager")]
+    [Authorize(Roles = Roles.Managers)]
     public async Task<IActionResult> GetRecord(Guid id, CancellationToken ct)
     {
         var result = await _mediator.Send(new GetOvertimeRecordQuery(id), ct);
@@ -100,4 +101,15 @@ public class OvertimeController : ControllerBase
         await _mediator.Send(new UnlockOvertimeRecordCommand(id), ct);
         return NoContent();
     }
+
+    // Haftalık fazla mesai onayı (ayar açıksa dönem kapanışının şartı). Onayla veya kaldır.
+    [HttpPut("approvals")]
+    [Authorize(Roles = Roles.Managers)]
+    public async Task<IActionResult> SetApproval([FromBody] ApprovalBody body, CancellationToken ct)
+    {
+        await _mediator.Send(new SetOvertimeApprovalCommand(body.UserId, body.WeekStart, body.Approved, User.IsInRole("Owner")), ct);
+        return NoContent();
+    }
+
+    public record ApprovalBody(Guid UserId, DateOnly WeekStart, bool Approved);
 }

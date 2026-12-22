@@ -19,11 +19,17 @@ public class MyTasksHandler : IRequestHandler<MyTasksQuery, IReadOnlyList<TaskDt
     public async Task<IReadOnlyList<TaskDto>> Handle(MyTasksQuery request, CancellationToken ct)
     {
         // Kimlik JWT'den — client'tan UserId ALINMAZ (IDOR koruması). Tenant filtresi
-        // otomatik; buna ek olarak AssignedUserId == çağıran → başkasının görevi SIZMAZ.
+        // otomatik; buna ek olarak ya görev çağırana atanmıştır, ya da kişiye değil çağıranın
+        // pozisyonuna atanmıştır ve onun şubesindedir → başkasının görevi SIZMAZ.
         var userId = _currentUser.GetUserId()
             ?? throw new UnauthorizedAccessException("Oturum bulunamadı.");
 
-        var query = _db.Tasks.Where(t => t.AssignedUserId == userId);
+        var positionId = await _db.Users.Where(u => u.Id == userId).Select(u => u.PositionId).FirstOrDefaultAsync(ct);
+        var branchIds = _db.UserBranches.Where(ub => ub.UserId == userId).Select(ub => ub.BranchId);
+
+        var query = _db.Tasks.Where(t => t.AssignedUserId == userId
+            || (t.AssignedUserId == null && t.AssignedPositionId != null
+                && t.AssignedPositionId == positionId && branchIds.Contains(t.BranchId)));
 
         if (request.Status is { } status)
             query = query.Where(t => (int)t.Status == status);

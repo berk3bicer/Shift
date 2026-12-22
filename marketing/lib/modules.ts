@@ -111,11 +111,12 @@ export const MODULE_PAGES: ModulePage[] = [
     sub: "Personel telefonundan giriş ve çıkış yapar; puantaj zaman damgalı, mesai İş Kanunu'na göre otomatik. Ay sonunda hesap makinesi yok.",
     features: [
       { title: "Telefondan giriş-çıkış", desc: "Personel kendi telefonundan tek dokunuşla giriş ve çıkış yapar; kayıt zaman damgalı.", tag: "MVP" },
-      { title: "QR okutma ve kiosk modu", desc: "QR kodu kameraya okutma ve tezgahtaki paylaşılan tablette PIN ile giriş henüz yayında değil.", tag: "Faz 2" },
+      { title: "QR ile giriş-çıkış", desc: "Şubedeki ekranda 20 saniyede bir yenilenen QR kodu telefonla okutulur. İstersen QR'ı zorunlu tutarsın.", tag: "MVP" },
       { title: "Geç giriş bildirimi", desc: "Planlanan vardiyadan geç giriş olduğunda yöneticiye bildirim düşer.", tag: "MVP" },
       { title: "Haftalık 45 saat üzeri %50 zamlı", desc: "Fazla mesai İş Kanunu'na göre otomatik işaretlenir ve %50 zamlı hesaplanır.", tag: "TR" },
       { title: "Gece ve hafta sonu çarpanı", desc: "Gece penceresi ve çarpanlar işletme bazında tanımlanır.", tag: "TR" },
-      { title: "Resmi tatil takvimi", desc: "Tatil gününün otomatik tanınması henüz yayında değil.", tag: "Faz 2" },
+      { title: "Resmi tatil çarpanı", desc: "Resmi tatiller ve dini bayramlar tanınır, arifede öğleden sonrası sayılır. Çarpanı sen belirlersin.", tag: "TR" },
+      { title: "Paylaşılan tablette PIN", desc: "Tezgahtaki ortak tablette PIN ile giriş henüz yayında değil.", tag: "Faz 2" },
       { title: "Bordro özetini dışa aktarma", desc: "Onaylanan dönemin mesai özetini CSV olarak indir.", tag: "MVP" },
     ],
     how: [

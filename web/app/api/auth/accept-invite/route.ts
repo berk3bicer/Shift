@@ -1,7 +1,6 @@
 import { NextResponse } from "next/server";
+import { API_BASE_URL, clientHeaders } from "@/lib/backend";
 import type { ProblemDetails } from "@/lib/types";
-
-const BASE_URL = process.env.API_BASE_URL ?? "http://localhost:5203";
 
 // Anonim BFF ucu: davet kabulü. Proxy kullanılamaz (oturum şartı var) — davetli
 // henüz login OLAMAZ. Cookie yazılmaz; başarıda FE login'e yönlendirir.
@@ -11,9 +10,9 @@ export async function POST(req: Request) {
     return NextResponse.json({ title: "Token ve şifre gerekli." }, { status: 400 });
   }
 
-  const res = await fetch(`${BASE_URL}/api/auth/accept-invite`, {
+  const res = await fetch(`${API_BASE_URL}/api/auth/accept-invite`, {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
+    headers: { "Content-Type": "application/json", ...clientHeaders(req.headers) },
     body: JSON.stringify({ token: body.token, password: body.password }),
     cache: "no-store",
   });

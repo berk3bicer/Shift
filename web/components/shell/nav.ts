@@ -1,4 +1,5 @@
 import {
+  CalendarCheck,
   CalendarClock,
   CalendarDays,
   ChartColumn,
@@ -14,14 +15,16 @@ import {
   Wallet,
   type LucideIcon,
 } from "lucide-react";
+import { isManager, isOwner } from "@/lib/roles";
 
 // Yönetici menüsü — TEK kaynak (masaüstü kenar menü + mobil çekmece aynı listeyi çizer).
 // Eski üst menü 13 sayfanın 10'unu açılır grupların içine saklıyordu; artık hepsi görünür,
 // gruplar yalnız başlık olarak duruyor.
-export type NavItem = { href: string; label: string; icon: LucideIcon };
+// managerOnly: kıdemli bu sayfaları görmez (onay, ücret, ekip yönetimi).
+export type NavItem = { href: string; label: string; icon: LucideIcon; managerOnly?: true };
 export type NavGroup = { label?: string; items: NavItem[] };
 
-export const MANAGER_NAV: NavGroup[] = [
+const MANAGER_NAV: NavGroup[] = [
   {
     items: [
       { href: "/dashboard", label: "Ana Sayfa", icon: LayoutDashboard },
@@ -31,10 +34,10 @@ export const MANAGER_NAV: NavGroup[] = [
   {
     label: "Ekip",
     items: [
-      { href: "/ekip", label: "Ekip", icon: Users },
+      { href: "/ekip", label: "Ekip", icon: Users, managerOnly: true },
       { href: "/timeclock", label: "Puantaj", icon: Clock },
-      { href: "/timeoff", label: "İzinler", icon: Palmtree },
-      { href: "/availability", label: "Müsaitlik", icon: CalendarClock },
+      { href: "/timeoff", label: "İzinler", icon: Palmtree, managerOnly: true },
+      { href: "/availability", label: "Müsaitlik", icon: CalendarClock, managerOnly: true },
     ],
   },
   {
@@ -43,17 +46,28 @@ export const MANAGER_NAV: NavGroup[] = [
       { href: "/tasks", label: "Görevler", icon: ListTodo },
       { href: "/checklists", label: "Kontrol Listeleri", icon: ClipboardCheck },
       { href: "/shift-notes", label: "Vardiya Defteri", icon: NotebookPen },
-      { href: "/announcements", label: "Duyurular", icon: Megaphone },
+      { href: "/announcements", label: "Duyurular", icon: Megaphone, managerOnly: true },
     ],
   },
   {
     label: "Finans",
     items: [
-      { href: "/payroll", label: "Bordro", icon: Wallet },
-      { href: "/reports", label: "Raporlar", icon: ChartColumn },
+      { href: "/payroll", label: "Bordro", icon: Wallet, managerOnly: true },
+      { href: "/reports", label: "Raporlar", icon: ChartColumn, managerOnly: true },
     ],
   },
 ];
+
+// Vardiyada çalışan yönetici/kıdemli kendi ekranına (vardiya, takas, izin) buradan geçer.
+const MY_SHIFTS_NAV: NavItem = { href: "/today", label: "Kendi vardiyalarım", icon: CalendarCheck };
+
+export function navFor(roles: string[]): NavGroup[] {
+  const manager = isManager(roles);
+  return MANAGER_NAV.map((g, i) => {
+    const items = g.items.filter((item) => manager || !item.managerOnly);
+    return { ...g, items: i === 0 && !isOwner(roles) ? [...items, MY_SHIFTS_NAV] : items };
+  }).filter((g) => g.items.length > 0);
+}
 
 export const SETTINGS_NAV: NavItem = { href: "/settings", label: "Ayarlar", icon: Settings };
 
@@ -65,7 +79,7 @@ export function isActivePath(pathname: string, href: string): boolean {
 export function roleLabel(roles: string[]): string {
   if (roles.includes("Owner")) return "İşletme sahibi";
   if (roles.includes("Manager")) return "Yönetici";
-  if (roles.includes("AssistantManager")) return "Kıdemli personel";
+  if (roles.includes("AssistantManager")) return "Kıdemli";
   if (roles.includes("Staff")) return "Personel";
   return "Yönetici";
 }

@@ -40,6 +40,14 @@ public class UpdateOvertimeSettingsHandler
         settings.NightEnd = TimeOnly.Parse(request.NightEnd);
         settings.WeekendMultiplier = request.WeekendMultiplier;
         settings.HolidayMultiplier = request.HolidayMultiplier;
+        settings.LateGraceMinutes = request.LateGraceMinutes;
+        settings.EarlyLeaveGraceMinutes = request.EarlyLeaveGraceMinutes;
+        settings.RequireQrClock = request.RequireQrClock;
+        settings.ClockRoundingMinutes = request.ClockRoundingMinutes;
+        settings.AutoBreakAfterHours = request.AutoBreakAfterHours;
+        settings.AutoBreakMinutes = request.AutoBreakMinutes;
+        settings.RequireOvertimeApproval = request.RequireOvertimeApproval;
+        settings.PremiumOnlyAffectedHours = request.PremiumOnlyAffectedHours;
 
         if (!isNew)
             settings.UpdatedAt = DateTime.UtcNow;
@@ -53,6 +61,14 @@ public class UpdateOvertimeSettingsHandler
             settings.NightStart.ToString("HH\\:mm"),
             settings.NightEnd.ToString("HH\\:mm"),
             settings.WeekendMultiplier,
-            settings.HolidayMultiplier);
+            settings.HolidayMultiplier,
+            settings.LateGraceMinutes,
+            settings.EarlyLeaveGraceMinutes,
+            settings.RequireQrClock,
+            settings.ClockRoundingMinutes,
+            settings.AutoBreakAfterHours,
+            settings.AutoBreakMinutes,
+            settings.RequireOvertimeApproval,
+            settings.PremiumOnlyAffectedHours);
     }
 }

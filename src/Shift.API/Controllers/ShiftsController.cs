@@ -24,7 +24,7 @@ public class ShiftsController : ControllerBase
     }
 
     // Vardiya oluşturma: yalnızca sahip veya yönetici
-    [Authorize(Roles = "Owner,Manager")]
+    [Authorize(Roles = Roles.Leads)]
     [HttpPost]
     public async Task<IActionResult> Create([FromBody] CreateShiftCommand command)
     {
@@ -33,7 +33,7 @@ public class ShiftsController : ControllerBase
     }
 
     // Takvim için vardiya listesi: sahip, yönetici
-    [Authorize(Roles = "Owner,Manager")]
+    [Authorize(Roles = Roles.Leads)]
     [HttpGet]
     public async Task<IActionResult> List(
         [FromQuery] Guid branchId,
@@ -58,7 +58,7 @@ public class ShiftsController : ControllerBase
     }
 
     // Vardiya güncelleme: yalnızca sahip veya yönetici
-    [Authorize(Roles = "Owner,Manager")]
+    [Authorize(Roles = Roles.Leads)]
     [HttpPut("{id}")]
     public async Task<IActionResult> Update(Guid id, [FromBody] UpdateShiftCommand command)
     {
@@ -68,7 +68,7 @@ public class ShiftsController : ControllerBase
     }
 
     // Vardiya silme: yalnızca sahip veya yönetici
-    [Authorize(Roles = "Owner,Manager")]
+    [Authorize(Roles = Roles.Leads)]
     [HttpDelete("{id}")]
     public async Task<IActionResult> Delete(Guid id)
     {
@@ -77,7 +77,7 @@ public class ShiftsController : ControllerBase
     }
 
     // Tek vardiya yayınlama: Draft → Published. Yalnızca sahip/yönetici.
-    [Authorize(Roles = "Owner,Manager")]
+    [Authorize(Roles = Roles.Leads)]
     [HttpPost("{id}/publish")]
     public async Task<IActionResult> Publish(Guid id)
     {
@@ -85,8 +85,17 @@ public class ShiftsController : ControllerBase
         return Ok(result);
     }
 
+    // Haftayı başka haftaya taslak olarak kopyala ("sonraki haftaya aktar").
+    [Authorize(Roles = Roles.Leads)]
+    [HttpPost("copy-week")]
+    public async Task<IActionResult> CopyWeek([FromBody] Shift.Application.Features.Shifts.CopyWeek.CopyWeekCommand command)
+    {
+        var result = await _mediator.Send(command);
+        return Ok(result);
+    }
+
     // Toplu yayınlama: bir şubenin tarih aralığındaki tüm Draft vardiyaları.
-    [Authorize(Roles = "Owner,Manager")]
+    [Authorize(Roles = Roles.Leads)]
     [HttpPost("publish-week")]
     public async Task<IActionResult> PublishWeek([FromBody] PublishWeekCommand command)
     {

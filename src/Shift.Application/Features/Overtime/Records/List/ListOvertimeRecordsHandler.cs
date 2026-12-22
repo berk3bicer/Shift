@@ -1,5 +1,6 @@
 using MediatR;
 using Microsoft.EntityFrameworkCore;
+using Shift.Application.Common.Authorization;
 using Shift.Application.Common.Interfaces;
 
 namespace Shift.Application.Features.Overtime.Records.List;
@@ -8,10 +9,12 @@ public class ListOvertimeRecordsHandler
     : IRequestHandler<ListOvertimeRecordsQuery, IReadOnlyList<OvertimeRecordListItem>>
 {
     private readonly IShiftDbContext _db;
+    private readonly ICurrentUserProvider _currentUser;
 
-    public ListOvertimeRecordsHandler(IShiftDbContext db)
+    public ListOvertimeRecordsHandler(IShiftDbContext db, ICurrentUserProvider currentUser)
     {
         _db = db;
+        _currentUser = currentUser;
     }
 
     public async Task<IReadOnlyList<OvertimeRecordListItem>> Handle(
@@ -19,7 +22,9 @@ public class ListOvertimeRecordsHandler
     {
         // Global filter zaten tenant izolasyonunu sağlıyor. Buradaki filtreler
         // opsiyonel daraltma. Join ile personel adını alıyoruz (liste okunabilirliği).
-        var query = _db.OvertimeRecords.AsQueryable();
+        var me = await AccessScope.LoadAsync(_db, _currentUser, ct);
+        var visible = me.VisibleUserIds(_db);
+        var query = _db.OvertimeRecords.Where(o => visible.Contains(o.UserId));
 
         if (request.UserId is { } uid)
             query = query.Where(o => o.UserId == uid);
@@ -51,6 +56,7 @@ public class ListOvertimeRecordsHandler
                     o.OvertimeMultiplier,
                     o.NightPremium,
                     o.WeekendPremium,
+                    o.HolidayPremium,
                     o.GrossAmount,
                     o.IsLocked,
                     o.LockedAt,

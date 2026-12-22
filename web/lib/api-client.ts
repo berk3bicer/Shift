@@ -1,4 +1,4 @@
-import type { ShiftDto, NotificationDto } from "./types";
+import type { ShiftDto, NotificationDto, TradeShiftDto, CopyWeekResultDto, ShiftSwapDto } from "./types";
 
 // Client (tarayıcı) tarafı mutation'lar — hepsi BFF proxy üzerinden (same-origin → CORS
 // yok; token sunucuda eklenir). Server'daki api-server.ts'in client kardeşi.
@@ -83,6 +83,35 @@ export async function resendInvite(userId: string): Promise<void> {
     method: "POST",
   });
   await ensureOk(res, "Davet yeniden gönderilemedi");
+}
+
+// Personelin pozisyonunu değiştir (null = pozisyonsuz).
+export async function changeStaffPosition(userId: string, positionId: string | null): Promise<void> {
+  const res = await fetch(`/api/proxy/api/staff/${userId}/position`, {
+    method: "PATCH",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ positionId }),
+  });
+  await ensureOk(res, "Pozisyon değiştirilemedi");
+}
+
+// Pasifleştirilen personeli yeniden aç (şifresi kurulmuş olmalı).
+export async function reactivateStaff(userId: string): Promise<void> {
+  const res = await fetch(`/api/proxy/api/staff/${userId}/reactivate`, { method: "PATCH" });
+  await ensureOk(res, "Personel yeniden açılamadı");
+}
+
+// Pozisyonu düzenle / kullanımdan kaldır (isActive=false). Silme yok — geçmiş korunur.
+export async function updatePosition(
+  id: string,
+  payload: { name: string; colorCode: string | null; hourlyRate: number | null; isActive: boolean },
+): Promise<void> {
+  const res = await fetch(`/api/proxy/api/positions/${id}`, {
+    method: "PUT",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload),
+  });
+  await ensureOk(res, "Pozisyon kaydedilemedi");
 }
 
 // Silme DEĞİL — pasifleştirme (PATCH). Kayıt/geçmiş korunur, login kapanır. Backend
@@ -297,24 +326,112 @@ export async function createAnnouncement(payload: {
 
 // ── Vardiya Havuzu (Shift Pool) — Give/Take (Faz 2 Tur #2 FE) ──
 // UserId token'dan (IDOR); client yalnızca shiftId söyler. ShiftId'nin sahibi/pozisyonu
-// backend'de doğrulanır (403/400). Onay modu ApprovalRequired ise swap Pending kalır.
+// backend'de doğrulanır (403/400). Dönen değer: true → yönetici onayı bekleniyor (swap Pending).
 
-export async function giveShift(shiftId: string): Promise<void> {
+export async function giveShift(shiftId: string): Promise<boolean> {
   const res = await fetch(`/api/proxy/api/shift-pool/give`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ shiftId }),
   });
   await ensureOk(res, "Vardiya havuza sunulamadı");
+  return ((await res.json()) as ShiftSwapDto).status === 0;
 }
 
-export async function takeShift(shiftId: string): Promise<void> {
+export async function takeShift(shiftId: string): Promise<boolean> {
   const res = await fetch(`/api/proxy/api/shift-pool/take`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ shiftId }),
   });
   await ensureOk(res, "Vardiya alınamadı");
+  return ((await res.json()) as ShiftSwapDto).status === 0;
+}
+
+// Sunan kişi, kimse almadan vazgeçer.
+export async function withdrawShift(shiftId: string): Promise<void> {
+  const res = await fetch(`/api/proxy/api/shift-pool/withdraw`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ shiftId }),
+  });
+  await ensureOk(res, "Vardiya geri çekilemedi");
+}
+
+// Havuz talebini yönetici onaylar / reddeder (Owner, Manager).
+export async function decideShiftSwap(id: string, decision: "approve" | "reject"): Promise<void> {
+  const res = await fetch(`/api/proxy/api/shift-pool/${id}/${decision}`, { method: "POST" });
+  await ensureOk(res, decision === "approve" ? "Talep onaylanamadı" : "Talep reddedilemedi");
+}
+
+// Havuz onay modunu değiştir (yalnız Owner). 0=Open 1=ApprovalRequired 2=Closed.
+export async function updateShiftPoolSettings(approvalMode: number): Promise<void> {
+  const res = await fetch(`/api/proxy/api/shift-pool-settings`, {
+    method: "PUT",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ approvalMode }),
+  });
+  await ensureOk(res, "Havuz ayarı kaydedilemedi");
+}
+
+// ── Vardiya takası (personel önerir → karşı personel kabul eder → yönetici onaylar) ──
+
+export async function createShiftTrade(payload: {
+  targetUserId: string;
+  scope: 0 | 1; // 0=tek vardiya, 1=tüm hafta
+  requesterShiftId?: string | null;
+  targetShiftId?: string | null; // boşsa devir (karşılık beklenmez)
+  weekStart?: string | null; // "yyyy-MM-dd" Pazartesi (scope=1)
+  note?: string | null;
+}): Promise<void> {
+  const res = await fetch(`/api/proxy/api/shift-trades`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload),
+  });
+  await ensureOk(res, "Takas önerilemedi");
+}
+
+export async function respondShiftTrade(id: string, accept: boolean): Promise<void> {
+  const res = await fetch(`/api/proxy/api/shift-trades/${id}/respond`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ accept }),
+  });
+  await ensureOk(res, "Yanıt kaydedilemedi");
+}
+
+export async function cancelShiftTrade(id: string): Promise<void> {
+  const res = await fetch(`/api/proxy/api/shift-trades/${id}/cancel`, { method: "POST" });
+  await ensureOk(res, "Takas geri çekilemedi");
+}
+
+// Yönetici: onaylarsa vardiyalar gerçekten el değiştirir.
+export async function decideShiftTrade(id: string, approve: boolean): Promise<void> {
+  const res = await fetch(`/api/proxy/api/shift-trades/${id}/decide`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ approve }),
+  });
+  await ensureOk(res, approve ? "Takas onaylanamadı" : "Takas reddedilemedi");
+}
+
+// Takas ekranı seçimleri (client'tan): meslektaşın takasa açık vardiyaları.
+export async function fetchTradeShifts(userId: string): Promise<TradeShiftDto[]> {
+  const res = await fetch(`/api/proxy/api/shift-trades/shifts?userId=${userId}`, { cache: "no-store" });
+  await ensureOk(res, "Vardiyalar alınamadı");
+  return res.json();
+}
+
+// Haftayı başka haftaya TASLAK olarak kopyala ("sonraki haftaya aktar"). Tarihler "yyyy-MM-dd" Pazartesi.
+export async function copyWeek(branchId: string, sourceWeekStart: string, targetWeekStart: string): Promise<CopyWeekResultDto> {
+  const res = await fetch(`/api/proxy/api/shifts/copy-week`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ branchId, sourceWeekStart, targetWeekStart }),
+  });
+  await ensureOk(res, "Hafta kopyalanamadı");
+  return res.json();
 }
 
 export async function markNotificationAsRead(id: string): Promise<void> {
@@ -349,6 +466,37 @@ export async function createAvailability(payload: {
   // Backend CreateAvailabilityResult.AvailabilityId döner (`id` DEĞİL). `data.id`
   // okumak undefined veriyordu → optimistic kart id'siz → React key uyarısı.
   return { id: data.availabilityId ?? data.id };
+}
+
+// Personel: her hafta müsait olmadığı saatleri bildirir (yönetici onayına düşer).
+export async function requestAvailability(payload: {
+  days: number[];
+  startTime: string;
+  endTime: string;
+  reason: string | null;
+}): Promise<void> {
+  const res = await fetch(`/api/proxy/api/availabilities/request`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload),
+  });
+  await ensureOk(res, "Gönderilemedi");
+}
+
+// Personel: bekleyen ya da reddedilen kendi talebini kaldırır.
+export async function withdrawAvailability(id: string): Promise<void> {
+  const res = await fetch(`/api/proxy/api/availabilities/mine/${id}`, { method: "DELETE" });
+  await ensureOk(res, "Kaldırılamadı");
+}
+
+// Yönetici: bekleyen talepleri sonuçlandırır.
+export async function decideAvailabilities(ids: string[], approve: boolean): Promise<void> {
+  const res = await fetch(`/api/proxy/api/availabilities/decide`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ ids, approve }),
+  });
+  await ensureOk(res, approve ? "Onaylanamadı" : "Reddedilemedi");
 }
 
 export async function deleteAvailability(id: string): Promise<void> {
@@ -400,9 +548,10 @@ export async function decideTimeOffRequest(
 
 // ── Giriş-Çıkış (Time Clock) ──
 
-// Backend ClockInCommand(BranchId, Method). ClockMethod: QR=0 (kendi telefonu),
-// PIN=1 (paylaşılan tablet). Giriş yapan KENDİ token'ıyla damgalanır.
-export async function clockIn(branchId: string, method: number = 0): Promise<void> {
+// Backend ClockInCommand(BranchId, Method, QrToken). ClockMethod: QR=0 (şube QR'ı okutuldu,
+// token şart), PIN=1, Manual=2 (panel/uygulama düğmesi; QR zorunluysa backend reddeder).
+// Giriş yapan KENDİ token'ıyla damgalanır.
+export async function clockIn(branchId: string, method: number = 2): Promise<void> {
   const res = await fetch(`/api/proxy/api/timeclocks/clock-in`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
@@ -412,15 +561,98 @@ export async function clockIn(branchId: string, method: number = 0): Promise<voi
 }
 
 export async function clockOut(): Promise<void> {
-  const res = await fetch(`/api/proxy/api/timeclocks/clock-out`, { method: "POST" });
+  const res = await fetch(`/api/proxy/api/timeclocks/clock-out`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({}),
+  });
   await ensureOk(res, "Çıkış yapılamadı");
+}
+
+// QR okutma: açık kayıt varsa çıkış, yoksa giriş (backend karar verir).
+export async function scanClock(
+  branchId: string,
+  token: string,
+): Promise<{ action: "in" | "out"; at: string; isLate: boolean }> {
+  const res = await fetch(`/api/proxy/api/timeclocks/scan`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ branchId, token }),
+  });
+  await ensureOk(res, "QR okutulamadı");
+  return res.json();
+}
+
+// Şubenin şu anki QR kodu (yönetici ekranı ~20 sn'de bir çağırır).
+export async function fetchClockQr(branchId: string): Promise<import("./types").ClockQrDto> {
+  const res = await fetch(`/api/proxy/api/timeclocks/qr?branchId=${encodeURIComponent(branchId)}`, {
+    cache: "no-store",
+  });
+  await ensureOk(res, "QR kodu alınamadı");
+  return res.json();
+}
+
+// Yönetici onayı: onaylı geç giriş / erken çıkışta bordroda kesinti olmaz.
+export async function approveTimeClock(
+  id: string,
+  payload: { lateApproved: boolean; earlyLeaveApproved: boolean },
+): Promise<void> {
+  const res = await fetch(`/api/proxy/api/timeclocks/${id}/approval`, {
+    method: "PATCH",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload),
+  });
+  await ensureOk(res, "Onay kaydedilemedi");
+}
+
+// Yönetici düzeltmesi: unutulan çıkışı gir / saati düzelt. Saatler işletme duvar saati
+// ("yyyy-MM-ddTHH:mm:ss", Z'siz kabul edilir). Neden zorunlu; orijinal saatler saklanır.
+export async function correctTimeClock(
+  id: string,
+  payload: { checkInTime: string; checkOutTime: string | null; note: string },
+): Promise<void> {
+  const res = await fetch(`/api/proxy/api/timeclocks/${id}/correction`, {
+    method: "PATCH",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload),
+  });
+  await ensureOk(res, "Düzeltme kaydedilemedi");
+}
+
+// Kişinin rolü ve şubeleri (yalnız işletme sahibi).
+export async function updateStaffAccess(userId: string, role: number, branchIds: string[]): Promise<void> {
+  const res = await fetch(`/api/proxy/api/staff/${userId}/access`, {
+    method: "PATCH",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ role, branchIds }),
+  });
+  await ensureOk(res, "Rol ve şube kaydedilemedi");
+}
+
+// Kişiye özel saat ücreti (null = pozisyon ücretine dön).
+export async function setStaffRate(userId: string, hourlyRate: number | null): Promise<void> {
+  const res = await fetch(`/api/proxy/api/staff/${userId}/rate`, {
+    method: "PATCH",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ hourlyRate }),
+  });
+  await ensureOk(res, "Ücret kaydedilemedi");
+}
+
+// Haftalık fazla mesai onayı (ayar açıksa dönem kapanışının şartı). weekStart = Pazartesi "yyyy-MM-dd".
+export async function setOvertimeApproval(userId: string, weekStart: string, approved: boolean): Promise<void> {
+  const res = await fetch(`/api/proxy/api/overtime/approvals`, {
+    method: "PUT",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ userId, weekStart, approved }),
+  });
+  await ensureOk(res, "Onay kaydedilemedi");
 }
 
 // ── Mesai Ayarları (Overtime) ──
 
 // Backend UpdateOvertimeSettingsCommand nightStart/nightEnd'i ZORUNLU "HH:mm" string
-// bekler (validator TimeOnly.TryParse). Göndermezsek 400 alırdık. Tolerans alanları
-// backend'de YOK — kozmetik yalandı, kaldırıldı (bkz. gap listesi: tolerans=kapsam).
+// bekler (validator TimeOnly.TryParse). Tolerans dakikaları + QR zorunluluğu da burada.
 export async function updateOvertimeSettings(payload: {
   weeklyOvertimeThresholdHours: number;
   overtimeMultiplier: number;
@@ -429,6 +661,14 @@ export async function updateOvertimeSettings(payload: {
   nightEnd: string;
   weekendMultiplier: number;
   holidayMultiplier: number;
+  lateGraceMinutes: number;
+  earlyLeaveGraceMinutes: number;
+  requireQrClock: boolean;
+  clockRoundingMinutes: number;
+  autoBreakAfterHours: number;
+  autoBreakMinutes: number;
+  requireOvertimeApproval: boolean;
+  premiumOnlyAffectedHours: boolean;
 }): Promise<void> {
   const res = await fetch(`/api/proxy/api/overtime-settings`, {
     method: "PUT",

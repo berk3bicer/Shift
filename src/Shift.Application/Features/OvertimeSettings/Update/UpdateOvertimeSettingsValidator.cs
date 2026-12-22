@@ -31,6 +31,27 @@ public class UpdateOvertimeSettingsValidator
             .InclusiveBetween(1m, 10m)
             .WithMessage("Resmi tatil çarpanı 1.0-10.0 arasında olmalı.");
 
+        // Tolerans 0-60 dk: 0 = tolerans yok (her dakika sayılır).
+        RuleFor(x => x.LateGraceMinutes)
+            .InclusiveBetween(0, 60)
+            .WithMessage("Geç giriş toleransı 0-60 dakika arasında olmalı.");
+
+        RuleFor(x => x.EarlyLeaveGraceMinutes)
+            .InclusiveBetween(0, 60)
+            .WithMessage("Erken çıkış toleransı 0-60 dakika arasında olmalı.");
+
+        RuleFor(x => x.ClockRoundingMinutes)
+            .Must(v => v is 0 or 5 or 10 or 15)
+            .WithMessage("Yuvarlama 0, 5, 10 veya 15 dakika olmalı.");
+
+        RuleFor(x => x.AutoBreakAfterHours)
+            .InclusiveBetween(0m, 24m)
+            .WithMessage("Mola eşiği 0-24 saat arasında olmalı (0 = kapalı).");
+
+        RuleFor(x => x.AutoBreakMinutes)
+            .InclusiveBetween(0, 180)
+            .WithMessage("Mola süresi 0-180 dakika arasında olmalı.");
+
         // Saat alanları "HH:mm" formatında parse edilebilmeli.
         RuleFor(x => x.NightStart)
             .Must(BeValidTime)

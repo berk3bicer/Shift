@@ -8,7 +8,8 @@ namespace Shift.Application.Features.TimeClocks.ClockIn;
 // giriş yaptığını bildirir.
 public record ClockInCommand(
     Guid BranchId,
-    ClockMethod Method
+    ClockMethod Method,
+    string? QrToken = null
 ) : IRequest<ClockInResult>;
 
 // Sonuç: oluşan puantaj kaydının id'si + giriş anı + geç mi.

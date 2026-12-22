@@ -1,6 +1,7 @@
 using MediatR;
 using Microsoft.EntityFrameworkCore;
 using Shift.Application.Common.Interfaces;
+using Shift.Application.Common.Services;
 using Shift.Domain.Entities;
 
 namespace Shift.Application.Features.ShiftNotes.Create;
@@ -35,6 +36,13 @@ public class CreateShiftNoteHandler
         };
 
         _db.ShiftNotes.Add(note);
+        var author = _currentUser.GetUserId();
+        var authorName = author.HasValue
+            ? await _db.Users.Where(u => u.Id == author.Value).Select(u => u.FullName).FirstOrDefaultAsync(ct)
+            : null;
+        var preview = request.Content.Length > 60 ? request.Content[..60] + "…" : request.Content;
+        await Notifier.AddToManagersAsync(_db, request.BranchId, author, NotificationType.ShiftNoteAdded,
+            $"{authorName ?? "Biri"} vardiya defterine not yazdı: {preview}", null, ct);
         await _db.SaveChangesAsync(ct);
 
         return new CreateShiftNoteResult(note.Id);

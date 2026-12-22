@@ -3,9 +3,14 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
 using Shift.API.RateLimiting;
+using Shift.Application.Features.Staff.ChangePosition;
 using Shift.Application.Features.Staff.Create;
 using Shift.Application.Features.Staff.Deactivate;
 using Shift.Application.Features.Staff.List;
+using Shift.Application.Features.Staff.Reactivate;
+using Shift.Application.Features.Staff.SetRate;
+using Shift.Application.Features.Staff.UpdateAccess;
+using Shift.Domain.Entities;
 using Shift.Application.Features.Staff.ResendInvite;
 
 namespace Shift.API.Controllers;
@@ -13,7 +18,7 @@ namespace Shift.API.Controllers;
 // İşletme personeli (mevcut tenant'a ekleme + listeleme). Davet/onboarding çekirdeği.
 [ApiController]
 [Route("api/[controller]")]
-[Authorize(Roles = "Owner,Manager")]
+[Authorize(Roles = Roles.Leads)]
 public class StaffController : ControllerBase
 {
     private readonly IMediator _mediator;
@@ -24,6 +29,7 @@ public class StaffController : ControllerBase
     }
 
     // Personel ekle: yeni tenant açmaz, mevcut işletmeye User+rol+şube(+pozisyon) ekler.
+    [Authorize(Roles = Roles.Managers)]
     [HttpPost]
     public async Task<IActionResult> Create([FromBody] CreateStaffCommand command)
     {
@@ -42,6 +48,7 @@ public class StaffController : ControllerBase
     // Daveti tekrar gönder (yalnız davet-bekleyen/pasif kullanıcıya; eski linkler iptal olur).
     // E-posta tetikleyen uç → auth-strict (bombardıman önleme), yetkili istekte bile.
     [EnableRateLimiting(AuthRateLimitPolicies.AuthStrict)]
+    [Authorize(Roles = Roles.Managers)]
     [HttpPost("{id:guid}/resend-invite")]
     public async Task<IActionResult> ResendInvite(Guid id)
     {
@@ -51,10 +58,53 @@ public class StaffController : ControllerBase
 
     // İşten ayrılan personeli pasifleştir (silme değil — geçmiş korunur, login kapanır).
     // Rate limit YOK: e-posta/SMS tetiklemiyor (resend-invite'taki bombardıman riski burada yok).
+    [Authorize(Roles = Roles.Managers)]
     [HttpPatch("{id:guid}/deactivate")]
     public async Task<IActionResult> Deactivate(Guid id)
     {
         await _mediator.Send(new DeactivateStaffCommand(id));
         return Ok(new { message = "Personel pasifleştirildi." });
     }
+
+    // Pozisyon değiştir (null = pozisyonsuz).
+    [Authorize(Roles = Roles.Managers)]
+    [HttpPatch("{id:guid}/position")]
+    public async Task<IActionResult> ChangePosition(Guid id, [FromBody] ChangePositionBody body)
+    {
+        await _mediator.Send(new ChangeStaffPositionCommand(id, body.PositionId, User.IsInRole("Owner")));
+        return NoContent();
+    }
+
+    // Pasifleştirilen personeli yeniden aç.
+    [Authorize(Roles = Roles.Managers)]
+    [HttpPatch("{id:guid}/reactivate")]
+    public async Task<IActionResult> Reactivate(Guid id)
+    {
+        await _mediator.Send(new ReactivateStaffCommand(id));
+        return Ok(new { message = "Personel yeniden aktifleştirildi." });
+    }
+
+    // Rol ve şubeler. Yetkiyi belirlediği için YALNIZ sahip.
+    [Authorize(Roles = "Owner")]
+    [HttpPatch("{id:guid}/access")]
+    public async Task<IActionResult> UpdateAccess(Guid id, [FromBody] AccessBody body)
+    {
+        await _mediator.Send(new UpdateStaffAccessCommand(id, body.Role, body.BranchIds ?? []));
+        return NoContent();
+    }
+
+    public record AccessBody(RoleType Role, Guid[]? BranchIds);
+
+    // Kişiye özel saat ücreti (null = pozisyon ücreti). Para etkisi olduğu için YALNIZ sahip.
+    [Authorize(Roles = "Owner")]
+    [HttpPatch("{id:guid}/rate")]
+    public async Task<IActionResult> SetRate(Guid id, [FromBody] SetRateBody body)
+    {
+        await _mediator.Send(new SetStaffRateCommand(id, body.HourlyRate));
+        return NoContent();
+    }
+
+    public record SetRateBody(decimal? HourlyRate);
+
+    public record ChangePositionBody(Guid? PositionId);
 }

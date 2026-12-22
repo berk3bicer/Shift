@@ -1,6 +1,8 @@
 using MediatR;
 using Microsoft.EntityFrameworkCore;
 using Shift.Application.Common.Interfaces;
+using Shift.Application.Common.Services;
+using Shift.Domain.Entities;
 
 namespace Shift.Application.Features.ChecklistRuns.Check;
 
@@ -58,6 +60,8 @@ public class CheckChecklistItemHandler
         {
             run.CompletedAt = now;
             run.CompletedByUserId = _currentUser.GetUserId();
+            await Notifier.AddToManagersAsync(_db, run.BranchId, run.CompletedByUserId, NotificationType.ChecklistCompleted,
+                $"{run.ChecklistName} kontrol listesi tamamlandı.", run.Id, ct);
         }
         else if (!allChecked && run.CompletedAt is not null)
         {

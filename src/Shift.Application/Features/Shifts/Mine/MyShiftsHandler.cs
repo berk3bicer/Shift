@@ -1,6 +1,7 @@
 using MediatR;
 using Microsoft.EntityFrameworkCore;
 using Shift.Application.Common.Interfaces;
+using Shift.Application.Common.Services;
 using Shift.Application.Features.Shifts.List;
 
 namespace Shift.Application.Features.Shifts.Mine;
@@ -24,9 +25,10 @@ public class MyShiftsHandler : IRequestHandler<MyShiftsQuery, IReadOnlyList<Shif
             ?? throw new UnauthorizedAccessException("Oturum bulunamadı.");
 
         // Kesişim kuralı ListShiftsQuery ile aynı: aralık bitmeden başlar VE aralık
-        // başladıktan sonra biter.
+        // başladıktan sonra biter. Taslak dönmez: yayınlanana kadar değişebilir.
         return await _db.Shifts
             .Where(s => s.UserId == userId
+                     && ShiftMatcher.Assigned.Contains(s.Status)
                      && s.StartTime < request.RangeEnd
                      && s.EndTime > request.RangeStart)
             .OrderBy(s => s.StartTime)

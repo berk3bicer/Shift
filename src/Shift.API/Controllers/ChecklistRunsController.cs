@@ -9,7 +9,7 @@ using Shift.Application.Features.ChecklistRuns.List;
 namespace Shift.API.Controllers;
 
 // Kontrol listesi ÇALIŞTIRMALARI (doldurulmuş örnek). Personel açılışı başlatır ve
-// maddeleri işaretler → start/check personele açık; liste (rapor) yöneticide.
+// maddeleri işaretler → hepsi personele açık; şube sınırı AccessPolicy'de.
 [ApiController]
 [Route("api/[controller]")]
 [Authorize]
@@ -23,7 +23,7 @@ public class ChecklistRunsController : ControllerBase
     }
 
     // Çalıştırma başlat (şablondan snapshot). Personel de başlatabilir (açılışı yapan kişi).
-    [Authorize(Roles = "Owner,Manager,Staff")]
+    [Authorize(Roles = Roles.Team)]
     [HttpPost]
     public async Task<IActionResult> Start([FromBody] StartChecklistRunCommand command)
     {
@@ -33,7 +33,7 @@ public class ChecklistRunsController : ControllerBase
 
     // Madde işaretle/işareti kaldır. Personel kendi açılış maddelerini işaretler.
     // URL'deki runId + itemId otorite; gövde yalnız durum + not.
-    [Authorize(Roles = "Owner,Manager,Staff")]
+    [Authorize(Roles = Roles.Team)]
     [HttpPost("{runId}/items/{itemId}/check")]
     public async Task<IActionResult> Check(Guid runId, Guid itemId, [FromBody] CheckItemRequest body)
     {
@@ -43,7 +43,7 @@ public class ChecklistRunsController : ControllerBase
     }
 
     // Tek çalıştırma detayı (kim/ne zaman işaretledi) — yönetici raporu + personel görünümü.
-    [Authorize(Roles = "Owner,Manager,Staff")]
+    [Authorize(Roles = Roles.Team)]
     [HttpGet("{runId}")]
     public async Task<IActionResult> Get(Guid runId)
     {
@@ -52,8 +52,9 @@ public class ChecklistRunsController : ControllerBase
         return Ok(result);
     }
 
-    // Çalıştırma listesi (şube takibi): "bugün açılış yapıldı mı?" — yönetici.
-    [Authorize(Roles = "Owner,Manager")]
+    // Şubenin çalıştırmaları: "bugün açılış yapıldı mı?" Personel de kendi şubesini görür;
+    // yoksa başlattığı listeye geri dönemez.
+    [Authorize(Roles = Roles.Team)]
     [HttpGet]
     public async Task<IActionResult> List(
         [FromQuery] Guid branchId,

@@ -13,5 +13,13 @@ public record UpdateOvertimeSettingsCommand(
     string NightStart,
     string NightEnd,
     decimal WeekendMultiplier,
-    decimal HolidayMultiplier
+    decimal HolidayMultiplier,
+    int LateGraceMinutes,
+    int EarlyLeaveGraceMinutes,
+    bool RequireQrClock,
+    int ClockRoundingMinutes,
+    decimal AutoBreakAfterHours,
+    int AutoBreakMinutes,
+    bool RequireOvertimeApproval,
+    bool PremiumOnlyAffectedHours
 ) : IRequest<OvertimeSettingsDto>;

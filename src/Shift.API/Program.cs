@@ -10,13 +10,19 @@ using Shift.API.RateLimiting;
 
 var builder = WebApplication.CreateBuilder(args);
 
+if (!builder.Environment.IsDevelopment())
+    Shift.API.ProductionConfigGuard.EnsureReady(builder.Configuration);
+
 // Add services to the container.
 // Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
 builder.Services.AddOpenApi();
 
 builder.Services.AddInfrastructure(builder.Configuration);
+builder.Services.AddHostedService<Shift.API.Background.ReminderWorker>(); // zamana bağlı otomatik bildirimler
+builder.Services.AddHostedService<Shift.API.Background.PushWorker>(); // bildirim → cihaz push
 builder.Services.AddApplication();
 builder.Services.AddControllers();
+builder.Services.AddHealthChecks().AddCheck<Shift.API.DatabaseHealthCheck>("veritabani", timeout: TimeSpan.FromSeconds(5));
 
 // FE kök adresi — davet/şifre-sıfırlama e-postalarındaki linkler bunun altına kurulur.
 builder.Services.AddSingleton(new Shift.Application.Common.AppUrlOptions(
@@ -44,20 +50,30 @@ builder.Services.AddProblemDetails();
 
 // Anonim auth uçlarına IP bazlı rate limit (suistimal/e-posta bombardımanı önleme).
 // Partisyon anahtarı IP: e-posta bazlı olsaydı enumeration koruması delinirdi.
+// İstekler panel sunucusundan (BFF) gelir; gerçek istemci IP'sini ClientIpResolver bulur.
+var bffSecret = builder.Configuration["Bff:SharedSecret"];
 builder.Services.AddRateLimiter(options =>
 {
     options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
     options.AddPolicy(AuthRateLimitPolicies.AuthStrict, httpContext =>
         RateLimitPartition.GetFixedWindowLimiter(
-            httpContext.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+            ClientIpResolver.Resolve(httpContext, bffSecret),
             _ => AuthRateLimitPolicies.StrictWindow()));
     options.AddPolicy(AuthRateLimitPolicies.AuthLogin, httpContext =>
         RateLimitPartition.GetFixedWindowLimiter(
-            httpContext.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+            ClientIpResolver.Resolve(httpContext, bffSecret),
             _ => AuthRateLimitPolicies.LoginWindow()));
 });
 
 var app = builder.Build();
+
+if (!app.Environment.IsDevelopment())
+{
+    if (string.IsNullOrEmpty(app.Configuration["Push:PrivateKey"]))
+        app.Logger.LogWarning("Push:PublicKey / Push:PrivateKey tanımlı değil: her yeni sunucuda telefon bildirimi abonelikleri geçersiz kalır.");
+    if (string.IsNullOrEmpty(app.Configuration["Email:Host"]))
+        app.Logger.LogWarning("Email:Host tanımlı değil: davet ve şifre e-postaları gönderilmez, yalnız günlüğe yazılır.");
+}
 
 app.UseExceptionHandler();
 
@@ -66,6 +82,7 @@ app.UseRateLimiter(); // auth'tan ÖNCE: limit anonim istekleri de saymalı
 app.UseAuthentication();
 app.UseAuthorization();
 app.MapControllers();
+app.MapHealthChecks("/health"); // oturumsuz; gövdede yalnız Healthy/Unhealthy yazar
 
 // Configure the HTTP request pipeline.
 if (app.Environment.IsDevelopment())

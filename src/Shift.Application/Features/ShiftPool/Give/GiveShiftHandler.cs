@@ -43,6 +43,11 @@ public class GiveShiftHandler : IRequestHandler<GiveShiftCommand, ShiftSwapDto>
         if (settings.ApprovalMode == PoolApprovalMode.Closed)
             throw new ForbiddenAccessException("Vardiya havuzu bu işletmede kapalı.");
 
+        // Onay modunda vardiya yayında kalır; aynı vardiya ikinci kez onaya düşmesin.
+        if (await _db.ShiftSwaps.AnyAsync(s => s.ShiftId == shift.Id && s.RequestedByUserId == userId.Value
+                && s.Type == SwapType.Give && s.Status == SwapStatus.Pending, ct))
+            throw new InvalidOperationException("Bu vardiyayı zaten sundun; yöneticinin onayı bekleniyor.");
+
         var swap = new ShiftSwap
         {
             ShiftId = shift.Id,
@@ -71,8 +76,8 @@ public class GiveShiftHandler : IRequestHandler<GiveShiftCommand, ShiftSwapDto>
             // ── SABİTLENMİŞ ÜRÜN KARARI ──
             // ApprovalRequired modunda Shift DEĞİŞMEZ, Published kalır — onay
             // yalnızca havuza düşmeyi tetikler. Yöneticiye onay bildirimi.
-            await ShiftPoolNotifications.NotifyBranchManagersAsync(
-                _db, shift.BranchId, userId.Value,
+            await Common.Services.Notifier.AddToApproversAsync(
+                _db, [shift.BranchId], [userId.Value],
                 NotificationType.ShiftPoolActionRequested,
                 "Bir personel vardiyasını havuza sunmak istiyor, onayınız bekleniyor.",
                 swap.Id, ct);

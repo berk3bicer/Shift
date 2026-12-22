@@ -1,0 +1,48 @@
+using Shift.Domain.Entities;
+
+namespace Shift.Application.Common.Services;
+
+// Push bildiriminin başlığı + tıklayınca açılacak adres. Hangi sayfanın açılacağı alıcının rolüne
+// bağlı olduğundan seçim panelde yapılır (web/lib/notification-target.ts, /bildirim/[type]).
+public static class NotificationText
+{
+    public static (string Title, string Url) For(NotificationType t) => (Title(t), $"/bildirim/{(int)t}");
+
+    private static string Title(NotificationType t) => t switch
+    {
+        NotificationType.ShiftPublished => "Vardiya programı yayınlandı",
+        NotificationType.LateClockIn => "Geç giriş",
+        NotificationType.TaskAssigned => "Görev atandı",
+        NotificationType.TaskCompleted => "Görev tamamlandı",
+        NotificationType.AnnouncementPosted => "Yeni duyuru",
+        NotificationType.ShiftUpForGrabs => "Havuzda açık vardiya",
+        NotificationType.ShiftPoolActionRequested => "Vardiya onayı bekliyor",
+        NotificationType.ShiftTaken => "Vardiya dolduruldu",
+        NotificationType.ShiftPoolApproved => "Vardiya talebin onaylandı",
+        NotificationType.ShiftPoolRejected => "Vardiya talebin reddedildi",
+        NotificationType.TimeOffRequested => "İzin talebi",
+        NotificationType.TimeOffApproved => "İzin onaylandı",
+        NotificationType.TimeOffRejected => "İzin reddedildi",
+        NotificationType.ShiftChanged => "Vardiyan güncellendi",
+        NotificationType.ShiftCancelled => "Vardiyan iptal edildi",
+        NotificationType.ClockApproved => "Geç giriş / erken çıkış onaylandı",
+        NotificationType.ClockCorrected => "Puantaj kaydın düzeltildi",
+        NotificationType.OvertimeApproved => "Fazla mesai onaylandı",
+        NotificationType.PayrollClosed => "Bordro dönemin kapandı",
+        NotificationType.PositionChanged => "Pozisyonun değişti",
+        NotificationType.StaffJoined => "Yeni ekip üyesi katıldı",
+        NotificationType.ShiftReminder => "Vardiyan yaklaşıyor",
+        NotificationType.ForgotClockOut => "Çıkış yapılmadı",
+        NotificationType.NoShow => "Giriş yapılmadı",
+        NotificationType.ShiftNoteAdded => "Vardiya defterine yeni not",
+        NotificationType.AvailabilitySubmitted => "Müsaitlik onayı bekliyor",
+        NotificationType.ChecklistCompleted => "Kontrol listesi tamamlandı",
+        NotificationType.TradeRequested => "Vardiya takası önerildi",
+        NotificationType.TradeNeedsApproval => "Takas onayı bekliyor",
+        NotificationType.TradeApproved => "Vardiya takası onaylandı",
+        NotificationType.TradeRejected => "Vardiya takası sonuçlandı",
+        NotificationType.AvailabilityApproved => "Müsaitliğin onaylandı",
+        NotificationType.AvailabilityRejected => "Müsaitliğin onaylanmadı",
+        _ => "Yeni bildirim"
+    };
+}

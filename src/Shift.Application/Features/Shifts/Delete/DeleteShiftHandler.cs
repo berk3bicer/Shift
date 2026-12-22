@@ -1,6 +1,7 @@
 using MediatR;
 using Microsoft.EntityFrameworkCore;
 using Shift.Application.Common.Interfaces;
+using Shift.Application.Common.Services;
 
 namespace Shift.Application.Features.Shifts.Delete;
 
@@ -19,6 +20,10 @@ public class DeleteShiftHandler : IRequestHandler<DeleteShiftCommand, Unit>
         var shift = await _db.Shifts.FirstOrDefaultAsync(s => s.Id == request.Id, ct);
         if (shift == null)
             throw new InvalidOperationException("Vardiya bulunamadı.");
+
+        if (ShiftMatcher.Assigned.Contains(shift.Status) && shift.UserId.HasValue)
+            Notifier.Add(_db, shift.UserId.Value, Shift.Domain.Entities.NotificationType.ShiftCancelled,
+                $"{shift.StartTime:dd.MM HH:mm} vardiyan iptal edildi.", null);
 
         _db.Shifts.Remove(shift);
         await _db.SaveChangesAsync(ct);

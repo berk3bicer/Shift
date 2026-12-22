@@ -25,4 +25,27 @@ public class Availability : BaseEntity, ITenantEntity
 
     // Neden müsait değil? ("Okul", "Diğer iş"). 7shifts'te zorunlu; bizde opsiyonel.
     public string? Reason { get; set; }
+
+    // Personelin bildirdiği saat yönetici onaylayana kadar sayılmaz; yöneticinin girdiği
+    // doğrudan onaylıdır. Çizelge ve uyarılar yalnız Approved kayıtlara bakar.
+    public AvailabilityStatus Status { get; set; } = AvailabilityStatus.Pending;
+    public Guid? DecidedByUserId { get; set; } // karar veren ya da kaydı giren yönetici
+
+    // Bu haftalık dilim verilen vardiyayla kesişiyor mu? Gece yarısını aşan vardiya iki güne
+    // değer; tam 00:00'da biten vardiya ertesi güne değmez.
+    public bool Blocks(DateTime start, DateTime end)
+    {
+        var last = DateOnly.FromDateTime(end.AddTicks(-1));
+        for (var day = DateOnly.FromDateTime(start); day <= last; day = day.AddDays(1))
+            if (day.DayOfWeek == DayOfWeek && day.ToDateTime(StartTime) < end && day.ToDateTime(EndTime) > start)
+                return true;
+        return false;
+    }
+}
+
+public enum AvailabilityStatus
+{
+    Pending = 0,   // Yönetici kararı bekliyor
+    Approved = 1,  // Müsaitliğe yazıldı
+    Rejected = 2   // Yönetici onaylamadı
 }

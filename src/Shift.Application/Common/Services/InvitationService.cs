@@ -1,3 +1,4 @@
+using System.Net;
 using Microsoft.EntityFrameworkCore;
 using Shift.Application.Common.Interfaces;
 using Shift.Application.Common.Security;
@@ -51,14 +52,15 @@ public class InvitationService : IInvitationService
         await _db.SaveChangesAsync(ct);
 
         // E-posta kayıttan SONRA: gönderim patlarsa kayıt durur, davet yeniden gönderilebilir.
-        var tenantName = await _db.Tenants.Select(t => t.Name).FirstOrDefaultAsync(ct);
+        // Tenant tablosunda global filtre YOK → işletme açıkça kişinin TenantId'siyle bulunur.
+        var tenantName = await _db.Tenants.Where(t => t.Id == user.TenantId).Select(t => t.Name).FirstOrDefaultAsync(ct);
         var link = _appUrl.InviteLink(rawToken);
         await _email.SendAsync(
             user.Email,
             $"{tenantName ?? "Shiftle"} — ekibe davet edildiniz",
             $"""
-            <p>Merhaba {user.FullName},</p>
-            <p><strong>{tenantName ?? "İşletmeniz"}</strong> sizi Shiftle'ye davet etti.
+            <p>Merhaba {WebUtility.HtmlEncode(user.FullName)},</p>
+            <p><strong>{WebUtility.HtmlEncode(tenantName ?? "İşletmeniz")}</strong> sizi Shiftle'ye davet etti.
             Hesabınızı etkinleştirmek için şifrenizi belirleyin:</p>
             <p><a href="{link}">{link}</a></p>
             <p>Bu bağlantı 7 gün geçerlidir ve tek kullanımlıktır.</p>

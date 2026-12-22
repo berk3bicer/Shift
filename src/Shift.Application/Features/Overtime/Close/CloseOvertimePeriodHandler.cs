@@ -1,6 +1,8 @@
 using MediatR;
 using Microsoft.EntityFrameworkCore;
 using Shift.Application.Common.Interfaces;
+using Shift.Application.Common.Services;
+using Shift.Application.Common.Services.Overtime;
 using Shift.Domain.Entities;
 
 namespace Shift.Application.Features.Overtime.Close;
@@ -26,6 +28,11 @@ public class CloseOvertimePeriodHandler
     public async Task<Guid> Handle(
         CloseOvertimePeriodCommand request, CancellationToken ct)
     {
+        // Süren dönem kapanmaz: kapanıştan sonraki giriş-çıkışlar hiçbir bordroya girmezdi.
+        if (request.To >= DateOnly.FromDateTime(BusinessTime.Now()))
+            throw new InvalidOperationException(
+                $"Dönem henüz bitmedi. {request.To:dd.MM.yyyy} gününden sonra kapatabilirsiniz.");
+
         // ── 1) Aynı dönem kaydı var mı? Varsa kilit durumuna göre davran ──
         //   - Kilitli kayıt varsa  → HATA (önce unlock gerekir; bordro korunur).
         //   - Kilitsiz kayıt varsa → ÜZERİNE yeniden yaz (recalculate akışı).
@@ -40,10 +47,40 @@ public class CloseOvertimePeriodHandler
             throw new InvalidOperationException(
                 "Bu dönem zaten kapalı. Düzeltmek için önce kilidi açın.");
 
+        // Tarihleri kesişen başka bir kapalı dönem varsa aynı günler iki kez ödenir.
+        var overlap = await _db.OvertimeRecords
+            .Where(o => o.UserId == request.UserId && o.IsLocked
+                     && o.PeriodStart <= request.To && o.PeriodEnd >= request.From)
+            .Select(o => new { o.PeriodStart, o.PeriodEnd })
+            .FirstOrDefaultAsync(ct);
+        if (overlap is not null)
+            throw new InvalidOperationException(
+                $"Bu tarihler kapalı {overlap.PeriodStart:dd.MM.yyyy}–{overlap.PeriodEnd:dd.MM.yyyy} dönemiyle çakışıyor.");
+
+        // Çıkışı girilmemiş kayıt bordroya hiç girmez → dönem kapanmadan tamamlanmalı.
+        // Haftanın dönemden önceki günleri de sayılır: fazla mesai eşiğini etkilerler.
+        var openFrom = PayrollWeek.StartOf(request.From).ToDateTime(TimeOnly.MinValue, DateTimeKind.Utc);
+        var openTo = request.To.AddDays(1).ToDateTime(TimeOnly.MinValue, DateTimeKind.Utc);
+        var openDays = await _db.TimeClocks
+            .Where(t => t.UserId == request.UserId && t.CheckOutTime == null
+                     && t.CheckInTime >= openFrom && t.CheckInTime < openTo)
+            .OrderBy(t => t.CheckInTime)
+            .Select(t => t.CheckInTime)
+            .ToListAsync(ct);
+        if (openDays.Count > 0)
+            throw new InvalidOperationException(
+                $"Çıkışı girilmemiş puantaj kaydı var ({string.Join(", ", openDays.Select(d => d.ToString("dd.MM")).Distinct())}). Önce Puantaj'dan tamamlayın.");
+
         // ── 2) Mesaiyi hesapla (saf servis) ──
         // Calculator personeli bulamazsa "Personel bulunamadı" fırlatır → 400.
         var summary = await _calculator.CalculateForUserAsync(
             request.UserId, request.From, request.To, ct);
+
+        // Fazla mesai onayı zorunluysa onaysız haftalı dönem kapanmaz.
+        var pending = summary.Weeks.Where(w => !w.Approved).Select(w => w.WeekStart).ToList();
+        if (pending.Count > 0)
+            throw new InvalidOperationException(
+                $"{pending.Count} haftanın fazla mesaisi onay bekliyor. Önce onaylayın.");
 
         // ── 3) Haftalık kırılımı Domain snapshot'ına map'le (jsonb'ye gidecek) ──
         var now = DateTime.UtcNow;
@@ -69,6 +106,7 @@ public class CloseOvertimePeriodHandler
             record.OvertimeMultiplier = summary.OvertimeMultiplier;
             record.NightPremium = summary.NightPremium;
             record.WeekendPremium = summary.WeekendPremium;
+            record.HolidayPremium = summary.HolidayPremium;
             record.GrossAmount = summary.GrossAmount;
             record.Weeks = weekSnapshots;
 
@@ -95,6 +133,7 @@ public class CloseOvertimePeriodHandler
                 OvertimeMultiplier = summary.OvertimeMultiplier,
                 NightPremium = summary.NightPremium,
                 WeekendPremium = summary.WeekendPremium,
+                HolidayPremium = summary.HolidayPremium,
                 GrossAmount = summary.GrossAmount,
 
                 Weeks = weekSnapshots,
@@ -109,6 +148,8 @@ public class CloseOvertimePeriodHandler
             _db.OvertimeRecords.Add(record);
         }
 
+        Notifier.Add(_db, request.UserId, NotificationType.PayrollClosed,
+            $"{request.From:dd.MM}–{request.To:dd.MM} dönemi bordron kapandı.", null);
         await _db.SaveChangesAsync(ct);
 
         return record.Id;

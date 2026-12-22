@@ -36,5 +36,6 @@ public enum SwapStatus
 {
     Pending = 0,   // ApprovalRequired modunda yönetici kararını bekliyor
     Approved = 1,  // Onaylandı (Open modunda anında, ApprovalRequired'da yönetici onayıyla)
-    Rejected = 2   // Yönetici reddetti — Shift değişmedi
+    Rejected = 2,  // Yönetici reddetti — Shift değişmedi
+    Withdrawn = 3  // Sunan kişi, kimse almadan vazgeçti
 }

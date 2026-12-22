@@ -4,8 +4,10 @@ using Microsoft.AspNetCore.Mvc;
 using Shift.Application.Features.ShiftPool.Decide;
 using Shift.Application.Features.ShiftPool.Give;
 using Shift.Application.Features.ShiftPool.List;
+using Shift.Application.Features.ShiftPool.Mine;
 using Shift.Application.Features.ShiftPool.Pending;
 using Shift.Application.Features.ShiftPool.Take;
+using Shift.Application.Features.ShiftPool.Withdraw;
 
 namespace Shift.API.Controllers;
 
@@ -29,8 +31,13 @@ public class ShiftPoolController : ControllerBase
         return Ok(result);
     }
 
+    // Havuza bıraktığım, henüz alınmamış vardiyalar (onay bekleyenler dahil).
+    [HttpGet("mine")]
+    public async Task<IActionResult> Mine(CancellationToken ct)
+        => Ok(await _mediator.Send(new MyPoolOffersQuery(), ct));
+
     // Onay kuyruğu: tüm bekleyen havuz talepleri. Sadece yönetici/sahip.
-    [Authorize(Roles = "Owner,Manager")]
+    [Authorize(Roles = Roles.Managers)]
     [HttpGet("pending")]
     public async Task<IActionResult> Pending(CancellationToken ct)
     {
@@ -46,6 +53,14 @@ public class ShiftPoolController : ControllerBase
         return Ok(result);
     }
 
+    // Geri çek: sunan kişi, kimse almadan vazgeçer.
+    [HttpPost("withdraw")]
+    public async Task<IActionResult> Withdraw([FromBody] WithdrawShiftCommand command, CancellationToken ct)
+    {
+        await _mediator.Send(command, ct);
+        return NoContent();
+    }
+
     // Kap: açık/sunulmuş vardiyayı üstlenir. HERKES kendi pozisyonu için.
     [HttpPost("take")]
     public async Task<IActionResult> Take([FromBody] TakeShiftCommand command, CancellationToken ct)
@@ -55,7 +70,7 @@ public class ShiftPoolController : ControllerBase
     }
 
     // Onaylama: yalnızca yönetici/sahip. URL'deki id otorite.
-    [Authorize(Roles = "Owner,Manager")]
+    [Authorize(Roles = Roles.Managers)]
     [HttpPost("{id}/approve")]
     public async Task<IActionResult> Approve(Guid id, CancellationToken ct)
     {
@@ -64,7 +79,7 @@ public class ShiftPoolController : ControllerBase
     }
 
     // Reddetme: yalnızca yönetici/sahip. URL'deki id otorite.
-    [Authorize(Roles = "Owner,Manager")]
+    [Authorize(Roles = Roles.Managers)]
     [HttpPost("{id}/reject")]
     public async Task<IActionResult> Reject(Guid id, CancellationToken ct)
     {

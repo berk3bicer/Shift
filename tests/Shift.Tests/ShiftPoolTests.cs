@@ -3,7 +3,9 @@ using Shift.Application.Common.Exceptions;
 using Shift.Application.Common.Services;
 using Shift.Application.Features.ShiftPool.Decide;
 using Shift.Application.Features.ShiftPool.Give;
+using Shift.Application.Features.ShiftPool.Mine;
 using Shift.Application.Features.ShiftPool.Take;
+using Shift.Application.Features.ShiftPool.Withdraw;
 using Shift.Domain.Entities;
 using Shift.Infrastructure.Persistence;
 using ShiftEntity = Shift.Domain.Entities.Shift;
@@ -379,5 +381,106 @@ public class ShiftPoolTests
         await Assert.ThrowsAsync<InvalidOperationException>(() =>
             DecideHandler(_managerId).Handle(
                 new DecideShiftSwapCommand(take.Id, SwapDecision.Approve), CancellationToken.None));
+    }
+
+    // ─────────────────────────── WITHDRAW ───────────────────────────
+
+    private Task Withdraw(Guid callerId, Guid shiftId)
+        => new WithdrawShiftHandler(_db, new FakeCurrentUserProvider { CurrentUserId = callerId })
+            .Handle(new WithdrawShiftCommand(shiftId), CancellationToken.None);
+
+    private Task<IReadOnlyList<MyPoolOfferDto>> Offers(Guid callerId)
+        => new MyPoolOffersHandler(_db, new FakeCurrentUserProvider { CurrentUserId = callerId })
+            .Handle(new MyPoolOffersQuery(), CancellationToken.None);
+
+    [Fact]
+    public async Task Geri_Cekilen_Vardiya_Yayina_Doner_Alinamaz_Ve_Yeniden_Sunulabilir()
+    {
+        await SetupAsync();
+        await SetModeAsync(PoolApprovalMode.Open);
+        var id = await AddShiftAsync(_giver, _baristaPositionId, ShiftStatus.Published, D(14, 9), D(14, 13));
+        await GiveHandler(_giver).Handle(new GiveShiftCommand(id), CancellationToken.None);
+        Assert.False(Assert.Single(await Offers(_giver)).AwaitingApproval);
+        Assert.Empty(await Offers(_peer));
+
+        await Withdraw(_giver, id);
+
+        var shift = await _db.Shifts.FirstAsync(s => s.Id == id);
+        Assert.Equal(ShiftStatus.Published, shift.Status);
+        Assert.Equal(_giver, shift.UserId);
+        Assert.Equal(SwapStatus.Withdrawn, (await _db.ShiftSwaps.SingleAsync()).Status);
+        Assert.Empty(await Offers(_giver));
+        await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            TakeHandler(_peer).Handle(new TakeShiftCommand(id), CancellationToken.None));
+        await Assert.ThrowsAsync<InvalidOperationException>(() => Withdraw(_giver, id));
+
+        await GiveHandler(_giver).Handle(new GiveShiftCommand(id), CancellationToken.None);
+        Assert.Equal(ShiftStatus.UpForGrabs, (await _db.Shifts.FirstAsync(s => s.Id == id)).Status);
+    }
+
+    [Fact]
+    public async Task Onay_Bekleyen_Sunma_Talebi_Geri_Cekilir_Yonetici_Onaylayamaz()
+    {
+        await SetupAsync();
+        await SetModeAsync(PoolApprovalMode.ApprovalRequired);
+        var id = await AddShiftAsync(_giver, _baristaPositionId, ShiftStatus.Published, D(15, 9), D(15, 13));
+        var give = await GiveHandler(_giver).Handle(new GiveShiftCommand(id), CancellationToken.None);
+        Assert.True(Assert.Single(await Offers(_giver)).AwaitingApproval);
+        // Onay beklerken ikinci kez sunulamaz.
+        await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            GiveHandler(_giver).Handle(new GiveShiftCommand(id), CancellationToken.None));
+
+        await Withdraw(_giver, id);
+
+        Assert.Empty(await Offers(_giver));
+        await Assert.ThrowsAsync<InvalidOperationException>(() => DecideHandler(_managerId).Handle(
+            new DecideShiftSwapCommand(give.Id, SwapDecision.Approve), CancellationToken.None));
+        Assert.Equal(ShiftStatus.Published, (await _db.Shifts.FirstAsync(s => s.Id == id)).Status);
+    }
+
+    [Fact]
+    public async Task Geri_Cekince_Bekleyen_Alma_Talebi_Kapanir_Ve_Kisiye_Haber_Gider()
+    {
+        await SetupAsync();
+        await SetModeAsync(PoolApprovalMode.ApprovalRequired);
+        var id = await AddShiftAsync(_giver, _baristaPositionId, ShiftStatus.UpForGrabs, D(16, 9), D(16, 13));
+        var take = await TakeHandler(_peer).Handle(new TakeShiftCommand(id), CancellationToken.None);
+
+        await Withdraw(_giver, id);
+
+        Assert.Equal(SwapStatus.Rejected, (await _db.ShiftSwaps.FirstAsync(s => s.Id == take.Id)).Status);
+        var note = await _db.Notifications.SingleAsync(n => n.UserId == _peer);
+        Assert.Equal(NotificationType.ShiftPoolRejected, note.Type);
+        Assert.Contains("16.10 09:00", note.Message);
+    }
+
+    [Fact]
+    public async Task Alinmis_Ya_Da_Baskasinin_Vardiyasi_Geri_Cekilemez()
+    {
+        await SetupAsync();
+        await SetModeAsync(PoolApprovalMode.Open);
+        var id = await AddShiftAsync(_giver, _baristaPositionId, ShiftStatus.Published, D(17, 9), D(17, 13));
+        await GiveHandler(_giver).Handle(new GiveShiftCommand(id), CancellationToken.None);
+
+        await Assert.ThrowsAsync<ForbiddenAccessException>(() => Withdraw(_peer, id));
+
+        await TakeHandler(_peer).Handle(new TakeShiftCommand(id), CancellationToken.None);
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(() => Withdraw(_giver, id));
+        Assert.Contains("aldı", ex.Message);
+        // Alan kişi için de vardiya havuzda değildir.
+        await Assert.ThrowsAsync<InvalidOperationException>(() => Withdraw(_peer, id));
+        Assert.Equal(_peer, (await _db.Shifts.FirstAsync(s => s.Id == id)).UserId);
+    }
+
+    [Fact]
+    public async Task Havuz_Kapatilsa_Da_Vardiya_Geri_Cekilir()
+    {
+        await SetupAsync();
+        await SetModeAsync(PoolApprovalMode.Closed);
+        var id = await AddShiftAsync(_giver, _baristaPositionId, ShiftStatus.UpForGrabs, D(18, 9), D(18, 13));
+
+        await Withdraw(_giver, id);
+
+        Assert.Equal(ShiftStatus.Published, (await _db.Shifts.FirstAsync(s => s.Id == id)).Status);
     }
 }

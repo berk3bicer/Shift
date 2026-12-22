@@ -38,7 +38,8 @@ public class AvailabilityRuleTests
             DayOfWeek = day,
             StartTime = start,
             EndTime = end,
-            Reason = reason
+            Reason = reason,
+            Status = AvailabilityStatus.Approved
         });
         await db.SaveChangesAsync();
     }
@@ -92,5 +93,39 @@ public class AvailabilityRuleTests
         var warnings = await checker.CheckAsync(userId, Tue(14), Tue(17), null, CancellationToken.None);
 
         Assert.DoesNotContain(warnings, w => w.Contains("müsait değil"));
+    }
+
+    // ── Gece vardiyası (Pzt 22:00 – Sal 06:00) iki günün müsaitliğine de bakar ──
+    [Theory]
+    [InlineData(DayOfWeek.Monday, 20, 23, 1)]
+    [InlineData(DayOfWeek.Tuesday, 0, 5, 1)]
+    [InlineData(DayOfWeek.Tuesday, 8, 12, 0)]
+    [InlineData(DayOfWeek.Monday, 1, 5, 0)]
+    public async Task Gece_Vardiyasi_Musaitlik(DayOfWeek day, int from, int to, int expected)
+    {
+        var (db, _, _, userId) = await SetupAsync();
+        await SeedUnavailabilityAsync(db, userId, day, new TimeOnly(from, 0), new TimeOnly(to, 0), null);
+
+        var warnings = await new ShiftRuleChecker(db).CheckAsync(userId, Mon(22), Tue(6), null, CancellationToken.None);
+
+        Assert.Equal(expected, warnings.Count(w => w.Contains("müsait değil")));
+    }
+
+    // Vardiya izinli olunan güne sarkıyorsa uyarı; tam 00:00'da bitiyorsa ertesi güne değmez.
+    [Fact]
+    public async Task Gece_Vardiyasi_Izinli_Gune_Sarkarsa_Uyari()
+    {
+        var (db, _, _, userId) = await SetupAsync();
+        var tuesday = new DateOnly(2026, 7, 7);
+        db.TimeOffRequests.Add(new TimeOffRequest
+        {
+            UserId = userId, StartDate = tuesday, EndDate = tuesday,
+            Type = TimeOffType.AnnualPaid, Status = TimeOffStatus.Approved
+        });
+        await db.SaveChangesAsync();
+        var checker = new ShiftRuleChecker(db);
+
+        Assert.Contains(await checker.CheckAsync(userId, Mon(22), Tue(6), null, CancellationToken.None), w => w.Contains("izinde"));
+        Assert.DoesNotContain(await checker.CheckAsync(userId, Mon(16), Tue(0), null, CancellationToken.None), w => w.Contains("izinde"));
     }
 }

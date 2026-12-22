@@ -54,6 +54,14 @@ public class DeactivateStaffHandler : IRequestHandler<DeactivateStaffCommand>
         }
 
         user.IsActive = false;
+
+        // Açık oturumlarını kapat: yeni erişim token'ı alamasın.
+        var sessions = await _db.RefreshTokens
+            .Where(rt => rt.UserId == user.Id && (!rt.IsRevoked || rt.RotatedAt != null))
+            .ToListAsync(ct);
+        foreach (var session in sessions)
+            session.Revoke();
+
         await _db.SaveChangesAsync(ct);
     }
 }

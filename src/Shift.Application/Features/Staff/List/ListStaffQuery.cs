@@ -13,5 +13,11 @@ public record StaffDto(
     Guid? PositionId,
     string? PositionName,
     int[] Roles,        // RoleType int'leri (bir kişinin çok rolü olabilir)
-    bool IsActive
+    bool IsActive,
+    // Davet kabul edilip şifre kurulmuş mu? Pasif + true = işten ayrılmış (yeniden açılabilir);
+    // pasif + false = davet bekliyor (yeniden davet gerekir).
+    bool InviteAccepted,
+    // Kişiye özel saat ücreti (null = pozisyon ücreti geçerli).
+    decimal? HourlyRateOverride,
+    Guid[] BranchIds    // çalıştığı/yönettiği şubeler (sahipte boş = hepsi)
 );

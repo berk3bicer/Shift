@@ -40,7 +40,38 @@ public class OvertimeSettings : BaseEntity, ITenantEntity
     public decimal WeekendMultiplier { get; set; } = 1.0m;
 
     // ── Resmi tatil çarpanı ──
-    // Türkiye resmi tatil takvimindeki günlere uygulanır. 1.0 = fark yok.
-    // (Tatil takvimi Adım 2'de gelecek; çarpan burada tanımlı.)
+    // Resmi tatilde (HolidayCalendar) çalışılan saatlere uygulanır. 1.0 = fark yok.
+    // Gece ve hafta sonu primlerinden bağımsızdır; aynı saate birden çok prim eklenebilir.
     public decimal HolidayMultiplier { get; set; } = 1.0m;
+
+    // ── Giriş-çıkış toleransı (puantaj esnekliği) ──
+    // Vardiya başlangıcından en fazla bu kadar dakika GEÇ giriş: "geç" sayılmaz ve ücret
+    // vardiya başlangıcından hesaplanır (kesinti yok). Aşılırsa gerçek giriş saati esas.
+    public int LateGraceMinutes { get; set; } = 5;
+
+    // Vardiya bitişinden en fazla bu kadar dakika ERKEN çıkış: ücret vardiya bitişine
+    // tamamlanır. Aşılırsa gerçek çıkış saati esas.
+    public int EarlyLeaveGraceMinutes { get; set; } = 5;
+
+    // true → giriş/çıkış yalnızca şubenin dönen QR kodunu okutarak yapılabilir
+    // (panelden "Giriş yap" düğmesi kapanır). false → ikisi de serbest.
+    public bool RequireQrClock { get; set; } = false;
+
+    // ── Puantaj yuvarlama ──
+    // Ücretlendirilecek giriş/çıkış bu dakikaya en yakın kata yuvarlanır (0 = yuvarlama yok,
+    // 5 / 10 / 15). Tolerans uygulandıktan SONRA işler; gerçek saat kaydı değişmez.
+    public int ClockRoundingMinutes { get; set; } = 0;
+
+    // ── Otomatik mola düşme ──
+    // Ücrete esas süre bu saati AŞARSA mola dakikası düşülür (İş Kanunu md. 68 ara dinlenme).
+    // AutoBreakAfterHours = 0 → kapalı. Örn. 6 saat + 30 dk.
+    public decimal AutoBreakAfterHours { get; set; } = 0m;
+    public int AutoBreakMinutes { get; set; } = 30;
+
+    // true → eşiği aşan fazla mesaisi olan hafta, yönetici onaylamadan dönem kapatılamaz
+    // (ücret yine de ödenir; onay yazılı rıza/kayıt içindir).
+    public bool RequireOvertimeApproval { get; set; } = false;
+
+    // true → gece / hafta sonu primi YALNIZCA o saatlere uygulanır (varsayılan: tüm vardiya).
+    public bool PremiumOnlyAffectedHours { get; set; } = false;
 }

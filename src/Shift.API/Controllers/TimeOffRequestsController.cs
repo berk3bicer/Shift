@@ -39,7 +39,7 @@ public class TimeOffRequestsController : ControllerBase
     }
 
     // Onay kuyruğu: tüm bekleyen talepler. Sadece yönetici/sahip.
-    [Authorize(Roles = "Owner,Manager")]
+    [Authorize(Roles = Roles.Managers)]
     [HttpGet("pending")]
     public async Task<IActionResult> Pending()
     {
@@ -48,7 +48,7 @@ public class TimeOffRequestsController : ControllerBase
     }
 
     // Belirli bir personelin talepleri: yönetici akışı.
-    [Authorize(Roles = "Owner,Manager")]
+    [Authorize(Roles = Roles.Managers)]
     [HttpGet]
     public async Task<IActionResult> List([FromQuery] Guid userId)
     {
@@ -57,7 +57,7 @@ public class TimeOffRequestsController : ControllerBase
     }
 
     // Onaylama: yalnızca yönetici/sahip. URL'deki id otorite.
-    [Authorize(Roles = "Owner,Manager")]
+    [Authorize(Roles = Roles.Managers)]
     [HttpPost("{id}/approve")]
     public async Task<IActionResult> Approve(Guid id, [FromBody] DecideTimeOffBody? body)
     {
@@ -67,7 +67,7 @@ public class TimeOffRequestsController : ControllerBase
     }
 
     // Reddetme: yalnızca yönetici/sahip. URL'deki id otorite.
-    [Authorize(Roles = "Owner,Manager")]
+    [Authorize(Roles = Roles.Managers)]
     [HttpPost("{id}/reject")]
     public async Task<IActionResult> Reject(Guid id, [FromBody] DecideTimeOffBody? body)
     {

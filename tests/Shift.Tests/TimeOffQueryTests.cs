@@ -52,7 +52,12 @@ public class TimeOffQueryTests
     public async Task Pending_Sadece_Bekleyenleri_Dondurur()
     {
         var (db, aliId, veliId) = await SetupAsync();
-        var handler = new PendingTimeOffHandler(db);
+        // Listeyi soran işletme sahibi (yönetici kapsamı AccessPolicyTests'te).
+        var owner = new User { TenantId = db.Users.First().TenantId, FullName = "Sahip", Email = "sahip@x.com", PasswordHash = "x", IsActive = true };
+        var role = new Role { Type = RoleType.Owner, Name = "Sahip" };
+        db.AddRange(owner, role, new UserRole { TenantId = owner.TenantId, UserId = owner.Id, RoleId = role.Id });
+        await db.SaveChangesAsync();
+        var handler = new PendingTimeOffHandler(db, new FakeCurrentUserProvider { CurrentUserId = owner.Id });
 
         var result = await handler.Handle(new PendingTimeOffQuery(), CancellationToken.None);
 

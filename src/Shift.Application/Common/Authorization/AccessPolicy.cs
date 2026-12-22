@@ -84,6 +84,8 @@ using Shift.Application.Features.Shifts.Mine;
 using Shift.Application.Features.Shifts.PublishShift;
 using Shift.Application.Features.Shifts.PublishWeek;
 using Shift.Application.Features.Shifts.Update;
+using Shift.Application.Features.Setup;
+using Shift.Application.Features.Staff.Bulk;
 using Shift.Application.Features.Staff.ChangePosition;
 using Shift.Application.Features.Staff.Create;
 using Shift.Application.Features.Staff.Deactivate;
@@ -224,6 +226,12 @@ public class AccessPolicy
                 Need(me, Manager);
                 break;
 
+            // ── Başlangıç kartı ──
+            case SetupGuideQuery:
+            case CloseSetupGuideCommand:
+                Need(me, Owner);
+                break;
+
             // ── İşletme geneli şablonlar (ücret kuralı handler'da) ──
             case CreatePositionCommand:
             case UpdatePositionCommand:
@@ -248,6 +256,9 @@ public class AccessPolicy
                 break;
             case ListScheduleTemplatesQuery q:
                 Need(me, Assistant); Branch(me, q.BranchId);
+                break;
+            case PlanWeekCommand c:
+                Need(me, Assistant); Branch(me, c.BranchId);
                 break;
             case SaveScheduleTemplateCommand c:
                 Need(me, Assistant); Branch(me, c.BranchId);
@@ -442,6 +453,10 @@ public class AccessPolicy
                 await VerifiedAsync(me, ct);
                 if (!me.IsOwner && c.Role <= me.Role)
                     throw new ForbiddenAccessException("Yöneticiyi yalnızca işletme sahibi davet edebilir.");
+                break;
+            case InviteStaffListCommand c:   // hepsi personel rolüyle davet edilir
+                Need(me, Manager); Branch(me, c.BranchId);
+                await VerifiedAsync(me, ct);
                 break;
             case ResendInviteCommand c:
                 Need(me, Manager); await SubordinateAsync(me, c.UserId, ct);

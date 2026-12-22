@@ -17,6 +17,8 @@ import { canDecideFor, hasLeft, homePathFor } from "@/lib/roles";
 import { workingBranch } from "@/lib/staff-branch";
 import { TRAINING_PRESETS, cardsFor, dayNo, newcomerProgress } from "@/lib/training";
 import { stateText } from "@/lib/documents";
+import { isNewPosition, parseStaffList, rowProblem } from "@/lib/staff-list";
+import { planItems, planShifts, planTotal } from "@/lib/week-plan";
 import { parseShare, splitTips } from "@/lib/tips";
 import { subscriptionNotice } from "@/lib/subscription";
 import { daysTone, endingSoon, trialColumns } from "@/lib/trials";
@@ -379,4 +381,58 @@ test("bahşiş: önizleme sunucuyla aynı payı bulur, kuruş kaybolmaz", () => 
   const big = splitTips(9_999_999.99, Array.from({ length: 40 }, (_, i) => ({ hours: 900 + i * 1.37, points: 9.75 })));
   assert.equal(Math.round(big.reduce((a, b) => a + b, 0) * 100), 999_999_999);
   assert.deepEqual(["7,5", "7.25", "1.250", "", "abc", "-1"].map(parseShare), [7.5, 7.25, 1250, null, null, null]);
+});
+
+test("personel listesi: Excel, CSV, WhatsApp ve düz yazı okunur", () => {
+  const known = ["Barista", "Baş Barista", "Kasiyer"];
+  const one = (text: string) => parseStaffList(text, known).map((r) => [r.fullName, r.email, r.position].join("|"));
+  const ayse = "Ayşe Yılmaz|ayse@kafe.com|Barista";
+  assert.deepEqual(one("Ayşe Yılmaz\tayse@kafe.com\tBarista"), [ayse]);
+  assert.deepEqual(one("1\tAyşe\tYılmaz\t0532 111 22 33\tayse@kafe.com\tbarista\r\n"), [ayse]);
+  assert.deepEqual(one("Sıra\tAd\tSoyad\tTelefon\tE-posta\tGörev\n1\tAyşe\tYılmaz\t05321112233\tayse@kafe.com\tBARİSTA"), [ayse]);
+  assert.deepEqual(one("AD SOYAD;E-POSTA;POZİSYON\n\"Ayşe Yılmaz\";ayse@kafe.com;Barista"), [ayse]);
+  assert.deepEqual(one("SIRA;ADI;SOYADI;MAIL;UNVAN\n1;Ayşe;Yılmaz;ayse@kafe.com;BARISTA"), [ayse]);
+  assert.deepEqual(one("Ayşe Yılmaz, ayse@kafe.com, Barista\n\n  \n"), [ayse]);
+  assert.deepEqual(one("1. Ayşe Yılmaz ayse@kafe.com Barista"), [ayse]);
+  assert.deepEqual(one("- Ayşe Yılmaz Barista: ayse@kafe.com"), [ayse]);
+  assert.deepEqual(one("[22.12.2026 14:03:11] Burak Çelik: Ayşe Yılmaz ayse@kafe.com barista"), [ayse]);
+  assert.deepEqual(one("22.12.2026, 14:03 - Burak: Ayşe Yılmaz <ayse@kafe.com> +90 532 111 22 33 Barista"), [ayse]);
+  assert.deepEqual(one("Can Er Baş Barista can@kafe.com"), ["Can Er|can@kafe.com|Baş Barista"]);
+  assert.deepEqual(one("Can Er\tcan@kafe.com\tGarson"), ["Can Er|can@kafe.com|Garson"]); // yeni pozisyon
+  assert.deepEqual(one("Can\tEr\tcan@kafe.com"), ["Can Er|can@kafe.com|"]);
+  assert.deepEqual(one("can@kafe.com"), ["|can@kafe.com|"]);
+  assert.deepEqual(one("Can Er 0532 111 22 33"), ["Can Er||"]); // e-postası olmayan da düşmez
+  assert.deepEqual(one(""), []);
+});
+
+test("personel listesi: satırın eksiği göndermeden önce söylenir", () => {
+  const r = (fullName: string, email: string) => ({ fullName, email, position: "" });
+  const all = [r("A", "a@kafe.com"), r("B", " A@Kafe.com "), r("", "c@kafe.com"), r("D", ""), r("E", "ayşe@kafe.com"), r("F", "f@kafe"), r("G", "Ekip@Kafe.com")];
+  assert.deepEqual(all.map((x) => rowProblem(x, all, ["ekip@kafe.com"])),
+    [null, "Bu e-posta listede iki kez var.", "Ad soyad eksik.", "E-posta eksik.", "E-posta geçersiz.", "E-posta geçersiz.", "Zaten ekipte."]);
+  assert.deepEqual([isNewPosition("BARİSTA", ["Barista"]), isNewPosition("Garson", ["Barista"]), isNewPosition(" ", [])], [false, true, false]);
+});
+
+test("ilk hafta: vardiya saatleri açılış ve kapanıştan çıkar", () => {
+  const s = (a: string, b: string) => planShifts(a, b).map((x) => `${x.label} ${x.start}-${x.end}`);
+  assert.deepEqual(s("08:00", "23:00"), ["Açılış 08:00-16:00", "Kapanış 15:00-23:00"]);
+  assert.deepEqual(s("09:00", "18:00"), ["Gün boyu 09:00-18:00"]);
+  assert.deepEqual(s("08:00", "02:00"), ["Açılış 08:00-17:00", "Kapanış 17:00-02:00"]);
+  assert.deepEqual(s("00:00", "00:00"), ["Açılış 00:00-08:00", "Ara 08:00-16:00", "Kapanış 16:00-00:00"]);
+  assert.deepEqual([s("", "10:00"), s("10:00", "10:30")], [[], []]);
+  for (let o = 0; o < 24; o++) for (let c = 0; c < 24; c++) {
+    const list = planShifts(`${String(o).padStart(2, "0")}:00`, `${String(c).padStart(2, "0")}:30`);
+    const span = (c * 60 + 30 - o * 60 + 1440) % 1440;
+    if (span < 60) continue;
+    assert.equal(list[0].startMinute, o * 60);
+    assert.equal(list.at(-1)!.startMinute + list.at(-1)!.minutes, o * 60 + span); // kapanışa kadar biri var
+    list.slice(1).forEach((x, i) => assert.ok(x.startMinute <= list[i].startMinute + list[i].minutes, `${o}-${c}`)); // arada boşluk yok
+  }
+});
+
+test("ilk hafta: gece yarısından sonraki vardiya ertesi güne yazılır", () => {
+  const shifts = planShifts("08:00", "08:00");
+  assert.deepEqual(planItems(1 | 64, shifts, { b: [1, 0, 2], k: [0, 0, 0] }).map((i) => [i.day, i.startTime, i.count]),
+    [[0, "08:00:00", 1], [1, "00:00:00", 2], [6, "08:00:00", 1], [0, "00:00:00", 2]]);
+  assert.equal(planTotal(planItems(127, planShifts("08:00", "23:00"), { b: [2, 1], k: [1, 1] })), 35);
 });

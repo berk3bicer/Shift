@@ -3,6 +3,7 @@ using Shift.Application.Common.Interfaces;
 using Shift.Application.Features.Attachments.UploadUrl;
 using Shift.Application.Features.Notifications.MarkRead;
 using Shift.Application.Features.Push;
+using Shift.Application.Features.Staff.Bulk;
 using Shift.Application.Features.Staff.Create;
 using Shift.Application.Features.Staff.ResendInvite;
 
@@ -24,7 +25,7 @@ public class TenantLockBehavior<TRequest, TResponse> : IPipelineBehavior<TReques
     private static bool NeedsLock(object request) => request switch
     {
         // E-posta gönderenler: SMTP beklerken bütün işletmeyi bekletmesinler.
-        CreateStaffCommand or ResendInviteCommand => false,
+        CreateStaffCommand or InviteStaffListCommand or ResendInviteCommand => false,
         // Yalnız kişinin kendi satırı; yarışacak bir kural yok.
         MarkNotificationReadCommand or SubscribePushCommand or UnsubscribePushCommand or CreateUploadUrlCommand => false,
         // Oturumsuz akışlar (işletme henüz belli değil).

@@ -41,7 +41,9 @@ export default function TimeClockBoard({
   meId,
   decidableIds,
   settings,
+  openQr = false,
 }: {
+  openQr?: boolean; // Başlangıç kartından gelince QR açık başlar
   initialClocks: TimeClockDto[];
   branchId: string;
   branchName: string;
@@ -51,7 +53,7 @@ export default function TimeClockBoard({
 }) {
   const router = useRouter();
   const clocks = initialClocks;
-  const [qrOpen, setQrOpen] = useState(false);
+  const [qrOpen, setQrOpen] = useState(openQr);
   const [correcting, setCorrecting] = useState<TimeClockDto | null>(null);
   const [approvingId, setApprovingId] = useState<string | null>(null);
   const [loading, setLoading] = useState<"in" | "out" | null>(null);
@@ -322,7 +324,7 @@ export default function TimeClockBoard({
         )}
       </div>
       {correcting && <CorrectTimeClockModal clock={correcting} onClose={() => setCorrecting(null)} />}
-      {qrOpen && <ClockQrModal branchId={branchId} branchName={branchName} onClose={() => setQrOpen(false)} />}
+      {qrOpen && <ClockQrModal branchId={branchId} branchName={branchName} onClose={() => { setQrOpen(false); if (openQr) router.replace("/timeclock"); }} />}
     </>
   );
 }

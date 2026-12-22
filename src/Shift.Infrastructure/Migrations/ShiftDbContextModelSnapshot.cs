@@ -1770,6 +1770,9 @@ namespace Shift.Infrastructure.Migrations
                     b.Property<int?>("ReminderStage")
                         .HasColumnType("integer");
 
+                    b.Property<DateTime?>("SetupGuideClosedAt")
+                        .HasColumnType("timestamp with time zone");
+
                     b.Property<DateTime>("TrialEndsAt")
                         .HasColumnType("timestamp with time zone");
 

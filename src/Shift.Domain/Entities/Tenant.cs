@@ -21,6 +21,9 @@ public class Tenant : BaseEntity
     // Kurucunun "tekrar ara" günü (İstanbul takvimi). Son görüşme notuyla birlikte belirlenir.
     public DateOnly? CallBackOn { get; set; }
 
+    // Sahip ana sayfadaki "Başlangıç" kartını kapattı.
+    public DateTime? SetupGuideClosedAt { get; set; }
+
     public const int TrialDays = 30;
 
     // Bir Tenant'ın birden çok kullanıcısı olur

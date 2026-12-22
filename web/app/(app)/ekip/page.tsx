@@ -9,7 +9,7 @@ export const metadata: Metadata = {
 
 // Ekip yönetimi — personel listesi + davet + yeniden-davet + pasifleştir.
 // Guard (app)/layout.tsx'te: Staff bu route grubuna giremez → ek kontrol gerekmez.
-export default async function TeamPage() {
+export default async function TeamPage({ searchParams }: { searchParams: Promise<{ liste?: string }> }) {
   const me = await requireManager();
   const [staff, branches, positions] = await Promise.all([
     getStaff(),
@@ -17,5 +17,5 @@ export default async function TeamPage() {
     getPositions(),
   ]);
 
-  return <TeamBoard staff={staff} branches={branches} positions={positions} me={me} />;
+  return <TeamBoard staff={staff} branches={branches} positions={positions} me={me} openList={(await searchParams).liste === "1"} />;
 }

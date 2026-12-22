@@ -22,10 +22,11 @@ public class RegisterHandler : IRequestHandler<RegisterCommand, RegisterResult>
 
     public async Task<RegisterResult> Handle(RegisterCommand request, CancellationToken ct)
     {
+        var email = EmailText.Clean(request.Email);
         // Aynı e-posta global olarak kullanılmış mı? (Tenant henüz yok, filtre devrede değil)
         var emailExists = await _db.Users
             .IgnoreQueryFilters()
-            .AnyAsync(u => u.Email == request.Email, ct);
+            .AnyAsync(u => u.Email.ToLower() == email, ct);
 
         if (emailExists)
             throw new InvalidOperationException("Bu e-posta zaten kayıtlı.");
@@ -43,7 +44,7 @@ public class RegisterHandler : IRequestHandler<RegisterCommand, RegisterResult>
         {
             TenantId = tenant.Id,
             FullName = request.FullName,
-            Email = request.Email,
+            Email = email,
             PhoneNumber = PhoneNumbers.Clean(request.Phone),
             PasswordHash = BCrypt.Net.BCrypt.HashPassword(request.Password)
         };

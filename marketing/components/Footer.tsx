@@ -43,7 +43,6 @@ export default function Footer() {
           </div>
           <div className="mt-12 flex flex-col gap-2 border-t border-espresso-line pt-6 text-sm text-foam-ink sm:flex-row sm:justify-between">
             <p>© 2026 Shiftle</p>
-            <p>Verilerin Avrupa ve Türkiye veri merkezlerinde tutulur.</p>
           </div>
         </div>
       </div>

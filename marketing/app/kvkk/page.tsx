@@ -10,8 +10,8 @@ import CtaBand from "@/components/CtaBand";
 // placeholder'ları ([VERİ SORUMLUSU UNVANI] vb.) Berke doldurur — uydurma değer yazılmaz.
 // Avukat onayından sonra aşağıdaki görünür "taslak" notu kaldırılır.
 //
-// İki-marka kuralı: metinde hiçbir üçüncü firma adı geçmez (barındırma dahil —
-// "Avrupa Birliği sınırları içindeki veri merkezleri" denir, firma adı verilmez).
+// İki-marka kuralı: metinde hiçbir üçüncü firma adı geçmez (barındırma dahil). Barındırma henüz
+// seçilmedi: seçilince [BARINDIRMA KONUMU] doldurulur, firma adı verilmez.
 
 export const metadata: Metadata = {
   title: "KVKK Aydınlatma Metni — Shiftle",
@@ -107,7 +107,7 @@ const SECTIONS: { title: string; body: React.ReactNode }[] = [
     title: "6. Veri Aktarımı",
     body: (
       <p>
-        Hizmet altyapımız Avrupa Birliği sınırları içindeki veri merkezlerinde barındırılmaktadır.
+        Hizmet altyapımızın barındırıldığı yer: <strong>[BARINDIRMA KONUMU]</strong>.
         Kişisel verilerin yurt dışına aktarılmasının söz konusu olduğu hallerde aktarım, KVKK m.9
         çerçevesinde ve Kanun&rsquo;un öngördüğü güvencelere uygun olarak gerçekleştirilir.
         Verileriniz üçüncü kişilere satılmaz veya pazarlama amacıyla paylaşılmaz.

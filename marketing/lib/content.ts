@@ -12,8 +12,8 @@ export const WHY_CARDS = [
   },
   {
     icon: "ShieldCheck",
-    title: "Veri ve mevzuat",
-    detail: "Verilerin Avrupa / Türkiye'de. Bugün çekirdek ekip operasyonu tek yerde; stok ve hijyen yol haritasında.",
+    title: "Veriler ve yetkiler",
+    detail: "Her işletme yalnızca kendi verisini görür, kimin neyi açacağını roller belirler. Bugün çekirdek ekip operasyonu tek yerde; stok ve hijyen yol haritasında.",
     badge: "Çekirdek tek yerde",
   },
   {
@@ -108,6 +108,6 @@ export const PRICING = [
 // Spec 2.3 / 10.3 / 12.1 — güven unsurları.
 export const TRUST = [
   { title: "İş Kanunu uyumlu", detail: "Günlük 11s, haftalık 45s limiti; fazla mesai %50 zamlı — otomatik hesap ve uyarı." },
-  { title: "KVKK uyumlu", detail: "Verilerin Avrupa / Türkiye veri merkezinde tutulur." },
+  { title: "Veriler işletmene özel", detail: "Her işletme yalnızca kendi verisini görür; ücret ve bordro yöneticilerle sınırlıdır." },
   { title: "Türkçe, kafe diliyle", detail: "Arayüz ve jargon kafe operasyonuna göre kalibre — 10 dakikada başla." },
 ];

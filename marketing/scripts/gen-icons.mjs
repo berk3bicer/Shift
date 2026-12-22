@@ -1,15 +1,35 @@
 // gen-icons.mjs — kaynak SVG'lerden tüm favicon/PWA/OG rasterlerini üretir.
-// Çalıştır (marketing/ içinden): npm i -D sharp to-ico && node scripts/gen-icons.mjs
+// Çalıştır (marketing/ içinden): npm i -D sharp && node scripts/gen-icons.mjs
 //
 // Kaynak:
 //   app/icon.svg        → ana mark (koyu zemin, tüm bloklar) — 32/48/180/192/512 için
 //   app/favicon-16.svg  → 16px sadeleştirme (gri kutucuklar erir, 3 çubuk) — ico 16 dilimi
 //   (maskable + OG SVG'leri bu dosyada inline — ayrı asset kirliliği yok)
 import sharp from "sharp";
-import toIco from "to-ico";
 import { readFileSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
+
+// ICO kapsayıcısı: başlık + dizin + PNG dilimleri (tüm güncel tarayıcılar PNG'li ICO okur).
+// Ayrı paket (to-ico) bakımsız ve açıklı bağımlılıklar getiriyordu; biçim bu kadar.
+function toIco(pngs) {
+  const header = Buffer.alloc(6);
+  header.writeUInt16LE(1, 2); // tür: ikon
+  header.writeUInt16LE(pngs.length, 4);
+  let offset = 6 + 16 * pngs.length;
+  const entries = pngs.map((png) => {
+    const e = Buffer.alloc(16);
+    e[0] = png.readUInt32BE(16) % 256; // genişlik (256 → 0)
+    e[1] = png.readUInt32BE(20) % 256; // yükseklik
+    e.writeUInt16LE(1, 4); // renk düzlemi
+    e.writeUInt16LE(32, 6); // bit/piksel
+    e.writeUInt32LE(png.length, 8);
+    e.writeUInt32LE(offset, 12);
+    offset += png.length;
+    return e;
+  });
+  return Buffer.concat([header, ...entries, ...pngs]);
+}
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const ROOT = join(__dirname, ".."); // marketing/
@@ -77,7 +97,7 @@ console.log("gen-icons: rasterleniyor…");
 const ico16 = await raster(smallSvg, 16);
 const ico32 = await raster(mainSvg, 32);
 const ico48 = await raster(mainSvg, 48);
-write(join(APP, "favicon.ico"), await toIco([ico16, ico32, ico48]));
+write(join(APP, "favicon.ico"), toIco([ico16, ico32, ico48]));
 
 // Apple touch + PWA ana ikonları (ana mark)
 write(join(APP, "apple-icon.png"), await raster(mainSvg, 180));

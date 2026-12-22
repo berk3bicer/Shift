@@ -1,9 +1,10 @@
 import { Building2 } from "lucide-react";
 import { EmptyState } from "@/components/ui";
 import { redirect } from "next/navigation";
-import { getBranches, getShifts, getStaff, getPositions, getAvailabilities, ApiError } from "@/lib/api-server";
+import { getBranches, getMe, getShifts, getStaff, getPositions, getAvailabilities, getOvertimeSettings, ApiError } from "@/lib/api-server";
 import { selectBranch } from "@/lib/branch";
 import { mondayOf, addDaysIso, rangeForWeek, todayIso } from "@/lib/date";
+import { assignableStaff, isManager } from "@/lib/roles";
 import ScheduleBoard from "@/components/schedule/ScheduleBoard";
 
 export const metadata = { title: "Çizelge | Shiftle" };
@@ -22,7 +23,7 @@ export default async function SchedulePage({
   try {
     branches = await getBranches();
   } catch (e) {
-    if (e instanceof ApiError && e.status === 401) redirect("/login");
+    if (e instanceof ApiError && e.status === 401) redirect("/login?oturum=bitti");
     throw e;
   }
 
@@ -47,19 +48,26 @@ export default async function SchedulePage({
   let shifts;
   let staff;
   let positions;
+  let me;
   try {
-    [shifts, staff, positions] = await Promise.all([
+    [shifts, staff, positions, me] = await Promise.all([
       getShifts(branchId, startIso, endIso),
       getStaff(),
       getPositions(),
+      getMe(),
     ]);
   } catch (e) {
-    if (e instanceof ApiError && e.status === 401) redirect("/login");
+    if (e instanceof ApiError && e.status === 401) redirect("/login?oturum=bitti");
     throw e;
   }
 
   // Müsaitlik ucu kişi başına çalışır (userId zorunlu); uyarıda notu gösterebilmek için hepsi çekilir.
+  staff = assignableStaff(me, staff, branchId);
   const availabilities = (await Promise.all(staff.map((s) => getAvailabilities(s.id)))).flat();
+
+  // Fazla mesai eşiği/çarpanı maliyet tahmini için; okuma yetkisi yoksa (asistan) yasal varsayılan.
+  const ot = await getOvertimeSettings().catch(() => null);
+  const overtime = { thresholdHours: ot?.weeklyOvertimeThresholdHours ?? 45, multiplier: ot?.overtimeMultiplier ?? 1.5 };
 
   // Hafta boşsa "geçen haftayı kopyala" için önceki haftayı da çek.
   let previousShifts: typeof shifts = [];
@@ -86,6 +94,8 @@ export default async function SchedulePage({
       positions={positions}
       previousShifts={previousShifts}
       availabilities={availabilities}
+      overtime={overtime}
+      showCost={isManager(me.roles)}
     />
   );
 }

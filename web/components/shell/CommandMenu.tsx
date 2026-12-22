@@ -5,18 +5,17 @@ import { useRouter } from "next/navigation";
 import { Search } from "lucide-react";
 import { Input, Modal, ModalBody } from "@/components/ui";
 import { cn } from "@/lib/cn";
-import { MANAGER_NAV, SETTINGS_NAV } from "./nav";
+import { SETTINGS_NAV, navFor } from "./nav";
 
 // Hızlı geçiş: Cmd/Ctrl+K ya da kenar menüdeki düğme. Yaz, ok tuşlarıyla seç, Enter.
-const ITEMS = [...MANAGER_NAV.flatMap((g) => g.items), SETTINGS_NAV];
 const norm = (s: string) => s.toLocaleLowerCase("tr-TR");
 
-export function CommandMenu() {
+export function CommandMenu({ roles }: { roles: string[] }) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
   const [index, setIndex] = useState(0);
-  const found = ITEMS.filter((i) => norm(i.label).includes(norm(query.trim())));
+  const found = [...navFor(roles).flatMap((g) => g.items), SETTINGS_NAV].filter((i) => norm(i.label).includes(norm(query.trim())));
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {

@@ -1,4 +1,4 @@
-import { CalendarPlus, ChevronRight, Clock, ListChecks, Repeat } from "lucide-react";
+import { ArrowLeftRight, CalendarPlus, CalendarX2, ChevronRight, ClipboardCheck, Clock, ListChecks, Megaphone, NotebookPen, Repeat } from "lucide-react";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { getMe, getMyShifts } from "@/lib/api-server";
@@ -13,8 +13,13 @@ export const metadata = { title: "Bugün | Shiftle" };
 // Pencere: bu haftanın Pazartesi'sinden +4 hafta (Vardiyalarım ile aynı).
 const QUICK: { href: string; title: string; desc: string; icon: ReactNode }[] = [
   { href: "/today/pool", title: "Vardiya havuzu", desc: "Vardiya bırak ya da al", icon: <Repeat /> },
+  { href: "/today/trades", title: "Vardiya takası", desc: "Arkadaşınla vardiya ya da hafta değiş", icon: <ArrowLeftRight /> },
   { href: "/today/timeoff", title: "İzin talebi", desc: "Yeni talep oluştur, geçmişine bak", icon: <CalendarPlus /> },
-  { href: "/today/tasks", title: "Görevlerim", desc: "Sana atanan işler", icon: <ListChecks /> },
+  { href: "/today/availability", title: "Müsaitliğim", desc: "Her hafta çalışamayacağın saatleri bildir", icon: <CalendarX2 /> },
+  { href: "/today/tasks", title: "Görevlerim", desc: "Sana ve pozisyonuna atanan işler", icon: <ListChecks /> },
+  { href: "/today/checklists", title: "Kontrol listeleri", desc: "Açılış ve kapanış adımlarını işaretle", icon: <ClipboardCheck /> },
+  { href: "/today/notes", title: "Vardiya defteri", desc: "Sonraki vardiyaya not bırak", icon: <NotebookPen /> },
+  { href: "/today/announcements", title: "Duyurular", desc: "Yöneticinin ekibe yazdıkları", icon: <Megaphone /> },
 ];
 
 export default async function StaffTodayPage() {

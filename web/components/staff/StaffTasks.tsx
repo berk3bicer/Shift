@@ -9,7 +9,7 @@ import { TASK_PRIORITY, TASK_STATUS, metaOr } from "@/lib/status";
 import { Alert, Badge, Button, Card, EmptyState, type ButtonVariant } from "@/components/ui";
 import type { TaskItemDto } from "@/lib/types";
 
-// Personel "Görevlerim" — GET /tasks/mine (kendine atanmış). Move ucu (POST /tasks/{id}/move)
+// Personel "Görevlerim" — GET /tasks/mine (kendine ya da pozisyonuna atanmış). Move ucu (POST /tasks/{id}/move)
 // Staff'a açık → görev ilerletilebilir (Yapılacak → Devam → Tamamlandı).
 
 // Sonraki durum: ToDo→InProgress→Done; Done ise geri açma (reopen → InProgress).
@@ -45,7 +45,7 @@ export default function StaffTasks({ initialTasks }: { initialTasks: TaskItemDto
         bordered
         icon={<ListChecks />}
         title="Görevin yok"
-        description="Sana bir görev atandığında burada görünür."
+        description="Sana ya da pozisyonuna bir görev atandığında burada görünür."
       />
     );
   }
@@ -71,6 +71,9 @@ export default function StaffTasks({ initialTasks }: { initialTasks: TaskItemDto
                 <div className="flex flex-wrap items-center gap-2">
                   <Badge tone={pr.tone}>{pr.label}</Badge>
                   <Badge tone="neutral">{CATEGORY_LABEL[t.category] ?? "Diğer"}</Badge>
+                  {!t.assignedUserId && t.assignedPositionName && (
+                    <Badge tone="neutral">{t.assignedPositionName} ekibine</Badge>
+                  )}
                   <Badge tone={st.tone} dot>
                     {st.label}
                   </Badge>

@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { cn } from "@/lib/cn";
-import { MANAGER_NAV, SETTINGS_NAV, isActivePath, type NavItem } from "./nav";
+import { SETTINGS_NAV, isActivePath, navFor, type NavItem } from "./nav";
 
 // Kenar menü listesi. Aktif sayfa: beyaz "kabarık" hap (yüzey + ince halka) — kenar
 // menünün sıcak gri zemininden net ayrışır; renk değil kontrast ile vurgular.
@@ -31,12 +31,12 @@ function NavLink({ item, active, onNavigate }: { item: NavItem; active: boolean;
   );
 }
 
-export function SidebarNav({ onNavigate }: { onNavigate?: () => void }) {
+export function SidebarNav({ roles, onNavigate }: { roles: string[]; onNavigate?: () => void }) {
   const pathname = usePathname();
   return (
     <div className="flex min-h-full flex-col">
       <nav aria-label="Ana menü" className="space-y-5 [@media(max-height:860px)]:space-y-3">
-        {MANAGER_NAV.map((group, i) => (
+        {navFor(roles).map((group, i) => (
           <div key={group.label ?? i}>
             {group.label && (
               <p className="mb-1.5 px-2.5 text-label uppercase text-muted">{group.label}</p>

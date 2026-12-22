@@ -14,11 +14,13 @@ const NEW_POSITION = "__new__";
 export default function TeamModal({
   branches,
   positions,
+  canInviteManager,
   onClose,
   onInvited,
 }: {
   branches: BranchDto[];
   positions: PositionDto[];
+  canInviteManager: boolean; // yöneticiyi yalnız sahip davet eder
   onClose: () => void;
   onInvited: (email: string) => void;
 }) {
@@ -115,7 +117,7 @@ export default function TeamModal({
 
           <Field label="Rol" htmlFor="team-role" hint={roleDescription}>
             <Select id="team-role" value={role} onChange={(e) => setRole(Number(e.target.value))}>
-              {ASSIGNABLE_ROLES.map((r) => (
+              {ASSIGNABLE_ROLES.filter((r) => canInviteManager || r.value !== RoleType.Manager).map((r) => (
                 <option key={r.value} value={r.value}>{r.label}</option>
               ))}
             </Select>

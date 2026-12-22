@@ -12,6 +12,8 @@ const TONES: { hue: number; hex: string }[] = [
   { hue: 265, hex: "#5f4b8b" }, // Ultra Violet
   { hue: 335, hex: "#8e4162" }, // mürdüm
 ];
+/** Pozisyon rengi seçici: kayıt değeri hex; ekranda positionTone() ile aynı tona düşer. */
+export const POSITION_SWATCHES = TONES.map((t) => t.hex);
 const NEUTRAL = "#7e7365";
 
 export function positionTone(colorCode: string | null | undefined): string {

@@ -1,4 +1,5 @@
-import { getAnnouncements, getBranches, getMe } from "@/lib/api-server";
+import { requireManager } from "@/lib/require-manager";
+import { getAnnouncements, getBranches } from "@/lib/api-server";
 import { selectBranch } from "@/lib/branch";
 import { Building2 } from "lucide-react";
 import { EmptyState } from "@/components/ui";
@@ -9,6 +10,7 @@ export const metadata = {
 };
 
 export default async function AnnouncementsPage() {
+  const me = await requireManager();
   const branches = await getBranches();
   if (branches.length === 0) {
     return (
@@ -22,19 +24,16 @@ export default async function AnnouncementsPage() {
   }
   
   const branch = (await selectBranch(branches))!;
-  const me = await getMe();
 
   const initialAnnouncements = await getAnnouncements(branch.id);
   
   // Sadece Owner ve Manager duyuru yapabilir
-  const canAnnounce = me.roles.includes("Owner") || me.roles.includes("Manager");
-
   return (
     <AnnouncementsBoard 
       initialAnnouncements={initialAnnouncements} 
       branch={branch}
       currentUserId={me.userId}
-      canAnnounce={canAnnounce}
+      canAnnounce
     />
   );
 }

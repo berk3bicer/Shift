@@ -1,9 +1,11 @@
 "use client";
 
 import { useState } from "react";
-import type { TimeClockDto } from "@/lib/types";
-import { clockIn, clockOut, ApiClientError } from "@/lib/api-client";
-import { LogIn, LogOut, Clock } from "lucide-react";
+import type { OvertimeSettingsDto, TimeClockDto } from "@/lib/types";
+import { approveTimeClock, clockIn, clockOut, ApiClientError } from "@/lib/api-client";
+import { LogIn, LogOut, Clock, Pencil, QrCode, ShieldCheck } from "lucide-react";
+import ClockQrModal from "./ClockQrModal";
+import CorrectTimeClockModal from "./CorrectTimeClockModal";
 import { useRouter } from "next/navigation";
 import {
   Alert,
@@ -28,21 +30,30 @@ type Period = "today" | "week" | "month" | "all";
 
 // Puantaj (yönetici görünümü). Listede şubenin TÜM kayıtları. Giriş/Çıkış butonu
 // GİRİŞ YAPAN KULLANICIYI (token, meId) damgalar — backend clock-in token-user'dır.
-// QR (kendi telefonu) / PIN (paylaşılan tablet) yöntemi backend'e gönderilir.
-// NOT (kapsam): "başka personeli PIN'le tablette damgalama" (gerçek Kiosk) backend
-// clock-in-by-pin ucu gerektirir — yok; o yüzden buradaki giriş hep oturum sahibidir.
+// Personel şubedeki dönen QR'ı (20 sn'de bir değişir) telefonuyla okutarak giriş-çıkış yapar;
+// "QR kodunu göster" bu ekranı açar. Ayarlarda "yalnız QR" açıksa panel düğmeleri kapanır.
+// Ücret: tolerans içindeki gecikme kesilmez; toleransı aşan ama haberin olan gecikmeyi
+// satırdan onaylayıp kesintiyi kaldırırsın (gerçek saatler değişmez).
 export default function TimeClockBoard({
   initialClocks,
   branchId,
+  branchName,
   meId,
+  decidableIds,
+  settings,
 }: {
   initialClocks: TimeClockDto[];
   branchId: string;
+  branchName: string;
   meId: string;
+  decidableIds: string[]; // kaydını onaylayıp düzeltebildiğim kişiler
+  settings: OvertimeSettingsDto;
 }) {
   const router = useRouter();
   const clocks = initialClocks;
-  const [method, setMethod] = useState<number>(0); // 0=QR, 1=PIN
+  const [qrOpen, setQrOpen] = useState(false);
+  const [correcting, setCorrecting] = useState<TimeClockDto | null>(null);
+  const [approvingId, setApprovingId] = useState<string | null>(null);
   const [loading, setLoading] = useState<"in" | "out" | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [period, setPeriod] = useState<Period>("all");
@@ -69,12 +80,29 @@ export default function TimeClockBoard({
     setError(null);
     setLoading("in");
     try {
-      await clockIn(branchId, method);
+      await clockIn(branchId, 2); // Manual: QR zorunluysa backend reddeder
       router.refresh(); // gerçek DB'den tazele (sahte optimistic değil)
     } catch (err) {
       setError(err instanceof ApiClientError ? err.message : "Giriş yapılamadı.");
     } finally {
       setLoading(null);
+    }
+  }
+
+  // Geç giriş / erken çıkış onayı: tolerans aşıldıysa ücret vardiya saatine tamamlanır.
+  async function handleApprove(c: TimeClockDto, patch: { lateApproved?: boolean; earlyLeaveApproved?: boolean }) {
+    setError(null);
+    setApprovingId(c.id);
+    try {
+      await approveTimeClock(c.id, {
+        lateApproved: patch.lateApproved ?? c.lateApproved,
+        earlyLeaveApproved: patch.earlyLeaveApproved ?? c.earlyLeaveApproved,
+      });
+      router.refresh();
+    } catch (err) {
+      setError(err instanceof ApiClientError ? err.message : "Onay kaydedilemedi.");
+    } finally {
+      setApprovingId(null);
     }
   }
 
@@ -95,38 +123,36 @@ export default function TimeClockBoard({
     <>
       <PageHeader
         title="Puantaj"
-        description="Ekibin giriş-çıkış kayıtları. Giriş ve Çıkış düğmeleri kendi mesaini kaydeder."
+        description={settings.requireQrClock ? "Ekibin giriş-çıkış kayıtları. Giriş ve çıkış yalnızca şubedeki QR ile yapılır." : "Ekibin giriş-çıkış kayıtları. Giriş ve Çıkış düğmeleri kendi mesaini kaydeder."}
         actions={
           <>
-            <SegmentedControl
-              label="Giriş yöntemi"
-              value={method}
-              onChange={setMethod}
-              options={[
-                { value: 0, label: "QR (telefon)" },
-                { value: 1, label: "PIN (tablet)" },
-              ]}
-            />
-            <Button
-              type="button"
-              variant="success"
-              leftIcon={<LogIn />}
-              onClick={handleClockIn}
-              loading={loading === "in"}
-              disabled={!!myOpenRecord || loading !== null}
-            >
-              Giriş yap
+            <Button type="button" variant="secondary" leftIcon={<QrCode />} onClick={() => setQrOpen(true)}>
+              QR kodunu göster
             </Button>
-            <Button
-              type="button"
-              variant="secondary"
-              leftIcon={<LogOut />}
-              onClick={handleClockOut}
-              loading={loading === "out"}
-              disabled={!myOpenRecord || loading !== null}
-            >
-              Çıkış yap
-            </Button>
+            {!settings.requireQrClock && (
+              <>
+                <Button
+                  type="button"
+                  variant="success"
+                  leftIcon={<LogIn />}
+                  onClick={handleClockIn}
+                  loading={loading === "in"}
+                  disabled={!!myOpenRecord || loading !== null}
+                >
+                  Giriş yap
+                </Button>
+                <Button
+                  type="button"
+                  variant="secondary"
+                  leftIcon={<LogOut />}
+                  onClick={handleClockOut}
+                  loading={loading === "out"}
+                  disabled={!myOpenRecord || loading !== null}
+                >
+                  Çıkış yap
+                </Button>
+              </>
+            )}
           </>
         }
       >
@@ -186,7 +212,7 @@ export default function TimeClockBoard({
                 Geç giriş <strong className="font-semibold tabular-nums text-ink">{lateCount}</strong>
               </span>
             </p>
-            <Table>
+            <Table className="min-w-[52rem] whitespace-nowrap">
               <THead>
                 <TR className="hover:bg-transparent">
                   <TH>Personel</TH>
@@ -195,6 +221,7 @@ export default function TimeClockBoard({
                   <TH>Çıkış</TH>
                   <TH>Yöntem</TH>
                   <TH align="right">Süre</TH>
+                  <TH align="right">Ücrete esas</TH>
                   <TH>Durum</TH>
                 </TR>
               </THead>
@@ -214,6 +241,18 @@ export default function TimeClockBoard({
                     <TD align="right" className="text-muted">
                       {clock.workedMinutes != null ? formatDuration(clock.workedMinutes) : "—"}
                     </TD>
+                    <TD align="right" className="text-muted">
+                      {clock.paidMinutes != null ? (
+                        <span className={clock.workedMinutes != null && Math.round(clock.paidMinutes) !== Math.round(clock.workedMinutes) ? "font-medium text-ink" : undefined}>
+                          {formatDuration(clock.paidMinutes)}
+                        </span>
+                      ) : (
+                        "—"
+                      )}
+                      {clock.breakMinutes > 0 && (
+                        <span className="block text-xs font-normal text-muted">−{clock.breakMinutes} dk mola</span>
+                      )}
+                    </TD>
                     <TD>
                       <div className="flex items-center gap-1.5">
                         {clock.checkOutTime ? (
@@ -223,8 +262,57 @@ export default function TimeClockBoard({
                             İçeride
                           </Badge>
                         )}
+                        {clock.corrected && (
+                          <Badge tone="info">
+                            Düzeltildi
+                          </Badge>
+                        )}
                         {clock.isLate && <Badge tone="danger">Geç kaldı</Badge>}
+                        {clock.lateApproved && <Badge tone="success">Geç giriş onaylı</Badge>}
+                        {clock.earlyLeaveApproved && <Badge tone="success">Erken çıkış onaylı</Badge>}
+                        {decidableIds.includes(clock.userId) && clock.checkOutTime && clock.scheduledStart && clock.scheduledEnd && (() => {
+                          const lateMin = (Date.parse(clock.checkInTime) - Date.parse(clock.scheduledStart)) / 60000;
+                          const earlyMin = (Date.parse(clock.scheduledEnd) - Date.parse(clock.checkOutTime)) / 60000;
+                          const needLate = !clock.lateApproved && lateMin > settings.lateGraceMinutes;
+                          const needEarly = !clock.earlyLeaveApproved && earlyMin > settings.earlyLeaveGraceMinutes;
+                          if (!needLate && !needEarly && !clock.lateApproved && !clock.earlyLeaveApproved) return null;
+                          const busy = approvingId === clock.id;
+                          return (
+                            <>
+                              {needLate && (
+                                <Button type="button" size="sm" variant="ghost" leftIcon={<ShieldCheck />} disabled={busy}
+                                  onClick={() => handleApprove(clock, { lateApproved: true })}>
+                                  Geç girişi onayla
+                                </Button>
+                              )}
+                              {needEarly && (
+                                <Button type="button" size="sm" variant="ghost" leftIcon={<ShieldCheck />} disabled={busy}
+                                  onClick={() => handleApprove(clock, { earlyLeaveApproved: true })}>
+                                  Erken çıkışı onayla
+                                </Button>
+                              )}
+                              {(clock.lateApproved || clock.earlyLeaveApproved) && (
+                                <Button type="button" size="sm" variant="ghost" disabled={busy}
+                                  onClick={() => handleApprove(clock, { lateApproved: false, earlyLeaveApproved: false })}>
+                                  Onayı kaldır
+                                </Button>
+                              )}
+                            </>
+                          );
+                        })()}
+                        {decidableIds.includes(clock.userId) && (
+                          <Button type="button" size="sm" variant="ghost" leftIcon={<Pencil />} onClick={() => setCorrecting(clock)}>
+                            Saati düzelt
+                          </Button>
+                        )}
                       </div>
+                      {clock.corrected && (
+                        <p className="mt-1 max-w-72 truncate text-xs text-muted">
+                          Orijinal {formatTime(clock.originalCheckInTime ?? clock.checkInTime)}–
+                          {clock.originalCheckOutTime ? formatTime(clock.originalCheckOutTime) : "—"}
+                          {clock.correctionNote ? `: ${clock.correctionNote}` : ""}
+                        </p>
+                      )}
                     </TD>
                   </TR>
                 ))}
@@ -233,6 +321,8 @@ export default function TimeClockBoard({
           </Card>
         )}
       </div>
+      {correcting && <CorrectTimeClockModal clock={correcting} onClose={() => setCorrecting(null)} />}
+      {qrOpen && <ClockQrModal branchId={branchId} branchName={branchName} onClose={() => setQrOpen(false)} />}
     </>
   );
 }

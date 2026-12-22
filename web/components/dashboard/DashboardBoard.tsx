@@ -1,12 +1,14 @@
 import Link from "next/link";
 import { positionTone } from "@/lib/position-color";
 import { ShiftStatus } from "@/lib/types";
-import type { BranchDto, ShiftDto, TimeOffRequestDto, ShiftNoteDto, StaffDto, PositionDto } from "@/lib/types";
+import type { BranchDto, ShiftDto, TimeOffRequestDto, ShiftNoteDto, StaffDto, PositionDto, PendingShiftSwapDto, ShiftTradeDto } from "@/lib/types";
 import { ArrowRight, CalendarCheck, CircleCheck, Clock, MessageSquare, Users, CalendarX2 } from "lucide-react";
 import { Avatar, Card, CardHeader, ButtonLink, EmptyState, StatCard } from "@/components/ui";
 import { formatDayLong, formatDayRange, formatTime, greeting } from "@/lib/date";
 import { formatHours } from "@/lib/format";
 import { TIME_OFF_TYPE } from "@/lib/status";
+import PoolRequests from "./PoolRequests";
+import TradeRequests from "./TradeRequests";
 
 // createdAt gerçek UTC anı (duvar saati değil) → işletme saat dilimiyle biçimle.
 function noteTime(iso: string): string {
@@ -22,9 +24,13 @@ export default function DashboardBoard({
   todayShifts,
   weekShifts,
   pendingTimeOffs,
+  pendingAvailabilities,
   recentNotes,
   staffList,
   positions,
+  poolRequests,
+  tradeRequests,
+  canApprove,
   userName,
   todayStr,
 }: {
@@ -32,9 +38,13 @@ export default function DashboardBoard({
   todayShifts: ShiftDto[];
   weekShifts: ShiftDto[];
   pendingTimeOffs: TimeOffRequestDto[];
+  pendingAvailabilities: number;
   recentNotes: ShiftNoteDto[];
   staffList: StaffDto[];
   positions: PositionDto[];
+  poolRequests: PendingShiftSwapDto[];
+  tradeRequests: ShiftTradeDto[];
+  canApprove: boolean;
   userName: string;
   todayStr: string;
 }) {
@@ -50,6 +60,7 @@ export default function DashboardBoard({
     drafts > 0 && { href: "/schedule", text: `${drafts} vardiya yayınlanmadı`, hint: "Ekip henüz görmüyor" },
     weekOpen > 0 && { href: "/schedule", text: `${weekOpen} açık vardiya`, hint: "Bu hafta kimseye atanmadı" },
     pendingTimeOffs.length > 0 && { href: "/timeoff", text: `${pendingTimeOffs.length} izin talebi bekliyor`, hint: "Onayla ya da reddet" },
+    pendingAvailabilities > 0 && { href: "/availability", text: `${pendingAvailabilities} müsaitlik talebi bekliyor`, hint: "Onaylarsan müsaitliğe yazılır" },
     weekShifts.length === 0 && { href: "/schedule", text: "Bu haftanın çizelgesi boş", hint: "Vardiya ekle ya da geçen haftayı kopyala" },
   ].filter((x) => x !== false);
 
@@ -85,7 +96,11 @@ export default function DashboardBoard({
         </Card>
       )}
 
-      <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+      <PoolRequests requests={poolRequests} />
+
+      <TradeRequests requests={tradeRequests} />
+
+      <div className={canApprove ? "grid grid-cols-2 gap-4 lg:grid-cols-4" : "grid grid-cols-2 gap-4 lg:grid-cols-3"}>
         <StatCard
           label="Bugün vardiyada"
           value={assignedCount}
@@ -93,18 +108,20 @@ export default function DashboardBoard({
           icon={<CalendarCheck />}
         />
         <StatCard label="Planlı saat" value={formatHours(plannedHours)} icon={<Clock />} />
-        <StatCard
-          label="Bekleyen izin"
-          value={pendingTimeOffs.length}
-          attention={pendingTimeOffs.length > 0}
-          href="/timeoff"
-          icon={<CalendarX2 />}
-        />
-        <StatCard label="Ekip" value={staffList.length} href="/ekip" icon={<Users />} />
+        {canApprove && (
+          <StatCard
+            label="Bekleyen izin"
+            value={pendingTimeOffs.length}
+            attention={pendingTimeOffs.length > 0}
+            href="/timeoff"
+            icon={<CalendarX2 />}
+          />
+        )}
+        <StatCard label="Ekip" value={staffList.length} href={canApprove ? "/ekip" : undefined} icon={<Users />} />
       </div>
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
-        <div className="space-y-6 lg:col-span-2">
+        <div className={canApprove ? "space-y-6 lg:col-span-2" : "space-y-6 lg:col-span-3"}>
           <Card className="overflow-hidden">
             <CardHeader
               title="Bugünkü vardiyalar"
@@ -192,6 +209,7 @@ export default function DashboardBoard({
           </Card>
         </div>
 
+        {canApprove && (
         <div>
           <Card className="overflow-hidden">
             <CardHeader
@@ -224,6 +242,7 @@ export default function DashboardBoard({
             )}
           </Card>
         </div>
+        )}
       </div>
     </div>
   );

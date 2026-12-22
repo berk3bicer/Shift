@@ -1,19 +1,10 @@
 "use client";
 
 import { useState } from "react";
-import type { StaffDto, AvailabilityDto } from "@/lib/types";
+import { AvailabilityStatus, type StaffDto, type AvailabilityDto } from "@/lib/types";
+import { DAY_LABELS, WEEK } from "@/lib/availability";
 import { createAvailability, ApiClientError } from "@/lib/api-client";
 import { Alert, Button, Field, Input, Modal, ModalBody, ModalFooter, Select } from "@/components/ui";
-
-const DAY_LABELS = [
-  "Pazar",
-  "Pazartesi",
-  "Salı",
-  "Çarşamba",
-  "Perşembe",
-  "Cuma",
-  "Cumartesi",
-];
 
 export default function AvailabilityModal({
   staff,
@@ -58,6 +49,7 @@ export default function AvailabilityModal({
         startTime,
         endTime,
         reason: reason.trim() || null,
+        status: AvailabilityStatus.Approved, // yöneticinin girdiği doğrudan yazılır
       };
 
       onCreated(newAvail);
@@ -91,8 +83,8 @@ export default function AvailabilityModal({
 
           <Field label="Haftanın günü" htmlFor="av-day">
             <Select id="av-day" value={dayOfWeek} onChange={(e) => setDayOfWeek(Number(e.target.value))}>
-              {DAY_LABELS.map((day, idx) => (
-                <option key={idx} value={idx}>{day}</option>
+              {WEEK.map((d) => (
+                <option key={d} value={d}>{DAY_LABELS[d]}</option>
               ))}
             </Select>
           </Field>

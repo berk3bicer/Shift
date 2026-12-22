@@ -10,7 +10,15 @@ import { SidebarNav } from "./SidebarNav";
 
 // Mobil/tablet menüsü: hamburger + soldan açılan çekmece (native <dialog> — odak tuzağı,
 // Esc, arka plan etkisiz). İçerik masaüstü kenar menüyle AYNI (SidebarNav).
-export function MobileNav({ branchSwitcher, userCard }: { branchSwitcher: ReactNode; userCard: ReactNode }) {
+export function MobileNav({
+  roles,
+  branchSwitcher,
+  userCard,
+}: {
+  roles: string[];
+  branchSwitcher: ReactNode;
+  userCard: ReactNode;
+}) {
   const ref = useRef<HTMLDialogElement>(null);
   const pathname = usePathname();
   // Açıkken hangi sayfada açıldığını tut: sayfa değişince (geri tuşu dahil) çekmece
@@ -67,7 +75,7 @@ export function MobileNav({ branchSwitcher, userCard }: { branchSwitcher: ReactN
           </div>
           <div className="shrink-0 px-3 pt-3">{branchSwitcher}</div>
           <div className="min-h-0 flex-1 overflow-y-auto px-3 pb-3 pt-5">
-            <SidebarNav onNavigate={() => setOpen(false)} />
+            <SidebarNav roles={roles} onNavigate={() => setOpen(false)} />
           </div>
           <div className="shrink-0 border-t border-line p-2 pb-[max(0.5rem,env(safe-area-inset-bottom))]">
             {userCard}

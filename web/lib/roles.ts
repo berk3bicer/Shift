@@ -1,13 +1,36 @@
-// Rol yardımcıları — tek gerçek kaynak me.roles (string[]). Yönetici = Owner veya Manager;
-// geri kalan (Staff) personel deneyimine düşer. Yönlendirme + guard bu ikili ayrıma dayanır.
+import { RoleType, type StaffDto } from "./types";
 
-// Owner/Manager mı? (yönetici paneline erişim). Staff bunların hiçbirinde değilse false.
+// Rol kuralları (backend: Application/Common/Authorization/AccessPolicy). Buradaki kontroller
+// yalnız ekranı sadeleştirir; asıl kapı API'dedir.
+
+export const isOwner = (roles: string[]) => roles.includes("Owner");
+
+// Sahip/yönetici: onay verir, ekibi yönetir, bordro görür.
 export function isManager(roles: string[]): boolean {
-  return roles.includes("Owner") || roles.includes("Manager");
+  return isOwner(roles) || roles.includes("Manager");
 }
 
-// Login/kök sonrası kullanıcı hangi ana ekrana düşmeli?
-// Yönetici → mevcut yönetici paneli; Staff → sade personel ana ekranı.
+// Yönetim paneline girebilenler: kıdemli de çizelge, görev ve puantajı panelden yürütür.
+export function canOpenPanel(roles: string[]): boolean {
+  return isManager(roles) || roles.includes("AssistantManager");
+}
+
+// Giriş sonrası ana ekran: panel kullanıcısı /dashboard, personel /today.
 export function homePathFor(roles: string[]): string {
-  return isManager(roles) ? "/dashboard" : "/today";
+  return canOpenPanel(roles) ? "/dashboard" : "/today";
+}
+
+type Me = { userId: string; roles: string[] };
+
+// Bu kişi için karar verebilir mi (onay, düzeltme, pasifleştirme)? Sahip herkes için; yönetici
+// yalnız kıdemli ve personel için — kendisi ve diğer yöneticiler sahibin işidir.
+export function canDecideFor(me: Me, member: Pick<StaffDto, "id" | "roles">): boolean {
+  if (isOwner(me.roles)) return true;
+  if (!isManager(me.roles) || member.id === me.userId) return false;
+  return member.roles.every((r) => r > RoleType.Manager);
+}
+
+// Vardiya/görev atanabilecekler: sahip herkesi, diğerleri yalnız o şubede çalışanları seçer.
+export function assignableStaff(me: Me, staff: StaffDto[], branchId: string): StaffDto[] {
+  return isOwner(me.roles) ? staff : staff.filter((s) => s.branchIds.includes(branchId));
 }

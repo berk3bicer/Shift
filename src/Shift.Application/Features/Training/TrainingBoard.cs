@@ -67,7 +67,7 @@ public class TrainingHandlers :
             .Select(p => new { p.UserId, Mark = new TrainingMarkDto(p.CardId, p.ReadyAt, p.ApprovedAt, p.ApprovedByUser != null ? p.ApprovedByUser.FullName : null) })
             .ToListAsync(ct)).ToLookup(p => p.UserId, p => p.Mark);
         var starts = await StartsAsync(ids, ct);
-        var mine = await me.SubordinateIds(_db).Where(id => ids.Contains(id)).ToListAsync(ct);
+        var mine = await me.TraineeIds(_db).Where(id => ids.Contains(id)).ToListAsync(ct);
         return new TrainingBoardDto(cards, people.Select(p => new TrainingPersonDto(
             p.Id, p.FullName, p.PositionId, p.Position, starts[p.Id], mine.Contains(p.Id), marks[p.Id].ToList())).ToList());
     }
@@ -121,11 +121,17 @@ public class TrainingHandlers :
         p.ReadyAt = r.Ready ? DateTime.UtcNow : null;
         if (r.Ready)
         {
-            // Onaylayabilecek en yakın kişiler: şubenin yönetici ve kıdemlileri; hiç yoksa sahip. (Kıdemli kendini onaylayamaz.)
-            var branches = await _db.UserBranches.Where(b => b.UserId == me).Select(b => b.BranchId).ToListAsync(ct);
-            var role = await _db.UserRoles.Where(x => x.UserId == me).Select(x => (RoleType?)x.Role.Type).MinAsync(ct) ?? RoleType.Staff;
+            // Onaylayabilecek en yakın kişiler (AccessScope.TraineeIds'in tersi); hiç yoksa sahip.
+            var scope = await AccessScope.LoadAsync(_db, _currentUser, ct);
+            var branches = scope.BranchIds;
+            var (role, team) = (scope.Role, scope.Role is RoleType.AssistantManager or RoleType.Staff);
+            var manager = team || (role == RoleType.Custom && !scope.UnderOwner);
             var leads = await _db.UserRoles
-                .Where(x => (x.Role.Type == RoleType.Manager || x.Role.Type == RoleType.AssistantManager) && x.Role.Type < role && x.User.IsActive
+                .Where(x => ((x.Role.Type == RoleType.Manager && manager)
+                             || (x.Role.Type == RoleType.AssistantManager && role == RoleType.Staff)
+                             || (x.Role.Type == RoleType.Trainer && (team || role == RoleType.Custom))
+                             || (team && x.User.CustomRole != null && (x.User.CustomRole.Permissions & Permission.Training) != 0))
+                         && x.UserId != me && x.User.IsActive
                          && _db.UserBranches.Any(b => b.UserId == x.UserId && branches.Contains(b.BranchId)))
                 .Select(x => x.UserId).Distinct().ToListAsync(ct);
             if (leads.Count == 0)

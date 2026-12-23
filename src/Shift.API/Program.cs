@@ -33,6 +33,7 @@ builder.Services.AddSingleton(new Shift.Application.Common.AppUrlOptions(
     builder.Configuration["App:BaseUrl"] ?? "http://localhost:3000"));
 
 var jwt = builder.Configuration.GetSection("Jwt");
+builder.Services.AddScoped<Microsoft.AspNetCore.Authentication.IClaimsTransformation, Shift.API.CurrentRoleClaims>();
 builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
     .AddJwtBearer(options =>
     {

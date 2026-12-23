@@ -1,6 +1,8 @@
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Shift.Application.Common.Authorization;
+using Shift.Application.Common.Interfaces;
 using Shift.Application.Features.ShiftNotes.Create;
 using Shift.Application.Features.ShiftNotes.List;
 using Shift.Application.Features.ShiftNotes.Delete;
@@ -19,9 +21,13 @@ namespace Shift.API.Controllers;
 public class ShiftNotesController : ControllerBase
 {
     private readonly IMediator _mediator;
+    private readonly IShiftDbContext _db;
+    private readonly ICurrentUserProvider _currentUser;
 
-    public ShiftNotesController(IMediator mediator)
+    public ShiftNotesController(IMediator mediator, IShiftDbContext db, ICurrentUserProvider currentUser)
     {
+        _db = db;
+        _currentUser = currentUser;
         _mediator = mediator;
     }
 
@@ -75,18 +81,18 @@ public class ShiftNotesController : ControllerBase
         => Ok(await _mediator.Send(new NoteSubjectsQuery(branchId, category)));
 
     // Gün özeti.
-    [Authorize(Roles = Roles.Leads)]
+    [Authorize(Roles = Roles.Panel)]
     [HttpGet("summary")]
     public async Task<IActionResult> Summary([FromQuery] Guid branchId, [FromQuery] DateOnly date)
         => Ok(await _mediator.Send(new DaySummaryQuery(branchId, date)));
 
-    // Not sil: yönetici her notu, personel yalnız kendi notunu. Rolü burada (JWT) belirleyip
-    // handler'a "capability" olarak geçiriyoruz — rol stringi Application'a sızmasın.
+    // Not sil: yönetici notlarına bakan her notu, diğerleri yalnız kendi notunu.
     [Authorize(Roles = Roles.Team)]
     [HttpDelete("{id}")]
     public async Task<IActionResult> Delete(Guid id)
     {
-        var canDeleteAny = User.IsInRole("Owner") || User.IsInRole("Manager");
+        var me = await AccessScope.LoadAsync(_db, _currentUser, HttpContext.RequestAborted);
+        var canDeleteAny = me.Can(Permission.ManagerNotes);
         await _mediator.Send(new DeleteShiftNoteCommand(id, canDeleteAny));
         return NoContent();
     }

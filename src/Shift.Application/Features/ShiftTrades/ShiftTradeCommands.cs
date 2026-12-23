@@ -128,7 +128,7 @@ public class ShiftTradeHandlers :
         var reqName = await NameAsync(trade.RequesterUserId, ct);
         Notifier.Add(_db, trade.RequesterUserId, NotificationType.TradeNeedsApproval,
             $"{myName} takas teklifini kabul etti. Yönetici onayı bekleniyor.", trade.Id);
-        await Notifier.AddToApproversAsync(_db, [trade.BranchId], [trade.RequesterUserId, trade.TargetUserId], NotificationType.TradeNeedsApproval,
+        await Notifier.AddToApproversAsync(_db, [trade.BranchId], [trade.RequesterUserId, trade.TargetUserId], Permission.ShiftRequests, NotificationType.TradeNeedsApproval,
             $"{reqName} ve {myName} vardiya takası için onayını bekliyor ({ShiftTradeRules.Describe(trade, fa)}).", trade.Id, ct);
         await _db.SaveChangesAsync(ct);
     }

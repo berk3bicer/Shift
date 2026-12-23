@@ -55,6 +55,7 @@ public class ShiftDbContext : DbContext, IShiftDbContext
     public DbSet<User> Users => Set<User>();
     public DbSet<Role> Roles => Set<Role>();
     public DbSet<UserRole> UserRoles => Set<UserRole>();
+    public DbSet<CustomRole> CustomRoles => Set<CustomRole>();
     public DbSet<UserBranch> UserBranches => Set<UserBranch>();
     public DbSet<RefreshToken> RefreshTokens => Set<RefreshToken>();
     public DbSet<ShiftSwap> ShiftSwaps => Set<ShiftSwap>();
@@ -64,6 +65,7 @@ public class ShiftDbContext : DbContext, IShiftDbContext
     public DbSet<SubscriptionEvent> SubscriptionEvents => Set<SubscriptionEvent>();
     public DbSet<TenantNote> TenantNotes => Set<TenantNote>();
     public DbSet<Feedback> Feedbacks => Set<Feedback>();
+    public DbSet<DeletionRecord> DeletionRecords => Set<DeletionRecord>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -742,8 +744,18 @@ public class ShiftDbContext : DbContext, IShiftDbContext
             new Role { Id = Guid.Parse("22222222-2222-2222-2222-222222222222"), Type = RoleType.Manager, Name = "Yönetici", CreatedAt = seedDate },
             new Role { Id = Guid.Parse("33333333-3333-3333-3333-333333333333"), Type = RoleType.AssistantManager, Name = "Asistan Yönetici", CreatedAt = seedDate },
             new Role { Id = Guid.Parse("44444444-4444-4444-4444-444444444444"), Type = RoleType.Staff, Name = "Personel", CreatedAt = seedDate },
-            new Role { Id = Guid.Parse("55555555-5555-5555-5555-555555555555"), Type = RoleType.Supplier, Name = "Tedarikçi", CreatedAt = seedDate }
+            new Role { Id = Guid.Parse("55555555-5555-5555-5555-555555555555"), Type = RoleType.Supplier, Name = "Tedarikçi", CreatedAt = seedDate },
+            new Role { Id = Guid.Parse("66666666-6666-6666-6666-666666666666"), Type = RoleType.Trainer, Name = "Eğitmen", CreatedAt = seedDate },
+            new Role { Id = Guid.Parse("77777777-7777-7777-7777-777777777777"), Type = RoleType.Custom, Name = "Özel rol", CreatedAt = seedDate }
         );
+
+        // ── CustomRole (işletmenin kendi rolü) ──
+        modelBuilder.Entity<CustomRole>().Property(r => r.Name).HasMaxLength(40);
+        modelBuilder.Entity<CustomRole>().HasIndex(r => new { r.TenantId, r.Name }).IsUnique();
+        modelBuilder.Entity<CustomRole>().HasQueryFilter(r => r.TenantId == _tenantProvider.GetTenantId());
+        // Rol kullanılırken silinemez: kişi izinsiz kalmasın.
+        modelBuilder.Entity<User>()
+            .HasOne(u => u.CustomRole).WithMany().HasForeignKey(u => u.CustomRoleId).OnDelete(DeleteBehavior.Restrict);
 
         // ── ShiftSwap (Vardiya Havuzu talebi) ──
         // Shift silinirse ilişkili havuz talepleri de anlamsız kalır → Cascade

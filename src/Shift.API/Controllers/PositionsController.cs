@@ -29,7 +29,7 @@ public class PositionsController : ControllerBase
     }
 
     // Pozisyon listesi: sahip veya yönetici (vardiya kurarken seçilecek)
-    [Authorize(Roles = Roles.Leads)]
+    [Authorize(Roles = Roles.Panel)]
     [HttpGet]
     public async Task<IActionResult> List()
     {

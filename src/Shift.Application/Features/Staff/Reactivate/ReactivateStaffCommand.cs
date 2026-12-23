@@ -22,6 +22,9 @@ public class ReactivateStaffHandler : IRequestHandler<ReactivateStaffCommand>
         if (user.IsActive)
             throw new InvalidOperationException("Kullanıcı zaten aktif.");
 
+        if (user.ErasedAt != null)
+            throw new InvalidOperationException("Bu kişinin bilgileri silindi. Yeni bir davet gönder.");
+
         if (string.IsNullOrEmpty(user.PasswordHash))
             throw new InvalidOperationException(
                 "Bu kişi daveti henüz kabul etmedi. Yeniden davet göndermelisiniz.");

@@ -1,3 +1,6 @@
+using Shift.Application.Common.Interfaces;
+using Shift.Application.Features.Overtime.Records.Export;
+using Shift.Application.Common.Services.Overtime;
 using Shift.Application.Features.ChecklistRuns.Correct;
 using Shift.Application.Features.ChecklistRuns.Logbook;
 using Shift.Application.Features.Checklists.Delete;
@@ -11,7 +14,9 @@ using Shift.Application.Common.Exceptions;
 using Shift.Application.Common.Services;
 using Shift.Application.Features.Announcements.Create;
 using Shift.Application.Features.Attachments.List;
+using Shift.Application.Features.Branches.Create;
 using Shift.Application.Features.Branches.List;
+using Shift.Application.Features.Branches.Update;
 using Shift.Application.Features.ChecklistRuns.Check;
 using Shift.Application.Features.ChecklistRuns.Get;
 using Shift.Application.Features.ChecklistRuns.List;
@@ -23,6 +28,7 @@ using Shift.Application.Features.Overtime.Records.List;
 using Shift.Application.Features.Overtime.Summary;
 using Shift.Application.Features.OvertimeSettings.Get;
 using Shift.Application.Features.Positions.List;
+using Shift.Application.Features.Positions.Update;
 using Shift.Application.Features.Pulse;
 using Shift.Application.Features.ShiftNotes.Create;
 using Shift.Application.Features.ShiftNotes.Delete;
@@ -45,10 +51,14 @@ using Shift.Application.Features.ShiftTrades;
 using Shift.Application.Features.ShiftCover;
 using Shift.Application.Features.Staff.Create;
 using Shift.Application.Features.Staff.Deactivate;
+using Shift.Application.Features.Staff.Erase;
 using Shift.Application.Features.Staff.List;
 using Shift.Application.Features.Staff.SetRate;
 using Shift.Application.Features.Staff.UpdateAccess;
 using Shift.Application.Features.Tasks.Create;
+using Shift.Application.Features.Tasks.List;
+using Shift.Application.Features.Training;
+using Shift.Application.Features.Staff.Reactivate;
 using Shift.Application.Features.Tasks.Move;
 using Shift.Application.Features.TimeClocks.Approve;
 using Shift.Application.Features.TimeClocks.ClockIn;
@@ -163,7 +173,7 @@ public class AccessPolicyTests
     public async Task Epostasi_Dogrulanmamis_Sahip_Davet_Gonderemez()
     {
         var w = (await SetupAsync()).As("sahip");
-        var invite = new CreateStaffCommand("Yeni", "yeni@x.com", RoleType.Staff, w.A, null);
+        var invite = new CreateStaffCommand("Yeni", "yeni@x.com", RoleType.Staff, [w.A], null);
         await w.Check(invite);
         (await w.Db.Users.FirstAsync(u => u.FullName == "sahip")).EmailVerifiedAt = null;
         await w.Db.SaveChangesAsync();
@@ -331,7 +341,7 @@ public class AccessPolicyTests
     public async Task Yonetici_Esitini_Yonetemez_Ve_Yonetici_Davet_Edemez()
     {
         var w = (await SetupAsync()).As("yonetici");
-        CreateStaffCommand Invite(RoleType r, Guid b) => new("Yeni", "yeni@x.com", r, b, null);
+        CreateStaffCommand Invite(RoleType r, Guid b) => new("Yeni", "yeni@x.com", r, [b], null);
         await w.Check(Invite(RoleType.Staff, w.A));
         await w.Check(Invite(RoleType.AssistantManager, w.A));
         await w.Denied(Invite(RoleType.Manager, w.A));
@@ -340,6 +350,7 @@ public class AccessPolicyTests
         foreach (var who in new[] { "yonetici2", "sahip", "personelB" })
             await w.Denied(new DeactivateStaffCommand(w.Id[who]));
         await w.Denied(new SetStaffRateCommand(w.Id["personel"], 1));
+        await w.Denied(new EraseStaffCommand(w.Id["personel"]));
         await w.As("sahip").Check(Invite(RoleType.Manager, w.B));
     }
 
@@ -359,6 +370,162 @@ public class AccessPolicyTests
         Assert.False(new UpdateStaffAccessValidator().Validate(new UpdateStaffAccessCommand(w.Id["personel"], RoleType.Owner, [])).IsValid);
     }
 
+    // ── Şubeler arası çalışanlar: eğitmen ve bölge müdürü ──
+
+    private static async Task<Guid> Trainer(World w, params Guid[] branches)
+    {
+        var u = await w.Add(new User { TenantId = w.Tenant, FullName = "egitmen", Email = "egitmen@x.com", PasswordHash = "x", IsActive = true, HourlyRateOverride = 300, EmailVerifiedAt = DateTime.UtcNow });
+        await w.Add(new UserRole { TenantId = w.Tenant, UserId = u.Id, RoleId = (await w.Db.Roles.FirstAsync(r => r.Type == RoleType.Trainer)).Id });
+        foreach (var b in branches) await w.Add(new UserBranch { TenantId = w.Tenant, UserId = u.Id, BranchId = b });
+        return w.Id["egitmen"] = u.Id;
+    }
+
+    [Fact]
+    public async Task Egitmen_Gittigi_Subelerde_Egitir_Ve_Bakar_Ama_Cizelge_Izin_Ve_Ucrete_Karismaz()
+    {
+        var w = await SetupAsync();
+        await Trainer(w, w.A, w.B);
+        var card = await w.Add(new TrainingCard { TenantId = w.Tenant, BranchId = w.B, Title = "Latte" });
+        var shared = await w.Add(new TrainingCard { TenantId = w.Tenant, Title = "Hijyen" });
+        var day = new DateTime(2027, 1, 4, 0, 0, 0, DateTimeKind.Utc);
+        w.As("egitmen");
+        foreach (var b in new[] { w.A, w.B })
+        {
+            await w.Check(new ListShiftsQuery(b, day, day.AddDays(1)));
+            await w.Check(new TrainingBoardQuery(b));
+            await w.Check(new ListTasksQuery(b, null, null));
+            await w.Denied(NewShift(w, b));
+            await w.Denied(new ListTimeClocksQuery(false, b, null, null));
+        }
+        await w.Check(new ApproveTrainingCommand(card.Id, w.Id["personelB"], true));
+        await w.Check(new ApproveTrainingCommand(shared.Id, w.Id["kidemli"], true));
+        await w.Denied(new ApproveTrainingCommand(shared.Id, w.Id["yonetici"], true));
+        await w.Denied(new ApproveTrainingCommand(shared.Id, w.Id["egitmen"], true));
+        await w.Check(new DeleteTrainingCardCommand(card.Id));
+        await w.Check(new DeleteTrainingCardCommand(shared.Id)); // her şubeye bakıyor
+        await w.Denied(new PendingTimeOffQuery());
+        await w.Denied(new ListOvertimeRecordsQuery(null, null, null));
+        await w.Denied(new GetOvertimeSummaryQuery(w.Id["personel"], new(2026, 12, 1), new(2026, 12, 31)));
+        await w.Denied(new CreateStaffCommand("Yeni", "yeni@x.com", RoleType.Staff, [w.A], null));
+        await w.Denied(new DeactivateStaffCommand(w.Id["personel"]));
+        await w.Denied(new UpdatePositionCommand(w.Position, "X", null, 100, true));
+        Assert.All(await new ListStaffHandler(w.Db, w.Cu).Handle(new(), default), s => Assert.Null(s.HourlyRateOverride));
+
+        // Yalnız A'ya bağlı eğitmen B'yi ve ortak kartı elleyemez.
+        w.Db.UserBranches.Remove(await w.Db.UserBranches.FirstAsync(b => b.UserId == w.Id["egitmen"] && b.BranchId == w.B));
+        await w.Db.SaveChangesAsync();
+        await w.Denied(new TrainingBoardQuery(w.B));
+        await w.Denied(new DeleteTrainingCardCommand(shared.Id));
+    }
+
+    [Fact]
+    public async Task Egitmen_Ve_Diger_Yonetici_Sube_Yoneticisine_Degil_Sahibe_Baglidir()
+    {
+        var w = await SetupAsync();
+        var id = await Trainer(w, w.A);
+        var leave = await Leave(w, "egitmen");
+        await w.As("yonetici").Denied(new DecideTimeOffCommand(leave.Id, TimeOffDecision.Approve, null));
+        await w.Denied(new DeactivateStaffCommand(id));
+        await w.Denied(new CreateStaffCommand("Yeni", "yeni@x.com", RoleType.Trainer, [w.A], null));
+        await w.Denied(new CreateStaffCommand("Yeni", "yeni@x.com", RoleType.Staff, [w.A], null, AllBranches: true));
+        await w.Denied(new CreateStaffCommand("Yeni", "yeni@x.com", RoleType.Staff, [w.A, w.B], null));
+        foreach (var who in new[] { "egitmen", "yonetici2" })
+            await w.Denied(new GetOvertimeSummaryQuery(w.Id[who], new(2026, 12, 1), new(2026, 12, 31)));
+        await w.Check(new GetOvertimeSummaryQuery(w.Id["yonetici"], new(2026, 12, 1), new(2026, 12, 31)));
+        var rates = (await new ListStaffHandler(w.Db, w.Cu).Handle(new(), default)).ToDictionary(s => s.FullName, s => s.HourlyRateOverride);
+        Assert.Null(rates["egitmen"]);
+        Assert.Null(rates["yonetici2"]);
+        Assert.Equal(150, rates["personel"]);
+        await w.As("sahip").Check(new DecideTimeOffCommand(leave.Id, TimeOffDecision.Approve, null));
+    }
+
+    [Fact]
+    public async Task Sube_Yoneticisi_Diger_Subeyi_Etkileyen_Ortak_Kaydi_Degistiremez()
+    {
+        var w = (await SetupAsync()).As("yonetici");
+        var rename = new UpdatePositionCommand(w.Position, "Bar", null, 100, true);
+        await w.Denied(rename);
+        await w.Denied(new UpdateBranchCommand(w.A, "Yeni ad", null));
+        await w.Add(new UserBranch { TenantId = w.Tenant, UserId = w.Id["personel"], BranchId = w.B });
+        await w.Denied(new DeactivateStaffCommand(w.Id["personel"])); // B şubesinde de çalışıyor
+        await w.Denied(new ReactivateStaffCommand(w.Id["personel"]));
+        await w.Check(new DeactivateStaffCommand(w.Id["personel2"]));
+        await w.Add(new UserBranch { TenantId = w.Tenant, UserId = w.Id["yonetici"], BranchId = w.B }); // artık her şubeye bakıyor
+        await w.Check(rename);
+        await w.Check(new DeactivateStaffCommand(w.Id["personel"]));
+    }
+
+    [Fact]
+    public async Task Butun_Subeler_Yetkisi_Yeni_Subeyi_De_Kapsar_Kapatilinca_Yalniz_Secilenler_Kalir()
+    {
+        var w = await SetupAsync();
+        var access = new UpdateStaffAccessHandler(w.Db);
+        await access.Handle(new(w.Id["yonetici"], RoleType.Manager, [], AllBranches: true), default);
+        var c = (await new CreateBranchHandler(w.Db).Handle(new CreateBranchCommand("C", null, null, null), default)).BranchId;
+        await w.As("yonetici").Check(NewShift(w, c));
+        await w.As("yonetici2").Denied(NewShift(w, c)); // tek şubeli yönetici yeni şubeyi görmez
+        Assert.Equal("A", Assert.Single(await new ListBranchesHandler(w.Db, w.Cu).Handle(new(), default)).Name);
+        await access.Handle(new(w.Id["yonetici"], RoleType.Manager, [w.A]), default);
+        await w.As("yonetici").Denied(NewShift(w, c));
+        await new CreateBranchHandler(w.Db).Handle(new CreateBranchCommand("D", null, null, null), default);
+        Assert.Equal("A", Assert.Single(await new ListBranchesHandler(w.Db, w.Cu).Handle(new(), default)).Name);
+    }
+
+    private sealed class FixedCalculator : IOvertimeCalculator
+    {
+        public Task<StaffOvertimeSummary> CalculateForUserAsync(Guid userId, DateOnly from, DateOnly to, CancellationToken ct = default)
+            => Task.FromResult(new StaffOvertimeSummary(userId, "x", 10, 10, 0, [], 150, 1.5m, 1, 2, 3, 1500));
+    }
+
+    [Fact]
+    public async Task Ucreti_Kapatilan_Yonetici_Saatleri_Gorur_Ucret_Ve_Bordroyu_Goremez()
+    {
+        var w = await SetupAsync();
+        var access = new UpdateStaffAccessHandler(w.Db);
+        var summary = new GetOvertimeSummaryQuery(w.Id["personel"], new(2026, 12, 1), new(2026, 12, 31));
+        Task<StaffOvertimeSummary> Read() => new GetOvertimeSummaryHandler(new FixedCalculator(), w.Db, w.Cu).Handle(summary, default);
+        await access.Handle(new(w.Id["yonetici"], RoleType.Manager, [w.A, w.B], PayHidden: true), default);
+
+        w.As("yonetici");
+        await w.Denied(new ListOvertimeRecordsQuery(null, null, null));
+        await w.Denied(new ExportOvertimeRecordsQuery(null, null, null));
+        await w.Check(summary);
+        var hidden = await Read();
+        Assert.Equal((10m, null, null, null), (hidden.TotalHours, hidden.AppliedHourlyRate, hidden.GrossAmount, hidden.NightPremium));
+        Assert.All(await new ListStaffHandler(w.Db, w.Cu).Handle(new(), default), s => Assert.Null(s.HourlyRateOverride));
+        Assert.All(await new ListPositionsHandler(w.Db, w.Cu).Handle(new(), default), p => Assert.Null(p.HourlyRate));
+        await w.Check(NewShift(w, w.A, "personel")); // geri kalan işi sürer
+        await w.Check(new PendingTimeOffQuery());
+
+        // Göremediği ücreti boş gönderip pozisyonun adını değiştirir; ücret silinmez, yazılamaz.
+        var positions = new UpdatePositionHandler(w.Db);
+        await positions.Handle(new(w.Position, "Bar", null, null, true, CanSetRate: false), default);
+        Assert.Equal(100, (await w.Db.Positions.FirstAsync(p => p.Id == w.Position)).HourlyRate);
+        await Assert.ThrowsAsync<ForbiddenAccessException>(() => positions.Handle(new(w.Position, "Bar", null, 120, true, CanSetRate: false), default));
+
+        await w.As("yonetici2").Check(new ListOvertimeRecordsQuery(null, null, null)); // ayar kişiye özel
+        w.As("sahip");
+        Assert.Equal(1500, (await Read()).GrossAmount);
+        Assert.Equal("yonetici", Assert.Single(await new ListStaffHandler(w.Db, w.Cu).Handle(new(), default), s => s.PayHidden).FullName);
+
+        await access.Handle(new(w.Id["yonetici"], RoleType.Manager, [w.A], PayHidden: false), default);
+        await w.As("yonetici").Check(new ListOvertimeRecordsQuery(null, null, null));
+        await access.Handle(new(w.Id["yonetici"], RoleType.Staff, [w.A], PayHidden: true), default);
+        Assert.False((await w.Db.Users.FirstAsync(u => u.FullName == "yonetici")).PayHidden); // rol değişince iz bırakmaz
+    }
+
+    [Fact]
+    public async Task Sube_Adi_Degisir_Ayni_Ad_Reddedilir()
+    {
+        var w = await SetupAsync();
+        var update = new UpdateBranchHandler(w.Db);
+        await update.Handle(new(w.A, " Moda ", " "), default);
+        var a = await w.Db.Branches.FirstAsync(b => b.Id == w.A);
+        Assert.Equal(("Moda", null), (a.Name, a.Address));
+        await Assert.ThrowsAsync<InvalidOperationException>(() => update.Handle(new(w.B, "Moda", null), default));
+        await Assert.ThrowsAsync<KeyNotFoundException>(() => update.Handle(new(Guid.NewGuid(), "X", null), default));
+    }
+
     // ── Kıdemli ──
 
     [Fact]
@@ -372,7 +539,7 @@ public class AccessPolicyTests
         await w.Denied(new PendingTimeOffQuery());
         await w.Denied(new Shift.Application.Features.TimeOff.Approved.ApprovedTimeOffQuery(new(2026, 1, 1), new(2026, 1, 7)));
         await w.Denied(new ListOvertimeRecordsQuery(null, null, null));
-        await w.Denied(new CreateStaffCommand("Yeni", "yeni@x.com", RoleType.Staff, w.A, null));
+        await w.Denied(new CreateStaffCommand("Yeni", "yeni@x.com", RoleType.Staff, [w.A], null));
         Assert.All(await new ListStaffHandler(w.Db, w.Cu).Handle(new(), default), s => Assert.Null(s.HourlyRateOverride));
         Assert.All(await new ListPositionsHandler(w.Db, w.Cu).Handle(new(), default), p => Assert.Null(p.HourlyRate));
         Assert.All(await new ListPositionsHandler(w.Db, w.As("yonetici").Cu).Handle(new(), default), p => Assert.Equal(100, p.HourlyRate));

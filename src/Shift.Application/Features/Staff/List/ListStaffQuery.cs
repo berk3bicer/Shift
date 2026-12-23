@@ -20,5 +20,11 @@ public record StaffDto(
     // Kişiye özel saat ücreti (null = pozisyon ücreti geçerli).
     decimal? HourlyRateOverride,
     Guid[] BranchIds,   // çalıştığı/yönettiği şubeler (sahipte boş = hepsi)
-    DateTime? KvkkAcceptedAt // KVKK metnini en son onayladığı an (kıdemliye gösterilmez)
+    DateTime? KvkkAcceptedAt, // KVKK metnini en son onayladığı an (kıdemliye gösterilmez)
+    DateTime? ErasedAt, // bilgileri silindi; satır yalnız eski vardiya ve saatlerin sahibi olarak durur
+    bool AllBranches, // bütün şubelere bakar, sonradan açılanlar dahil
+    bool PayHidden, // yöneticiye ücret ve bordro kapalı; yalnız sahip görür
+    Guid? CustomRoleId, // işletmenin kendi rolü (Roles = [6] iken)
+    string? CustomRoleName,
+    bool CanDecide // isteyen bu kişinin talebine karar verebilir, hesabını yönetebilir (AccessScope.SubordinateIds)
 );

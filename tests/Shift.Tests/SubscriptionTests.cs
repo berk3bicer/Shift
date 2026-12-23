@@ -299,7 +299,7 @@ public class SubscriptionTests
     [InlineData(null, true)] [InlineData("", true)] [InlineData("0532 123 45 67", true)] [InlineData("+90 (532) 123-4567", true)]
     [InlineData("12345", false)] [InlineData("0532 123 45 6x", false)] [InlineData("javascript:1234567890", false)]
     public void Telefon_Denetimi(string? phone, bool ok)
-        => Assert.Equal(ok, new RegisterValidator().Validate(new RegisterCommand("Kafe", 0, "S", "s@x.com", "uzun-sifre", KvkkText.Version, phone)).IsValid);
+        => Assert.Equal(ok, new RegisterValidator().Validate(new RegisterCommand("Kafe", 0, "S", "s@x.com", "uzun-sifre", KvkkText.Version, phone, TermsAccepted: true)).IsValid);
 
     // Süresi biten işletme de yazabilir.
     [Fact]

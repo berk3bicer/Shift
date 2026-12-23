@@ -7,6 +7,7 @@ using Shift.Application.Features.Staff.Bulk;
 using Shift.Application.Features.Staff.ChangePosition;
 using Shift.Application.Features.Staff.Create;
 using Shift.Application.Features.Staff.Deactivate;
+using Shift.Application.Features.Staff.Erase;
 using Shift.Application.Features.Staff.List;
 using Shift.Application.Features.Staff.Reactivate;
 using Shift.Application.Features.Staff.SetRate;
@@ -19,7 +20,7 @@ namespace Shift.API.Controllers;
 // İşletme personeli (mevcut tenant'a ekleme + listeleme). Davet/onboarding çekirdeği.
 [ApiController]
 [Route("api/[controller]")]
-[Authorize(Roles = Roles.Leads)]
+[Authorize(Roles = Roles.Panel)]
 public class StaffController : ControllerBase
 {
     private readonly IMediator _mediator;
@@ -90,16 +91,25 @@ public class StaffController : ControllerBase
         return Ok(new { message = "Personel yeniden aktifleştirildi." });
     }
 
+    // Ayrılan kişinin bilgilerini kalıcı sil (saat ve bordro satırları adsız durur). YALNIZ sahip.
+    [Authorize(Roles = "Owner")]
+    [HttpPost("{id:guid}/erase")]
+    public async Task<IActionResult> Erase(Guid id)
+    {
+        await _mediator.Send(new EraseStaffCommand(id));
+        return NoContent();
+    }
+
     // Rol ve şubeler. Yetkiyi belirlediği için YALNIZ sahip.
     [Authorize(Roles = "Owner")]
     [HttpPatch("{id:guid}/access")]
     public async Task<IActionResult> UpdateAccess(Guid id, [FromBody] AccessBody body)
     {
-        await _mediator.Send(new UpdateStaffAccessCommand(id, body.Role, body.BranchIds ?? []));
+        await _mediator.Send(new UpdateStaffAccessCommand(id, body.Role, body.BranchIds ?? [], body.AllBranches, body.PayHidden, body.CustomRoleId));
         return NoContent();
     }
 
-    public record AccessBody(RoleType Role, Guid[]? BranchIds);
+    public record AccessBody(RoleType Role, Guid[]? BranchIds, bool AllBranches = false, bool PayHidden = false, Guid? CustomRoleId = null);
 
     // Kişiye özel saat ücreti (null = pozisyon ücreti). Para etkisi olduğu için YALNIZ sahip.
     [Authorize(Roles = "Owner")]

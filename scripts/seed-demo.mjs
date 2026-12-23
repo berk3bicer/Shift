@@ -110,7 +110,7 @@ async function main() {
         email: s.email,
         password: STAFF_PW,
         role: s.role,
-        branchId: kadikoy.id,
+        branchIds: [kadikoy.id],
         positionId: posByName.get(s.position),
       });
       if (!r.ok) throw new Error(`Personel '${s.fullName}' eklenemedi: ${r.status} ${JSON.stringify(r.data)}`);

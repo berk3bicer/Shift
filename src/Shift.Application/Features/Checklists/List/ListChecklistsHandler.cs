@@ -22,7 +22,7 @@ public class ListChecklistsHandler
         ListChecklistsQuery request, CancellationToken ct)
     {
         var me = await AccessScope.LoadAsync(_db, _currentUser, ct);
-        var manager = me.AtLeast(RoleType.Manager);
+        var manager = me.Can(Permission.Checklists);
         var all = manager && await me.CoversAllAsync(_db, ct);
         var mine = me.BranchIds;
 

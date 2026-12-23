@@ -82,7 +82,7 @@ public class ListShiftNotesHandler
             return new ShiftNoteDto(n.Id, n.BranchId, n.NoteDate, n.Content, n.CreatedByUserId, n.Author, n.CreatedAt,
                 (int)n.Category, n.Subject, n.ManagersOnly, n.ResolvedAt, n.ResolvedBy, n.Task,
                 mine || reads[n.Id].Any(r => r.UserId == me.UserId),
-                mine || me.AtLeast(RoleType.AssistantManager) ? reads[n.Id].Select(r => r.FullName).ToList() : []);
+                mine || me.AtLeast(RoleType.AssistantManager) || me.Can(Permission.ManagerNotes) ? reads[n.Id].Select(r => r.FullName).ToList() : []);
         }).ToList();
     }
 }

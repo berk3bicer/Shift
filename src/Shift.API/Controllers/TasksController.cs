@@ -23,7 +23,7 @@ public class TasksController : ControllerBase
     }
 
     // Görev oluşturma/atama: yönetici işi.
-    [Authorize(Roles = Roles.Leads)]
+    [Authorize(Roles = Roles.Panel)]
     [HttpPost]
     public async Task<IActionResult> Create([FromBody] CreateTaskCommand command)
     {
@@ -33,7 +33,7 @@ public class TasksController : ControllerBase
 
     // Pano listesi: sahip/yönetici tüm panoyu görür. (Personel görünümü ileride
     // "bana atananlar" ile ayrı uçtan; şimdilik yönetim panosu.)
-    [Authorize(Roles = Roles.Leads)]
+    [Authorize(Roles = Roles.Panel)]
     [HttpGet]
     public async Task<IActionResult> List(
         [FromQuery] Guid branchId,
@@ -56,7 +56,7 @@ public class TasksController : ControllerBase
     }
 
     // Görev içeriği/atama güncelleme: yönetici işi. URL'deki id otorite.
-    [Authorize(Roles = Roles.Leads)]
+    [Authorize(Roles = Roles.Panel)]
     [HttpPut("{id}")]
     public async Task<IActionResult> Update(Guid id, [FromBody] UpdateTaskCommand command)
     {
@@ -65,7 +65,7 @@ public class TasksController : ControllerBase
     }
 
     // Görev silme: yönetici işi.
-    [Authorize(Roles = Roles.Leads)]
+    [Authorize(Roles = Roles.Panel)]
     [HttpDelete("{id}")]
     public async Task<IActionResult> Delete(Guid id)
     {

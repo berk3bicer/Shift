@@ -10,8 +10,9 @@ public record RegisterCommand(
     string FullName,
     string Email,
     string Password,
-    string? KvkkVersion,   // onaylanan KVKK metninin sürümü
-    string? Phone = null
+    string? KvkkVersion,   // gösterilen KVKK metni ve koşulların sürümü
+    string? Phone = null,
+    bool TermsAccepted = false // kullanım koşulları; KVKK metninden ayrı kutu
 ) : IRequest<RegisterResult>
 {
     // Sunucu doldurur (AuthController); istek gövdesinden okunmaz.

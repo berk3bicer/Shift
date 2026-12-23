@@ -14,6 +14,9 @@ public interface IFileStorage
 
     // Verilen key için presigned indirme/görüntüleme URL'i (süreli).
     Task<string> CreateDownloadUrlAsync(string key, CancellationToken ct);
+
+    // Dosyayı kalıcı siler. Dosya zaten yoksa sessizce geçer.
+    Task DeleteAsync(string key, CancellationToken ct);
 }
 
 // Presigned yükleme hedefi: client'ın gideceği URL + kullanacağı HTTP metodu.

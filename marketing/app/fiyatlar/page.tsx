@@ -69,10 +69,10 @@ export default function PricingPage() {
 
       <Section className="pt-0 sm:pt-0">
         <SectionHeading title="Sık sorulanlar" />
-        <div className="mt-10 max-w-[48rem] divide-y divide-line border-y border-line">
+        <div className="mt-6 sm:mt-10 max-w-[48rem] divide-y divide-line border-y border-line">
           {FAQ.map((f) => (
-            <details key={f.q} className="faq group py-5 [&_summary::-webkit-details-marker]:hidden">
-              <summary className="flex cursor-pointer list-none items-center justify-between gap-4 font-display text-lg font-bold text-espresso">
+            <details key={f.q} className="faq group [&_summary::-webkit-details-marker]:hidden">
+              <summary className="flex min-h-14 cursor-pointer list-none items-center justify-between gap-4 py-4 font-display text-lg font-bold leading-snug text-espresso sm:py-5">
                 {f.q}
                 <Plus
                   size={18}
@@ -80,7 +80,7 @@ export default function PricingPage() {
                   className="shrink-0 text-muted transition-transform duration-200 group-open:rotate-45"
                 />
               </summary>
-              <p className="mt-3 max-w-[62ch] text-base text-muted">{f.a}</p>
+              <p className="max-w-[62ch] pb-5 text-base text-muted">{f.a}</p>
             </details>
           ))}
         </div>

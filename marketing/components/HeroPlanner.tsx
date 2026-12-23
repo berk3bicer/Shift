@@ -1,46 +1,81 @@
 "use client";
 
-import { useState, type CSSProperties } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent } from "react";
 import clsx from "clsx";
-import { ChevronLeft, ChevronRight, CircleAlert, CircleCheck, RotateCcw, X } from "lucide-react";
+import { Check, CircleAlert, CircleCheck, RotateCcw, X } from "lucide-react";
 import { PanelFrame } from "./product";
-import { BandLabel, PEOPLE, POS_BG, ShiftChip } from "./product/parts";
-import { DAYS, INITIAL, band, check, clock, hours, weekHours, type Shift } from "./planner";
+import { PEOPLE } from "./product/parts";
+import WeekGrid, { blockOf } from "./product/WeekGrid";
+import { DAYS, INITIAL, OPEN_ID, TODAY, check, clock, type Shift } from "./planner";
 
-// Kahraman sahnesi: gerçek çizelgenin denenebilir hâli. Sürükle (fare) ya da dokun/Enter ile seç,
-// günü ve kişiyi değiştir; uyarılar gerçek kurallarla çıkar. Hiçbir şey kaydedilmez.
+// Kahraman sahnesi: gerçek çizelgenin denenebilir hâli. Fareyle sürükle ya da dokun/Enter ile seçip günü ve
+// kişiyi değiştir; uyarılar gerçek kurallarla çıkar. Hiçbir şey kaydedilmez. Çizelge ekrana oturunca bir kez
+// kendini gösterir (açık vardiya Selin'e gider, hafta yayınlanır); ilk dokunuşta gösterim durur.
 
-const BANDS = ["Sabah", "Gündüz", "Akşam"];
 type Note = { tone: "ok" | "warn" | "block"; text: string };
-const GRID = "grid grid-cols-[54px_repeat(3,minmax(0,1fr))] lg:grid-cols-[54px_repeat(7,minmax(0,1fr))]";
+type Spot = { who: string | null; day: number };
+type Drag = { shift: Shift; el: HTMLElement; x: number; y: number; on: boolean };
+
+const DEMO_WHO = "Selin Arslan";
+const EASE = "cubic-bezier(0.23, 1, 0.32, 1)";
+const reduced = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
+const btn = "inline-flex h-8 items-center justify-center gap-1 rounded-md px-2.5 text-[11px] font-medium transition-colors";
 
 export default function HeroPlanner() {
   const [shifts, setShifts] = useState<Shift[]>(INITIAL);
   const [selected, setSelected] = useState<number | null>(null);
-  const [dragging, setDragging] = useState<number | null>(null);
-  const [over, setOver] = useState<number | null>(null);
-  const [first, setFirst] = useState(3); // dar ekranda görünen ilk gün
+  const [lifted, setLifted] = useState<number | null>(null);
+  const [over, setOver] = useState<Spot | null>(null);
+  const [day, setDay] = useState<number>(TODAY); // dar ekranda görünen gün
   const [touched, setTouched] = useState(false);
   const [published, setPublished] = useState(false);
+  const [sweeps, setSweeps] = useState(0);
   const [note, setNote] = useState<Note | null>(null);
 
-  const current = shifts.find((s) => s.id === selected) ?? null;
-  const shown = (day: number) => day >= first && day < first + 3;
+  const root = useRef<HTMLDivElement>(null);
+  const hand = useRef<HTMLSpanElement>(null);
+  const flip = useRef<{ id: number; from: DOMRect } | null>(null);
+  const drag = useRef<Drag | null>(null);
+  const dragged = useRef(false);
+  const demo = useRef<"waiting" | "running" | "done">("waiting");
 
-  function change(id: number, patch: Partial<Shift>) {
+  const current = shifts.find((s) => s.id === selected) ?? null;
+  const intro = !touched && shifts === INITIAL; // ilk değişiklikten sonra kutular yeniden "yerine oturmaz"
+  const cardOf = (id: number) =>
+    [...(root.current?.querySelectorAll<HTMLElement>(`[data-shift="${id}"]`) ?? [])].find((el) => el.offsetParent !== null) ?? null;
+
+  // Yeri değişen vardiya eski yerinden yenisine kayar (FLIP).
+  useLayoutEffect(() => {
+    const move = flip.current;
+    flip.current = null;
+    const el = move && cardOf(move.id);
+    if (!move || !el || reduced()) return;
+    const to = el.getBoundingClientRect();
+    const dx = move.from.left - to.left;
+    const dy = move.from.top - to.top;
+    const distance = Math.hypot(dx, dy);
+    if (distance < 1) return;
+    el.animate([{ transform: `translate(${dx}px, ${dy}px)`, zIndex: 20 }, { transform: "none", zIndex: 20 }], {
+      duration: Math.min(460, 200 + distance * 0.5),
+      easing: EASE,
+    });
+  }, [shifts, lifted]);
+
+  function change(id: number, patch: Partial<Spot>) {
     const old = shifts.find((s) => s.id === id);
     if (!old) return;
     const next = { ...old, ...patch };
+    const from = cardOf(id)?.getBoundingClientRect();
+    if (from) flip.current = { id, from };
     if (next.day === old.day && next.who === old.who) return;
     const result = check(shifts, next);
-    setTouched(true);
     if (result.block) {
       setNote({ tone: "block", text: result.block });
       return;
     }
     setShifts((list) => list.map((s) => (s.id === id ? next : s)));
     setPublished(false);
-    if (!shown(next.day)) setFirst(Math.min(4, Math.max(0, next.day - 1)));
+    if (next.day !== old.day) setDay(next.day);
     setNote(
       result.warnings.length
         ? { tone: "warn", text: result.warnings.join(" ") }
@@ -51,8 +86,8 @@ export default function HeroPlanner() {
   function publish() {
     const people = new Set(shifts.map((s) => s.who).filter(Boolean)).size;
     setPublished(true);
-    setTouched(true);
-    setNote({ tone: "ok", text: `Gerçek panelde ${people} kişiye uygulama içi bildirim giderdi. Bu deneme kaydedilmez.` });
+    setSweeps((n) => n + 1);
+    setNote({ tone: "ok", text: `Gerçek panelde ${people} kişiye bildirim giderdi. Bu deneme kaydedilmez.` });
   }
 
   function reset() {
@@ -60,121 +95,236 @@ export default function HeroPlanner() {
     setSelected(null);
     setNote(null);
     setPublished(false);
-    setFirst(3);
+    setDay(TODAY);
   }
 
-  const btn =
-    "inline-flex h-8 items-center justify-center gap-1 rounded-md px-2.5 text-[11px] font-medium transition-colors";
+  // ── Fareyle sürükleme: kart imleci izler, bırakınca hücresine oturur ──
+  function lift(e: ReactPointerEvent<HTMLElement>, shift: Shift) {
+    if (e.pointerType === "touch" || e.button !== 0) return;
+    drag.current = { shift, el: e.currentTarget, x: e.clientX, y: e.clientY, on: false };
+    dragged.current = false;
+  }
+
+  const drop = useRef<(id: number, spot: Spot) => void>(change);
+  useEffect(() => {
+    drop.current = change;
+  });
+
+  useEffect(() => {
+    const spotAt = (x: number, y: number): Spot | null => {
+      const cell = document.elementsFromPoint(x, y).find((el): el is HTMLElement => el instanceof HTMLElement && el.dataset.day !== undefined);
+      return cell && root.current?.contains(cell) ? { who: cell.dataset.who || null, day: Number(cell.dataset.day) } : null;
+    };
+    const move = (e: PointerEvent) => {
+      const d = drag.current;
+      if (!d) return;
+      const dx = e.clientX - d.x;
+      const dy = e.clientY - d.y;
+      if (!d.on) {
+        if (Math.hypot(dx, dy) < 5) return;
+        d.on = true;
+        dragged.current = true;
+        setLifted(d.shift.id);
+        setSelected(null);
+      }
+      d.el.style.transform = `translate(${dx}px, ${dy}px)`;
+      const spot = spotAt(e.clientX, e.clientY);
+      setOver((o) => (o?.who === spot?.who && o?.day === spot?.day ? o : spot));
+    };
+    const end = (cancel: boolean, x = 0, y = 0) => {
+      const d = drag.current;
+      drag.current = null;
+      if (!d?.on) return;
+      const spot = cancel ? null : spotAt(x, y);
+      drop.current(d.shift.id, spot ?? { who: d.shift.who, day: d.shift.day });
+      d.el.style.transform = "";
+      setLifted(null);
+      setOver(null);
+    };
+    const up = (e: PointerEvent) => end(false, e.clientX, e.clientY);
+    const cancel = () => end(true);
+    const key = (e: KeyboardEvent) => e.key === "Escape" && end(true);
+    window.addEventListener("pointermove", move);
+    window.addEventListener("pointerup", up);
+    window.addEventListener("pointercancel", cancel);
+    window.addEventListener("keydown", key);
+    return () => {
+      window.removeEventListener("pointermove", move);
+      window.removeEventListener("pointerup", up);
+      window.removeEventListener("pointercancel", cancel);
+      window.removeEventListener("keydown", key);
+    };
+  }, []);
+
+  // ── Tek seferlik gösterim ──
+  function stopDemo() {
+    setTouched(true);
+    if (demo.current !== "done") {
+      demo.current = "done";
+      if (hand.current) hand.current.style.opacity = "0";
+      const card = cardOf(OPEN_ID);
+      if (card) card.style.cssText = "";
+      setLifted(null);
+      setOver(null);
+    }
+  }
+
+  useEffect(() => {
+    const box = root.current;
+    const pointer = hand.current;
+    if (!box || !pointer || reduced()) return;
+    const timers: ReturnType<typeof setTimeout>[] = [];
+    const after = (ms: number, run: () => void) => timers.push(setTimeout(() => demo.current === "running" && run(), ms));
+
+    function play() {
+      const card = cardOf(OPEN_ID);
+      const cell = box!.querySelector<HTMLElement>(`[data-who="${DEMO_WHO}"][data-day="6"]`);
+      const button = box!.querySelector<HTMLElement>("[data-publish]");
+      if (!card || !cell?.offsetParent || !button) return; // dar ekran: gün listesi görünür, gösterim yok
+      demo.current = "running";
+      const home = box!.getBoundingClientRect();
+      const a = card.getBoundingClientRect();
+      const b = cell.getBoundingClientRect();
+      const c = button.getBoundingClientRect();
+      const go = (x: number, y: number, ms: number) => {
+        pointer!.style.setProperty("--t", `${ms}ms`);
+        pointer!.style.transform = `translate(${x - home.left}px, ${y - home.top}px)`;
+      };
+      const [gx, gy] = [a.left + a.width * 0.6, a.top + a.height * 0.6];
+      const [dx, dy] = [b.left + 3 - a.left, b.top + 3 - a.top];
+      go(gx - 150, gy + 170, 0);
+      after(60, () => {
+        pointer!.style.opacity = "1";
+        go(gx, gy, 700);
+      });
+      after(820, () => {
+        pointer!.dataset.down = "";
+        setLifted(OPEN_ID);
+        setOver({ who: DEMO_WHO, day: 6 });
+        card.style.transition = "transform 800ms cubic-bezier(0.6, 0, 0.2, 1)";
+        card.style.transform = `translate(${dx}px, ${dy}px)`;
+        go(gx + dx, gy + dy, 800);
+      });
+      after(1700, () => {
+        delete pointer!.dataset.down;
+        drop.current(OPEN_ID, { who: DEMO_WHO, day: 6 });
+        card.style.cssText = "";
+        setLifted(null);
+        setOver(null);
+      });
+      after(2100, () => go(c.left + c.width / 2, c.top + c.height / 2, 800));
+      after(3000, () => {
+        pointer!.dataset.down = "";
+        button.click();
+      });
+      after(3250, () => {
+        delete pointer!.dataset.down;
+        pointer!.style.opacity = "0";
+        demo.current = "done";
+      });
+    }
+
+    let start: ReturnType<typeof setTimeout> | undefined;
+    const watch = () => {
+      if (demo.current !== "waiting") return;
+      const r = box.getBoundingClientRect();
+      const settled = r.top < window.innerHeight * 0.32 && r.bottom > window.innerHeight * 0.45;
+      clearTimeout(start);
+      if (settled) start = setTimeout(() => demo.current === "waiting" && play(), 450);
+    };
+    window.addEventListener("scroll", watch, { passive: true });
+    return () => {
+      window.removeEventListener("scroll", watch);
+      clearTimeout(start);
+      timers.forEach(clearTimeout);
+    };
+  }, []);
 
   return (
-    <div onKeyDown={(e) => e.key === "Escape" && setSelected(null)}>
+    <div
+      ref={root}
+      className="relative"
+      onPointerDownCapture={stopDemo}
+      onKeyDownCapture={stopDemo}
+      onKeyDown={(e) => e.key === "Escape" && setSelected(null)}
+    >
       <PanelFrame active="Çizelge" interactive label="Denenebilir haftalık çizelge, örnek veri">
         <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
           <div>
             <p className="text-[15px] font-semibold leading-tight text-[#1c1713]">Çizelge</p>
-            <p className="mt-0.5 text-[10px] text-muted">7–13 Aralık, {shifts.length} vardiya, örnek veri</p>
+            <p className="mt-0.5 text-[11px] text-muted">7–13 Aralık, örnek veri</p>
           </div>
-          <div className="flex flex-wrap items-center gap-1.5">
-            <span className="flex items-center gap-1 lg:hidden">
-              <button type="button" aria-label="Önceki günler" disabled={first === 0} onClick={() => setFirst(Math.max(0, first - 1))} className={clsx(btn, "size-11 border border-[#d6cec3] bg-white disabled:opacity-40")}>
-                <ChevronLeft className="size-4" aria-hidden="true" />
-              </button>
-              <button type="button" aria-label="Sonraki günler" disabled={first === 4} onClick={() => setFirst(Math.min(4, first + 1))} className={clsx(btn, "size-11 border border-[#d6cec3] bg-white disabled:opacity-40")}>
-                <ChevronRight className="size-4" aria-hidden="true" />
-              </button>
-            </span>
+          <div className="flex items-center gap-1.5">
             <button type="button" onClick={reset} className={clsx(btn, "h-11 border border-[#d6cec3] bg-white text-[#3a322b] hover:bg-foam md:h-8")}>
               <RotateCcw className="size-3" aria-hidden="true" /> Sıfırla
             </button>
-            <button type="button" onClick={publish} className={clsx(btn, "h-11 bg-[#2e1e16] text-[#fbf4ea] hover:bg-espresso md:h-8")}>
+            <button type="button" data-publish="" onClick={publish} className={clsx(btn, "h-11 bg-[#2e1e16] text-[#fbf4ea] hover:bg-espresso md:h-8")}>
+              {published && <Check className="size-3" aria-hidden="true" />}
               {published ? "Yayınlandı" : "Haftayı yayınla"}
             </button>
           </div>
         </div>
 
-        <div className="overflow-hidden rounded-lg border border-line bg-white shadow-[var(--shadow-chip)]">
-          <div className={clsx(GRID, "border-b border-line")}>
-            <div />
-            {DAYS.map((d, i) => (
-              <div key={d.n} className={clsx("items-center gap-1 border-l border-line px-2 py-1.5", i === 4 && "bg-crema-soft", shown(i) ? "flex" : "hidden lg:flex")}>
-                <span className="text-[10px] text-muted">{d.short}</span>
-                <span className="text-[12px] font-semibold tabular-nums text-[#1c1713]">{d.n}</span>
+        <div className={clsx("relative select-none", lifted === null && "overflow-clip rounded-lg")}>
+          {sweeps > 0 && <span key={sweeps} aria-hidden="true" className="publish-sweep" />}
+          <WeekGrid
+            shifts={shifts}
+            day={day}
+            cellProps={(who, di) => ({
+              "data-day": di,
+              "data-who": who ?? "",
+              className: clsx(over && over.who === who && over.day === di && "bg-crema/25! inset-ring-2 inset-ring-crema"),
+            })}
+            dayStrip={
+              <div role="group" aria-label="Gün seç" className="grid grid-cols-7 gap-1">
+                {DAYS.map((d, i) => (
+                  <button
+                    key={d.n}
+                    type="button"
+                    aria-pressed={i === day}
+                    aria-label={`${d.long} ${d.n} Aralık`}
+                    onClick={() => setDay(i)}
+                    className={clsx("rounded-lg py-1.5 text-center text-[11px] transition-colors", i === day ? "bg-[#2e1e16] text-white" : "text-muted hover:bg-foam")}
+                  >
+                    {d.short}
+                    <span className={clsx("block text-[14px] font-semibold leading-5 tabular-nums", i !== day && "text-[#1c1713]")}>{d.n}</span>
+                  </button>
+                ))}
               </div>
-            ))}
-          </div>
-          {BANDS.map((name, bi) => (
-            <div key={name} className={clsx(GRID, bi > 0 && "border-t border-line")}>
-              <div className="px-2 py-2">
-                <BandLabel>{name}</BandLabel>
-              </div>
-              {DAYS.map((d, di) => (
-                <div
-                  key={d.n}
-                  onDragOver={(e) => {
-                    e.preventDefault();
-                    setOver(di);
-                  }}
-                  onDrop={(e) => {
-                    e.preventDefault();
-                    if (dragging !== null) change(dragging, { day: di });
-                    setDragging(null);
-                    setOver(null);
-                  }}
-                  className={clsx(
-                    "min-h-[52px] space-y-1 border-l border-line p-1 transition-colors",
-                    over === di && dragging !== null ? "bg-crema-soft" : di === 4 && "bg-crema-soft/50",
-                    !shown(di) && "hidden lg:block",
-                  )}
-                >
-                  {shifts
-                    .filter((s) => s.day === di && band(s) === bi)
-                    .map((s) => (
-                      <button
-                        key={s.id}
-                        type="button"
-                        draggable
-                        aria-pressed={selected === s.id}
-                        aria-label={`${s.who ?? "Açık vardiya"}, ${d.long} ${clock(s.from)}–${clock(s.to)}`}
-                        onClick={() => {
-                          setSelected(selected === s.id ? null : s.id);
-                          setTouched(true);
-                        }}
-                        onDragStart={(e) => {
-                          e.dataTransfer.setData("text/plain", String(s.id));
-                          e.dataTransfer.effectAllowed = "move";
-                          setDragging(s.id);
-                          setSelected(s.id);
-                        }}
-                        onDragEnd={() => {
-                          setDragging(null);
-                          setOver(null);
-                        }}
-                        className={clsx(
-                          "block w-full cursor-grab rounded-md text-left transition-[translate,opacity,box-shadow] duration-150 hover:-translate-y-px active:cursor-grabbing motion-reduce:hover:translate-y-0",
-                          selected === s.id && "ring-2 ring-espresso",
-                          dragging === s.id && "opacity-40",
-                        )}
-                      >
-                        <ShiftChip
-                          name={s.who ?? undefined}
-                          start={clock(s.from)}
-                          end={clock(s.to)}
-                          className={touched ? undefined : "anim-slot"}
-                          style={touched ? undefined : ({ "--d": `${520 + di * 70 + bi * 25}ms` } as CSSProperties)}
-                        />
-                      </button>
-                    ))}
-                </div>
-              ))}
-            </div>
-          ))}
+            }
+            renderShift={(s, where) => (
+              <button
+                type="button"
+                data-shift={s.id}
+                aria-pressed={selected === s.id}
+                aria-label={`${s.who ?? `Açık vardiya, ${s.pos}`}, ${DAYS[s.day].long} ${clock(s.from)}–${clock(s.to)}`}
+                onPointerDown={(e) => lift(e, s)}
+                onClick={() => {
+                  if (dragged.current) {
+                    dragged.current = false;
+                    return;
+                  }
+                  setSelected(selected === s.id ? null : s.id);
+                }}
+                className={clsx(
+                  "relative block w-full rounded-md outline-offset-1!",
+                  where === "cell" && (lifted === s.id ? "z-20 cursor-grabbing shadow-[0_10px_24px_-8px_rgb(36_23_15/0.55)]" : "cursor-grab"),
+                  selected === s.id && "ring-2 ring-crema ring-offset-1",
+                  intro && lifted !== s.id && "anim-slot",
+                )}
+                style={!intro ? undefined : ({ "--d": `${520 + s.day * 90}ms` } as CSSProperties)}
+              >
+                {blockOf(s, where)}
+              </button>
+            )}
+          />
         </div>
 
         {/* Seçili vardiya: dokunma ve klavye yolu (sürüklemenin eşdeğeri) */}
         <div className="mt-2 rounded-lg border border-line bg-white p-2.5">
           {current ? (
             <div className="flex flex-col gap-2 lg:flex-row lg:items-center">
-              <p className="text-[11px] font-semibold text-[#1c1713] lg:w-36">
+              <p className="text-[12px] font-semibold text-[#1c1713] lg:w-36">
                 {current.who ?? "Açık vardiya"}
                 <span className="block font-normal tabular-nums text-muted">
                   {clock(current.from)}–{clock(current.to)}
@@ -198,7 +348,8 @@ export default function HeroPlanner() {
                   aria-label="Kişi ata"
                   value={current.who ?? ""}
                   onChange={(e) => change(current.id, { who: e.target.value || null })}
-                  className="h-11 min-w-0 flex-1 rounded-md border border-[#d6cec3] bg-white px-2 text-[12px] text-[#1c1713] md:h-8"
+                  // 16px altı yazıda iOS seçime dokununca sayfayı büyütür.
+                  className="h-11 min-w-0 flex-1 rounded-md border border-[#d6cec3] bg-white px-2 text-base text-[#1c1713] md:h-8 md:text-xs"
                 >
                   <option value="">Açık vardiya</option>
                   {Object.keys(PEOPLE).map((p) => (
@@ -214,11 +365,12 @@ export default function HeroPlanner() {
             </div>
           ) : (
             <p className="py-1 text-[12px] text-[#3a322b]">
-              Deneyin: bir vardiyayı başka güne sürükle ya da üstüne dokunup günü ve kişiyi değiştir. Elif&apos;e bir vardiya daha ver.
+              <span className="hidden sm:inline">Dene: bir vardiyayı başka güne ya da başka birine sürükle. Elif&apos;e bir vardiya daha ver.</span>
+              <span className="sm:hidden">Dene: bir vardiyaya dokun, gününü ve kişisini değiştir.</span>
             </p>
           )}
           <p
-            role="status"
+            role={touched ? "status" : undefined}
             className={clsx(
               "flex items-start gap-1.5 text-[12px] leading-snug",
               note ? "mt-2 border-t border-line pt-2" : "sr-only",
@@ -229,27 +381,13 @@ export default function HeroPlanner() {
             {note?.text}
           </p>
         </div>
-
-        <ul className="mt-2 grid grid-cols-2 gap-x-4 gap-y-1.5 sm:grid-cols-4 lg:grid-cols-7" aria-label="Bu haftaki toplam saatler">
-          {Object.entries(PEOPLE).map(([name, pos]) => {
-            const h = weekHours(shifts, name);
-            return (
-              <li key={name} className="min-w-0">
-                <span className="flex justify-between gap-1 text-[10px]">
-                  <span className="truncate text-[#1c1713]">{name.split(" ")[0]}</span>
-                  <span className={clsx("tabular-nums", h > 45 ? "font-semibold text-[#a12e23]" : "text-muted")}>{hours(h)}/45s</span>
-                </span>
-                <span className="mt-0.5 block h-1 overflow-hidden rounded-full bg-foam-2" aria-hidden="true">
-                  <span
-                    className={clsx("block h-full origin-left rounded-full transition-transform duration-300 motion-reduce:transition-none", h > 45 ? "bg-[#a12e23]" : POS_BG[pos])}
-                    style={{ transform: `scaleX(${Math.min(1, h / 45)})` }}
-                  />
-                </span>
-              </li>
-            );
-          })}
-        </ul>
       </PanelFrame>
+
+      <span ref={hand} aria-hidden="true" className="demo-hand">
+        <svg width="30" height="30" viewBox="0 0 24 24">
+          <path d="M4 3.5 19.5 12l-6.8 1.7L9.4 20 4 3.5Z" fill="#170e08" stroke="#fff" strokeWidth="1.6" strokeLinejoin="round" />
+        </svg>
+      </span>
     </div>
   );
 }

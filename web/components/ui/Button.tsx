@@ -20,22 +20,34 @@ const BASE =
   "transition-[background-color,border-color,color,box-shadow,opacity,scale] duration-150 ease-out " +
   // Basma geri bildirimi (emil-design-eng): 0.97, hızlı; reduced-motion'da yok.
   "active:scale-[0.97] motion-reduce:active:scale-100 " +
-  "[&_svg]:shrink-0 disabled:pointer-events-none disabled:opacity-50 aria-disabled:pointer-events-none aria-disabled:opacity-50";
+  "[&_svg]:shrink-0 disabled:pointer-events-none aria-disabled:pointer-events-none";
+
+// Kapalı buton: koyu zemini yarı saydam göstermek çamurlu duruyor, onun yerine sakin gri.
+// Yükleniyorsa (aria-busy) rengini korur.
+const OFF_SOLID = "not-aria-busy:disabled:bg-ink/[0.06] not-aria-busy:disabled:text-faint not-aria-busy:disabled:shadow-none";
+const OFF_OUTLINE = "not-aria-busy:disabled:border-line not-aria-busy:disabled:text-faint not-aria-busy:disabled:shadow-none";
 
 const VARIANTS: Record<ButtonVariant, string> = {
-  primary: "bg-primary text-on-primary shadow-xs hover:bg-primary-hover",
-  secondary: "border border-line-strong bg-surface text-ink shadow-xs hover:border-line-hover hover:bg-subtle",
-  ghost: "text-muted hover:bg-ink/[0.05] hover:text-ink",
-  danger: "bg-danger text-white shadow-xs hover:bg-danger-hover",
+  primary: `bg-primary text-on-primary shadow-solid hover:bg-primary-hover ${OFF_SOLID}`,
+  secondary: `border border-line-strong bg-surface text-ink shadow-xs hover:border-line-hover hover:bg-subtle ${OFF_OUTLINE}`,
+  ghost: "text-muted hover:bg-ink/[0.05] hover:text-ink not-aria-busy:disabled:opacity-45",
+  danger: `bg-danger text-white shadow-solid hover:bg-danger-hover ${OFF_SOLID}`,
   "danger-soft":
-    "border border-line-strong bg-surface text-danger shadow-xs hover:border-danger/30 hover:bg-danger-soft",
-  success: "bg-success text-white shadow-xs hover:bg-success-hover",
+    `border border-line-strong bg-surface text-danger shadow-xs hover:border-danger/30 hover:bg-danger-soft ${OFF_OUTLINE}`,
+  success: `bg-success text-white shadow-solid hover:bg-success-hover ${OFF_SOLID}`,
 };
 
 const SIZES: Record<ButtonSize, string> = {
-  sm: "h-10 sm:h-8 px-3 text-[13px] [&_svg]:size-3.5",
-  md: "h-9 px-3.5 text-sm [&_svg]:size-4",
-  lg: "h-11 px-5 text-[15px] [&_svg]:size-[18px]",
+  sm: "h-10 sm:h-8 text-[13px] [&_svg]:size-3.5",
+  md: "h-10 sm:h-9 text-sm [&_svg]:size-4",
+  lg: "h-11 text-[15px] [&_svg]:size-[18px]",
+};
+
+// Yan boşluk: ikonun bulunduğu taraf 2px dar, yazı gözle ortada dursun.
+const PADS: Record<ButtonSize, { left: string; leftIcon: string; right: string; rightIcon: string }> = {
+  sm: { left: "pl-3", leftIcon: "pl-2.5", right: "pr-3", rightIcon: "pr-2.5" },
+  md: { left: "pl-3.5", leftIcon: "pl-3", right: "pr-3.5", rightIcon: "pr-3" },
+  lg: { left: "pl-5", leftIcon: "pl-[18px]", right: "pr-5", rightIcon: "pr-[18px]" },
 };
 
 const ICON_SIZES: Record<ButtonSize, string> = {
@@ -50,6 +62,8 @@ type StyleOptions = {
   size?: ButtonSize;
   iconOnly?: boolean;
   fullWidth?: boolean;
+  hasLeftIcon?: boolean;
+  hasRightIcon?: boolean;
   className?: string;
 };
 
@@ -58,12 +72,17 @@ export function buttonStyles({
   size = "md",
   iconOnly = false,
   fullWidth = false,
+  hasLeftIcon = false,
+  hasRightIcon = false,
   className,
 }: StyleOptions = {}): string {
+  const pad = PADS[size];
   return cn(
     BASE,
     VARIANTS[variant],
-    iconOnly ? ICON_SIZES[size] : SIZES[size],
+    iconOnly
+      ? ICON_SIZES[size]
+      : cn(SIZES[size], hasLeftIcon ? pad.leftIcon : pad.left, hasRightIcon ? pad.rightIcon : pad.right),
     fullWidth && "w-full",
     className,
   );
@@ -97,20 +116,23 @@ export function Button({
   ...props
 }: ButtonProps) {
   const spinner = <LoaderCircle className="animate-spin" aria-hidden="true" />;
+  // İkonsuz buton yüklenirken genişlemesin: gösterge, yazının yerine ortaya gelir.
+  const overlay = loading && !leftIcon;
   return (
     <button
       disabled={disabled || loading}
       aria-busy={loading || undefined}
-      className={buttonStyles({ variant, size, iconOnly, fullWidth, className })}
+      className={buttonStyles({ variant, size, iconOnly, fullWidth, hasLeftIcon: !!leftIcon, hasRightIcon: !!rightIcon, className })}
       {...props}
     >
       {iconOnly ? (
         loading ? spinner : children
       ) : (
         <>
-          {loading ? spinner : leftIcon}
-          {children}
-          {!loading && rightIcon && <RightIcon>{rightIcon}</RightIcon>}
+          {overlay && <span className="absolute inset-0 flex items-center justify-center">{spinner}</span>}
+          {leftIcon && (loading ? spinner : leftIcon)}
+          {overlay ? <span className="inline-flex items-center gap-2 opacity-0">{children}</span> : children}
+          {rightIcon && <RightIcon hidden={loading}>{rightIcon}</RightIcon>}
         </>
       )}
     </button>
@@ -132,7 +154,10 @@ export function ButtonLink({
   ...props
 }: ButtonLinkProps) {
   return (
-    <Link className={buttonStyles({ variant, size, iconOnly, fullWidth, className })} {...props}>
+    <Link
+      className={buttonStyles({ variant, size, iconOnly, fullWidth, hasLeftIcon: !!leftIcon, hasRightIcon: !!rightIcon, className })}
+      {...props}
+    >
       {leftIcon}
       {children}
       {rightIcon && <RightIcon>{rightIcon}</RightIcon>}
@@ -141,9 +166,14 @@ export function ButtonLink({
 }
 
 /** Sağ ikon (çoğunlukla ok): hover'da 2px ilerler — "buraya gider" hissi. */
-function RightIcon({ children }: { children: ReactNode }) {
+function RightIcon({ hidden = false, children }: { hidden?: boolean; children: ReactNode }) {
   return (
-    <span className="inline-flex transition-transform duration-200 ease-[var(--ease-out)] group-hover/btn:translate-x-0.5 motion-reduce:transition-none">
+    <span
+      className={cn(
+        "inline-flex transition-transform duration-200 ease-[var(--ease-out)] group-hover/btn:translate-x-0.5 motion-reduce:transition-none",
+        hidden && "opacity-0",
+      )}
+    >
       {children}
     </span>
   );

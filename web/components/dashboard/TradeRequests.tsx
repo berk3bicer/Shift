@@ -2,22 +2,23 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { ArrowLeftRight } from "lucide-react";
-import { Alert, Avatar, Button, Card, CardHeader } from "@/components/ui";
+import { Alert, Avatar, Button, Card } from "@/components/ui";
 import { decideShiftTrade, ApiClientError } from "@/lib/api-client";
 import { addDaysIso, formatDayRange, formatDayShort, formatTime, formatWeekdayShort } from "@/lib/date";
 import type { ShiftTradeDto, TradeShiftDto } from "@/lib/types";
 
 const firstOf = (name: string) => name.trim().split(/\s+/)[0] || name;
 
+const hours = (s: TradeShiftDto) => `${formatTime(s.startTime)}–\u2060${formatTime(s.endTime)}`; // dar sütunda saat bölünmesin
+
 function shiftLabel(s: TradeShiftDto): string {
   const day = s.startTime.slice(0, 10);
-  return `${formatWeekdayShort(day)} ${formatDayShort(day)} ${formatTime(s.startTime)}–${formatTime(s.endTime)} ${s.positionName}`.trim();
+  return `${formatWeekdayShort(day)} ${formatDayShort(day)} ${hours(s)} ${s.positionName}`.trim();
 }
 
 function shortLabel(s: TradeShiftDto): string {
   const day = s.startTime.slice(0, 10);
-  return `${formatWeekdayShort(day)} ${formatTime(s.startTime)}–${formatTime(s.endTime)}`;
+  return `${formatWeekdayShort(day)} ${hours(s)}`;
 }
 
 function weekSummary(shifts: TradeShiftDto[]): string {
@@ -58,13 +59,8 @@ export default function TradeRequests({ requests }: { requests: ShiftTradeDto[] 
 
   return (
     <Card className="overflow-hidden">
-      <CardHeader
-        title="Takas talepleri"
-        description="Personelin kendi arasında önerdiği, onayını bekleyen takaslar."
-        icon={<ArrowLeftRight />}
-        divider
-      />
-      <ul className="divide-y divide-line">
+      <h2 className="px-5 pb-1 pt-4 text-heading text-ink">Takas talepleri</h2>
+      <ul className="divide-y divide-line pb-1">
         {visible.map((r) => {
           const isBusy = busy === r.id;
           const isWeek = r.scope === 1;
@@ -121,7 +117,7 @@ export default function TradeRequests({ requests }: { requests: ShiftTradeDto[] 
                     <p className="mt-1 text-xs text-muted">Onaylarsan vardiyalar hemen el değiştirir.</p>
                   </div>
                 </div>
-                <div className="flex shrink-0 items-center gap-2">
+                <div className="ml-auto flex shrink-0 items-center gap-2">
                   <Button type="button" variant="ghost" disabled={busy !== null} onClick={() => decide(r.id, false)}>
                     Reddet
                   </Button>

@@ -41,7 +41,7 @@ public class ListTimeClocksHandler
 
         // Tarih aralığı (opsiyonel) — giriş anına göre filtrele.
         if (request.From is not null)
-            query = query.Where(tc => tc.CheckInTime >= request.From.Value);
+            query = query.Where(tc => tc.CheckInTime >= request.From.Value || (request.WithOpen && tc.CheckOutTime == null));
         if (request.To is not null)
             query = query.Where(tc => tc.CheckInTime <= request.To.Value);
 

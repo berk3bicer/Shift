@@ -16,11 +16,11 @@ export default function AnnouncementsScreen() {
         {ITEMS.map((a) => (
           <Card key={a.t} className="p-2.5">
             <div className="flex items-center justify-between gap-2">
-              <p className="text-[12px] font-semibold text-[#1c1713]">{a.t}</p>
+              <p className="text-[13px] font-semibold text-[#1c1713]">{a.t}</p>
               <Pill tone={a.tone}>{a.tag}</Pill>
             </div>
-            <p className="mt-1 text-[11px] leading-snug text-[#3a322b]">{a.b}</p>
-            <p className="mt-1.5 flex justify-between text-[10px] text-muted">
+            <p className="mt-1 text-[12px] leading-snug text-[#3a322b]">{a.b}</p>
+            <p className="mt-1.5 flex justify-between text-[11px] text-muted">
               <span>Zeynep Ateş</span>
               <span className="tabular-nums">{a.when}</span>
             </p>

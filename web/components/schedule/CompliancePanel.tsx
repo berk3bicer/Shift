@@ -1,12 +1,12 @@
 "use client";
 
 import { useState } from "react";
-import { ChevronDown, Scale } from "lucide-react";
+import { Scale } from "lucide-react";
 import type { ScheduleIssueDto } from "@/lib/types";
 import { ApiClientError } from "@/lib/api-client";
 import { LABOR_RULE_LABEL, issueKey, needsReason } from "@/lib/labor-rules";
-import { cn } from "@/lib/cn";
-import { Alert, Badge, Button, Card, Field, Modal, ModalBody, ModalFooter, Textarea } from "@/components/ui";
+import { Alert, Badge, Button, Field, Modal, ModalBody, ModalFooter, Textarea } from "@/components/ui";
+import FoldCard from "./FoldCard";
 
 // Çizelgenin kanun denetimi. Kapalıyken tek satır; açılınca kişi, kural ve gerekçe.
 // Varsayılan modda yalnız bilgi verir. Gerekçe, işletme sıkı denetimi seçtiyse istenir.
@@ -17,7 +17,6 @@ export default function CompliancePanel({
   issues: ScheduleIssueDto[];
   onWriteReason: (issue: ScheduleIssueDto) => void;
 }) {
-  const [open, setOpen] = useState(false);
   if (issues.length === 0) return null;
 
   const waiting = issues.filter(needsReason).length;
@@ -36,35 +35,10 @@ export default function CompliancePanel({
   ].filter(Boolean).join(", ");
 
   return (
-    <Card className="overflow-hidden">
-      <button
-        type="button"
-        aria-expanded={open}
-        aria-controls="kanun-denetimi"
-        onClick={() => setOpen((v) => !v)}
-        className="flex w-full items-center gap-3 px-5 py-3.5 text-left transition-colors hover:bg-subtle"
-      >
-        <span
-          className={cn(
-            "flex size-8 shrink-0 items-center justify-center rounded-lg [&_svg]:size-4",
-            waiting > 0 ? "bg-warning-soft text-warning-ink" : "bg-subtle text-muted",
-          )}
-        >
-          <Scale />
-        </span>
-        <span className="min-w-0 flex-1">
-          <span className="block text-heading text-ink">Kanun denetimi</span>
-          <span className="block text-[13px] text-muted">{summary}</span>
-        </span>
-        <span className="hidden shrink-0 text-[13px] font-medium text-ink-soft sm:block">{open ? "Gizle" : "Göster"}</span>
-        <ChevronDown aria-hidden="true" className={cn("size-4 shrink-0 text-muted transition-transform duration-150", open && "rotate-180")} />
-      </button>
-
-      {open && (
-        <div id="kanun-denetimi" className="border-t border-line">
+    <FoldCard title="Kanun denetimi" summary={summary} attention={waiting > 0}>
           <ul className="divide-y divide-line">
             {issues.map((i) => (
-              <li key={issueKey(i)} className="flex flex-col gap-2 px-5 py-3.5 sm:flex-row sm:items-start sm:gap-4">
+              <li key={issueKey(i)} className="flex flex-col gap-2 px-4 py-3 sm:flex-row sm:items-start sm:gap-4">
                 <div className="min-w-0 flex-1">
                   <div className="flex flex-wrap items-center gap-2">
                     <span className="text-sm font-medium text-ink">{i.userFullName}</span>
@@ -88,15 +62,13 @@ export default function CompliancePanel({
               </li>
             ))}
           </ul>
-          <p className="border-t border-line px-5 py-3 text-xs text-muted">
+          <p className="border-t border-line px-4 py-3 text-xs text-muted">
             {!strict && "Bilgi amaçlıdır, yayınlamayı engellemez. "}
             4857 sayılı İş Kanunu sınırlarına göre plan üzerinden hesaplanır, hukuki görüş yerine geçmez. 18 yaşından
             küçüklere özel sınırlar denetlenmez. Küçük aşımların gizlenmesi ve hangi kurallara bakılacağı Ayarlar
             sayfasından seçilir.
           </p>
-        </div>
-      )}
-    </Card>
+    </FoldCard>
   );
 }
 

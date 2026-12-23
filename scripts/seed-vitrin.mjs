@@ -26,7 +26,7 @@
 //    DB adı gerekirse: PGDATABASE=shift node scripts/seed-vitrin.mjs)
 
 import { execFileSync } from "node:child_process";
-import { writeFileSync } from "node:fs";
+import { readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
@@ -41,6 +41,7 @@ const OWNER = {
   fullName: "Nazlı Vural",
   email: "demo@vitrinkahve.example",
   password: "Vitrin1234",
+  kvkkVersion: readFileSync(new URL("../src/Shift.Application/Common/Services/KvkkText.cs", import.meta.url), "utf8").match(/Version = "([^"]+)"/)[1],
 };
 
 const RoleType = { Manager: 1, Staff: 3 };

@@ -2,10 +2,11 @@
 
 import { useState, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
-import { Clock, LogIn, LogOut } from "lucide-react";
-import { clockIn, clockOut } from "@/lib/api-client";
+import { Clock, LogIn, LogOut, ScanQrCode } from "lucide-react";
+import { clockIn, clockOut, scanClock } from "@/lib/api-client";
 import { formatDayShort, formatTime } from "@/lib/date";
 import { formatDuration } from "@/lib/format";
+import ClockScanner from "@/components/timeclock/ClockScanner";
 import { Alert, Badge, Button, Card, EmptyState } from "@/components/ui";
 import type { TimeClockDto } from "@/lib/types";
 
@@ -14,47 +15,39 @@ import type { TimeClockDto } from "@/lib/types";
 export default function StaffClock({
   branchId,
   initialRecords,
+  requireQr,
   children,
 }: {
   branchId: string | null;
   initialRecords: TimeClockDto[];
+  requireQr: boolean; // ayar: giriş-çıkış yalnız şubedeki QR ile
   children?: ReactNode; // vardiya sonu sorusu
 }) {
   const router = useRouter();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [scanning, setScanning] = useState(false);
 
   const open = initialRecords.find((r) => r.checkOutTime == null) ?? null;
   const history = initialRecords.filter((r) => r.checkOutTime != null).slice(0, 10);
 
-  async function doClockIn() {
-    if (!branchId) {
-      setError("Şube bilgin bulunamadı — yöneticinle görüş.");
-      return;
-    }
+  async function run(action: () => Promise<unknown>) {
     setBusy(true);
     setError(null);
     try {
-      await clockIn(branchId, 2); // Manual: QR zorunluysa backend reddeder, mesaj gösterilir
+      await action();
       router.refresh();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Giriş yapılamadı.");
+      setError(err instanceof Error ? err.message : "İşlem yapılamadı.");
     } finally {
       setBusy(false);
     }
   }
 
-  async function doClockOut() {
-    setBusy(true);
-    setError(null);
-    try {
-      await clockOut();
-      router.refresh();
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Çıkış yapılamadı.");
-    } finally {
-      setBusy(false);
-    }
+  function clockByHand() {
+    if (open) return run(clockOut);
+    if (branchId) return run(() => clockIn(branchId));
+    setError("Şube bilgin bulunamadı. Yöneticinle görüş.");
   }
 
   return (
@@ -64,49 +57,61 @@ export default function StaffClock({
       <Card>
         <div className="space-y-5 p-5">
           {/* Durum değişince (giriş/çıkış) blok yeniden yerine oturur: işlem gerçekleşti hissi. */}
-          <div key={open ? "in" : "out"} className="flex animate-rise-in flex-col items-center gap-2 text-center">
-            {open ? (
-              <>
-                <Badge tone="success" dot>
-                  İçeridesin · {formatTime(open.checkInTime)}&apos;den beri
-                </Badge>
-                <p className="text-sm text-muted">Vardiyan bitince çıkış yapmayı unutma.</p>
-              </>
-            ) : (
-              <>
-                <Badge tone="neutral" dot>
-                  Dışarıdasın
-                </Badge>
-                <p className="text-sm text-muted">Vardiyana başlarken giriş yap.</p>
-              </>
-            )}
+          <div role="status">
+            <div key={open ? "in" : "out"} className="flex animate-rise-in flex-col items-center gap-2 text-center">
+              {open ? (
+                <>
+                  <Badge tone="success" dot>
+                    İçeridesin · {formatTime(open.checkInTime)}&apos;den beri
+                  </Badge>
+                  {open.isLate && <p className="text-sm text-warning-ink">Geç giriş olarak kaydedildi.</p>}
+                  <p className="text-sm text-muted">Vardiyan bitince çıkış yapmayı unutma.</p>
+                </>
+              ) : (
+                <>
+                  <Badge tone="neutral" dot>
+                    Dışarıdasın
+                  </Badge>
+                  <p className="text-sm text-muted">Vardiyana başlarken giriş yap.</p>
+                </>
+              )}
+            </div>
           </div>
-          {open ? (
+          <div className="space-y-2">
+            {!requireQr && (
+              <Button
+                type="button"
+                variant={open ? "primary" : "success"}
+                size="lg"
+                fullWidth
+                loading={busy}
+                onClick={clockByHand}
+                leftIcon={open ? <LogOut /> : <LogIn />}
+              >
+                {open ? "Çıkış yap" : "Giriş yap"}
+              </Button>
+            )}
             <Button
               type="button"
+              variant={!requireQr ? "ghost" : open ? "primary" : "success"}
               size="lg"
               fullWidth
-              loading={busy}
-              onClick={doClockOut}
-              leftIcon={<LogOut />}
+              loading={requireQr && busy}
+              disabled={busy}
+              onClick={() => { setError(null); setScanning(true); }}
+              leftIcon={<ScanQrCode />}
             >
-              Çıkış yap
+              {!requireQr ? "QR okut" : open ? "QR okutup çıkış yap" : "QR okutup giriş yap"}
             </Button>
-          ) : (
-            <Button
-              type="button"
-              variant="success"
-              size="lg"
-              fullWidth
-              loading={busy}
-              onClick={doClockIn}
-              leftIcon={<LogIn />}
-            >
-              Giriş yap
-            </Button>
-          )}
+          </div>
         </div>
       </Card>
+      {scanning && (
+        <ClockScanner
+          onClose={() => setScanning(false)}
+          onScan={(code) => { setScanning(false); void run(() => scanClock(code.branchId, code.token)); }}
+        />
+      )}
 
       {children}
 

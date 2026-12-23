@@ -24,9 +24,8 @@ public class CreateUploadUrlHandler
 
         // Object key: sahip prefiksi + benzersiz ad + uzantı. Prefiks, Confirm'de
         // key'in doğru sahibe ait olduğunu doğrulamayı sağlar.
-        var ext = string.IsNullOrWhiteSpace(request.FileName)
-            ? ""
-            : Path.GetExtension(request.FileName);
+        var ext = PhotoRules.ExtensionFor(request.ContentType, request.FileName)
+            ?? throw new InvalidOperationException("Yalnız fotoğraf yüklenebilir (JPG, PNG, WebP, HEIC).");
         var key = AttachmentOwner.KeyPrefix(request.OwnerType, request.OwnerId)
                 + $"{Guid.NewGuid():N}{ext}";
 

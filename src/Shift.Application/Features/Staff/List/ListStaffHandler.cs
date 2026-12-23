@@ -21,7 +21,7 @@ public class ListStaffHandler : IRequestHandler<ListStaffQuery, IReadOnlyList<St
     {
         var me = await AccessScope.LoadAsync(_db, _currentUser, ct);
         var visible = me.VisibleUserIds(_db);
-        var seesRates = me.AtLeast(RoleType.Manager); // kıdemli ücretleri görmez
+        var manages = me.AtLeast(RoleType.Manager); // kıdemli ücretleri ve onay kaydını görmez
         // Tenant filtresi otomatik; yönetici ve kıdemli yalnız kendi şubesindekileri görür. Rolleri UserRoles→Roles üzerinden topla (çok rol olabilir).
         return await _db.Users
             .Where(u => visible.Contains(u.Id))
@@ -38,8 +38,9 @@ public class ListStaffHandler : IRequestHandler<ListStaffQuery, IReadOnlyList<St
                     .ToArray(),
                 u.IsActive,
                 u.PasswordHash != string.Empty,
-                seesRates ? u.HourlyRateOverride : null,
-                _db.UserBranches.Where(ub => ub.UserId == u.Id).Select(ub => ub.BranchId).ToArray()))
+                manages ? u.HourlyRateOverride : null,
+                _db.UserBranches.Where(ub => ub.UserId == u.Id).Select(ub => ub.BranchId).ToArray(),
+                manages ? _db.ConsentRecords.Where(c => c.UserId == u.Id).Max(c => (DateTime?)c.CreatedAt) : null))
             .ToListAsync(ct);
     }
 }

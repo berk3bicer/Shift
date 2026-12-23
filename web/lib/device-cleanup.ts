@@ -1,4 +1,4 @@
-import { bindPushToCurrentUser, disablePush } from "./push-client";
+import { disablePush, syncPush } from "./push-client";
 
 // Ortak cihaz (kafedeki tablet, ödünç telefon): önceki kişinin sayfaları ve bildirimleri kalmasın.
 
@@ -25,4 +25,4 @@ export const afterLogout = () => atMost(3000, clearCachedPages());
 
 // Girişten sonra: oturumu kendiliğinden bitmiş önceki kişinin sayfaları silinir, cihazda açık
 // kalmış bildirim aboneliği artık bu kişiye bağlanır (yoksa başkasının bildirimleri gelirdi).
-export const afterLogin = () => atMost(3000, Promise.all([clearCachedPages(), bindPushToCurrentUser()]));
+export const afterLogin = () => atMost(3000, Promise.all([clearCachedPages(), syncPush()]));

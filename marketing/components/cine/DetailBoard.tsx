@@ -1,0 +1,230 @@
+import type { ReactNode } from "react";
+import Link from "next/link";
+import clsx from "clsx";
+import { ArrowUpRight, Check, Clock, Share2, X } from "lucide-react";
+import { Container, SectionHeading } from "@/components/ui";
+import { INITIAL, clock } from "@/components/planner";
+import Strip from "./Strip";
+import { Avatar, PEOPLE, at, toneStyle } from "@/components/product/parts";
+import { Face } from "@/components/product/PulseScreen";
+import { PEOPLE_HOURS } from "@/components/product/ReportsScreen";
+import { MarkBox, SKILLS, SKILL_ROWS } from "@/components/product/TrainingScreen";
+
+// Ana modüllerin dışındaki işler: her karo üründen tek bir anı büyütür ve ekrana gelince bir kez oynar.
+// Geniş ekranda düzensiz ızgara, dar ekranda yana kayan şerit. Örnek veri.
+
+const paper = "rounded-2xl bg-white font-sans text-[#1c1713] shadow-frame";
+
+function Tile({ href, title, text, tone, wide, children }: { href: string; title: string; text: string; tone: string; wide?: boolean; children: ReactNode }) {
+  return (
+    <li data-play className={clsx("w-[84vw] max-w-[24rem] shrink-0 snap-start lg:w-auto lg:max-w-none", wide ? "lg:col-span-4" : "lg:col-span-2")}>
+      <Link href={href} className={clsx("bento group relative flex h-full min-h-[27rem] flex-col gap-7 lg:min-h-[29rem] lg:gap-8 overflow-clip rounded-[2rem] p-6 sm:p-8", wide && "lg:grid lg:grid-cols-[minmax(0,0.75fr)_minmax(0,1.25fr)]", tone)}>
+        <span className="flex flex-col gap-3">
+          <span className="flex items-start justify-between gap-4">
+            <span className="font-display text-[clamp(1.5rem,2.3vw,2rem)] font-bold leading-[1.08] tracking-[-0.025em]">{title}</span>
+            <ArrowUpRight aria-hidden="true" className={clsx("mt-1 size-6 shrink-0 transition-transform duration-300 group-hover:rotate-45", wide && "lg:hidden")} />
+          </span>
+          <span className="max-w-[36ch] text-base">{text}</span>
+          {wide && <ArrowUpRight aria-hidden="true" className="mt-auto hidden size-8 transition-transform duration-300 group-hover:rotate-45 lg:block" />}
+        </span>
+        <span aria-hidden="true" className="bento-piece mt-auto block">{children}</span>
+      </Link>
+    </li>
+  );
+}
+
+function CoverPiece() {
+  const rows = [
+    { n: "Selin Arslan", d: "Bu hafta 31 sa, bununla 38 sa", ok: true },
+    { n: "Deniz Koç", d: "Pozisyonu Komi" },
+    { n: "Emre Doğan", d: "O saatte vardiyası var", off: true },
+  ];
+  return (
+    <span className={clsx(paper, "block overflow-hidden")}>
+      <span className="block border-b border-line px-4 py-3">
+        <span className="block text-[15px] font-semibold">Yerine kişi bul</span>
+        <span className="text-[13px] text-muted">12 Aralık Cumartesi 16:00–23:00, Kasiyer</span>
+      </span>
+      {rows.map((r, i) => (
+        <span key={r.n} className="act flex items-center gap-3 border-b border-line px-4 py-3" style={at(150 + i * 110)}>
+          <span className={clsx("relative size-5 shrink-0 rounded-md border", r.off ? "border-line bg-[#f5f2ee]" : "border-[#d6cec3]")}>
+            {r.ok && (
+              <span className="act act-pop absolute -inset-px flex items-center justify-center rounded-md bg-[#2e1e16] text-white" style={at(900)}>
+                <Check className="size-3.5" strokeWidth={3.5} />
+              </span>
+            )}
+          </span>
+          <Avatar name={r.n} className="size-9 text-[12px] max-sm:hidden" />
+          <span className="text-[14px] leading-tight">
+            <span className={clsx("block font-medium", r.off && "text-muted")}>{r.n}</span>
+            <span className="text-[13px] text-muted">{r.d}</span>
+          </span>
+        </span>
+      ))}
+      <span className="grid px-4 py-3">
+        <span className="act act-out flex h-10 items-center justify-center rounded-lg bg-[#2e1e16] text-[14px] font-medium text-[#fbf4ea] [grid-area:1/1]" style={at(1700)}>1 kişiye sor</span>
+        <span className="act flex h-10 items-center justify-center gap-2 rounded-lg bg-ok-soft text-[14px] font-medium text-[#2e6a3f] [grid-area:1/1]" style={at(1900)}>
+          <Check className="size-4" strokeWidth={3} /> Selin kabul etti
+        </span>
+      </span>
+    </span>
+  );
+}
+
+function SheetPiece() {
+  return (
+    <span className="relative -mb-24 block h-80">
+      <span className="act act-sheet absolute left-0 top-0 block w-[30rem] rounded-sm bg-white p-4 font-sans text-[#1c1713] shadow-frame">
+        <span className="flex items-baseline justify-between text-[14px] font-semibold">
+          Haftalık çizelge <span className="text-[12px] font-normal text-muted">7–13 Aralık</span>
+        </span>
+        {Object.keys(PEOPLE).map((n) => (
+          <span key={n} className="mt-1 grid grid-cols-[5.5rem_repeat(7,1fr)] items-center gap-1 text-[10px] leading-[12px]">
+            <span className="text-[11px] font-medium">{n}</span>
+            {[0, 1, 2, 3, 4, 5, 6].map((day) => {
+              const s = INITIAL.find((x) => x.who === n && x.day === day);
+              return (
+                <span key={day} style={s && toneStyle(s.pos)} className={clsx("h-[29px] rounded px-1.5 py-[2.5px] tabular-nums", s ? "bg-tone" : "bg-[#f5f2ee]", s?.pos === "Komi" ? "text-[#1c1713]" : "text-white")}>
+                  {s && <>{clock(s.from)}<br />{clock(s.to)}</>}
+                </span>
+              );
+            })}
+          </span>
+        ))}
+      </span>
+      <span className="act act-pop absolute right-0 top-40 flex items-center gap-2 rounded-full bg-night px-4 py-2.5 text-sm font-semibold text-milk shadow-frame" style={at(900)}>
+        <Share2 className="size-4 text-crema" /> Gruba gönderildi
+      </span>
+    </span>
+  );
+}
+
+function SkillPiece() {
+  // Dar karoda son iş gizlenir: başlıklar birbirine girmesin.
+  const cols = [0, 1, 3];
+  const grid = "grid grid-cols-[2.5rem_repeat(2,minmax(0,1fr))] gap-2 @min-[15rem]:grid-cols-[3.25rem_repeat(3,minmax(0,1fr))]";
+  const last = (k: number) => (k === 2 ? "hidden @min-[15rem]:block" : undefined);
+  return (
+    <span className={clsx(paper, "@container block p-4")}>
+      <span className={clsx(grid, "items-end text-center text-[12px] font-semibold leading-tight")}>
+        <span />
+        {cols.map((c, k) => <span key={c} className={last(k)}>{SKILLS[c]}</span>)}
+      </span>
+      {SKILL_ROWS.filter(([n]) => n !== "Selin Arslan").map(([n, marks], r) => (
+        <span key={n} className={clsx(grid, "mt-2 items-center text-[14px] font-medium")}>
+          {n.split(" ")[0]}
+          {cols.map((c, k) => (
+            <span key={c} className={last(k) ?? "block"}>
+              <MarkBox mark={marks[c]} delay={marks[c] === "ready" ? 1500 : 200 + (r + k) * 130} className="h-12" />
+            </span>
+          ))}
+        </span>
+      ))}
+    </span>
+  );
+}
+
+function HoursPiece() {
+  return (
+    <span className={clsx(paper, "block px-5 py-4")}>
+      {["Elif Şahin", "Deniz Koç", "Mert Aydın", "Emre Doğan", "Selin Arslan", "Hakan Yıldız"].map((n, i) => {
+        const [h, over] = PEOPLE_HOURS[n];
+        return (
+          <span key={n} style={toneStyle(PEOPLE[n])} className="grid grid-cols-[5.25rem_minmax(0,1fr)_3.5rem] items-center gap-3 py-2 text-[14px] font-medium">
+            {n}
+            <span className="flex h-7">
+              <span className="act act-grow-x flex h-full gap-0.5" style={at(200 + i * 100, { width: `${h / 1.9}%` })}>
+                <span className={clsx("h-full flex-1 bg-tone", !over && "rounded-r-md")} />
+                {over > 0 && <span className="h-full rounded-r-md bg-[#2e1e16]" style={{ width: `${(over / h) * 100}%` }} />}
+              </span>
+            </span>
+            <span className="act text-right font-semibold tabular-nums" style={at(600 + i * 100)}>{h} sa</span>
+          </span>
+        );
+      })}
+      <span className="mt-2 flex items-center gap-2 border-t border-line pt-3 text-[13px] text-muted">
+        <span className="size-3 rounded-[3px] bg-[#2e1e16]" /> Haftada 45 saati geçen süre
+      </span>
+    </span>
+  );
+}
+
+function DocumentPiece() {
+  const rows = [
+    { n: "Elif Şahin", d: "İSG eğitimi", s: "Var", look: "bg-ok-soft text-[#2e6a3f]", icon: Check },
+    { n: "Deniz Koç", d: "İSG eğitimi", s: "30 gün kaldı", look: "bg-warn-soft text-warn-ink", icon: Clock },
+    { n: "Mert Aydın", d: "Hijyen eğitimi", s: "Eksik", look: "bg-[#fcebe8] text-[#a12e23]", icon: X },
+  ];
+  return (
+    <span className={clsx(paper, "block divide-y divide-line")}>
+      {rows.map((r, i) => (
+        <span key={r.n} className="flex items-center gap-3 px-4 py-4">
+          <span className="flex-1 text-[14px] leading-tight">
+            <span className="block font-medium">{r.n}</span>
+            <span className="text-[13px] text-muted">{r.d}</span>
+          </span>
+          <span className={clsx("act act-pop flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-[13px] font-semibold", r.look)} style={at(300 + i * 350)}>
+            <r.icon className="size-3.5" strokeWidth={3} /> {r.s}
+          </span>
+        </span>
+      ))}
+    </span>
+  );
+}
+
+function HygienePiece() {
+  const big = "whitespace-nowrap font-display text-[clamp(4.5rem,8vw,6.5rem)] font-extrabold leading-none tracking-[-0.05em] tabular-nums [grid-area:1/1]";
+  return (
+    <span className="block">
+      <span className="text-base font-semibold">Süt dolabı</span>
+      <span className="mt-1 grid">
+        <span className={clsx(big, "act act-out text-crema")} style={at(1500)}>9 °C</span>
+        <span className={clsx(big, "act")} style={at(1700)}>4,2 °C</span>
+      </span>
+      <span className="mt-6 block space-y-2 text-[15px]">
+        <span className="act block rounded-2xl bg-espresso-2 px-4 py-3" style={at(300)}><strong className="font-semibold tabular-nums">07:08</strong> Sınır dışı, yöneticiye haber gitti</span>
+        <span className="act block rounded-2xl bg-espresso-2 px-4 py-3" style={at(1000)}><strong className="font-semibold tabular-nums">07:40</strong> Kapı aralıktı, kapattım. Yeniden ölçtüm.</span>
+      </span>
+    </span>
+  );
+}
+
+function PulsePiece() {
+  return (
+    <span className="block">
+      <span className={clsx(paper, "block p-4")}>
+        <span className="block text-[15px] font-semibold">Vardiyan nasıl geçti?</span>
+        <span className="mt-3 grid grid-cols-5 gap-1.5">
+          {[1, 2, 3, 4, 5].map((s) => (
+            <span key={s} className="relative flex aspect-square items-center justify-center rounded-xl bg-[#f5f2ee]">
+              {s === 2 && <span className="act act-pop absolute inset-0 rounded-xl bg-crema-soft ring-2 ring-crema" style={at(700)} />}
+              <Face score={s} className="relative size-7" />
+            </span>
+          ))}
+        </span>
+      </span>
+      <span className="act mt-3 block rounded-2xl rounded-tr-sm bg-night px-4 py-3.5 text-[15px] text-milk" style={at(1500)}>
+        <strong className="font-semibold">Zeynep teşekkür etti.</strong> O kalabalığı iki kişi çevirdiniz, eline sağlık.
+      </span>
+    </span>
+  );
+}
+
+export default function DetailBoard() {
+  return (
+    <section id="kucuk-isler" className="overflow-x-clip pb-14 pt-8 sm:pb-28 sm:pt-10">
+      <Container>
+        <SectionHeading title="Aklında tuttuğun işler de burada" lead="Yerine kim bakar, dolap kaç derece, yeni gelen neyi öğrendi: hepsinin kendi ekranı var. Görüntülerdeki veriler örnek." />
+        <Strip count={7} label="Küçük işler" className="strip relative -mx-5 mt-8 flex snap-x snap-mandatory scroll-px-5 gap-3 overflow-x-auto px-5 pb-3 sm:-mx-8 sm:scroll-px-8 sm:px-8 lg:mx-0 lg:mt-12 lg:grid lg:grid-cols-6 lg:gap-4 lg:overflow-visible lg:p-0">
+          <Tile wide href="/moduller/vardiya-havuzu" tone="stage bg-night text-milk" title="Gelemeyenin yerine kişiyi bul" text="Kim uygun, kim değil, nedeniyle sıralanır. Sorarsın, ilk kabul eden vardiyayı alır."><CoverPiece /></Tile>
+          <Tile href="/moduller/vardiya" tone="bg-crema text-espresso" title="Haftayı as ya da gruba at" text="Tek düğmeyle yazdır, görsel olarak paylaş."><SheetPiece /></Tile>
+          <Tile href="/moduller/egitim-beceri" tone="bg-foam-2 text-espresso" title="Kim neyi yapabiliyor?" text="Yeni gelen karttan öğrenir, gösterince onaylanır."><SkillPiece /></Tile>
+          <Tile wide href="/moduller/raporlar" tone="stage bg-terra text-milk" title="Ayın saatleri kendiliğinden toplanır" text="Kim kaç saat çalıştı, fazla mesai kimde birikti: giriş kayıtlarından gelir, tablo tutmazsın."><HoursPiece /></Tile>
+          <Tile href="/moduller/belge-takibi" tone="bg-foam-2 text-espresso" title="Eksik belge gözünden kaçmaz" text="Süresi dolmadan bir ay önce haberin olur."><DocumentPiece /></Tile>
+          <Tile href="/moduller/hijyen" tone="stage bg-night text-milk" title="Dolap ısınırsa haberin olur" text="Ne ölçüldü, ne yapıldı, kayıtta kalır."><HygienePiece /></Tile>
+          <Tile href="/moduller/nabiz-takdir" tone="bg-crema text-espresso" title="Zor günü duy, teşekkür et" text="Çıkışta tek soru, sana kısa bir cevap."><PulsePiece /></Tile>
+        </Strip>
+      </Container>
+    </section>
+  );
+}

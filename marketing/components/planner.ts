@@ -1,8 +1,10 @@
+import { PEOPLE, type Position } from "./product/parts";
+
 // Deneme çizelgesinin verisi ve kuralları. Kurallar gerçek denetleyiciyle aynı
 // (src/Shift.Application/Common/Services/ShiftRuleChecker.cs): çakışma engeller; günlük 11 saat,
 // haftalık 45 saat, farklı günler arası 11 saat dinlenme uyarır. Saatler haftanın başından ondalık.
 
-export type Shift = { id: number; who: string | null; day: number; from: number; to: number };
+export type Shift = { id: number; who: string | null; pos: Position; day: number; from: number; to: number };
 
 export const DAYS = [
   { short: "Pzt", long: "Pazartesi", n: 7 },
@@ -13,24 +15,28 @@ export const DAYS = [
   { short: "Cmt", long: "Cumartesi", n: 12 },
   { short: "Paz", long: "Pazar", n: 13 },
 ] as const;
+export const TODAY = 4;
 
-const E = "Elif Şahin", D = "Deniz Koç", M = "Mert Aydın", H = "Hakan Yıldız", S = "Selin Arslan", Z = "Zeynep Ateş", R = "Emre Doğan";
+const E = "Elif Şahin", R = "Emre Doğan", G = "Ece Demirtaş", S = "Selin Arslan", M = "Mert Aydın", D = "Deniz Koç", H = "Hakan Yıldız", Z = "Zeynep Ateş";
 
 const RAW: [string | null, number, number, number][] = [
-  [E, 0, 7, 15], [D, 0, 7.5, 15.5], [M, 0, 11, 19], [H, 0, 16, 23],
-  [R, 1, 7, 15], [D, 1, 7.5, 15.5], [S, 1, 12, 20], [M, 1, 16, 23],
-  [E, 2, 7, 15], [H, 2, 7.5, 15.5], [Z, 2, 10, 18], [S, 2, 16, 23],
-  [R, 3, 7, 15], [D, 3, 7.5, 15.5], [M, 3, 11, 19], [H, 3, 16, 23],
-  [E, 4, 8, 16], [D, 4, 7.5, 15.5], [Z, 4, 10, 18], [H, 4, 16, 23],
-  [R, 5, 8, 16], [E, 5, 8, 16], [S, 5, 11, 19], [H, 5, 16, 23],
-  [E, 6, 8, 16], [Z, 6, 10, 18], [null, 6, 16, 23],
+  [E, 0, 7, 15], [E, 2, 7, 15], [E, 4, 8, 16], [E, 5, 8, 16], [E, 6, 8, 16],
+  [R, 1, 7, 15], [R, 3, 7, 15], [R, 5, 12, 20], [R, 6, 12, 20],
+  [G, 0, 10, 18], [G, 1, 10, 18], [G, 3, 10, 18], [G, 4, 12, 20], [G, 5, 12, 20],
+  [S, 1, 12, 20], [S, 2, 16, 23], [S, 3, 12, 20], [S, 4, 12, 20],
+  [M, 0, 11, 19], [M, 1, 16, 23], [M, 3, 11, 19], [M, 4, 16, 23], [M, 5, 16, 23],
+  [D, 0, 7.5, 15.5], [D, 1, 7.5, 15.5], [D, 3, 7.5, 15.5], [D, 4, 7, 15],
+  [H, 0, 16, 23], [H, 2, 7.5, 15.5], [H, 3, 16, 23], [H, 5, 16, 23], [H, 6, 16, 23],
+  [Z, 1, 9, 17], [Z, 2, 10, 18], [Z, 4, 10, 18], [Z, 6, 10, 18],
+  [null, 6, 16, 23],
 ];
 
-export const INITIAL: Shift[] = RAW.map(([who, day, from, to], id) => ({ id, who, day, from, to }));
+export const INITIAL: Shift[] = RAW.map(([who, day, from, to], id) => ({ id, who, pos: who ? PEOPLE[who] : "Kasiyer", day, from, to }));
+/** Gösterimde Selin'e verilen açık vardiya. */
+export const OPEN_ID = INITIAL.find((s) => !s.who)!.id;
 
 export const clock = (h: number) => `${String(Math.floor(h)).padStart(2, "0")}:${h % 1 ? "30" : "00"}`;
 export const hours = (n: number) => String(Math.round(n * 10) / 10).replace(".", ",");
-export const band = (s: Shift) => (s.from < 10 ? 0 : s.from < 15 ? 1 : 2);
 export const weekHours = (list: Shift[], who: string) =>
   list.reduce((t, s) => (s.who === who ? t + s.to - s.from : t), 0);
 

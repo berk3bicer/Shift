@@ -16,14 +16,14 @@ export default function PlanPicker() {
   return (
     <>
       <Shell className="stage bg-terra">
-        <Container className="py-14 text-milk sm:py-20">
+        <Container className="py-9 text-milk sm:py-20">
           <h1 className="max-w-[14ch] break-words font-display text-mega">
             <Words text="Ekibin kaç kişi?" />
           </h1>
           <p className="anim-enter mt-5 max-w-[52ch] text-lead" style={{ animationDelay: "300ms" }}>
             Fiyatı yalnız şubendeki kişi sayısı belirler. Özelliklerin hepsi her şubede açık.
           </p>
-          <div className="mt-10 grid items-end gap-8 lg:grid-cols-[minmax(0,1fr)_auto]">
+          <div className="mt-7 grid items-end gap-6 sm:mt-10 sm:gap-8 lg:grid-cols-[minmax(0,1fr)_auto]">
             <div className="min-w-0">
               <p aria-hidden="true" className="font-display text-7xl font-extrabold tabular-nums sm:text-8xl">
                 {n > 39 ? "40+" : n}

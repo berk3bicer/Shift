@@ -28,7 +28,8 @@ public class ResetPasswordHandler : IRequestHandler<ResetPasswordCommand>
             .FirstOrDefaultAsync(t => t.TokenHash == incomingHash
                                    && t.Purpose == TokenPurpose.PasswordReset, ct);
 
-        if (token is null || !token.IsActive)
+        // Şifresi hiç olmamış kişi davetini kabul etmemiştir; şifresini davet bağlantısıyla belirler.
+        if (token is null || !token.IsActive || token.User.PasswordHash == "")
             throw new InvalidOperationException("Şifre sıfırlama bağlantısı geçersiz veya süresi dolmuş.");
 
         token.User.PasswordHash = BCrypt.Net.BCrypt.HashPassword(request.NewPassword);

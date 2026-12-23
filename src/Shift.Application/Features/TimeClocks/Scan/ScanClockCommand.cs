@@ -38,7 +38,7 @@ public class ScanClockHandler : IRequestHandler<ScanClockCommand, ScanClockResul
             .OrderByDescending(t => t.CheckOutTime ?? t.CheckInTime)
             .Select(t => t.CheckOutTime ?? t.CheckInTime).FirstOrDefaultAsync(ct);
         if (last != default && (now - last).TotalSeconds < 30)
-            throw new InvalidOperationException("Az önce işlem yaptınız. Birkaç saniye sonra tekrar deneyin.");
+            throw new InvalidOperationException("Az önce işlem yaptın. Yarım dakika sonra tekrar dene.");
 
         var open = await _db.TimeClocks
             .FirstOrDefaultAsync(t => t.UserId == userId && t.CheckOutTime == null, ct);
@@ -47,7 +47,7 @@ public class ScanClockHandler : IRequestHandler<ScanClockCommand, ScanClockResul
         {
             // Başka şubenin kodunu okutarak çıkış yapılamaz.
             if (open.BranchId != request.BranchId)
-                throw new InvalidOperationException("Açık girişiniz başka bir şubede. Oradaki kodu okutun.");
+                throw new InvalidOperationException("Açık girişin başka bir şubede. Oradaki kodu okut.");
             var o = await _mediator.Send(new ClockOutCommand(request.Token), ct);
             return new ScanClockResult("out", o.CheckOutTime, false);
         }

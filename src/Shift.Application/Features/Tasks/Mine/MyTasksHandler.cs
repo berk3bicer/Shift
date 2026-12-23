@@ -52,7 +52,8 @@ public class MyTasksHandler : IRequestHandler<MyTasksQuery, IReadOnlyList<TaskDt
                 t.AssignedPositionId,
                 t.AssignedPosition != null ? t.AssignedPosition.Name : null,
                 t.StartedAt,
-                t.CompletedAt))
+                t.CompletedAt,
+                null))
             .ToListAsync(ct);
     }
 }

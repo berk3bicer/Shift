@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Mvc;
 using Shift.Application.Features.Overtime.Summary;
 using Shift.Application.Features.Overtime.Approvals;
 using Shift.Application.Features.Overtime.Close;
+using Shift.Application.Features.Overtime.Mine;
 using Shift.Application.Features.Overtime.Records.List;
 using Shift.Application.Features.Overtime.Records.Get;
 using Shift.Application.Features.Overtime.Records.Export;
@@ -36,6 +37,26 @@ public class OvertimeController : ControllerBase
         var result = await _mediator.Send(
             new GetOvertimeSummaryQuery(userId, from, to), ct);
         return Ok(result);
+    }
+
+    // Kendi ayım: saatler ve (işletme açıksa) tahmini kazanç. Kimlik token'dan. ?month=2026-12-01
+    [HttpGet("mine")]
+    [Authorize(Roles = Roles.Team)]
+    public async Task<IActionResult> Mine([FromQuery] DateOnly? month, CancellationToken ct)
+        => Ok(await _mediator.Send(new MyHoursQuery(month), ct));
+
+    // Personel kazancını görsün mü: herkes aynı ayara bağlı, yalnız sahip değiştirir.
+    [HttpGet("pay-visibility")]
+    [Authorize(Roles = Roles.Leads)]
+    public async Task<IActionResult> PayVisibility(CancellationToken ct)
+        => Ok(await _mediator.Send(new GetPayVisibilityQuery(), ct));
+
+    [HttpPut("pay-visibility")]
+    [Authorize(Roles = Roles.Owner)]
+    public async Task<IActionResult> UpdatePayVisibility([FromBody] UpdatePayVisibilityCommand command, CancellationToken ct)
+    {
+        await _mediator.Send(command, ct);
+        return NoContent();
     }
 
     // Bir personelin bir dönemini KAPATIR (mesaiyi dondurur, bordroya hazır).

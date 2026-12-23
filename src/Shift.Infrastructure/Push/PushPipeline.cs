@@ -5,6 +5,7 @@ using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
+using Shift.Application.Common;
 using Shift.Application.Common.Services;
 using Shift.Domain.Entities;
 using Shift.Infrastructure.Persistence;
@@ -12,7 +13,7 @@ using WebPush;
 
 namespace Shift.Infrastructure.Push;
 
-public record PushJob(Guid UserId, NotificationType Type, string Message);
+public record PushJob(Guid UserId, NotificationType Type, string Message, Guid NotificationId);
 
 // Bildirim kaydı kalıcılaşınca gönderim kuyruğuna atılır (istek, push servisini beklemez).
 public class PushQueue
@@ -39,7 +40,7 @@ public class PushNotificationInterceptor : SaveChangesInterceptor, IDbTransactio
         _pending.Clear();
         if (eventData.Context is not null)
             foreach (var e in eventData.Context.ChangeTracker.Entries<Notification>().Where(e => e.State == EntityState.Added))
-                _pending.Add(new PushJob(e.Entity.UserId, e.Entity.Type, e.Entity.Message));
+                _pending.Add(new PushJob(e.Entity.UserId, e.Entity.Type, e.Entity.Message, e.Entity.Id));
         return base.SavingChangesAsync(eventData, result, ct);
     }
 
@@ -78,18 +79,24 @@ public class PushDispatcher
 {
     private readonly IServiceScopeFactory _scopes;
     private readonly VapidKeys _keys;
+    private readonly AppUrlOptions _appUrl;
     private readonly ILogger<PushDispatcher> _log;
 
-    public PushDispatcher(IServiceScopeFactory scopes, VapidKeys keys, ILogger<PushDispatcher>? log = null)
+    // Tek istemci: her gönderimde yenisi bağlantıları tüketir. Yanıt vermeyen servis sırayı tıkamasın.
+    private static readonly WebPushClient Client = new(new HttpClient(
+        new SocketsHttpHandler { PooledConnectionLifetime = TimeSpan.FromMinutes(5), ConnectCallback = PublicHttp.ConnectAsync }) { Timeout = TimeSpan.FromSeconds(15) });
+
+    public PushDispatcher(IServiceScopeFactory scopes, VapidKeys keys, AppUrlOptions appUrl, ILogger<PushDispatcher>? log = null)
     {
         _scopes = scopes;
         _keys = keys;
+        _appUrl = appUrl;
         _log = log ?? NullLogger<PushDispatcher>.Instance;
     }
 
     // Test için değiştirilebilir gönderici.
-    public Func<WebPush.PushSubscription, string, VapidDetails, CancellationToken, Task> Sender { get; set; } =
-        async (sub, payload, vapid, ct) => await new WebPushClient().SendNotificationAsync(sub, payload, vapid, ct);
+    public Func<WebPush.PushSubscription, string, Dictionary<string, object>, CancellationToken, Task> Sender { get; set; } =
+        (sub, payload, options, ct) => Client.SendNotificationAsync(sub, payload, options, ct);
 
     public async Task DispatchAsync(PushJob job, CancellationToken ct)
     {
@@ -99,15 +106,31 @@ public class PushDispatcher
         if (subs.Count == 0) return;
 
         var (title, url) = NotificationText.For(job.Type);
-        var payload = System.Text.Json.JsonSerializer.Serialize(new { title, body = job.Message, url });
-        var vapid = new VapidDetails(_keys.Subject, _keys.PublicKey, _keys.PrivateKey);
+        // Bildirimin kimliği adreste gider: dokunulunca okundu sayılır.
+        var path = $"{url}?b={job.NotificationId}";
+        // "web_push" + "notification" iPhone'un kendi biçimidir (Declarative Web Push): service worker
+        // bir nedenle gösteremezse telefon bildirimi kendisi gösterir. Diğerleri sw.js'te okunur.
+        var payload = System.Text.Json.JsonSerializer.Serialize(new
+        {
+            web_push = 8030,
+            notification = new { title, body = job.Message, navigate = _appUrl.Page(path), lang = "tr", dir = "ltr" },
+            path,
+            id = job.NotificationId
+        });
+        var options = new Dictionary<string, object>
+        {
+            ["vapidDetails"] = new VapidDetails(_keys.Subject, _keys.PublicKey, _keys.PrivateKey),
+            ["TTL"] = (int)NotificationText.KeepFor(job.Type).TotalSeconds,
+            // Uykudaki Android telefon normal öncelikli bildirimi dakikalarca bekletebilir.
+            ["headers"] = new Dictionary<string, object> { ["Urgency"] = "high" }
+        };
         var gone = new List<Domain.Entities.PushSubscription>();
 
         foreach (var s in subs)
         {
             try
             {
-                await Sender(new WebPush.PushSubscription(s.Endpoint, s.P256dh, s.Auth), payload, vapid, ct);
+                await Sender(new WebPush.PushSubscription(s.Endpoint, s.P256dh, s.Auth), payload, options, ct);
             }
             catch (WebPushException ex) when (ex.StatusCode is System.Net.HttpStatusCode.NotFound or System.Net.HttpStatusCode.Gone)
             {

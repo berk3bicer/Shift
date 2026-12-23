@@ -64,7 +64,9 @@ public class InvitationService : IInvitationService
         // Eski aktif davet token'larını iptal et: token doğrulama hash üzerinden tek tek
         // bakar, iptal edilmezse her resend bir çalışan davet linki daha bırakır.
         var now = DateTime.UtcNow;
+        // "Şifremi unuttum" anonim uçtan da gelir; orada tenant filtresi hiçbir satırı göstermez.
         var oldTokens = await _db.OneTimeTokens
+            .IgnoreQueryFilters()
             .Where(t => t.UserId == user.Id && t.Purpose == TokenPurpose.Invite
                         && !t.IsUsed && t.ExpiresAt > now)
             .ToListAsync(ct);
@@ -74,7 +76,8 @@ public class InvitationService : IInvitationService
         var rawToken = TokenGenerator.Generate();
         _db.OneTimeTokens.Add(new OneTimeToken
         {
-            // TenantId YOK — çağıranların hepsi tenant bağlamında, interceptor damgalar.
+            // Tenant bağlamında interceptor zaten damgalar; anonim uçta kişinin işletmesi geçerli.
+            TenantId = user.TenantId,
             UserId = user.Id,
             TokenHash = TokenHasher.Hash(rawToken),
             Purpose = TokenPurpose.Invite,

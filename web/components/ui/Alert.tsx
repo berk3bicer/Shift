@@ -7,10 +7,10 @@ import { cn } from "@/lib/cn";
 export type AlertTone = "info" | "success" | "warning" | "danger";
 
 const TONES: Record<AlertTone, { box: string; icon: ReactNode }> = {
-  info: { box: "border-info/20 bg-info-soft text-info-ink", icon: <Info /> },
-  success: { box: "border-success/20 bg-success-soft text-success-ink", icon: <CircleCheck /> },
-  warning: { box: "border-warning/30 bg-warning-soft text-warning-ink", icon: <TriangleAlert /> },
-  danger: { box: "border-danger/20 bg-danger-soft text-danger-ink", icon: <CircleAlert /> },
+  info: { box: "border-line bg-surface text-ink-soft shadow-card", icon: <Info className="text-info" /> },
+  success: { box: "border-success/15 bg-success-soft text-success-ink", icon: <CircleCheck /> },
+  warning: { box: "border-warning/20 bg-warning-soft text-warning-ink", icon: <TriangleAlert /> },
+  danger: { box: "border-danger/15 bg-danger-soft text-danger-ink", icon: <CircleAlert /> },
 };
 
 export function Alert({

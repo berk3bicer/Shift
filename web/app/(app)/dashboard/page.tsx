@@ -1,11 +1,12 @@
 import { Building2 } from "lucide-react";
 import { EmptyState } from "@/components/ui";
-import { getBranches, getMe, getShifts, getTimeOffRequests, getOpenNotes, getShiftNotes, getStaff, getPositions, getPendingAvailabilities, getPendingShiftSwaps, getPendingShiftTrades, getOpenCovers, getChecklistRuns, getPublishReminder, getPulseWeek, getSetupGuide } from "@/lib/api-server";
+import { getBranches, getMe, getShifts, getTimeOffRequests, getOpenNotes, getShiftNotes, getStaff, getPositions, getPendingAvailabilities, getPendingShiftSwaps, getPendingShiftTrades, getOpenCovers, getChecklistRuns, getPublishReminder, getPulseWeek, getSetupGuide, getDaySummary, getTasks, getApprovedTimeOff, getDocumentBoard } from "@/lib/api-server";
 import { selectBranch } from "@/lib/branch";
 import { addDaysIso, mondayOf, nowWallClock, rangeForWeek, todayIso } from "@/lib/date";
-import { isLate } from "@/lib/checklist";
 import { isManager, isOwner } from "@/lib/roles";
 import { firstUnpublishedWeek, weeksToRemind } from "@/lib/publish-reminder";
+import { dayWork, tomorrowText } from "@/lib/day-work";
+import { DocumentState } from "@/lib/types";
 import DashboardBoard from "@/components/dashboard/DashboardBoard";
 
 export const metadata = {
@@ -32,7 +33,7 @@ export default async function DashboardPage() {
   const today = todayIso(); // İşletmenin bugünü (İstanbul) — gece yarısı kaymasın
   // Vardiya saatleri duvar saati (UTC bileşeni = gösterilen saat): gün aralığı da öyle.
   const startOfDay = `${today}T00:00:00.000Z`;
-  const endOfDay = `${addDaysIso(today, 1)}T00:00:00.000Z`;
+  const endOfTomorrow = `${addDaysIso(today, 2)}T00:00:00.000Z`;
 
   // Haftanın tamamı: "dikkat isteyenler" kartı taslak ve açık vardiyaları sayar.
   const monday = mondayOf(new Date(`${today}T00:00:00.000Z`));
@@ -48,11 +49,11 @@ export default async function DashboardPage() {
   })().catch(() => null);
 
   // Paralel Veri Çekimi
-  const [weekShifts, shifts, timeOffs, notes, staff, positions, poolRequests, tradeRequests, availabilityRequests, unpublishedWeek, covers, checklistRuns, openNotes, pulse, guide] = await Promise.all([
+  const [weekShifts, shifts, timeOffs, notes, staff, positions, poolRequests, tradeRequests, availabilityRequests, unpublishedWeek, covers, checklistRuns, openNotes, pulse, guide, summary, tasks, approved, documents] = await Promise.all([
     getShifts(branch.id, week.startIso, week.endIso),
-    getShifts(branch.id, startOfDay, endOfDay),
+    getShifts(branch.id, startOfDay, endOfTomorrow),
     canApprove ? getTimeOffRequests() : [],
-    getShiftNotes(branch.id, addDaysIso(today, -1), today),
+    getShiftNotes(branch.id, addDaysIso(today, -6), today),
     getStaff(),
     getPositions(),
     canApprove ? getPendingShiftSwaps().catch(() => []) : [],
@@ -64,21 +65,38 @@ export default async function DashboardPage() {
     getOpenNotes(branch.id).catch(() => []),
     canApprove ? getPulseWeek(branch.id, monday).catch(() => null) : null,
     isOwner(me.roles) ? getSetupGuide().catch(() => null) : null,
+    getDaySummary(branch.id, today).catch(() => null),
+    getTasks(branch.id).catch(() => []),
+    canApprove ? getApprovedTimeOff(today, addDaysIso(today, 6)).catch(() => []) : [],
+    isOwner(me.roles) ? getDocumentBoard(branch.id).catch(() => null) : null,
   ]);
 
   // Sadece bekleyen (status === 0) izinleri filtrele
   const pendingTimeOffs = timeOffs.filter(t => t.status === 0);
 
+  // İzin kişiye bağlıdır; bu şubede çalışmayanların izni burada bilgi değildir.
+  const here = new Set(staff.filter((s) => s.branchIds.includes(branch.id)).map((s) => s.id));
+  const tomorrowIso = addDaysIso(today, 1);
+  const now = nowWallClock();
+
   return (
     <DashboardBoard 
       branch={branch}
-      todayShifts={shifts}
+      todayShifts={shifts.filter((s) => s.startTime.slice(0, 10) <= today)}
       weekShifts={weekShifts}
       unpublishedWeek={unpublishedWeek}
       covers={covers}
+      noShows={summary?.notClockedIn ?? []}
+      noClockOut={summary?.notClockedOut ?? []}
+      documents={documents?.people.flatMap((p) => p.documents
+        .filter((d) => d.state === DocumentState.Expired || d.state === DocumentState.Expiring)
+        .map((d) => `${p.name}: ${documents.types.find((t) => t.id === d.typeId)?.name ?? "belge"}`)) ?? []}
+      work={dayWork(checklistRuns, tasks, today, now)}
+      tomorrow={{ text: tomorrowText(shifts, today), href: `/schedule?week=${mondayOf(new Date(`${tomorrowIso}T00:00:00Z`))}` }}
+      manager={canApprove}
       outReadings={checklistRuns.reduce((n, r) => n + r.outCount, 0)}
-      lateChecklists={checklistRuns.filter((r) => isLate(r, nowWallClock())).map((r) => r.checklistName)}
       pendingTimeOffs={pendingTimeOffs}
+      approvedTimeOffs={approved.filter((t) => here.has(t.userId))}
       recentNotes={notes}
       openNotes={openNotes}
       struggling={pulse?.watch.map((w) => w.name) ?? []}
@@ -88,7 +106,7 @@ export default async function DashboardPage() {
       poolRequests={poolRequests}
       tradeRequests={tradeRequests}
       guide={guide?.show ? guide : null}
-      canApprove={canApprove}
+      now={now}
       userName={me.name ?? ""}
       todayStr={today}
     />

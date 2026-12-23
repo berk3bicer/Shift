@@ -14,6 +14,17 @@ export class ApiClientError extends Error {
   }
 }
 
+// Bu dosyadaki bütün istekler buradan geçer: bağlantı yoksa tarayıcının İngilizce hatası
+// ("Failed to fetch") yerine ne yapılacağını söyleyen metin ekrana çıkar.
+async function fetch(input: string, init?: RequestInit): Promise<Response> {
+  try {
+    return await globalThis.fetch(input, init);
+  } catch (e) {
+    if (e instanceof DOMException && e.name === "AbortError") throw e;
+    throw new ApiClientError(0, "Bağlantı kurulamadı. İnternetini kontrol edip tekrar dene.");
+  }
+}
+
 // Ortak hata fırlatıcı — !ok ise ProblemDetails'i çözüp ApiClientError atar.
 async function ensureOk(res: Response, fallback: string): Promise<void> {
   if (res.ok) return;
@@ -118,11 +129,13 @@ export async function updatePosition(
 
 // Silme DEĞİL — pasifleştirme (PATCH). Kayıt/geçmiş korunur, login kapanır. Backend
 // self/son-owner/başka-tenant korumaları var → hatayı UI'a taşı.
-export async function deactivateStaff(userId: string): Promise<void> {
+// Dönen sayılar: açığa çıkan başlamamış vardiyalar ve "Atanmamış"a dönen bitmemiş görevler.
+export async function deactivateStaff(userId: string): Promise<{ openedShifts: number; releasedTasks: number }> {
   const res = await fetch(`/api/proxy/api/staff/${userId}/deactivate`, {
     method: "PATCH",
   });
   await ensureOk(res, "Personel pasifleştirilemedi");
+  return res.json();
 }
 
 // E-posta doğrulama bağlantısını yeniden gönder (önceki bağlantı geçersiz olur).
@@ -161,13 +174,13 @@ export async function closeSetupGuide(): Promise<void> {
 
 export async function updateShift(
   shift: ShiftDto,
-  overrides: { startTime?: string; endTime?: string; userId?: string | null },
+  overrides: { startTime?: string; endTime?: string; userId?: string | null; positionId?: string },
 ): Promise<{ warnings: string[] }> {
   const res = await fetch(`/api/proxy/api/shifts/${shift.id}`, {
     method: "PUT",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({
-      positionId: shift.positionId,
+      positionId: overrides.positionId ?? shift.positionId,
       userId: "userId" in overrides ? overrides.userId : shift.userId,
       startTime: overrides.startTime ?? shift.startTime,
       endTime: overrides.endTime ?? shift.endTime,
@@ -717,6 +730,18 @@ export async function decideTimeOffRequest(
   await ensureOk(res, "Karar işlenemedi");
 }
 
+// Bekleyen talebimden vazgeçerim.
+export async function withdrawTimeOffRequest(id: string): Promise<void> {
+  const res = await fetch(`/api/proxy/api/timeoffrequests/mine/${id}/withdraw`, { method: "POST" });
+  await ensureOk(res, "Talep geri çekilemedi");
+}
+
+// Yönetici onaylanmış izni iptal eder; kişiye bildirim gider.
+export async function cancelTimeOff(id: string): Promise<void> {
+  const res = await fetch(`/api/proxy/api/timeoffrequests/${id}/cancel`, { method: "POST" });
+  await ensureOk(res, "İzin iptal edilemedi");
+}
+
 // ── Giriş-Çıkış (Time Clock) ──
 
 // Backend ClockInCommand(BranchId, Method, QrToken). ClockMethod: QR=0 (şube QR'ı okutuldu,
@@ -901,11 +926,14 @@ export async function exportOvertimeCsv(from: string, to: string): Promise<void>
 // AttachmentOwnerType: Task=0, ChecklistRunItem=1, TrainingCard=2.
 // 1) upload-url al → 2) dosyayı (proxy üzerinden) yükle → 3) confirm ile kalıcı kaydet.
 // Anlık önizleme için objectURL döner (reload'da List+downloadUrl ile gelir — Adım C).
+const MAX_PHOTO_BYTES = 15 * 1024 * 1024; // API ile aynı: PhotoRules.MaxBytes
+
 export async function uploadPhoto(
   file: File,
   entityType: "task" | "checklist" | "training",
   entityId: string,
 ): Promise<string> {
+  if (file.size > MAX_PHOTO_BYTES) throw new ApiClientError(413, "Fotoğraf en çok 15 MB olabilir.");
   const ownerType = { task: 0, checklist: 1, training: 2 }[entityType];
 
   const urlRes = await fetch(`/api/proxy/api/attachments/upload-url`, {
@@ -958,6 +986,15 @@ export async function sayThanks(payload: { branchId: string; userId: string; wor
 
 export async function updatePulseSettings(payload: PulseSettingsDto): Promise<void> {
   await ensureOk(await sendJson("/settings", "PUT", payload), "Ayar kaydedilemedi");
+}
+
+export async function updatePayVisibility(showPayToStaff: boolean): Promise<void> {
+  const res = await fetch("/api/proxy/api/overtime/pay-visibility", {
+    method: "PUT",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ showPayToStaff }),
+  });
+  await ensureOk(res, "Ayar kaydedilemedi");
 }
 
 // ── Eğitim kartları ve beceri tablosu ──

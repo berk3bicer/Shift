@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Shift.Application.Features.Attachments;
 using Shift.Infrastructure.Storage;
 
 namespace Shift.API.Controllers;
@@ -22,27 +23,28 @@ public class FilesController : ControllerBase
 
     // Presigned PUT hedefi: client dosyayı buraya yükler (imza doğrulanır).
     [HttpPut]
+    [RequestSizeLimit(PhotoRules.MaxBytes)]
     public async Task<IActionResult> Upload(
         [FromQuery] string key, [FromQuery] long exp, [FromQuery] string sig,
         CancellationToken ct)
     {
-        if (!_local.ValidateSignature(key, exp, sig))
+        if (!_local.ValidateSignature(LocalFileStorage.Write, key, exp, sig))
             return StatusCode(StatusCodes.Status403Forbidden);
 
-        await _local.SaveAsync(key, Request.Body, ct);
-        return Ok();
+        return await _local.SaveAsync(key, Request.Body, ct) ? Ok() : Conflict();
     }
 
     // Presigned GET: client dosyayı buradan görüntüler (imza doğrulanır).
     [HttpGet]
     public IActionResult Download([FromQuery] string key, [FromQuery] long exp, [FromQuery] string sig)
     {
-        if (!_local.ValidateSignature(key, exp, sig))
+        if (!_local.ValidateSignature(LocalFileStorage.Read, key, exp, sig))
             return StatusCode(StatusCodes.Status403Forbidden);
 
         if (!_local.TryOpenRead(key, out var stream, out var contentType))
             return NotFound();
 
+        Response.Headers.XContentTypeOptions = "nosniff";
         return File(stream, contentType);
     }
 }

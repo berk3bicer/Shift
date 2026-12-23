@@ -4,7 +4,7 @@ import { useState } from "react";
 import type { TimeOffRequestDto } from "@/lib/types";
 import { TimeOffStatus } from "@/lib/types";
 import { useOptimisticList } from "@/lib/useOptimisticList";
-import { decideTimeOffRequest } from "@/lib/api-client";
+import { cancelTimeOff, decideTimeOffRequest, withdrawTimeOffRequest } from "@/lib/api-client";
 import { TIME_OFF_STATUS, TIME_OFF_TYPE, metaOr } from "@/lib/status";
 import { formatDayRange } from "@/lib/date";
 import { Check, Palmtree, Plus, X } from "lucide-react";
@@ -70,6 +70,27 @@ export default function TimeOffBoard({
       tone: "danger",
     });
     if (ok) onDecide(req.id, "Reject");
+  }
+
+  // Onaylı izin (yönetici) ya da kendi bekleyen talebim: ikisi de "İptal edildi" olur.
+  async function onCancel(req: TimeOffRequestDto) {
+    const pending = req.status === TimeOffStatus.Pending;
+    const days = formatDayRange(req.startDate, req.endDate);
+    const ok = await confirm({
+      title: pending ? "Talebini geri çekiyor musun?" : "İzin iptal edilsin mi?",
+      description: pending
+        ? `${days} izin talebin kapanır.`
+        : `${req.userFullName ?? "Personel"} ${days} için artık izinli görünmez.${req.userId === currentUserId ? "" : " Kendisine bildirim gider."}`,
+      confirmLabel: pending ? "Geri çek" : "İzni iptal et",
+      cancelLabel: "Vazgeç",
+      tone: "danger",
+    });
+    if (!ok) return;
+    mutate({
+      id: req.id,
+      optimistic: (items) => items.map((r) => (r.id === req.id ? { ...r, status: TimeOffStatus.Cancelled } : r)),
+      run: () => (pending ? withdrawTimeOffRequest(req.id) : cancelTimeOff(req.id)),
+    });
   }
 
   const countOf = (s: TimeOffStatus) => requests.filter((r) => r.status === s).length;
@@ -147,7 +168,17 @@ export default function TimeOffBoard({
                     <div className="flex shrink-0 items-center gap-2 pl-11 sm:pl-0">
                       <Badge tone={status.tone} dot>{status.label}</Badge>
                       {req.status === TimeOffStatus.Pending && !canDecideOwn && req.userId === currentUserId && (
-                        <span className="text-xs text-muted">İşletme sahibi karar verecek</span>
+                        <>
+                          <span className="text-xs text-muted">İşletme sahibi karar verecek</span>
+                          <Button type="button" variant="ghost" size="sm" onClick={() => onCancel(req)}>
+                            Geri çek
+                          </Button>
+                        </>
+                      )}
+                      {req.status === TimeOffStatus.Approved && (canDecideOwn || req.userId !== currentUserId) && (
+                        <Button type="button" variant="ghost" size="sm" onClick={() => onCancel(req)}>
+                          İptal et
+                        </Button>
                       )}
                       {req.status === TimeOffStatus.Pending && (canDecideOwn || req.userId !== currentUserId) && (
                         <>

@@ -7,5 +7,6 @@ public record AppUrlOptions(string BaseUrl)
     public string InviteLink(string rawToken) => $"{BaseUrl.TrimEnd('/')}/davet/{rawToken}";
     public string PasswordResetLink(string rawToken) => $"{BaseUrl.TrimEnd('/')}/sifre-sifirla/{rawToken}";
     public string EmailVerifyLink(string rawToken) => $"{BaseUrl.TrimEnd('/')}/eposta-dogrula/{rawToken}";
+    public string Page(string path) => $"{BaseUrl.TrimEnd('/')}{path}";
     public string SubscriptionLink => $"{BaseUrl.TrimEnd('/')}/abonelik";
 }

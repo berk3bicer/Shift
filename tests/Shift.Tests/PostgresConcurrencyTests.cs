@@ -132,7 +132,7 @@ public class PostgresConcurrencyTests : IClassFixture<PostgresFixture>
             var roles = await db.Roles.ToDictionaryAsync(r => r.Type, r => r.Id);
             User Person(string name, RoleType role)
             {
-                var u = new User { FullName = name, Email = $"{name}@x.com", PasswordHash = "x", IsActive = true, PositionId = position.Id };
+                var u = new User { FullName = name, Email = $"{name}-{Guid.NewGuid():N}@x.com", PasswordHash = "x", IsActive = true, PositionId = position.Id };
                 db.Users.Add(u);
                 db.UserRoles.Add(new UserRole { UserId = u.Id, RoleId = roles[role] });
                 db.UserBranches.Add(new UserBranch { UserId = u.Id, BranchId = branch.Id });
@@ -170,7 +170,7 @@ public class PostgresConcurrencyTests : IClassFixture<PostgresFixture>
         var mail = $"{Guid.NewGuid():N}@x.com";
         await using var anonymous = _pg.Services.CreateAsyncScope();
         var reg = await anonymous.ServiceProvider.GetRequiredService<IMediator>()
-            .Send(new RegisterCommand("Yeni Kafe", 0, "Sahip", mail, "uzun-sifre"));
+            .Send(new RegisterCommand("Yeni Kafe", 0, "Sahip", mail, "uzun-sifre", KvkkText.Version));
         Task<T> Send<T>(IRequest<T> r) => AsAsync(reg.TenantId, reg.UserId, sp => sp.GetRequiredService<IMediator>().Send(r));
         // Yönetim isteği ve arka plan işi: işletme bağlamı yok.
         async Task<T> NoTenant<T>(Func<IServiceProvider, Task<T>> f)
@@ -283,6 +283,22 @@ public class PostgresConcurrencyTests : IClassFixture<PostgresFixture>
             return await db.SaveChangesAsync();
         }));
         Assert.Equal(409, GlobalExceptionHandler.Describe(ex).Status);
+    }
+
+    // Aynı e-posta iki işletmede olamaz: giriş yalnız e-postayla yapılıyor.
+    [PostgresFact]
+    public async Task Ayni_Eposta_Ikinci_Isletmede_Acilamaz()
+    {
+        var (a, b) = (await SeedAsync(), await SeedAsync());
+        var email = $"{Guid.NewGuid():N}@x.com";
+        Task<int> Add(Guid tenant) => AsAsync(tenant, null, async sp =>
+        {
+            var db = sp.GetRequiredService<ShiftDbContext>();
+            db.Users.Add(new User { FullName = "Ayşe", Email = email, PasswordHash = "x" });
+            return await db.SaveChangesAsync();
+        });
+        await Add(a.Tenant);
+        Assert.Equal(409, GlobalExceptionHandler.Describe(await Assert.ThrowsAsync<DbUpdateException>(() => Add(b.Tenant))).Status);
     }
 
     [PostgresFact]

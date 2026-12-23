@@ -1,3 +1,4 @@
+using System.Text.Json.Serialization;
 using MediatR;
 
 namespace Shift.Application.Features.Auth.Register;
@@ -9,7 +10,12 @@ public record RegisterCommand(
     string FullName,
     string Email,
     string Password,
+    string? KvkkVersion,   // onaylanan KVKK metninin sürümü
     string? Phone = null
-) : IRequest<RegisterResult>;
+) : IRequest<RegisterResult>
+{
+    // Sunucu doldurur (AuthController); istek gövdesinden okunmaz.
+    [JsonIgnore] public string? ClientIp { get; init; }
+}
 
 public record RegisterResult(Guid TenantId, Guid UserId);

@@ -1,4 +1,6 @@
 using Microsoft.EntityFrameworkCore;
+using Shift.Application.Common.Exceptions;
+using Shift.Application.Features.TimeOff.Cancel;
 using Shift.Application.Features.TimeOff.Create;
 using Shift.Application.Features.TimeOff.Decide;
 using Shift.Domain.Entities;
@@ -88,6 +90,7 @@ public class TimeOffNotificationTests
         Assert.Equal(1, notifs.Count(n => n.UserId == owner));
         Assert.Equal(0, notifs.Count(n => n.UserId == staff));                    // talep edene YOK
         Assert.All(notifs, n => Assert.Equal(result.TimeOffRequestId, n.RelatedEntityId));
+        Assert.All(notifs, n => Assert.EndsWith(", 1–3 Ağustos için izin istiyor.", n.Message));
     }
 
     // ── CREATE 2) Talep eden aynı zamanda Owner ise kendine bildirim gitmez ──
@@ -140,5 +143,47 @@ public class TimeOffNotificationTests
         Assert.Equal(NotificationType.TimeOffRejected, notif.Type);
         Assert.Equal(reqId, notif.RelatedEntityId);
         Assert.Contains("reddedildi", notif.Message);
+    }
+
+    // ── GERİ ÇEKME ve İPTAL ──
+    private CancelTimeOffHandlers Cancels(Guid who) => new(_db, new FakeCurrentUserProvider { CurrentUserId = who });
+
+    [Fact]
+    public async Task Kisi_Yalniz_Kendi_Bekleyen_Talebini_Geri_Ceker()
+    {
+        await SetupAsync();
+        var staff = await AddUserAsync(_staffRoleId, _branchA);
+        var id = await AddPendingRequestAsync(staff);
+        var req = await _db.TimeOffRequests.SingleAsync();
+
+        await Assert.ThrowsAsync<ForbiddenAccessException>(() => Cancels(Guid.NewGuid()).Handle(new WithdrawTimeOffCommand(id), default));
+        req.Status = TimeOffStatus.Approved;
+        await _db.SaveChangesAsync();
+        await Assert.ThrowsAsync<InvalidOperationException>(() => Cancels(staff).Handle(new WithdrawTimeOffCommand(id), default));
+
+        req.Status = TimeOffStatus.Pending;
+        await _db.SaveChangesAsync();
+        await Cancels(staff).Handle(new WithdrawTimeOffCommand(id), default);
+        Assert.Equal(TimeOffStatus.Cancelled, req.Status);
+        Assert.Empty(await _db.Notifications.ToListAsync());
+    }
+
+    [Fact]
+    public async Task Yonetici_Onayli_Izni_Iptal_Eder_Kisiye_Bildirim_Gider()
+    {
+        await SetupAsync();
+        var staff = await AddUserAsync(_staffRoleId, _branchA);
+        var manager = await AddUserAsync(_managerRoleId, _branchA);
+        var id = await AddPendingRequestAsync(staff);
+        await Assert.ThrowsAsync<InvalidOperationException>(() => Cancels(manager).Handle(new CancelTimeOffCommand(id), default)); // onaylı değil
+
+        var req = await _db.TimeOffRequests.SingleAsync();
+        req.Status = TimeOffStatus.Approved;
+        await _db.SaveChangesAsync();
+        await Cancels(manager).Handle(new CancelTimeOffCommand(id), default);
+
+        Assert.Equal((TimeOffStatus.Cancelled, manager), (req.Status, req.DecidedByUserId));
+        var n = await _db.Notifications.SingleAsync();
+        Assert.Equal((staff, NotificationType.TimeOffCancelled, "1–3 Ağustos iznin iptal edildi."), (n.UserId, n.Type, n.Message));
     }
 }

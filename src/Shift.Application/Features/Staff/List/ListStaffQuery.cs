@@ -19,5 +19,6 @@ public record StaffDto(
     bool InviteAccepted,
     // Kişiye özel saat ücreti (null = pozisyon ücreti geçerli).
     decimal? HourlyRateOverride,
-    Guid[] BranchIds    // çalıştığı/yönettiği şubeler (sahipte boş = hepsi)
+    Guid[] BranchIds,   // çalıştığı/yönettiği şubeler (sahipte boş = hepsi)
+    DateTime? KvkkAcceptedAt // KVKK metnini en son onayladığı an (kıdemliye gösterilmez)
 );

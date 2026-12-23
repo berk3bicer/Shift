@@ -52,20 +52,22 @@ public class PublishWeekHandler
         // ── Etkilenen personeli bul (atanmış olanlar; açık vardiyalar hariç) ──
         // Bir personel haftada birden çok vardiyaya sahip olabilir → Distinct.
         // Her personele TEK özet bildirim (her vardiya için ayrı değil — spam olmasın).
-        var affectedUserIds = draftShifts
+        var affected = draftShifts
             .Where(s => s.UserId.HasValue)
-            .Select(s => s.UserId!.Value)
-            .Distinct()
+            .GroupBy(s => s.UserId!.Value)
             .ToList();
+        // RangeEnd dahil değildir: aralığın son günü bir önceki gündür.
+        var week = DateText.Days(
+            DateOnly.FromDateTime(request.RangeStart), DateOnly.FromDateTime(request.RangeEnd.AddTicks(-1)));
 
-        foreach (var userId in affectedUserIds)
+        foreach (var person in affected)
         {
             _db.Notifications.Add(new Notification
             {
                 // TenantId YOK — interceptor damgalar.
-                UserId = userId,
+                UserId = person.Key,
                 Type = NotificationType.ShiftPublished,
-                Message = "Haftalık vardiya programınız yayınlandı.",
+                Message = $"{week}: {person.Count()} vardiyan yayınlandı.",
                 RelatedEntityId = request.BranchId,  // hangi şube → frontend yönlendirir
                 IsRead = false
             });
@@ -75,6 +77,6 @@ public class PublishWeekHandler
         // Ya hepsi yayınlanır + bildirimler gider, ya hiçbiri (hata olursa rollback).
         await _db.SaveChangesAsync(ct);
 
-        return new PublishWeekResult(draftShifts.Count, affectedUserIds.Count);
+        return new PublishWeekResult(draftShifts.Count, affected.Count);
     }
 }

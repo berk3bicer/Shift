@@ -27,8 +27,8 @@ public class PushController : ControllerBase
     [HttpPost("subscribe")]
     public async Task<IActionResult> Subscribe([FromBody] SubscribeBody body)
     {
-        await _mediator.Send(new SubscribePushCommand(body.Endpoint, body.P256dh, body.Auth, Request.Headers.UserAgent.ToString()));
-        return NoContent();
+        var isNew = await _mediator.Send(new SubscribePushCommand(body.Endpoint, body.P256dh, body.Auth, Request.Headers.UserAgent.ToString()));
+        return Ok(new { isNew });
     }
 
     [HttpPost("unsubscribe")]

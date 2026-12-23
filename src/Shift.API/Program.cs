@@ -59,6 +59,8 @@ builder.Services.AddProblemDetails();
 // Partisyon anahtarı IP: e-posta bazlı olsaydı enumeration koruması delinirdi.
 // İstekler panel sunucusundan (BFF) gelir; gerçek istemci IP'sini ClientIpResolver bulur.
 var bffSecret = builder.Configuration["Bff:SharedSecret"];
+builder.Services.AddSingleton(new FailedLoginLimiter(TimeProvider.System));
+builder.Services.AddSingleton<FailedLoginLimitFilter>();
 builder.Services.AddRateLimiter(options =>
 {
     options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
@@ -66,6 +68,10 @@ builder.Services.AddRateLimiter(options =>
         RateLimitPartition.GetFixedWindowLimiter(
             ClientIpResolver.Resolve(httpContext, bffSecret),
             _ => AuthRateLimitPolicies.StrictWindow()));
+    options.AddPolicy(AuthRateLimitPolicies.AuthInvite, httpContext =>
+        RateLimitPartition.GetFixedWindowLimiter(
+            ClientIpResolver.Resolve(httpContext, bffSecret),
+            _ => AuthRateLimitPolicies.InviteWindow()));
     options.AddPolicy(AuthRateLimitPolicies.AuthLogin, httpContext =>
         RateLimitPartition.GetFixedWindowLimiter(
             ClientIpResolver.Resolve(httpContext, bffSecret),

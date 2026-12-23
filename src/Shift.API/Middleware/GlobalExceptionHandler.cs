@@ -60,6 +60,8 @@ public class GlobalExceptionHandler : IExceptionHandler
             SubscriptionInactiveException => (StatusCodes.Status402PaymentRequired, "Abonelik gerekli", exception.Message),
             ForbiddenAccessException => (StatusCodes.Status403Forbidden, "Yetkisiz erişim", exception.Message),
             InvalidOperationException => (StatusCodes.Status400BadRequest, "Geçersiz işlem", exception.Message),
+            BadHttpRequestException { StatusCode: StatusCodes.Status413PayloadTooLarge } =>
+                (StatusCodes.Status413PayloadTooLarge, "Dosya çok büyük", "Fotoğraf en çok 15 MB olabilir."),
             KeyNotFoundException => (StatusCodes.Status404NotFound, "Bulunamadı", exception.Message),
             // İç hata metni (SQL, dosya yolu) kullanıcıya gösterilmez; günlükte durur.
             _ => (StatusCodes.Status500InternalServerError, "Sunucu hatası", "Beklenmeyen bir hata oluştu. Biraz sonra tekrar deneyin.")

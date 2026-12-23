@@ -79,7 +79,7 @@ public class CreateTaskTests
         Assert.DoesNotContain(notifs, n => n.UserId == creator);     // kendi görevini kendine bildirme
         Assert.All(notifs, n =>
         {
-            Assert.Equal("Pozisyonuna bir görev atandı.", n.Message);
+            Assert.Equal("\"Makineyi temizle\" görevi pozisyonuna verildi.", n.Message);
             Assert.Equal(result.TaskId, n.RelatedEntityId);          // tıkla → göreve git
         });
     }
@@ -114,7 +114,7 @@ public class CreateTaskTests
         var notif = Assert.Single(await _db.Notifications.ToListAsync());
         Assert.Equal(staff, notif.UserId);
         Assert.Equal(NotificationType.TaskAssigned, notif.Type);
-        Assert.Equal("Sana bir görev atandı.", notif.Message);
+        Assert.Equal("\"Makineyi temizle\" görevi sana verildi.", notif.Message);
         Assert.Equal(result.TaskId, notif.RelatedEntityId);
     }
 
@@ -132,6 +132,6 @@ public class CreateTaskTests
 
         var notif = Assert.Single(await _db.Notifications.ToListAsync());
         Assert.Equal(staff, notif.UserId);
-        Assert.Equal("Sana bir görev atandı.", notif.Message);
+        Assert.Equal("\"Makineyi temizle\" görevi sana verildi.", notif.Message);
     }
 }

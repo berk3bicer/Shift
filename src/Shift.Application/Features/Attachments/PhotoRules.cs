@@ -17,6 +17,8 @@ public static class PhotoRules
     {
         if (!string.IsNullOrWhiteSpace(contentType)) return Extensions.GetValueOrDefault(contentType.Trim());
         var ext = Path.GetExtension(fileName ?? "").ToLowerInvariant();
-        return ext == ".jpeg" ? ".jpg" : Extensions.ContainsValue(ext) ? ext : null;
+        return ext == ".jpeg" ? ".jpg" : IsExtension(ext) ? ext : null;
     }
+
+    public static bool IsExtension(string ext) => Extensions.ContainsValue(ext);
 }

@@ -22,7 +22,17 @@ internal static class AttachmentOwner
             _ => false
         };
 
-    // key, bu sahip için üretilmiş prefiks'i taşıyor mu? (başka sahibin key'i geçilemesin)
     public static string KeyPrefix(AttachmentOwnerType type, Guid ownerId)
         => $"{type.ToString().ToLowerInvariant()}/{ownerId:N}/";
+
+    // key, bu sahip için UploadUrl'in ürettiği biçimde mi: prefiks + 32 haneli ad + fotoğraf uzantısı.
+    // Yalnız prefikse bakmak yetmez: "task/<benim>/../<başkası>/foto.jpg" de onunla başlar ve
+    // başka işletmenin fotoğrafını gösterir, sildirir.
+    public static bool OwnsKey(AttachmentOwnerType type, Guid ownerId, string key)
+    {
+        var prefix = KeyPrefix(type, ownerId);
+        if (!key.StartsWith(prefix, StringComparison.Ordinal)) return false;
+        var name = key[prefix.Length..];
+        return name.Length > 32 && Guid.TryParseExact(name[..32], "N", out _) && PhotoRules.IsExtension(name[32..]);
+    }
 }

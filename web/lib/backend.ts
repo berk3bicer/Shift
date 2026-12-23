@@ -15,6 +15,12 @@ export function clientHeaders(incoming: Headers): Record<string, string> {
   return headers;
 }
 
+// Girişte 429: ne kadar bekleneceğini API söyler (ağ sınırı 5, hesap sınırı 15 dakikaya kadar).
+export function tooManyLogins(res: Response): string {
+  const minutes = Math.ceil(Number(res.headers.get("retry-after")) / 60) || 5;
+  return `Çok fazla hatalı deneme yapıldı. ${minutes} dakika sonra tekrar dene.`;
+}
+
 export interface SessionTokens {
   token: string;
   refreshToken: string;

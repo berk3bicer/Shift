@@ -95,4 +95,17 @@ public class CsvBuilderTests
         var text = BodyWithoutBom(bytes);
         Assert.Equal("Personel,Saat\r\n", text);
     }
+
+    // ── 7) Ad alanına yazılmış formül Excel'de çalışmaz; sayılar ve sıradan adlar değişmez ──
+    [Theory]
+    [InlineData("=HYPERLINK(\"http://x\",\"y\")", "\"'=HYPERLINK(\"\"http://x\"\",\"\"y\"\")\"")]
+    [InlineData("@SUM(A1)", "'@SUM(A1)")]
+    [InlineData("+A1", "'+A1")]
+    [InlineData("-2+cmd", "'-2+cmd")]
+    [InlineData("\t=A1", "'\t=A1")]
+    [InlineData("-12.50", "-12.50")]
+    [InlineData("Ayşe-Nur", "Ayşe-Nur")]
+    [InlineData("", "")]
+    public void Formul_Etkisiz_Yazilir(string field, string expected)
+        => Assert.Equal($"Ad\r\n{expected}\r\n", BodyWithoutBom(CsvBuilder.Build(["Ad"], [[field]])));
 }

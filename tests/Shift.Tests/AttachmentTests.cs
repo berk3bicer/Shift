@@ -171,6 +171,43 @@ public class AttachmentTests
                 CancellationToken.None));
     }
 
+    // Kendi prefiksiyle başlayıp ".." ile başka kaydın (başka işletmenin) dosyasına çıkan key geçmez.
+    [Theory]
+    [InlineData("../{0}/{1}.jpg")]
+    [InlineData("../../trainingcard/{0}/{1}.jpg")]
+    [InlineData("{1}.jpg/../../{0}/{1}.jpg")]
+    [InlineData("..\\{0}\\{1}.jpg")]
+    [InlineData("{1}.html")]
+    [InlineData("{1}")]
+    [InlineData("foto.jpg")]
+    [InlineData("")]
+    public async Task Confirm_Disari_Cikan_Ya_Da_Uydurma_Key_Reddedilir(string rest)
+    {
+        var (db, tenantId, branchId, staffId) = await SetupAsync();
+        var taskId = await AddTaskAsync(db, tenantId, branchId);
+        var key = $"task/{taskId:N}/" + string.Format(rest, Guid.NewGuid().ToString("N"), Guid.NewGuid().ToString("N"));
+
+        await Assert.ThrowsAsync<InvalidOperationException>(() => ConfirmHandler(db, staffId).Handle(
+            new ConfirmAttachmentCommand(AttachmentOwnerType.Task, taskId, key, "image/jpeg", "k.jpg"), default));
+        Assert.False(await db.Attachments.AnyAsync());
+    }
+
+    // Eski ya da elle yazılmış bir kayıt böyle bir key taşısa bile depo dosyayı açmaz ve silmez.
+    [Fact]
+    public async Task Depo_Ust_Klasore_Cikan_Keyi_Acmaz_Silmez()
+    {
+        var dir = Path.Combine(Path.GetTempPath(), $"shift-test-{Guid.NewGuid():N}");
+        try
+        {
+            var storage = new LocalFileStorage(Options.Create(new FileStorageOptions { LocalBasePath = dir }));
+            Assert.True(await storage.SaveAsync("task/b/foto.jpg", new MemoryStream([1]), default));
+            Assert.Throws<InvalidOperationException>(() => storage.TryOpenRead("task/a/../b/foto.jpg", out _, out _));
+            await Assert.ThrowsAsync<InvalidOperationException>(() => storage.DeleteAsync("task/a/../b/foto.jpg", default));
+            Assert.True(File.Exists(Path.Combine(dir, "task/b/foto.jpg")));
+        }
+        finally { if (Directory.Exists(dir)) Directory.Delete(dir, true); }
+    }
+
     // ── 5) List: iliştirmeler indirme URL'leriyle gelir ──
     [Fact]
     public async Task List_Indirme_Urlleriyle_Gelir()

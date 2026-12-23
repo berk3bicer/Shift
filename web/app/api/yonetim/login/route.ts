@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { API_BASE_URL, clientHeaders } from "@/lib/backend";
+import { API_BASE_URL, clientHeaders, tooManyLogins } from "@/lib/backend";
 import { setAdminToken } from "@/lib/admin-session";
 import type { ProblemDetails } from "@/lib/types";
 
@@ -18,7 +18,7 @@ export async function POST(req: Request) {
   if (!res.ok) {
     const problem = (await res.json().catch(() => null)) as ProblemDetails | null;
     return NextResponse.json(
-      { title: res.status === 429 ? "Çok fazla deneme yapıldı. 5 dakika sonra tekrar dene." : (problem?.detail ?? "Giriş başarısız.") },
+      { title: res.status === 429 ? tooManyLogins(res) : (problem?.detail ?? "Giriş başarısız.") },
       { status: res.status },
     );
   }

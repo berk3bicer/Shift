@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text;
 
 namespace Shift.Application.Common.Services.Csv;
@@ -5,12 +6,14 @@ namespace Shift.Application.Common.Services.Csv;
 // Saf CSV kurucu — hiçbir şey okumaz/yazmaz, sadece satır listesini CSV metnine çevirir.
 // ShiftRuleChecker / OvertimeCalculator ile aynı felsefe: girdi → çıktı, yan etki yok.
 //
-// İki sorumluluk:
+// Üç sorumluluk:
 //   1) RFC 4180 kaçışı: bir alanda virgül, çift tırnak veya satır sonu varsa alanı
 //      çift tırnağa al, içindeki çift tırnakları ikiye katla. Yoksa bordro satırı kayar
 //      (ör. "Bıçer, Berke" adı iki alana bölünür).
 //   2) UTF-8 BOM: Excel BOM'suz UTF-8 CSV'de Türkçe karakterleri (ş, ğ, ı) bozabilir.
 //      Başa BOM koyunca Excel doğru okur; Logo/Mikro de sorun etmez.
+//   3) Formül: Excel "=", "+", "-", "@" ile başlayan metni çalıştırır. Ad alanına yazılmış
+//      bir formül muhasebecinin bilgisayarında çalışmasın diye başına ' konur. Sayılar aynen kalır.
 public static class CsvBuilder
 {
     // Excel'in UTF-8'i doğru tanıması için başa eklenen byte-order mark.
@@ -43,6 +46,9 @@ public static class CsvBuilder
     private static string Escape(string field)
     {
         field ??= string.Empty;
+        if (field.Length > 0 && "=+-@\t\r\n".Contains(field[0])
+            && !decimal.TryParse(field, NumberStyles.Number, CultureInfo.InvariantCulture, out _))
+            field = "'" + field;
 
         // Virgül, çift tırnak veya satır sonu içeriyorsa sarmalanmalı.
         bool mustQuote = field.Contains(',')

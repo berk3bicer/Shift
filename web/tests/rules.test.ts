@@ -16,6 +16,7 @@ import { myWeeks } from "@/lib/my-weeks";
 import { minBreakMinutes, shiftMinutes } from "@/lib/labor-rules";
 import { buildHoursReport } from "@/lib/hours-report";
 import { payLines, pickMonth, shiftMonth, weeksWithDays } from "@/lib/hours";
+import { MIN_PASSWORD } from "@/lib/password";
 import { isPhone, telHref, whatsappHref } from "@/lib/phone";
 import { audienceText, formatScore, nearestScore, overdueThanks, reasonText } from "@/lib/pulse";
 import { firstUnpublishedWeek, weeksToRemind } from "@/lib/publish-reminder";
@@ -827,4 +828,9 @@ test("ücreti kapatılan yöneticinin menüsünde yalnız Bordro kaybolur", () =
   const pages = (seesPay: boolean) => pagesOf(as("Manager", seesPay ? ALL_PERMISSIONS : ALL_PERMISSIONS & ~Permission.Pay));
   assert.deepEqual(pages(true).filter((h) => !pages(false).includes(h)), ["/payroll"]);
   assert.ok(pages(false).includes("/reports"));
+});
+
+test("en kısa şifre: panel ve API aynı sayıyı ister", () => {
+  const api = readFileSync(new URL("../../src/Shift.Application/Common/Services/PasswordRules.cs", import.meta.url), "utf8");
+  assert.equal(Number(api.match(/MinLength = (\d+)/)?.[1]), MIN_PASSWORD);
 });

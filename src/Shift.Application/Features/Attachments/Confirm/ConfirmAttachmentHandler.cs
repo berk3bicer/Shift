@@ -25,8 +25,7 @@ public class ConfirmAttachmentHandler
             throw new InvalidOperationException("İliştirilecek kayıt bulunamadı.");
 
         // Key gerçekten BU sahip için mi üretilmiş? (başka sahibin/uydurma key'i geçilemesin)
-        var prefix = AttachmentOwner.KeyPrefix(request.OwnerType, request.OwnerId);
-        if (!request.StorageKey.StartsWith(prefix, StringComparison.Ordinal))
+        if (!AttachmentOwner.OwnsKey(request.OwnerType, request.OwnerId, request.StorageKey))
             throw new InvalidOperationException("Object key bu kayda ait değil.");
 
         if (request.OwnerType == AttachmentOwnerType.TrainingCard && await _db.Attachments.CountAsync(

@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Shift.Application.Common;
 using Shift.Application.Common.Services;
+using Shift.Application.Features.Auth.AcceptInvite;
 using Shift.Application.Features.Auth.ForgotPassword;
 using Shift.Application.Features.Auth.ResetPassword;
 using Shift.Domain.Entities;
@@ -203,5 +204,15 @@ public class PasswordResetTests
 
         var session = await db.RefreshTokens.IgnoreQueryFilters().SingleAsync(rt => rt.UserId == user.Id);
         Assert.True(session.IsRevoked); // şifre değişti → eski oturum güvenilmez
+    }
+
+    // Kayıt, davet ve sıfırlama aynı en kısa şifreyi ister.
+    [Theory]
+    [InlineData("1234567", false)]
+    [InlineData("12345678", true)]
+    public void Yeni_Sifre_Her_Yerde_En_Az_Sekiz_Karakter(string password, bool ok)
+    {
+        Assert.Equal(ok, new ResetPasswordValidator().Validate(new ResetPasswordCommand("t", password)).IsValid);
+        Assert.Equal(ok, new AcceptInviteValidator().Validate(new AcceptInviteCommand("t", password, KvkkText.Version)).IsValid);
     }
 }

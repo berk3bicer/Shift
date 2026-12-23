@@ -1,6 +1,8 @@
 @import "tailwindcss";
 /* taste-skill denetim klasörü (Chrome profili, soket dosyaları): Tailwind taramasın, Turbopack çöker. */
 @source not "../.taste-skill";
+/* Yan tutulan telefon: genişlik tablet kadar ama yükseklik kısa. */
+@custom-variant short (@media (max-height: 30rem));
 
 /* Shiftle pazarlama — tasarım sistemi v3 (bkz. marketing/TASARIM.md).
    Fikir: ürünün kendisi vitrin. Beyaz zemin, espresso metin, crema yalnız aksan;
@@ -21,11 +23,12 @@
   --color-crema-ink: #8a4b08;       /* crema bağlamında okunacak metin gerekirse */
   --color-focus: #b45309;           /* odak halkası — milk üstünde 5.0, espresso üstünde 3.5 (WCAG 1.4.11 ≥ 3) */
 
-  /* Pozisyon renkleri — ürün minyatürlerinde vardiya şeridi */
-  --color-pos-barista: #3b6fd8;
-  --color-pos-kasiyer: #2f9e5a;
-  --color-pos-komi: #e08a1e;
-  --color-pos-mudur: #7c5ce0;
+  /* Pozisyon renkleri: panelin Pantone paletinden (web/lib/position-color.ts), vardiya kutusunun dolu rengi */
+  --color-pos-barista: #0f4c81;
+  --color-pos-garson: #a43555;
+  --color-pos-kasiyer: #227450;
+  --color-pos-komi: #d69c2f;
+  --color-pos-mudur: #5f4b8b;
 
   /* Durum (ürün minyatürleri; panel ile aynı) */
   --color-ok: #2f6b41;
@@ -52,6 +55,13 @@
   --text-h3--font-weight: 650;
   --text-lead: clamp(1.0625rem, 1.4vw, 1.25rem);
   --text-lead--line-height: 1.6;
+  /* Inter tek eksenle (ağırlık) iner; büyüdükçe açılan harf aralığını bu değerler kapatır.
+     Bricolage başlıklarda uygulanmaz (.font-display → --fit: normal). */
+  --text-lead--letter-spacing: calc(0.82px - 0.0554em);
+  --text-base--letter-spacing: var(--fit, -0.0048em);
+  --text-lg--letter-spacing: var(--fit, -0.0096em);
+  --text-xl--letter-spacing: var(--fit, -0.0144em);
+  --text-2xl--letter-spacing: var(--fit, -0.024em);
 
   --shadow-frame: 0 1px 0 rgb(36 23 15 / 0.04), 0 24px 60px -28px rgb(36 23 15 / 0.28),
     0 8px 24px -16px rgb(36 23 15 / 0.18);
@@ -71,13 +81,32 @@
   interpolate-size: allow-keywords; /* <details> yükseklik animasyonu */
 }
 
+/* Pozisyon tonu: öğe --tone taşır (parts.tsx toneStyle). Panelle aynı karışımlar. */
+@utility bg-tone {
+  background-color: var(--tone);
+}
+@utility bg-tone-soft {
+  background-color: color-mix(in oklab, var(--tone) 16%, #fff);
+}
+@utility text-tone-ink {
+  color: color-mix(in oklab, var(--tone) 55%, #1c1713);
+}
+
 @layer base {
   * {
     border-color: var(--line);
   }
+  .font-display {
+    --fit: normal;
+  }
+  /* Bölümün üst boşluğu sabit çubuktan kısa: bağlantıyla gelince başlık çubuğun altında kalmasın. */
+  section[id] {
+    scroll-margin-top: 3rem;
+  }
   html {
     color-scheme: light;
     -webkit-text-size-adjust: 100%;
+    -webkit-tap-highlight-color: rgb(245 158 11 / 0.22);
   }
   body {
     background: var(--milk);
@@ -331,7 +360,7 @@
 @theme inline {
   --color-night: #170e08;
   --color-terra: #9a3f1d;
-  --text-mega: clamp(2.875rem, 7.4vw, 6.75rem);
+  --text-mega: clamp(2.125rem, max(7.4vw, min(10.4vw, 2.875rem)), 6.75rem);
   --text-mega--line-height: 0.96;
   --text-mega--letter-spacing: -0.04em;
   --text-mega--font-weight: 750;
@@ -721,9 +750,9 @@
   }
 }
 .pop {
-  animation: pop 500ms var(--ease-settle) both;
+  animation: pop-in 500ms var(--ease-settle) both;
 }
-@keyframes pop {
+@keyframes pop-in {
   from {
     opacity: 0;
     scale: 0.4;
@@ -764,6 +793,15 @@
 @keyframes grow-y {
   from {
     transform: scaleY(0);
+  }
+}
+.grow-x {
+  transform-origin: left;
+  animation: grow-x 900ms var(--ease-settle) both;
+}
+@keyframes grow-x {
+  from {
+    transform: scaleX(0);
   }
 }
 .ghost-icon {
@@ -840,6 +878,7 @@
   .sweep,
   .travel,
   .grow-y,
+  .grow-x,
   .ghost-icon,
   .arc45 {
     animation: none;
@@ -899,6 +938,9 @@
   appearance: none;
   background: transparent;
   opacity: 0;
+  pointer-events: none; /* klavye ve ekran okuyucu için; fare ve parmak .compare üstünde */
+}
+.compare {
   cursor: ew-resize;
   touch-action: pan-y;
 }
@@ -915,7 +957,7 @@
 /* ── Akış: bölümler tek sayfa gibi aksın ────────────────────────────────── */
 .thread-line {
   width: 3px;
-  height: 6rem;
+  height: clamp(3.5rem, 12vw, 6rem);
   border-radius: 9999px;
   background: linear-gradient(transparent, var(--color-crema));
   transform-origin: top;
@@ -952,5 +994,202 @@ main section.bg-foam {
   main section.bg-foam {
     margin-inline: 0.75rem;
     border-radius: 2.5rem;
+  }
+}
+
+/* ── Canlı ürün parçaları ───────────────────────────────────────────────────
+   `.act` öğesi, sahnesi görününce sırası gelince (--at) yerine oturur. Sahne: .story-screen (is-on)
+   ya da [data-rise] / [data-play] (Rise.tsx data-wait'i kaldırınca). JS yoksa veya hareket
+   kapalıysa bitmiş hâl görünür. Sahne kapanırken önce sahne solar, parçalar sonra başa döner. */
+.act {
+  transition: opacity 420ms var(--ease-out), transform 620ms var(--ease-settle);
+  transition-delay: var(--at, 0ms);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .story-screen:not(.is-on) .act,
+  [data-wait] .act {
+    opacity: 0;
+    transform: translateY(14px);
+    transition-duration: 0s;
+    transition-delay: 500ms;
+  }
+  .story-screen:not(.is-on) .act-left,
+  [data-wait] .act-left {
+    transform: translateX(-2.5rem);
+  }
+  .story-screen:not(.is-on) .act-pop,
+  [data-wait] .act-pop {
+    transform: scale(0.5);
+  }
+  .story-screen:not(.is-on) .act-grow-x,
+  [data-wait] .act-grow-x {
+    opacity: 1;
+    transform: scaleX(0);
+  }
+  .story-screen:not(.is-on) .act-grow-y,
+  [data-wait] .act-grow-y {
+    opacity: 1;
+    transform: scaleY(0);
+  }
+  /* Kâğıt masaya uzanır, saat çizgisi güne doğru yürür. */
+  .story-screen:not(.is-on) .act-sheet,
+  [data-wait] .act-sheet {
+    transform: translateY(45%) rotate(9deg);
+  }
+  .story-screen:not(.is-on) .act-now,
+  [data-wait] .act-now {
+    opacity: 1;
+    transform: translateX(0);
+  }
+  /* Yerini bir sonrakine bırakan parça: önce görünür, sırası gelince solar. */
+  .story-screen:not(.is-on) .act-out,
+  [data-wait] .act-out {
+    opacity: 1;
+    transform: none;
+  }
+}
+.act-grow-x {
+  transform-origin: left;
+}
+.act-grow-y {
+  transform-origin: bottom;
+}
+.act-sheet {
+  transform: rotate(-2.5deg);
+  transition-duration: 700ms, 1100ms;
+}
+.act-now {
+  transform: translateX(var(--to));
+  transition-duration: 0s, 1800ms;
+}
+.act-out {
+  opacity: 0;
+}
+[data-wait]:not([data-rise]) {
+  opacity: 1;
+  translate: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .act {
+    transition: none;
+  }
+}
+
+/* Kahraman çizelgesi: yayınlanınca haftanın üstünden bir ışık geçer; gösterim imleci. */
+.publish-sweep {
+  position: absolute;
+  inset: 0;
+  z-index: 15;
+  pointer-events: none;
+  background: linear-gradient(100deg, transparent 30%, rgb(245 158 11 / 0.35) 50%, transparent 70%);
+  animation: publish-sweep 1100ms var(--ease-settle) both;
+}
+@keyframes publish-sweep {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(100%);
+  }
+}
+.demo-hand {
+  position: absolute;
+  left: 0;
+  top: 0;
+  z-index: 30;
+  pointer-events: none;
+  opacity: 0;
+  transition: transform var(--t, 800ms) cubic-bezier(0.6, 0, 0.2, 1), opacity 240ms ease-out;
+}
+.demo-hand svg {
+  transition: scale 160ms var(--ease-out);
+  transform-origin: 4px 4px;
+}
+.demo-hand[data-down] svg {
+  scale: 0.82;
+}
+@media (prefers-reduced-motion: reduce) {
+  .publish-sweep,
+  .demo-hand {
+    display: none;
+  }
+}
+
+/* Personel telefonu: kod okunur, giriş ekranı gelir. Seçili başlığın açıklaması açılır. */
+.scan-view {
+  animation: scan-out 320ms 1500ms ease-out both;
+}
+.scan-done {
+  animation: fade 320ms 1500ms ease-out both;
+}
+.scan-tick {
+  animation: pop-in 500ms 1650ms var(--ease-settle) both;
+}
+@keyframes scan-out {
+  to {
+    opacity: 0;
+  }
+}
+.fold {
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  visibility: hidden;
+  transition: grid-template-rows 280ms var(--ease-out), opacity 200ms ease-out, visibility 0s 280ms;
+}
+.fold-open {
+  grid-template-rows: 1fr;
+  opacity: 1;
+  visibility: visible;
+  transition-delay: 0s;
+}
+@media (prefers-reduced-motion: reduce) {
+  .scan-view {
+    display: none;
+  }
+  .scan-done,
+  .scan-tick,
+  .fold {
+    animation: none;
+    transition: none;
+  }
+}
+
+/* Küçük işler karoları: üzerine gelince ürün parçası yükselir. Dar ekranda yana kayan şerit. */
+.bento-piece {
+  transition: translate 400ms var(--ease-settle);
+}
+/* Yana kayan şerit: çubuk gizli (gösterge var), kayma sayfanın geri hareketini tetiklemez. */
+.strip {
+  scrollbar-width: none;
+  overscroll-behavior-x: contain;
+}
+@media (hover: hover) and (pointer: fine) {
+  .bento:hover .bento-piece {
+    translate: 0 -8px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .bento-piece {
+    transition: none;
+  }
+}
+
+/* Panel örneği telefonda: ekran küçülmez, dar yerleşime geçer; yazılar da okunacak boya çıkar. */
+@container panel (max-width: 30rem) {
+  .text-\[10px\] {
+    font-size: 11.5px;
+  }
+  .text-\[11px\] {
+    font-size: 12.5px;
+  }
+  .text-\[12px\] {
+    font-size: 13.5px;
+  }
+  .text-\[13px\] {
+    font-size: 14px;
+  }
+  .text-\[15px\] {
+    font-size: 17px;
   }
 }

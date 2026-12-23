@@ -7,7 +7,7 @@ export const WHY_CARDS = [
   {
     icon: "Scale",
     title: "İş Kanunu'na göre mesai",
-    detail: "Fazla mesai, gece/tatil çarpanı, günlük 11s / haftalık 45s limiti otomatik. Başka coğrafyanın kurallarına göre değil, buraya göre.",
+    detail: "Fazla mesai, gece/tatil çarpanı, günlük 11 saat ve haftalık 45 saat sınırı otomatik. Başka coğrafyanın kurallarına göre değil, buraya göre.",
     badge: "Türkiye'ye göre",
   },
   {
@@ -87,13 +87,16 @@ export const TRIAL_NOTE = "30 gün ücretsiz. Kart bilgisi istemiyoruz.";
 
 // Her şubede açık olanlar. Yalnız bugün çalışan özellik yazılır.
 export const INCLUDED = [
-  "Haftalık çizelge",
-  "Vardiya havuzu ve takas",
+  "Haftalık çizelge ve hafta şablonları",
+  "Çizelgeyi yazdırma ve paylaşma",
+  "Vardiya havuzu, takas ve yerine kişi bulma",
   "Görevler ve kontrol listeleri",
   "Telefondan ve QR ile giriş-çıkış",
   "Fazla mesai ve bordro özeti",
   "İzin ve müsaitlik",
+  "Personelin kendi saat ekranı",
   "Vardiya defteri",
+  "Hijyen defteri",
   "Vardiya sonu sorusu ve teşekkür",
   "Eğitim kartları ve beceri tablosu",
   "Personel belge takibi",
@@ -104,7 +107,7 @@ export const INCLUDED = [
 
 // Spec 2.3 / 10.3 / 12.1 — güven unsurları.
 export const TRUST = [
-  { title: "İş Kanunu uyumlu", detail: "Günlük 11s, haftalık 45s limiti; fazla mesai %50 zamlı — otomatik hesap ve uyarı." },
-  { title: "Veriler işletmene özel", detail: "Her işletme yalnızca kendi verisini görür; ücret ve bordro yöneticilerle sınırlıdır." },
+  { title: "İş Kanunu uyumlu", detail: "Günlük 11 saat ve haftalık 45 saat sınırı; fazla mesai %50 zamlı, otomatik hesap ve uyarı." },
+  { title: "Veriler işletmene özel", detail: "Her işletme yalnızca kendi verisini görür; bordroyu yalnız yöneticiler açar." },
   { title: "Türkçe, kafe diliyle", detail: "Arayüz ve jargon kafe operasyonuna göre kalibre — 10 dakikada başla." },
 ];

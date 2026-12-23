@@ -1,11 +1,14 @@
 import clsx from "clsx";
+import { Face } from "@/components/product/PulseScreen";
 
 // Modül kartlarındaki küçük görseller (dekoratif). Üst öğenin `group` hover/focus'una tepki verir.
 const move = "transition-[translate,background-color,scale] duration-300 ease-[var(--ease-out)] motion-reduce:transition-none";
 
 export default function MiniVisual({ slug }: { slug: string }) {
   return (
-    <div aria-hidden="true" className="flex h-32 items-center justify-center overflow-hidden rounded-xl bg-foam px-4">
+    <div aria-hidden="true" className="flex h-24 items-center justify-center overflow-hidden rounded-xl bg-foam sm:h-32 sm:px-4">
+      {/* Telefonda kartlar iki sütun: çizim aynı kalır, bütün olarak küçülür. */}
+      <div className="flex w-56 shrink-0 items-center justify-center max-sm:scale-[0.58] max-[22rem]:scale-[0.46]">
       {slug === "vardiya" && (
         <div className="grid w-full max-w-56 grid-cols-5 gap-1.5">
           {["bg-pos-barista", "bg-pos-kasiyer", "bg-pos-komi", "bg-pos-mudur", "bg-pos-barista"].map((c, i) => (
@@ -42,6 +45,42 @@ export default function MiniVisual({ slug }: { slug: string }) {
           <span className="flex size-12 items-center justify-center rounded-full bg-milk font-semibold text-espresso">S</span>
         </div>
       )}
+      {slug === "egitim-beceri" && (
+        <div className="grid grid-cols-4 gap-1.5">
+          {[1, 1, 0, 1, 1, 0, 0, 1, 0, 1, 1, 1].map((v, i) => (
+            <span key={i} className={clsx("flex size-7 items-center justify-center rounded-md", move, v ? "bg-ok" : "border border-line-strong bg-milk group-hover:bg-ok group-focus-visible:bg-ok")}>
+              <span className="h-2.5 w-1.5 -translate-y-px rotate-45 border-b-2 border-r-2 border-milk" />
+            </span>
+          ))}
+        </div>
+      )}
+      {slug === "belge-takibi" && (
+        <div className="relative h-24 w-20 rounded-lg border border-line-strong bg-milk p-3">
+          {[80, 60, 70].map((w, i) => <span key={i} className="mb-2 block h-1.5 rounded-full bg-line-strong" style={{ width: `${w}%` }} />)}
+          <span className={clsx("absolute -bottom-2 -right-3 flex size-11 items-center justify-center rounded-full bg-crema group-hover:scale-125 group-focus-visible:scale-125", move)}>
+            <span className="h-4 w-2 -translate-y-0.5 rotate-45 border-b-[3px] border-r-[3px] border-espresso" />
+          </span>
+        </div>
+      )}
+      {slug === "nabiz-takdir" && (
+        <div className="flex items-end gap-2">
+          {[2, 4, 3, 5].map((s, i) => (
+            <span key={i} className={clsx("flex size-12 items-center justify-center rounded-full bg-milk", move, i === 3 && "group-hover:-translate-y-3 group-focus-visible:-translate-y-3")}>
+              <Face score={s} className="size-7" />
+            </span>
+          ))}
+        </div>
+      )}
+      {slug === "raporlar" && (
+        <div className="w-full max-w-56 space-y-2">
+          {([["bg-pos-barista", 92], ["bg-pos-kasiyer", 74], ["bg-pos-komi", 84], ["bg-pos-mudur", 58]] as const).map(([c, w], i) => (
+            <span key={c} className="flex h-4 gap-0.5" style={{ width: `${w}%` }}>
+              <span className={clsx("h-full flex-1 origin-left rounded-l", c, move, i !== 0 && "rounded-r")} />
+              {i === 0 && <span className={clsx("h-full w-5 origin-left rounded-r bg-espresso group-hover:scale-x-150 group-focus-visible:scale-x-150", move)} />}
+            </span>
+          ))}
+        </div>
+      )}
       {slug === "stok-tedarik" && (
         <div className="flex h-20 items-end gap-2 border-b-2 border-line-strong">
           {[14, 11, 4, 16, 9].map((h, i) => (
@@ -59,6 +98,7 @@ export default function MiniVisual({ slug }: { slug: string }) {
           <span className={clsx("absolute -inset-0.5 origin-left rounded-lg border-2 border-espresso bg-foam-2/80 group-hover:scale-x-25 group-focus-visible:scale-x-25", move)} />
         </div>
       )}
+      </div>
     </div>
   );
 }

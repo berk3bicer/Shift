@@ -9,7 +9,7 @@ export default function Footer() {
   return (
     <footer className="stage px-2 pb-2 text-milk sm:px-3 sm:pb-3">
       <div className="rounded-[1.75rem] bg-night sm:rounded-[2.5rem]">
-        <div className="mx-auto w-full max-w-[1200px] px-5 py-12 sm:px-8 sm:py-16">
+        <div className="mx-auto w-full max-w-[1200px] px-5 py-10 sm:px-8 sm:py-16">
           <div className="grid gap-10 lg:grid-cols-[1.4fr_2fr]">
             <div className="max-w-xs">
               <Link href="/" className="inline-flex min-h-11 items-center gap-2" aria-label="Shiftle ana sayfa">
@@ -20,7 +20,7 @@ export default function Footer() {
                 Kafe ve restoran ekibin için vardiya, görev ve mesai tek yerde.
               </p>
             </div>
-            <nav aria-label="Alt menü" className="grid gap-8 sm:grid-cols-3">
+            <nav aria-label="Alt menü" className="grid grid-cols-2 gap-x-5 gap-y-8 sm:grid-cols-3 sm:gap-8 [&>:first-child]:row-span-2 sm:[&>:first-child]:row-span-1">
               <Col title="Modüller" links={MODULE_PAGES.map((m) => [m.name, `/moduller/${m.slug}`])} />
               <Col
                 title="Shiftle"
@@ -41,7 +41,7 @@ export default function Footer() {
               />
             </nav>
           </div>
-          <div className="mt-12 flex flex-col gap-2 border-t border-espresso-line pt-6 text-sm text-foam-ink sm:flex-row sm:justify-between">
+          <div className="mt-8 sm:mt-12 flex flex-col gap-2 border-t border-espresso-line pt-6 text-sm text-foam-ink sm:flex-row sm:justify-between">
             <p>© 2026 Shiftle</p>
           </div>
         </div>
@@ -58,7 +58,7 @@ function Col({ title, links }: { title: string; links: string[][] }) {
         {links.map(([label, href]) => (
           <li key={href}>
             {/* Telefonda 44px dokunma alanı. */}
-            <Link href={href} className="inline-flex min-h-11 items-center text-[0.9375rem] text-foam-ink transition-colors hover:text-milk sm:min-h-0">
+            <Link href={href} className="inline-flex min-h-11 items-center text-[0.9375rem] leading-snug text-foam-ink transition-colors hover:text-milk sm:min-h-0">
               <span className="link-draw">{label}</span>
             </Link>
           </li>

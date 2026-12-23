@@ -1,5 +1,6 @@
 import { BedDouble, Scale, ShieldCheck } from "lucide-react";
 import { Section, SectionHeading } from "@/components/ui";
+import { at } from "@/components/product/parts";
 
 // "Kurallar senin aklında değil, sistemde": solda mesai özeti fişi (net tipografi + çizgiler),
 // sağda üç kural (kart değil liste). Tutarlar örnek hesaptır (saat ücreti ₺200).
@@ -23,7 +24,7 @@ const RULES = [
   {
     icon: ShieldCheck,
     title: "Personel verisi",
-    text: "Ücret ve bordroyu yalnızca sahip ve yöneticiler görür; her işletme yalnızca kendi verisine ulaşır.",
+    text: "Bordroyu sahip ve yöneticiler açar, saat ücretini yalnız sahip değiştirir. Personel sadece kendi saatini, izin verirsen kendi kazancını görür.",
   },
 ];
 
@@ -35,8 +36,8 @@ export default function Compliance() {
         lead="Shiftle mesaiyi 4857 sayılı İş Kanunu'na göre baştan kurgular; uyarıları plan yayınlanmadan görürsün."
       />
 
-      <div className="mt-14 grid items-start gap-12 lg:grid-cols-[1.1fr_1fr] lg:gap-20">
-        <div className="rounded-2xl border border-line bg-milk p-6 font-sans shadow-frame sm:p-8">
+      <div className="mt-8 grid items-start gap-8 sm:mt-14 sm:gap-12 lg:grid-cols-[1.1fr_1fr] lg:gap-20">
+        <div data-play className="rounded-2xl border border-line bg-milk p-5 font-sans shadow-frame sm:p-8">
           <div className="flex items-start justify-between gap-4 border-b border-line pb-5">
             <div>
               <p className="text-lg font-semibold text-espresso">Elif Şahin</p>
@@ -46,8 +47,8 @@ export default function Compliance() {
           </div>
 
           <dl className="divide-y divide-line">
-            {ROWS.map((r) => (
-              <div key={r.label} className="flex items-baseline justify-between gap-6 py-4">
+            {ROWS.map((r, i) => (
+              <div key={r.label} className="act flex items-baseline justify-between gap-6 py-4" style={at(200 + i * 380)}>
                 <div className="min-w-0">
                   <dt className="text-[0.9375rem] font-medium text-espresso">{r.label}</dt>
                   <dd className="mt-0.5 text-sm text-muted">{r.detail}</dd>
@@ -59,7 +60,7 @@ export default function Compliance() {
 
           <div className="flex items-baseline justify-between gap-6 border-t-2 border-espresso pt-5">
             <p className="text-base font-semibold text-espresso">Toplam</p>
-            <p className="text-2xl font-bold tabular-nums tracking-[-0.02em] text-espresso">₺38.640,00</p>
+            <p className="act act-pop text-2xl font-bold tabular-nums tracking-[-0.02em] text-espresso" style={at(1500)}>₺38.640,00</p>
           </div>
           <p className="mt-4 text-xs text-muted">Örnek hesap. Tutarlar saat ücretine göre değişir.</p>
         </div>

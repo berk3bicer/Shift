@@ -22,15 +22,15 @@ export default function ChaosOpening() {
   const [tidy, setTidy] = useState(false);
   return (
     <Shell className="bg-night stage">
-      <Container className="grid items-center gap-12 py-14 text-milk sm:py-20 lg:grid-cols-2">
+      <Container className="grid items-center gap-8 py-9 text-milk sm:gap-12 sm:py-20 lg:grid-cols-2">
         <div className="min-w-0">
           <h1 className="break-words font-display text-[clamp(2.5rem,6vw,5.5rem)] font-extrabold leading-[0.98] tracking-[-0.04em]">
             <Words text="Vardiya mesajda, puantaj defterde, liste kimde?" accent="liste kimde?" />
           </h1>
-          <p className="anim-enter mt-6 max-w-[50ch] text-lead text-foam-ink" style={{ animationDelay: "500ms" }}>
+          <p className="anim-enter mt-5 sm:mt-6 max-w-[50ch] text-lead text-foam-ink" style={{ animationDelay: "300ms" }}>
             Kafe dağınıklıktan yorulur, işten değil. Shiftle aynı soruların cevabını tek yere koyar, Türkiye&apos;nin mesai kurallarıyla.
           </p>
-          <div className="anim-enter mt-8 flex flex-col gap-3 sm:flex-row" style={{ animationDelay: "600ms" }}>
+          <div className="anim-enter mt-6 sm:mt-8 flex flex-col gap-3 sm:flex-row" style={{ animationDelay: "380ms" }}>
             <ButtonLink href={REGISTER_URL} variant="on-dark" size="lg">Ücretsiz başla</ButtonLink>
             <button
               type="button"
@@ -44,7 +44,7 @@ export default function ChaosOpening() {
           <p className="mt-4 text-sm text-foam-ink">Mesajlar temsilidir.</p>
         </div>
 
-        <ul aria-live="polite" className="relative h-[34rem] min-w-0">
+        <ul aria-live="polite" className="relative h-[30rem] min-w-0 sm:h-[34rem]">
           {MSGS.map((m, i) => (
             <li
               key={m.tidy}

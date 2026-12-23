@@ -1,44 +1,53 @@
-import type { ReactNode } from "react";
+import type { CSSProperties, ReactNode } from "react";
 import clsx from "clsx";
 
 // Ürün minyatürlerinin ortak küçük parçaları. Statik, sunucu-güvenli (hook/Date/random yok).
 // Renkler gerçek panelin (web/app/globals.css) değerleriyle birebir: ink #1c1713, faint #7f756a,
 // subtle #f5f2ee, sidebar #f4f1ec, canvas #faf8f5.
 
-export type Position = "Barista" | "Kasiyer" | "Komi" | "Müdür";
+export type Position = "Barista" | "Garson" | "Kasiyer" | "Komi" | "Müdür";
 
-export const POS_BG: Record<Position, string> = {
-  Barista: "bg-pos-barista",
-  Kasiyer: "bg-pos-kasiyer",
-  Komi: "bg-pos-komi",
-  Müdür: "bg-pos-mudur",
+const TONE: Record<Position, string> = {
+  Barista: "#0f4c81",
+  Garson: "#a43555",
+  Kasiyer: "#227450",
+  Komi: "#d69c2f",
+  Müdür: "#5f4b8b",
 };
+export const POSITIONS = Object.keys(TONE) as Position[];
+
+/** Öğeye pozisyonun rengini verir; bg-tone, bg-tone-soft ve text-tone-ink bunu okur. */
+export const toneStyle = (pos: Position) => ({ "--tone": TONE[pos] }) as CSSProperties;
 
 export const PEOPLE: Record<string, Position> = {
   "Elif Şahin": "Barista",
+  "Emre Doğan": "Barista",
+  "Ece Demirtaş": "Garson",
+  "Selin Arslan": "Kasiyer",
   "Mert Aydın": "Kasiyer",
   "Deniz Koç": "Komi",
-  "Zeynep Ateş": "Müdür",
   "Hakan Yıldız": "Komi",
-  "Selin Arslan": "Kasiyer",
-  "Emre Doğan": "Barista",
+  "Zeynep Ateş": "Müdür",
 };
+
+/** Sahnedeki sırası gelince oynayan parça: `<li {...act(300)}>` (globals.css .act). */
+export const at = (ms: number, extra?: CSSProperties) => ({ "--at": `${ms}ms`, ...extra }) as CSSProperties;
 
 export function PageHead({ title, sub, children }: { title: string; sub?: string; children?: ReactNode }) {
   return (
     <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
       <div>
         <p className="text-[15px] font-semibold leading-tight tracking-[-0.01em] text-[#1c1713]">{title}</p>
-        {sub && <p className="mt-0.5 text-[10px] text-muted">{sub}</p>}
+        {sub && <p className="mt-0.5 text-[11px] text-muted">{sub}</p>}
       </div>
       {children && <div className="flex items-center gap-1.5">{children}</div>}
     </div>
   );
 }
 
-export function Card({ className, children }: { className?: string; children: ReactNode }) {
+export function Card({ className, children, style }: { className?: string; children: ReactNode; style?: CSSProperties }) {
   return (
-    <div className={clsx("rounded-lg border border-line bg-white shadow-[var(--shadow-chip)]", className)}>
+    <div className={clsx("rounded-lg border border-line bg-white shadow-[var(--shadow-chip)]", className)} style={style}>
       {children}
     </div>
   );
@@ -48,7 +57,7 @@ export function PrimaryBtn({ children, className }: { children: ReactNode; class
   return (
     <span
       className={clsx(
-        "inline-flex h-6 items-center justify-center gap-1 rounded-md bg-[#2e1e16] px-2.5 text-[10px] font-medium text-[#fbf4ea]",
+        "inline-flex h-7 items-center justify-center gap-1 whitespace-nowrap rounded-md bg-[#2e1e16] px-2.5 text-[11px] font-medium text-[#fbf4ea]",
         className,
       )}
     >
@@ -57,9 +66,9 @@ export function PrimaryBtn({ children, className }: { children: ReactNode; class
   );
 }
 
-export function GhostBtn({ children }: { children: ReactNode }) {
+export function GhostBtn({ children, className }: { children: ReactNode; className?: string }) {
   return (
-    <span className="inline-flex h-6 items-center justify-center gap-1 rounded-md border border-[#d6cec3] bg-white px-2 text-[10px] font-medium text-[#3a322b]">
+    <span className={clsx("inline-flex h-7 items-center justify-center gap-1 whitespace-nowrap rounded-md border border-[#d6cec3] bg-white px-2 text-[11px] font-medium text-[#3a322b]", className)}>
       {children}
     </span>
   );
@@ -70,73 +79,68 @@ const TONES = {
   warn: "bg-warn-soft text-warn-ink",
   neutral: "bg-[#f5f2ee] text-muted",
   accent: "bg-crema-soft text-crema-ink",
-  info: "bg-[#e7f0f8] text-[#2b5c8a]",
   danger: "bg-[#fcebe8] text-[#a12e23]",
 } as const;
 
-export function Pill({ tone = "neutral", children }: { tone?: keyof typeof TONES; children: ReactNode }) {
+export function Pill({ tone = "neutral", children, className }: { tone?: keyof typeof TONES; children: ReactNode; className?: string }) {
   return (
-    <span className={clsx("inline-flex h-4 items-center rounded-full px-1.5 text-[9px] font-medium", TONES[tone])}>
+    <span className={clsx("inline-flex min-h-[18px] items-center gap-1 rounded-md px-1.5 text-[10px] font-medium leading-tight", TONES[tone], className)}>
       {children}
     </span>
   );
 }
 
-/** Panel bant etiketi (text-label uppercase) — ürünün gerçek etiketi, minyatür içinde serbest. */
-export function BandLabel({ children }: { children: ReactNode }) {
-  return <span className="text-[9px] font-semibold uppercase tracking-[0.06em] text-muted">{children}</span>;
-}
-
 export function StatCard({ label, value, hint }: { label: string; value: string; hint?: string }) {
   return (
-    <Card className="px-3 py-2.5">
-      <p className="text-[10px] text-muted">{label}</p>
-      <p className="mt-0.5 text-[16px] font-semibold tabular-nums leading-tight text-[#1c1713]">{value}</p>
-      {hint && <p className="mt-0.5 text-[9px] text-[#7f756a]">{hint}</p>}
-    </Card>
+    <div className="px-2 py-2.5 @min-[20rem]:px-3">
+      <p className="text-[11px] text-muted">{label}</p>
+      <p className="mt-0.5 whitespace-nowrap text-[0.8125rem] @min-[20rem]:text-[16px] font-semibold tabular-nums leading-tight text-[#1c1713]">{value}</p>
+      {hint && <p className="mt-0.5 text-[10px] text-[#7f756a]">{hint}</p>}
+    </div>
   );
 }
 
-/** Vardiya kartı: 3px sol renk şeridi + ad + saat + pozisyon (web/components/schedule/ShiftCard). */
-export function ShiftChip({
-  name,
-  start,
-  end,
-  className,
-  style,
-}: {
-  name?: string;
-  start: string;
-  end: string;
-  className?: string;
-  style?: React.CSSProperties;
-}) {
-  const pos = name ? PEOPLE[name] : undefined;
+export const initials = (name: string) => name.split(" ").map((w) => w[0]).join("");
+
+/** Pozisyon renginde baş harf dairesi (panelin Ekip sayfasındaki gibi). */
+export function Avatar({ name, className }: { name: string; className?: string }) {
   return (
     <span
+      aria-hidden="true"
+      style={toneStyle(PEOPLE[name] ?? "Barista")}
+      className={clsx("flex shrink-0 items-center justify-center rounded-full bg-tone-soft font-semibold text-tone-ink", className ?? "size-6 text-[9px]")}
+    >
+      {initials(name)}
+    </span>
+  );
+}
+
+/**
+ * Vardiya kutusu (web/components/schedule/ShiftCard): tamamı pozisyonun renginde. Dolu = kişi atanmış,
+ * çerçeveli beyaz = açık vardiya. Saat hiçbir genişlikte kısaltılmaz; `title` verilirse isim solda, saat sağda.
+ */
+export function ShiftBlock({ pos, start, end, title, note, open = false, className, style }: {
+  pos: Position;
+  start: string;
+  end: string;
+  title?: string;
+  note?: string;
+  open?: boolean;
+  className?: string;
+  style?: CSSProperties;
+}) {
+  return (
+    <span
+      style={{ ...toneStyle(pos), ...style }}
       className={clsx(
-        "relative block overflow-hidden rounded-md border bg-white py-1 pl-2.5 pr-1.5 shadow-[var(--shadow-chip)]",
-        pos ? "border-line" : "border-dashed border-[#d6cec3]",
+        "flex flex-wrap items-baseline gap-x-2 rounded-md px-1.5 py-[5px] text-left text-[11px] leading-[14px] tracking-[-0.02em] tabular-nums",
+        open ? "bg-white text-tone-ink inset-ring-[1.5px] inset-ring-(--tone)" : pos === "Komi" ? "bg-tone text-[#1c1713]" : "bg-tone text-white",
         className,
       )}
-      style={style}
     >
-      <span
-        aria-hidden="true"
-        className={clsx("absolute inset-y-0 left-0 w-[3px]", pos ? POS_BG[pos] : "bg-[#d6cec3]")}
-      />
-      <span
-        className={clsx(
-          "block truncate text-[11px] font-medium leading-tight",
-          pos ? "text-[#1c1713]" : "text-[#7f756a]",
-        )}
-      >
-        {name ?? "Açık vardiya"}
-      </span>
-      <span className="mt-px block truncate text-[10px] tabular-nums leading-tight text-muted">
-        {start}–{end}
-      </span>
-      <span className="block truncate text-[10px] leading-tight text-[#7f756a]">{pos ?? "Komi"}</span>
+      {title && <span className="flex-auto font-semibold">{title}</span>}
+      <span className={clsx("whitespace-nowrap", !title && "font-semibold")}>{start}–{end}</span>
+      {note && <span className="w-full text-[10px] leading-[13px]">{note}</span>}
     </span>
   );
 }

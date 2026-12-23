@@ -1,45 +1,52 @@
-import { Card, PageHead, Pill, ShiftChip } from "./parts";
+import { Check } from "lucide-react";
+import { Avatar, Card, GhostBtn, PageHead, Pill, PrimaryBtn, ShiftBlock, at } from "./parts";
 
+// web PoolBoard minyatürü: bırakılan vardiyayı aynı pozisyondan biri alır, yönetici onaylar. Örnek veri.
 export default function PoolScreen() {
   return (
-    <div>
-      <PageHead title="Vardiya Havuzu" sub="Bırakılan ve açık vardiyalar" />
-      <div className="grid gap-3 md:grid-cols-2">
-        <div>
-          <p className="mb-1.5 text-[11px] font-semibold text-[#1c1713]">Havuza bırakılanlar</p>
-          <div className="space-y-1.5">
-            {[
-              { n: "Mert Aydın", d: "Cmt 12", s: "16:00", e: "23:00", st: "Onay bekliyor", tone: "warn" as const },
-              { n: "Hakan Yıldız", d: "Paz 13", s: "16:00", e: "23:00", st: "Alıcı bekliyor", tone: "neutral" as const },
-            ].map((r) => (
-              <Card key={r.d} className="flex items-center gap-2 p-2">
-                <div className="w-[96px] shrink-0"><ShiftChip name={r.n} start={r.s} end={r.e} /></div>
-                <div className="min-w-0 flex-1">
-                  <p className="text-[11px] font-medium text-[#1c1713]">{r.d}</p>
-                  <Pill tone={r.tone}>{r.st}</Pill>
-                </div>
-              </Card>
-            ))}
+    <div className="@container">
+      <PageHead title="Vardiya havuzu" sub="Bırakılan ve açık vardiyalar" />
+      <div className="grid gap-2.5 @min-[30rem]:grid-cols-2">
+        <Card className="p-3">
+          <p className="text-[12px] font-semibold text-[#1c1713]">Onay bekleyen</p>
+          <div className="mt-2.5 flex items-center gap-2.5">
+            <Avatar name="Mert Aydın" className="size-8 text-[11px]" />
+            <span className="min-w-0 text-[12px] leading-tight">
+              <span className="block font-medium text-[#1c1713]">Mert Aydın</span>
+              <span className="text-muted">vardiyasını bıraktı</span>
+            </span>
           </div>
-        </div>
-        <div>
-          <p className="mb-1.5 text-[11px] font-semibold text-[#1c1713]">Açık vardiyalar</p>
-          <div className="space-y-1.5">
-            {[
-              { d: "Paz 13", s: "16:00", e: "23:00" },
-              { d: "Sal 15", s: "07:00", e: "15:00" },
-            ].map((r) => (
-              <Card key={r.d} className="flex items-center gap-2 p-2">
-                <div className="w-[96px] shrink-0"><ShiftChip start={r.s} end={r.e} /></div>
-                <div className="min-w-0 flex-1">
-                  <p className="text-[11px] font-medium text-[#1c1713]">{r.d}</p>
-                  <p className="text-[10px] text-muted">Aynı pozisyon alabilir</p>
-                </div>
-                <span className="inline-flex h-6 items-center rounded-md border border-[#d6cec3] px-2 text-[10px] font-medium text-[#3a322b]">Açık</span>
-              </Card>
-            ))}
+          <ShiftBlock pos="Kasiyer" title="12 Ara Cmt" start="16:00" end="23:00" className="my-2.5 px-2.5! py-2! text-[12px]!" />
+          <div className="act flex items-center gap-2.5" style={at(700)}>
+            <Avatar name="Selin Arslan" className="size-8 text-[11px]" />
+            <span className="min-w-0 text-[12px] leading-tight">
+              <span className="block font-medium text-[#1c1713]">Selin Arslan</span>
+              <span className="text-muted">almak istiyor</span>
+            </span>
           </div>
-        </div>
+          <div className="act mt-3 flex items-center gap-1.5" style={at(1200)}>
+            <PrimaryBtn>Onayla</PrimaryBtn>
+            <GhostBtn>Reddet</GhostBtn>
+          </div>
+          <p className="act mt-2.5 flex items-center gap-1.5 rounded-md bg-ok-soft px-2.5 py-2 text-[11px] font-medium text-[#2e6a3f]" style={at(2100)}>
+            <Check className="size-3.5 shrink-0" strokeWidth={3} /> Vardiya artık Selin&apos;in, çizelge güncellendi
+          </p>
+        </Card>
+        <Card className="self-start p-3">
+          <p className="text-[12px] font-semibold text-[#1c1713]">Açık vardiyalar</p>
+          <ul className="mt-2.5 space-y-2.5">
+            {[
+              { d: "13 Ara Paz", s: "16:00", e: "23:00", pos: "Kasiyer" as const },
+              { d: "15 Ara Sal", s: "07:00", e: "15:00", pos: "Barista" as const },
+            ].map((r) => (
+              <li key={r.d}>
+                <ShiftBlock open pos={r.pos} title={r.d} start={r.s} end={r.e} className="px-2.5! py-2! text-[12px]!" />
+                <p className="mt-1 text-[11px] text-muted">{r.pos} olanlar görür ve alabilir</p>
+              </li>
+            ))}
+          </ul>
+          <div className="mt-2.5"><Pill>Onay modu açık</Pill></div>
+        </Card>
       </div>
     </div>
   );

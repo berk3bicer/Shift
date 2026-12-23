@@ -6,6 +6,8 @@ import {
   ChartColumn,
   ClipboardCheck,
   Clock,
+  FileCheck,
+  GraduationCap,
   HeartHandshake,
   LayoutDashboard,
   ListTodo,
@@ -30,6 +32,8 @@ export type NavLabel =
   | "Puantaj"
   | "İzinler"
   | "Müsaitlik"
+  | "Belgeler"
+  | "Eğitim ve Beceri"
   | "Nabız ve Takdir"
   | "Görevler"
   | "Kontrol Listeleri"
@@ -49,6 +53,8 @@ const NAV: { label?: string; items: { label: NavLabel; icon: LucideIcon }[] }[] 
       { label: "Puantaj", icon: Clock },
       { label: "İzinler", icon: Palmtree },
       { label: "Müsaitlik", icon: CalendarClock },
+      { label: "Belgeler", icon: FileCheck },
+      { label: "Eğitim ve Beceri", icon: GraduationCap },
       { label: "Nabız ve Takdir", icon: HeartHandshake },
     ],
   },
@@ -100,12 +106,13 @@ export default function PanelFrame({
   /** İçerik gerçekten kullanılabilir (etkileşimli deneme): ekran okuyucudan gizlenmez. */
   interactive?: boolean;
 }) {
+  const low = NAV[3].items.some((it) => it.label === active);
   return (
     <div
       role={interactive ? "group" : "img"}
       aria-label={label}
       className={clsx(
-        "overflow-hidden rounded-2xl bg-white font-sans shadow-frame ring-1 ring-line",
+        "@container/panel overflow-hidden rounded-2xl bg-white font-sans shadow-frame ring-1 ring-line",
         className,
       )}
     >
@@ -122,8 +129,11 @@ export default function PanelFrame({
         <span className="hidden w-[42px] sm:block" />
       </div>
       <div aria-hidden={interactive ? undefined : true} className={clsx("flex", !interactive && "select-none")}>
-        {/* Kenar menü: lg altında gizli (md'de 7 günlük çizelgeye yer kalsın) */}
-        <aside aria-hidden="true" className="hidden w-[148px] select-none shrink-0 flex-col border-r border-line bg-[#f4f1ec] p-2.5 lg:flex">
+        {/* Kenar menü yalnız geniş çerçevede (çerçevenin kendi genişliği, ekranınki değil). */}
+        <aside aria-hidden="true" className="relative hidden min-h-88 w-[148px] shrink-0 select-none overflow-clip border-r border-line bg-[#f4f1ec] @min-[52rem]:block">
+          {/* Menü çerçeveyi uzatmaz; altta kalan sayfa seçiliyse menü o kısma kaymış görünür. */}
+          <div className={clsx("absolute inset-0 overflow-clip", low ? "mask-t-from-[calc(100%-1.75rem)]" : "mask-b-from-[calc(100%-1.75rem)]")}>
+          <div className={clsx("absolute inset-x-0 p-2.5", low ? "bottom-0" : "top-0")}>
           <div className="mb-3 flex items-center gap-2 px-1">
             <ShiftleMark className="size-5" />
             <span className="text-[12px] font-semibold tracking-[-0.01em] text-[#1c1713]">Shiftle</span>
@@ -131,7 +141,7 @@ export default function PanelFrame({
           <div className="space-y-2.5">
             {NAV.map((g, i) => (
               <div key={g.label ?? i}>
-                {g.label && <p className="mb-1 px-2 text-[9px] font-semibold uppercase tracking-[0.06em] text-muted">{g.label}</p>}
+                {g.label && <p className="mb-1 px-2 text-[10px] font-medium text-muted">{g.label}</p>}
                 <div className="space-y-px">
                   {g.items.map((it) => (
                     <Item key={it.label} {...it} active={it.label === active} />
@@ -140,8 +150,10 @@ export default function PanelFrame({
               </div>
             ))}
           </div>
-          <div className="mt-auto pt-3">
+          <div className="pt-3">
             <Item label="Ayarlar" icon={Settings} active={false} />
+          </div>
+          </div>
           </div>
         </aside>
         <div className="min-w-0 flex-1 bg-[#faf8f5] p-3 sm:p-4">{children}</div>

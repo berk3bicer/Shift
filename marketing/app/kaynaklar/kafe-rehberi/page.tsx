@@ -112,7 +112,7 @@ export default function CafeGuidePage() {
         </div>
 
         <div className="lg:grid lg:grid-cols-[minmax(0,68ch)_minmax(0,1fr)] lg:gap-12">
-        <div className="mt-16 max-w-[68ch] space-y-16">
+        <div className="mt-12 max-w-[68ch] space-y-14 sm:mt-16 sm:space-y-16">
           {INSIGHTS.map((ins, i) => (
             <article key={ins.title} data-rise id={`bulgu-${i + 1}`} className="scroll-mt-24">
               {ins.stat && i !== 1 && (
@@ -138,7 +138,7 @@ export default function CafeGuidePage() {
                   href={ins.source.url}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="mt-4 inline-flex items-start gap-1.5 text-sm text-muted underline decoration-line-strong underline-offset-4 transition-colors hover:text-espresso"
+                  className="mt-2 inline-flex items-start gap-1.5 py-2.5 text-sm text-muted underline decoration-line-strong underline-offset-4 transition-colors hover:text-espresso"
                 >
                   <span>Kaynak: {ins.source.label}</span>
                   <ExternalLink size={13} aria-hidden="true" className="mt-1 shrink-0" />
@@ -152,7 +152,7 @@ export default function CafeGuidePage() {
                 </p>
                 <Link
                   href={ins.link.href}
-                  className="mt-2 inline-flex items-center gap-1.5 text-sm font-semibold text-espresso underline underline-offset-4"
+                  className="inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold text-espresso underline underline-offset-4"
                 >
                   {ins.link.label}
                 </Link>
@@ -182,7 +182,7 @@ export default function CafeGuidePage() {
         </div>
 
         <section className="mt-20 max-w-[68ch] border-t border-line pt-10" aria-labelledby="kaynaklar">
-          <h2 id="kaynaklar" className="font-display text-h3 text-espresso">
+          <h2 id="kaynaklar" className="scroll-mt-24 font-display text-h3 text-espresso">
             Kaynaklar
           </h2>
           <ul className="mt-5 space-y-3">

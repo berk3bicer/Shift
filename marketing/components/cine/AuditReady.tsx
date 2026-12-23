@@ -20,11 +20,12 @@ const ITEMS: { text: string; note: string; photo?: boolean; failed?: boolean }[]
   { text: "Yangın tüpünün kontrol tarihi", note: "Yapılamadı: tarihi geçmiş, servis çağrıldı", failed: true },
 ];
 
-const ANSWERS = [
-  { ask: "Dolaplar kaç derecede?", show: "Gün gün ölçümler, saati ve ölçenin adıyla." },
-  { ask: "Sınırı aşınca ne yaptınız?", show: "Düzeltme notu ve ikinci ölçüm, ilk değerin yanında." },
-  { ask: "Kimin hijyen eğitimi var?", show: "Belgesi tam olan, eksik olan ve süresi dolan, tek tabloda." },
-  { ask: "Geçen ay da böyle miydi?", show: "Ayı seçip yazdırırsın. Geçmiş kayıt sonradan değiştirilemez." },
+// Denetçi soru sormaz, kendi bakar: baktığı yer ve o yerin önceden nasıl hazır tutulduğu.
+const CHECKS = [
+  { look: "Dolap ve vitrin", ready: "Dereceler listeyle ölçülür. Koyduğun sınır aşılırsa haberin olur, denetimi beklemeden düzeltirsin." },
+  { look: "Etiket ve tarihler", ready: "Son kullanma tarihlerine seçtiğin günlerde bakılır. Liste bitmezse sana haber gelir." },
+  { look: "Tezgah ve lavabo", ready: "Temizlik maddesini fotoğrafla kapattırırsın, yapıldığını kendi gözünle görürsün." },
+  { look: "Ekibin belgeleri", ready: "Hijyen eğitimi eksik olan ya da süresi dolan, tek tabloda önüne çıkar." },
 ];
 
 function OwnList() {
@@ -125,13 +126,13 @@ export default function AuditReady() {
             <PrintedLog />
           </div>
           <h3 className="mt-10 px-1 font-display text-[clamp(1.5rem,2.6vw,2.25rem)] font-bold leading-tight tracking-[-0.025em] sm:mt-14 sm:px-0">
-            Denetçi sorar, sen kaydı gösterirsin
+            Denetçinin baktığı her yere önce sen bak
           </h3>
           <ul className="mt-5 grid px-1 sm:mt-7 sm:grid-cols-2 sm:gap-x-10 sm:px-0 lg:grid-cols-4 lg:gap-x-8">
-            {ANSWERS.map((a) => (
-              <li key={a.ask} className="border-t border-espresso-line pb-5 pt-4 sm:pb-6">
-                <p className="text-lg font-semibold leading-snug">{a.ask}</p>
-                <p className="mt-1.5 text-base text-foam-ink">{a.show}</p>
+            {CHECKS.map((a) => (
+              <li key={a.look} className="border-t border-espresso-line pb-5 pt-4 sm:pb-6">
+                <p className="text-lg font-semibold leading-snug">{a.look}</p>
+                <p className="mt-1.5 text-base text-foam-ink">{a.ready}</p>
               </li>
             ))}
           </ul>

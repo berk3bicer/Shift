@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { ChevronLeft, ChevronRight, NotebookPen } from "lucide-react";
 import type { BranchDto, DaySummaryDto, NoteCategory, PositionDto, ShiftNoteDto, StaffDto } from "@/lib/types";
 import { addDaysIso, formatDayLong, todayIso } from "@/lib/date";
-import { Alert, Button, Card, CardHeader, EmptyState, IconButton, PageHeader, useConfirm } from "@/components/ui";
+import { Alert, Button, Card, CardHeader, EmptyState, IconButton, PageHeader, PeriodLabel, PeriodNav, useConfirm } from "@/components/ui";
 import NoteForm from "@/components/notes/NoteForm";
 import NoteItem from "@/components/notes/NoteItem";
 import NoteTaskModal from "@/components/notes/NoteTaskModal";
@@ -87,15 +87,17 @@ export default function ShiftNotesBoard({
       )}
       <PageHeader title="Vardiya Defteri" description="Akşam olanı sabaha, sabah olanı akşama taşır." actions={<NotesTabs value="day" />}>
         <div className="flex flex-wrap items-center gap-2">
-          <IconButton type="button" variant="secondary" label="Önceki gün" onClick={() => goToDay(addDaysIso(noteDate, -1))}>
-            <ChevronLeft />
-          </IconButton>
-          <span className="min-w-36 text-center text-sm font-medium text-ink">{formatDayLong(noteDate)}</span>
-          <IconButton type="button" variant="secondary" label="Sonraki gün" onClick={() => goToDay(addDaysIso(noteDate, 1))}>
-            <ChevronRight />
-          </IconButton>
+          <PeriodNav label="Gün">
+            <IconButton type="button" label="Önceki gün" onClick={() => goToDay(addDaysIso(noteDate, -1))}>
+              <ChevronLeft />
+            </IconButton>
+            <PeriodLabel className="min-w-36!">{formatDayLong(noteDate)}</PeriodLabel>
+            <IconButton type="button" label="Sonraki gün" onClick={() => goToDay(addDaysIso(noteDate, 1))}>
+              <ChevronRight />
+            </IconButton>
+          </PeriodNav>
           {noteDate !== today && (
-            <Button type="button" variant="secondary" size="sm" onClick={() => goToDay(today)}>Bugün</Button>
+            <Button type="button" variant="secondary" onClick={() => goToDay(today)}>Bugün</Button>
           )}
         </div>
       </PageHeader>

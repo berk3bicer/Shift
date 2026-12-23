@@ -1,7 +1,7 @@
 import { Building2 } from "lucide-react";
 import { EmptyState } from "@/components/ui";
 import { redirect } from "next/navigation";
-import { getBranches, getMe, getLaborCheckSettings, getScheduleDocuments, getSkillGaps, getOpenCovers, getScheduleIssues, getScheduleTemplates, getShifts, getStaff, getPositions, getAvailabilities, getOvertimeSettings, ApiError } from "@/lib/api-server";
+import { getBranches, getMe, getLaborCheckSettings, getScheduleDocuments, getSkillGaps, getOpenCovers, getScheduleIssues, getScheduleTemplates, getShifts, getStaff, getPositions, getAvailabilities, getTimeOffOf, getOvertimeSettings, ApiError } from "@/lib/api-server";
 import { selectBranch } from "@/lib/branch";
 import { mondayOf, addDaysIso, rangeForWeek, todayIso } from "@/lib/date";
 import { assignableStaff, isManager } from "@/lib/roles";
@@ -9,7 +9,7 @@ import ScheduleBoard from "@/components/schedule/ScheduleBoard";
 
 export const metadata = { title: "Çizelge | Shiftle" };
 
-type SearchParams = { week?: string };
+type SearchParams = { week?: string; yeni?: string };
 
 // Vardiya çizelgesi. Şube global switcher'dan (cookie); hafta link-tabanlı (?week=).
 export default async function SchedulePage({
@@ -77,7 +77,11 @@ export default async function SchedulePage({
 
   // Müsaitlik ucu kişi başına çalışır (userId zorunlu); uyarıda notu gösterebilmek için hepsi çekilir.
   staff = assignableStaff(me, staff, branchId);
-  const availabilities = (await Promise.all(staff.map((s) => getAvailabilities(s.id)))).flat();
+  // İzinler hücrede "İzinli" diye görünür; kıdemli izinleri okuyamaz, alınamazsa tablo yine açılır.
+  const [availabilities, timeOff] = await Promise.all([
+    Promise.all(staff.map((s) => getAvailabilities(s.id))).then((r) => r.flat()),
+    isManager(me.roles) ? Promise.all(staff.map((s) => getTimeOffOf(s.id))).then((r) => r.flat()).catch(() => []) : [],
+  ]);
 
   // Fazla mesai eşiği/çarpanı maliyet tahmini için; okuma yetkisi yoksa (asistan) yasal varsayılan.
   const ot = await getOvertimeSettings().catch(() => null);
@@ -103,6 +107,7 @@ export default async function SchedulePage({
     // key: şube/hafta değişince board state'i (optimistic) sıfırlanır
     <ScheduleBoard
       key={`${branchId}-${weekStart}`}
+      openNew={sp.yeni === "1" && weekStart === thisMonday}
       initialShifts={shifts}
       initialIssues={issues}
       initialCovers={covers}
@@ -118,6 +123,7 @@ export default async function SchedulePage({
       previousShifts={previousShifts}
       templates={templates}
       availabilities={availabilities}
+      timeOff={timeOff}
       overtime={overtime}
       showCost={isManager(me.roles)}
       showBreakHint={check.mode !== 0}

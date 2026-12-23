@@ -1,38 +1,40 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { useRouter } from "next/navigation";
-import { ChevronLeft, ChevronRight, Copy, LayoutTemplate, Plus, Send, Undo2 } from "lucide-react";
-import type { AvailabilityDto, PositionDto, CopyWeekResultDto, OpenCoverDto, ScheduleIssueDto, ScheduleTemplateDto, ScheduleDocumentDto, ShiftDto, SkillGapDto, StaffDto } from "@/lib/types";
+import { ChevronLeft, ChevronRight, Copy, LayoutTemplate, Printer, Send, Undo2, Users } from "lucide-react";
+import type { AvailabilityDto, PositionDto, CopyWeekResultDto, OpenCoverDto, ScheduleIssueDto, ScheduleTemplateDto, ScheduleDocumentDto, ShiftDto, SkillGapDto, StaffDto, TimeOffRequestDto } from "@/lib/types";
 import { ShiftStatus } from "@/lib/types";
 import {
   weekDays,
   shiftDay,
   formatTime,
-  dayDeltaDays,
-  shiftIsoByDays,
   rangeForWeek,
   addDaysIso,
+  formatDayLong,
   formatDayRange,
-  formatDayShort,
-  formatWeekdayShort,
-  nowWallClock,
 } from "@/lib/date";
 import { cn } from "@/lib/cn";
-import { Alert, Badge, Button, ButtonLink, Card, IconButton, PageHeader, Select, useConfirm } from "@/components/ui";
-import ShiftCard from "./ShiftCard";
+import { Alert, Button, ButtonLink, Card, EmptyState, IconButton, PageHeader, PeriodNav, useConfirm } from "@/components/ui";
+import ShiftCard, { shiftNotes } from "./ShiftCard";
+import WeekGrid from "./WeekGrid";
+import DayAgenda from "./DayAgenda";
+import { useShiftDrag, type DropTarget } from "./useShiftDrag";
 import ShiftModal from "./ShiftModal";
+import { useDropQuery } from "@/lib/useDropQuery";
 import WeekSummary from "./WeekSummary";
 import WeekPicker from "./WeekPicker";
 import TemplatesModal from "./TemplatesModal";
+import SheetModal from "./SheetModal";
 import CoverModal from "./CoverModal";
 import TeamReadinessPanel from "./TeamReadinessPanel";
 import CompliancePanel, { ReasonModal } from "./CompliancePanel";
 import { needsReason } from "@/lib/labor-rules";
-import { hasLeft } from "@/lib/roles";
-import { unavailabilityFor } from "@/lib/availability";
+import { buildScheduleGrid, checkPlacement, dayOffLabel, type GridRow } from "@/lib/schedule-grid";
 import {
   copyWeek,
+  createShift,
   fetchOpenCovers,
   applyTemplate,
   deleteDrafts,
@@ -45,31 +47,23 @@ import {
   setLaborReason,
   ApiClientError,
 } from "@/lib/api-client";
-import type { OvertimeRules } from "@/lib/labor-cost";
+import { paidHours, type OvertimeRules } from "@/lib/labor-cost";
 import { useOptimisticList } from "@/lib/useOptimisticList";
-
-// ── Saat-dilimi bantları ─────────────────────────────────────────────────────
-// Vardiyalar başlangıç saatine göre bantlara ayrılır (solda dar etiket sütunu).
-// Eşikler tek yerde — kafeye göre ayarlamak için yalnız burası değişir.
-const TIME_SLOTS = [
-  { label: "Sabah", untilHour: 12 },
-  { label: "Gündüz", untilHour: 17 },
-  { label: "Akşam", untilHour: 24 },
-] as const;
-
-// Başlangıç saatine göre dilim index'i (duvar saati — ISO'dan TZ yorumsuz).
-function slotIndexOf(startIso: string): number {
-  const hour = Number(formatTime(startIso).slice(0, 2));
-  return TIME_SLOTS.findIndex((s) => hour < s.untilHour);
-}
 
 // Geri bildirimde parça ayırıcı (useOptimisticList de bunu kullanır); birden çok parça liste olur.
 const PART = "  •  ";
 
-// Haftalık çizelge — tüm yönetim etkileşimleri:
-//   • Gün-taşıma (sürükle) + kişi-atama (tıkla) → optimistic + rollback (applyUpdate).
-//   • Oluştur (gün "+" → modal) / Sil (pop-over, onaylı, HARD) → pessimistic.
-//   • Haftayı Yayınla → publish-week (toplu, kişi başı tek bildirim).
+const UNDO_MS = 8000;
+
+type Placement = Pick<ShiftDto, "userId" | "startTime" | "endTime">;
+// Son sürüklemeyi geri almak için: taşınan eski yerine döner, kopya silinir.
+type Undo = { text: string } & ({ shift: ShiftDto; back: Placement } | { copyId: string });
+
+// Haftalık çizelge: durum ve işlemler burada, çizim WeekGrid (tablo) ve DayAgenda'da (telefon).
+//   • Sürükle: gün ve kişi tek adımda değişir (optimistic + geri alma), Alt ile kopyalar.
+//   • Karta tıkla: düzenleme penceresi (kişi, gün, saat, görev, yerine bul, sil).
+//   • Boş hücre: o kişi ve gün seçili ekleme.
+//   • Haftayı yayınla: toplu, kişi başı tek bildirim.
 export default function ScheduleBoard({
   initialShifts,
   initialIssues,
@@ -86,14 +80,18 @@ export default function ScheduleBoard({
   previousShifts,
   templates,
   availabilities,
+  timeOff,
   overtime,
   showCost,
   showBreakHint,
+  openNew = false,
 }: {
+  openNew?: boolean; // ana sayfadaki kısayoldan gelince bugüne vardiya ekleme açık başlar
   overtime: OvertimeRules;
   showCost: boolean; // kıdemli ücret ve maliyet görmez
   showBreakHint: boolean; // kanun denetimi kapalıysa mola önerisi de çıkmaz
   availabilities: AvailabilityDto[];
+  timeOff: TimeOffRequestDto[]; // kıdemli izinleri okuyamaz, onda boş gelir
   previousShifts: ShiftDto[];
   templates: ScheduleTemplateDto[];
   branchName: string;
@@ -112,15 +110,18 @@ export default function ScheduleBoard({
   // Optimistic+rollback çekirdeği paylaşılan hook'tan (Kanban da aynısını kullanır).
   const { items: shifts, setItems: setShifts, feedback, setFeedback, pendingId: savingId, mutate } =
     useOptimisticList<ShiftDto>(initialShifts);
-  const [draggingId, setDraggingId] = useState<string | null>(null);
-  const [overDay, setOverDay] = useState<string | null>(null);
-  const [assigningId, setAssigningId] = useState<string | null>(null);
-  const [modalDay, setModalDay] = useState<string | null>(null);
+  const [editing, setEditing] = useState<ShiftDto | null>(null);
+  const [adding, setAdding] = useState<{ userId: string | null; dayIso: string; positionId?: string } | null>(openNew ? { userId: null, dayIso: todayStr } : null);
+  useDropQuery(openNew);
+  const [lastTimes, setLastTimes] = useState({ start: "09:00", end: "17:00" }); // art arda eklerken son saat gelir
+  const [landedId, setLandedId] = useState<string | null>(null); // az önce bırakılan kart
+  const [undo, setUndo] = useState<Undo | null>(null);
   const [publishing, setPublishing] = useState(false);
   const [copying, setCopying] = useState(false);
   const [copyingNext, setCopyingNext] = useState(false);
   const [showNextLink, setShowNextLink] = useState(false);
   const [templatesOpen, setTemplatesOpen] = useState(false);
+  const [sheetOpen, setSheetOpen] = useState(false);
   const [undoIds, setUndoIds] = useState<string[]>([]); // son doldurmada eklenen taslaklar
   const [undoing, setUndoing] = useState(false);
   const [issues, setIssues] = useState(initialIssues);
@@ -145,18 +146,18 @@ export default function ScheduleBoard({
 
   const days = weekDays(weekStartIso);
   const staffById = new Map(staff.map((s) => [s.id, s.fullName]));
-  const draftCount = shifts.filter((s) => s.status === ShiftStatus.Draft).length;
+  const drafts = new Map<string, number>();
+  for (const s of shifts) if (s.status === ShiftStatus.Draft) drafts.set(shiftDay(s.startTime), (drafts.get(shiftDay(s.startTime)) ?? 0) + 1);
+  const draftCount = [...drafts.values()].reduce((a, b) => a + b, 0);
 
-  const byDay = new Map<string, ShiftDto[]>();
-  for (const s of shifts) {
-    const k = shiftDay(s.startTime);
-    const arr = byDay.get(k) ?? [];
-    arr.push(s);
-    byDay.set(k, arr);
-  }
-  for (const arr of byDay.values()) {
-    arr.sort((a, b) => formatTime(a.startTime).localeCompare(formatTime(b.startTime)));
-  }
+  const grid = buildScheduleGrid({ shifts, staff, positions, days: days.map((d) => d.iso), branchId, hours: paidHours(shifts, overtime) });
+
+  // Taşıma sonrası "Geri al" kısa süre durur; uyarı ve hata elle kapanır.
+  useEffect(() => {
+    if (!undo) return;
+    const timer = setTimeout(() => setUndo(null), UNDO_MS);
+    return () => clearTimeout(timer);
+  }, [undo]);
 
   const strictCheck = issues.some((i) => i.needsReason);
   const issuesByShift = new Map<string, string[]>();
@@ -193,42 +194,90 @@ export default function ScheduleBoard({
     }
   }
 
-  async function onDropDay(targetDayIso: string) {
-    const id = draggingId;
-    setDraggingId(null);
-    setOverDay(null);
-    if (!id) return;
-    const shift = shifts.find((s) => s.id === id);
-    if (!shift) return;
-    const delta = dayDeltaDays(shiftDay(shift.startTime), targetDayIso);
-    if (delta === 0) return;
+  const placeName = (to: DropTarget) => `${to.userId ? nameOf(to.userId) : "Açık vardiyalar"}, ${formatDayLong(to.dayIso)}`;
+  const nameOf = (userId: string) => staffById.get(userId) ?? shifts.find((s) => s.userId === userId)?.userFullName ?? "Bu kişi";
+  const placement = (shift: ShiftDto, to: DropTarget, copy: boolean) =>
+    checkPlacement({ shift, ...to, copy, shifts, staff, availabilities, timeOff });
+
+  // Kişi, gün ya da ikisi birden: hemen ekranda değişir, sunucu kabul etmezse geri döner.
+  async function change(shift: ShiftDto, next: Placement, name?: string): Promise<boolean> {
     setUndoIds([]);
-    const newStart = shiftIsoByDays(shift.startTime, delta);
-    const newEnd = shiftIsoByDays(shift.endTime, delta);
-    await mutate({
+    setUndo(null);
+    const handedOver = next.userId !== shift.userId && shift.status !== ShiftStatus.Draft;
+    const ok = await mutate({
       id: shift.id,
       optimistic: (items) =>
-        items.map((s) => (s.id === shift.id ? { ...s, startTime: newStart, endTime: newEnd } : s)),
-      run: () => updateShift(shift, { startTime: newStart, endTime: newEnd }),
+        items.map((s) =>
+          s.id === shift.id
+            ? { ...s, ...next, userFullName: next.userId ? name ?? nameOf(next.userId) : null, status: handedOver ? ShiftStatus.Published : s.status }
+            : s,
+        ),
+      run: () => updateShift(shift, next),
     });
     void refreshIssues();
     void refreshCovers();
+    return ok;
   }
 
-  async function onAssign(shift: ShiftDto, value: string, name?: string) {
-    setAssigningId(null);
-    const newUserId = value === "" ? null : value;
-    if (newUserId === shift.userId) return;
+  async function moveShift(shift: ShiftDto, to: DropTarget) {
+    const { startTime, endTime } = placement(shift, to, false);
+    const next = { userId: to.userId, startTime, endTime };
+    setLandedId(shift.id);
+    // Havuzdaki ya da yerine kişi aranan vardiya taşınınca o arama kapanır, geri almak onu açmaz.
+    const reversible = shift.status !== ShiftStatus.UpForGrabs && !covers.some((c) => c.shiftId === shift.id);
+    if ((await change(shift, next)) && reversible) {
+      setUndo({ text: `Taşındı: ${placeName(to)}`, shift: { ...shift, ...next }, back: shift });
+    }
+  }
+
+  async function copyShift(shift: ShiftDto, to: DropTarget) {
+    const { startTime, endTime } = placement(shift, to, true);
+    const next = { positionId: shift.positionId, userId: to.userId, startTime, endTime, notes: shift.notes };
     setUndoIds([]);
-    const newName = newUserId ? staffById.get(newUserId) ?? name ?? null : null;
-    await mutate({
-      id: shift.id,
-      optimistic: (items) =>
-        items.map((s) => (s.id === shift.id ? { ...s, userId: newUserId, userFullName: newName, status: s.status === ShiftStatus.Draft ? s.status : ShiftStatus.Published } : s)),
-      run: () => updateShift(shift, { userId: newUserId }),
-    });
-    void refreshIssues();
-    void refreshCovers();
+    setUndo(null);
+    setFeedback(null);
+    try {
+      const { shiftId, warnings } = await createShift({ branchId, ...next });
+      setLandedId(shiftId);
+      setShifts((cur) => [...cur, { ...shift, ...next, id: shiftId, userFullName: to.userId ? nameOf(to.userId) : null, status: ShiftStatus.Draft }]);
+      if (warnings.length > 0) setFeedback({ type: "warning", text: warnings.join(PART) });
+      setUndo({ text: `Taslak olarak kopyalandı: ${placeName(to)}`, copyId: shiftId });
+      void refreshIssues();
+    } catch (e) {
+      setFeedback({ type: "error", text: e instanceof ApiClientError ? e.message : "Kopyalanamadı. Tekrar dene." });
+    }
+  }
+
+  const staysPut = (shift: ShiftDto, to: DropTarget) => to.userId === shift.userId && to.dayIso === shiftDay(shift.startTime);
+  const { drag, gridRef, overlayRef, handle } = useShiftDrag((shift, to, copy) => {
+    if (placement(shift, to, copy).blocked || (staysPut(shift, to) && !(copy && to.userId === null))) return false;
+    void (copy ? copyShift(shift, to) : moveShift(shift, to));
+    return true;
+  });
+  const dropCheck = drag?.over ? placement(drag.shift, drag.over, drag.copy) : null;
+  // Hedefi tablo zaten vurgular; etiket yalnız ek bir bilgi varsa çıkar.
+  const atHome = drag?.over && !drag.copy && staysPut(drag.shift, drag.over);
+  const dragNote = atHome
+    ? "Alt ya da Option tuşu kopyalar"
+    : [drag?.copy && "Kopyalanacak", dropCheck?.note].filter(Boolean).join(". ");
+
+  async function runUndo() {
+    if (!undo) return;
+    setUndo(null);
+    setFeedback(null);
+    if ("shift" in undo) {
+      const { userId, startTime, endTime } = undo.back;
+      setLandedId(undo.shift.id);
+      await change(undo.shift, { userId, startTime, endTime });
+      return;
+    }
+    try {
+      await deleteShift(undo.copyId);
+      setShifts((cur) => cur.filter((s) => s.id !== undo.copyId));
+      void refreshIssues();
+    } catch (e) {
+      setFeedback({ type: "error", text: e instanceof ApiClientError ? e.message : "Geri alınamadı." });
+    }
   }
 
   async function onDelete(shift: ShiftDto) {
@@ -239,8 +288,9 @@ export default function ScheduleBoard({
       tone: "danger",
     });
     if (!ok) return;
-    setAssigningId(null);
+    setEditing(null);
     setUndoIds([]);
+    setUndo(null);
     setFeedback(null);
     try {
       await deleteShift(shift.id);
@@ -251,11 +301,16 @@ export default function ScheduleBoard({
     }
   }
 
-  function onCreated(shift: ShiftDto, warnings: string[]) {
-    setShifts((cur) => [...cur, shift]);
-    setModalDay(null);
+  function onSaved(shift: ShiftDto, warnings: string[]) {
+    setShifts((cur) => (cur.some((s) => s.id === shift.id) ? cur.map((s) => (s.id === shift.id ? shift : s)) : [...cur, shift]));
+    setLastTimes({ start: formatTime(shift.startTime), end: formatTime(shift.endTime) });
+    setLandedId(shift.id);
+    setAdding(null);
+    setEditing(null);
     setUndoIds([]);
+    setUndo(null);
     void refreshIssues();
+    void refreshCovers();
     setFeedback(warnings.length > 0 ? { type: "warning", text: warnings.join(PART) } : null);
   }
 
@@ -374,106 +429,107 @@ export default function ScheduleBoard({
     setReasonFor(null);
   }
 
-  // Kart + kişi-atama paneli — ızgara ve ajanda ortak. Sürükle yalnız ızgarada.
-  function renderShift(s: ShiftDto, drag: boolean) {
-    return (
-      <div key={s.id}>
-        <div
-          draggable={drag}
-          onDragStart={drag ? (e) => {
-            e.dataTransfer.setData("text/plain", s.id);
-            e.dataTransfer.effectAllowed = "move";
-            setDraggingId(s.id);
-          } : undefined}
-          onDragEnd={drag ? () => { setDraggingId(null); setOverDay(null); } : undefined}
-          onClick={() => setAssigningId((cur) => (cur === s.id ? null : s.id))}
-          className={cn("cursor-pointer rounded-lg transition-[opacity,scale] duration-150 active:scale-[0.98] motion-reduce:active:scale-100", draggingId === s.id && "scale-[0.97] opacity-40", savingId === s.id && "animate-pulse")}
-          title={drag ? "Tıkla: kişi ata / sil · Sürükle: başka güne taşı" : "Dokun: kişi ata / sil"}
-        >
-          <ShiftCard shift={s} issues={issuesByShift.get(s.id)} strict={strictCheck} cover={covers.find((c) => c.shiftId === s.id)} />
-        </div>
-
-        {assigningId === s.id && (
-          <div
-            className="mt-1.5 origin-top animate-pop-in space-y-2 rounded-lg border border-line bg-subtle p-2"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <Select
-              autoFocus
-              aria-label="Kişi ata"
-              defaultValue={s.userId ?? ""}
-              onChange={(e) => onAssign(s, e.target.value)}
-              className="h-8! text-xs!"
-            >
-              <option value="">Açık vardiya (atama yok)</option>
-              {/* Vardiyanın pozisyonundaki kişiler; atanmış kişi her durumda listede kalır. */}
-              {staff
-                .filter((m) => (m.positionId === s.positionId && !hasLeft(m)) || m.id === s.userId)
-                .map((m) => {
-                  const busy = unavailabilityFor(availabilities, m.id, s.startTime, formatTime(s.startTime), formatTime(s.endTime));
-                  return (
-                    <option key={m.id} value={m.id}>
-                      {m.fullName}
-                      {busy.length ? ` (müsait değil${busy[0].reason ? `: ${busy[0].reason}` : ""})` : ""}
-                    </option>
-                  );
-                })}
-            </Select>
-            {s.endTime.slice(0, 16) > nowWallClock() && (
-              <Button
-                type="button"
-                variant="secondary"
-                size="sm"
-                fullWidth
-                onClick={() => { setAssigningId(null); setCoverFor(s); }}
-              >
-                {s.userId ? "Yerine bul" : "Kişi bul"}
-              </Button>
-            )}
-            <Button type="button" variant="danger-soft" size="sm" fullWidth onClick={() => onDelete(s)}>
-              Vardiyayı sil
-            </Button>
-          </div>
-        )}
-      </div>
-    );
+  // Kişinin bu haftaki saati varsa onunla, yoksa en son girilen saatle açılır.
+  function addPreset({ userId, dayIso, positionId }: { userId: string | null; dayIso: string; positionId?: string }) {
+    const known = userId ? shifts.find((s) => s.userId === userId) : undefined;
+    return { userId, dayIso, positionId, start: known ? formatTime(known.startTime) : lastTimes.start, end: known ? formatTime(known.endTime) : lastTimes.end };
   }
 
+  // Satır başındaki artı: kişinin bugünden sonraki ilk boş günü, yoksa haftanın herhangi bir boş günü.
+  function openAdd(userId: string | null, dayIso: string | null) {
+    const empty = days.filter((d) => !shifts.some((s) => s.userId === userId && shiftDay(s.startTime) === d.iso));
+    const free = empty.find((d) => d.iso >= todayStr) ?? empty[0];
+    setAdding({ userId, dayIso: dayIso ?? free?.iso ?? days[0].iso });
+  }
+
+  // Kart, tablo ve telefonda ortak. row null ise kart açık vardiyalar satırındadır.
+  const renderCard = (movable: boolean) =>
+    function ShiftButton(s: ShiftDto, row: GridRow | null) {
+      const law = issuesByShift.get(s.id);
+      const off = s.userId && dayOffLabel(timeOff, availabilities, s.userId, shiftDay(s.startTime), s);
+      const messages = off || law ? [...(off ? [off.full] : []), ...(law ?? [])] : undefined;
+      const cover = covers.find((c) => c.shiftId === s.id);
+      const elsewhere = row && staff.some((m) => m.id === s.userId && m.positionId && m.positionId !== s.positionId) ? s.positionName : undefined;
+      const open = () => setEditing(s);
+      const label = [
+        row?.name ?? "Açık vardiya",
+        formatDayLong(s.startTime),
+        `${formatTime(s.startTime)}–${formatTime(s.endTime)}`,
+        s.positionName,
+        s.status === ShiftStatus.Draft && "Taslak",
+        shiftNotes(s, cover),
+        messages?.join(" "),
+      ].filter(Boolean).join(", ");
+      return (
+        <button
+          key={s.id}
+          type="button"
+          aria-label={`${label}. Düzenle`}
+          title={messages?.join("\n")}
+          {...(movable && savingId !== s.id ? handle(s, open) : { onClick: open })}
+          className={cn(
+            "block w-full select-none rounded-md transition-[opacity,scale] duration-150 [-webkit-touch-callout:none]",
+            movable ? "cursor-grab active:cursor-grabbing" : "active:scale-[0.98] motion-reduce:active:scale-100",
+            drag?.shift.id === s.id && !drag.copy && "opacity-35",
+            savingId === s.id && "opacity-70",
+            landedId === s.id && "animate-pop-in",
+          )}
+        >
+          <ShiftCard
+            shift={s}
+            title={row ? (movable ? undefined : row.name) : s.positionName}
+            position={elsewhere}
+            issues={messages}
+            strict={strictCheck && law !== undefined}
+            cover={cover}
+          />
+        </button>
+      );
+    };
+  const offLabel = (userId: string, dayIso: string) => dayOffLabel(timeOff, availabilities, userId, dayIso);
+
   const canUndo = undoIds.length > 0;
-  const weekLabel = formatDayRange(weekStartIso, addDaysIso(weekStartIso, 6));
-  const visibleSlots = TIME_SLOTS.map((slot, si) => ({ slot, si })).filter(({ si }) =>
-    shifts.some((s) => slotIndexOf(s.startTime) === si),
+  const undoButton = (
+    <Button type="button" variant="secondary" size="sm" leftIcon={<Undo2 />} onClick={runUndo}>
+      Geri al
+    </Button>
   );
-  const rows = visibleSlots.length > 0 ? visibleSlots : [{ slot: null, si: -1 }];
-  const GRID = "grid grid-cols-[64px_repeat(7,minmax(0,1fr))]";
+  const weekLabel = formatDayRange(weekStartIso, addDaysIso(weekStartIso, 6));
+  const noTeam = grid.groups.length === 0;
 
   return (
     <>
       <PageHeader
         title="Çizelge"
-        description={branchName}
+        description={<span className="lg:hidden">{branchName}</span>}
         actions={
           <>
-            <div className="flex items-center gap-1">
-              <ButtonLink href={hrefs.prev} variant="ghost" size="sm" iconOnly aria-label="Önceki hafta" title="Önceki hafta">
+            <PeriodNav label="Hafta" className="max-sm:flex-1 max-sm:justify-between">
+              <ButtonLink href={hrefs.prev} variant="ghost" iconOnly aria-label="Önceki hafta" title="Önceki hafta">
                 <ChevronLeft />
               </ButtonLink>
-              <ButtonLink href={hrefs.next} variant="ghost" size="sm" iconOnly aria-label="Sonraki hafta" title="Sonraki hafta">
+              <WeekPicker weekStartIso={weekStartIso} todayIso={todayStr} label={weekLabel} />
+              <ButtonLink href={hrefs.next} variant="ghost" iconOnly aria-label="Sonraki hafta" title="Sonraki hafta">
                 <ChevronRight />
               </ButtonLink>
-            </div>
-            <ButtonLink href={hrefs.current} variant="secondary" size="sm">Bu hafta</ButtonLink>
-            <WeekPicker weekStartIso={weekStartIso} todayIso={todayStr} label={weekLabel} />
-            <Button type="button" variant="secondary" size="sm" leftIcon={<LayoutTemplate />} onClick={() => setTemplatesOpen(true)}>
+            </PeriodNav>
+            {!days.some((d) => d.iso === todayStr) && <ButtonLink href={hrefs.current} variant="secondary">Bu hafta</ButtonLink>}
+            {shifts.length > 0 && (
+              <IconButton type="button" variant="secondary" label="Yazdır ya da paylaş" onClick={() => setSheetOpen(true)}>
+                <Printer />
+              </IconButton>
+            )}
+            <Button type="button" variant="secondary" className="max-sm:flex-1" leftIcon={<LayoutTemplate />} onClick={() => setTemplatesOpen(true)}>
               Şablonlar
             </Button>
             {shifts.length > 0 && (
-              <Button type="button" variant="secondary" size="sm" leftIcon={<Copy />} loading={copyingNext} onClick={onCopyToNext}>
+              <Button type="button" variant="secondary" className="max-sm:flex-1" leftIcon={<Copy />} loading={copyingNext} onClick={onCopyToNext}>
                 Sonraki haftaya aktar
               </Button>
             )}
             <Button
               type="button"
+              className="max-sm:w-full"
               onClick={onPublishWeek}
               disabled={draftCount === 0}
               loading={publishing}
@@ -486,39 +542,6 @@ export default function ScheduleBoard({
       />
 
       <div className="space-y-4">
-        {feedback && (
-          <Alert
-            tone={feedback.type === "error" ? "danger" : feedback.type}
-            title={feedback.type === "error" ? "İşlem yapılamadı" : feedback.type === "warning" ? "Uyarı" : undefined}
-            onDismiss={() => setFeedback(null)}
-          >
-            {feedback.text.includes(PART) ? (
-              <ul className="space-y-1">
-                {feedback.text.split(PART).map((part) => <li key={part}>{part}</li>)}
-              </ul>
-            ) : (
-              feedback.text
-            )}
-            {feedback.type !== "error" && (showNextLink || canUndo) && (
-              <div className="mt-2 flex flex-wrap gap-2">
-                {showNextLink && (
-                  <ButtonLink href={hrefs.next} variant="secondary" size="sm" rightIcon={<ChevronRight />}>
-                    Sonraki haftaya git
-                  </ButtonLink>
-                )}
-                {canUndo && (
-                  <Button type="button" variant="secondary" size="sm" leftIcon={<Undo2 />} loading={undoing} onClick={onUndoFill}>
-                    Geri al
-                  </Button>
-                )}
-              </div>
-            )}
-          </Alert>
-        )}
-
-        <CompliancePanel issues={issues} onWriteReason={(i) => setReasonFor({ issues: [i], publishing: false })} />
-        <TeamReadinessPanel skills={skills} documents={documents} />
-
         {shifts.length === 0 && (
           <Card className="flex flex-col gap-3 px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
             <div>
@@ -526,7 +549,7 @@ export default function ScheduleBoard({
               <p className="mt-0.5 text-sm text-muted">
                 {previousShifts.length
                   ? `Geçen haftada ${previousShifts.length} vardiya var. Kopyalayıp üzerinde oynayabilirsin.`
-                  : "Gün başlığındaki artı ile ilk vardiyayı ekle."}
+                  : "Tabloda bir kutuya tıkla, o kişinin o günkü vardiyasını ekle."}
               </p>
             </div>
             <div className="flex flex-wrap gap-2">
@@ -544,114 +567,144 @@ export default function ScheduleBoard({
           </Card>
         )}
 
-        <Card className="divide-y divide-line md:hidden">
-          {days.map((day) => {
-            const dayShifts = byDay.get(day.iso) ?? [];
-            const isToday = day.iso === todayStr;
-            return (
-              <section key={day.iso} className={cn("space-y-3 p-4", isToday && "bg-accent-soft/30")}>
-                <div className="flex items-center gap-2">
-                  <h2 className="text-sm font-semibold text-ink">
-                    {formatWeekdayShort(day.iso)} {formatDayShort(day.iso)}
-                  </h2>
-                  {isToday && <Badge tone="accent">Bugün</Badge>}
-                  <span className="ml-auto text-xs text-muted tabular-nums">{dayShifts.length} vardiya</span>
-                  <IconButton label={`${day.name} ${day.label} için vardiya ekle`} size="sm" type="button" onClick={() => setModalDay(day.iso)}>
-                    <Plus />
-                  </IconButton>
-                </div>
-                {dayShifts.length === 0 ? (
-                  <p className="text-sm text-muted">Vardiya yok</p>
-                ) : (
-                  <div className="space-y-2">{dayShifts.map((s) => renderShift(s, false))}</div>
-                )}
-              </section>
-            );
-          })}
-        </Card>
+        {noTeam && (
+          <Card>
+            <EmptyState
+              icon={<Users />}
+              title="Ekibin burada görünecek"
+              description="Ekip sayfasından kişileri görevleriyle ekle. Herkes çizelgede kendi satırını alır."
+              action={<ButtonLink href="/ekip" variant="secondary">Ekibe git</ButtonLink>}
+            />
+          </Card>
+        )}
 
-        <Card className="hidden overflow-x-auto md:block">
-          <div className="min-w-[880px]">
-            <div className={cn(GRID, "border-b border-line")}>
-              <div />
-              {days.map((day) => {
-                const isToday = day.iso === todayStr;
-                return (
-                  <div
-                    key={day.iso}
-                    className={cn(
-                      "flex items-center justify-between gap-1 border-l border-line px-3 py-2.5",
-                      isToday || overDay === day.iso ? "bg-accent-soft" : "",
-                    )}
-                  >
-                    <div className="flex items-baseline gap-1.5">
-                      <span className="text-xs text-muted">{day.name}</span>
-                      <span className="text-sm font-semibold text-ink tabular-nums">{Number(day.iso.slice(8, 10))}</span>
-                      {isToday && <span aria-hidden="true" className="size-1.5 self-center rounded-full bg-accent" />}
-                    </div>
-                    <IconButton label={`${day.name} ${day.label} için vardiya ekle`} size="sm" type="button" onClick={() => setModalDay(day.iso)}>
-                      <Plus />
-                    </IconButton>
-                  </div>
-                );
-              })}
-            </div>
+        <div ref={gridRef}>
+          <WeekGrid
+            grid={grid}
+            days={days}
+            drafts={drafts}
+            todayStr={todayStr}
+            limitHours={overtime.thresholdHours}
+            dragging={drag !== null}
+            over={drag?.over ?? null}
+            blocked={dropCheck?.blocked ?? false}
+            offLabel={offLabel}
+            renderCard={renderCard(true)}
+            onAdd={openAdd}
+          />
+          <DayAgenda grid={grid} days={days} todayStr={todayStr} renderCard={renderCard(false)} onAdd={(dayIso, positionId) => setAdding({ userId: null, dayIso, positionId })} />
+        </div>
 
-            {rows.map(({ slot, si }, ri) => (
-              <div key={slot?.label ?? "bos"} className={cn(GRID, ri > 0 && "border-t border-line")}>
-                <div className="px-3 py-3">
-                  {slot && <span className="text-label uppercase text-muted">{slot.label}</span>}
-                </div>
-                {days.map((day) => {
-                  const cellShifts = (byDay.get(day.iso) ?? []).filter((s) => slotIndexOf(s.startTime) === si);
-                  const isOver = overDay === day.iso;
-                  const isToday = day.iso === todayStr;
-                  return (
-                    <div
-                      key={day.iso}
-                      onDragOver={(e) => { e.preventDefault(); if (overDay !== day.iso) setOverDay(day.iso); }}
-                      onDragLeave={() => setOverDay((d) => (d === day.iso ? null : d))}
-                      onDrop={() => onDropDay(day.iso)}
-                      className={cn(
-                        "min-h-[112px] space-y-2 border-l border-line p-2 transition-colors",
-                        isOver ? "bg-accent-soft/60 ring-1 ring-inset ring-accent/40" : isToday && "bg-accent-soft/30",
-                      )}
-                    >
-                      {cellShifts.map((s) => renderShift(s, true))}
-                    </div>
-                  );
-                })}
-              </div>
-            ))}
-          </div>
-        </Card>
-
-        <p className="hidden text-xs text-muted md:block">
-          İpucu: kartı sürükleyerek başka güne taşı, karta tıklayarak kişi ata ya da yerine birini bul.
-        </p>
-        <p className="text-xs text-muted md:hidden">İpucu: karta dokunarak kişi ata ya da yerine birini bul.</p>
-
-        {shifts.length > 0 && <WeekSummary shifts={shifts} positions={positions} overtime={overtime} staff={staff} showCost={showCost} issues={issues} />}
+        <div className="space-y-2 empty:hidden">
+          <CompliancePanel issues={issues} onWriteReason={(i) => setReasonFor({ issues: [i], publishing: false })} />
+          <TeamReadinessPanel skills={skills} documents={documents} />
+          {shifts.length > 0 && <WeekSummary shifts={shifts} positions={positions} overtime={overtime} staff={staff} showCost={showCost} issues={issues} />}
+        </div>
       </div>
 
-      {modalDay && (
+      {(feedback || undo) && (
+        // Yüzer: tablo aşağı kaymaz, sayfanın neresinde bırakılırsa bırakılsın görünür.
+        <div className="fixed inset-x-4 bottom-4 z-40 mx-auto max-h-[45dvh] max-w-lg overflow-y-auto rounded-lg shadow-float lg:left-[17rem]">
+        {feedback && (
+            <Alert
+              tone={feedback.type === "error" ? "danger" : feedback.type}
+              title={feedback.type === "error" ? "İşlem yapılamadı" : feedback.type === "warning" ? "Uyarı" : undefined}
+              onDismiss={() => setFeedback(null)}
+            >
+              {feedback.text.includes(PART) ? (
+                <ul className="space-y-1">
+                  {feedback.text.split(PART).map((part) => <li key={part}>{part}</li>)}
+                </ul>
+              ) : (
+                feedback.text
+              )}
+              {feedback.type !== "error" && (showNextLink || canUndo || undo) && (
+                <div className="mt-2 flex flex-wrap gap-2">
+                  {showNextLink && (
+                    <ButtonLink href={hrefs.next} variant="secondary" size="sm" rightIcon={<ChevronRight />}>
+                      Sonraki haftaya git
+                    </ButtonLink>
+                  )}
+                  {undo && undoButton}
+                  {canUndo && (
+                    <Button type="button" variant="secondary" size="sm" leftIcon={<Undo2 />} loading={undoing} onClick={onUndoFill}>
+                      Geri al
+                    </Button>
+                  )}
+                </div>
+              )}
+            </Alert>
+          )}
+          {!feedback && undo && (
+            <Alert onDismiss={() => setUndo(null)}>
+              <div className="flex items-center justify-between gap-3">
+                {undo.text}
+                {undoButton}
+              </div>
+            </Alert>
+          )}
+        </div>
+      )}
+      {drag &&
+        createPortal(
+          <div ref={overlayRef} aria-hidden="true" style={{ width: drag.width, transform: "translate3d(-999px, -999px, 0)" }} className="pointer-events-none fixed left-0 top-0 z-50 flex flex-col items-start data-end:items-end">
+            <div className="self-stretch rounded-md shadow-float">
+              <ShiftCard
+                shift={drag.shift}
+                title={drag.shift.userId ? undefined : drag.shift.positionName}
+                position={drag.shift.userId ? drag.shift.positionName : undefined}
+              />
+            </div>
+            {dragNote && (
+              <p
+                className={cn(
+                  "mt-1.5 w-max max-w-64 rounded-md px-2 py-1 text-xs leading-4 shadow-float",
+                  dropCheck?.blocked ? "bg-danger text-white" : "bg-primary text-on-primary",
+                  atHome && "pointer-coarse:hidden",
+                )}
+              >
+                {dragNote}
+              </p>
+            )}
+          </div>,
+          document.body,
+        )}
+      {(adding || editing) && (
         <ShiftModal
-          dayIso={modalDay}
+          key={editing?.id ?? "yeni"}
+          shift={editing ?? undefined}
+          lawNotes={editing ? issuesByShift.get(editing.id) : undefined}
+          preset={addPreset(adding ?? { userId: null, dayIso: weekStartIso })}
+          weekStartIso={weekStartIso}
           branchId={branchId}
           positions={positions}
           staff={staff}
           availabilities={availabilities}
+          timeOff={timeOff}
           showBreakHint={showBreakHint}
-          onClose={() => setModalDay(null)}
-          onCreated={onCreated}
+          onClose={() => { setAdding(null); setEditing(null); }}
+          onSaved={onSaved}
+          onFindCover={editing ? () => { setCoverFor(editing); setEditing(null); } : undefined}
+          onDelete={editing ? () => onDelete(editing) : undefined}
         />
       )}
       {coverFor && (
         <CoverModal
           shift={coverFor}
-          onAssign={(userId, name) => { setCoverFor(null); void onAssign(coverFor, userId, name); }}
+          onAssign={(userId, name) => { setCoverFor(null); void change(coverFor, { userId, startTime: coverFor.startTime, endTime: coverFor.endTime }, name); }}
           onChanged={refreshCovers}
           onClose={() => setCoverFor(null)}
+        />
+      )}
+      {sheetOpen && (
+        <SheetModal
+          shifts={shifts}
+          staff={staff}
+          positions={positions}
+          days={days.map((d) => d.iso)}
+          branchId={branchId}
+          branchName={branchName}
+          onClose={() => setSheetOpen(false)}
         />
       )}
       {templatesOpen && (

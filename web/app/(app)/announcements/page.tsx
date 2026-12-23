@@ -9,7 +9,7 @@ export const metadata = {
   title: "Duyurular | Shiftle",
 };
 
-export default async function AnnouncementsPage() {
+export default async function AnnouncementsPage({ searchParams }: { searchParams: Promise<{ yeni?: string }> }) {
   const me = await requireManager();
   const branches = await getBranches();
   if (branches.length === 0) {
@@ -30,6 +30,7 @@ export default async function AnnouncementsPage() {
   // Sadece Owner ve Manager duyuru yapabilir
   return (
     <AnnouncementsBoard 
+      openNew={(await searchParams).yeni === "1"}
       initialAnnouncements={initialAnnouncements} 
       branch={branch}
       currentUserId={me.userId}

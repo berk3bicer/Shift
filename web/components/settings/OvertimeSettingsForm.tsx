@@ -3,30 +3,32 @@
 import { useState } from "react";
 import type { LaborCheckSettingsDto, OvertimeSettingsDto, PulseSettingsDto } from "@/lib/types";
 import { updateOvertimeSettings, updateShiftPoolSettings, ApiClientError } from "@/lib/api-client";
-import { Clock, QrCode, Repeat } from "lucide-react";
 import {
   Alert,
-  Button,
+
   Card,
   Checkbox,
   CardBody,
   CardFooter,
-  CardHeader,
   Field,
+  FormSection,
   Input,
   PageHeader,
   Select,
 } from "@/components/ui";
+import SaveButton from "./SaveButton";
 import { useRouter } from "next/navigation";
 import LaborCheckForm from "./LaborCheckForm";
 import PublishReminderForm from "./PublishReminderForm";
 import PulseSettingsForm from "./PulseSettingsForm";
+import StaffPayForm from "./StaffPayForm";
 
 export default function OvertimeSettingsForm({
   initialSettings,
   laborCheck,
   reminderDays,
   pulse,
+  showPay,
   poolMode,
   canEditPool,
 }: {
@@ -34,6 +36,7 @@ export default function OvertimeSettingsForm({
   laborCheck: LaborCheckSettingsDto;
   reminderDays: number;
   pulse: PulseSettingsDto;
+  showPay: boolean;
   poolMode: number;
   canEditPool: boolean;
 }) {
@@ -89,7 +92,7 @@ export default function OvertimeSettingsForm({
     <>
       <PageHeader title="Ayarlar" description="Fazla mesai kuralları ve işletme tercihleri." />
 
-      <div className="max-w-3xl space-y-6">
+      <div className="space-y-8 lg:space-y-9">
         {error && (
           <Alert tone="danger" title="Kaydedilemedi" onDismiss={() => setError(null)}>
             {error}
@@ -108,312 +111,312 @@ export default function OvertimeSettingsForm({
         )}
 
         <form onSubmit={onSubmit}>
-          <fieldset disabled={!canEditPool} className="min-w-0">
-            <Card>
-              <CardHeader
-                icon={<Clock />}
-                title="Fazla mesai"
-                description="Eşik, çarpanlar ve gece çalışma penceresi."
-                divider
-              />
-              <CardBody className="space-y-6">
-                <div className="grid gap-4 sm:grid-cols-2">
-                  <Field
-                    label="Haftalık mesai eşiği"
-                    htmlFor="ot-threshold"
-                    hint="Saat. Bu süreyi aşan çalışma fazla mesai sayılır (İş Kanunu: 45)."
-                  >
-                    <Input
-                      id="ot-threshold"
-                      type="number"
-                      step="0.5"
-                      min="0"
-                      value={formData.weeklyOvertimeThresholdHours}
-                      onChange={(e) =>
-                        setFormData({
-                          ...formData,
-                          weeklyOvertimeThresholdHours: num(e.target.value),
-                        })
-                      }
-                    />
-                  </Field>
-                  <Field label="Fazla mesai çarpanı" htmlFor="ot-multiplier" hint="Katsayı (×). %50 zam için 1,5.">
-                    <Input
-                      id="ot-multiplier"
-                      type="number"
-                      step="0.1"
-                      min="1"
-                      value={formData.overtimeMultiplier}
-                      onChange={(e) =>
-                        setFormData({
-                          ...formData,
-                          overtimeMultiplier: num(e.target.value),
-                        })
-                      }
-                    />
-                  </Field>
-                  <Field label="Gece çalışma çarpanı" htmlFor="ot-night" hint="Katsayı (×).">
-                    <Input
-                      id="ot-night"
-                      type="number"
-                      step="0.1"
-                      min="1"
-                      value={formData.nightMultiplier}
-                      onChange={(e) =>
-                        setFormData({
-                          ...formData,
-                          nightMultiplier: num(e.target.value),
-                        })
-                      }
-                    />
-                  </Field>
-                  <Field label="Hafta sonu çarpanı" htmlFor="ot-weekend" hint="Katsayı (×).">
-                    <Input
-                      id="ot-weekend"
-                      type="number"
-                      step="0.1"
-                      min="1"
-                      value={formData.weekendMultiplier}
-                      onChange={(e) =>
-                        setFormData({
-                          ...formData,
-                          weekendMultiplier: num(e.target.value),
-                        })
-                      }
-                    />
-                  </Field>
-                  <Field label="Resmi tatil çarpanı" htmlFor="ot-holiday" hint="Katsayı (×). Bayramlar tanınır, arife ve 28 Ekim 13.00'ten sonra.">
-                    <Input
-                      id="ot-holiday"
-                      type="number"
-                      step="0.1"
-                      min="1"
-                      value={formData.holidayMultiplier}
-                      onChange={(e) =>
-                        setFormData({
-                          ...formData,
-                          holidayMultiplier: num(e.target.value),
-                        })
-                      }
-                    />
-                  </Field>
-                </div>
-
-                <div className="border-t border-line pt-6">
-                  <h3 className="text-sm font-semibold text-ink">Gece çalışma penceresi</h3>
-                  <p className="mb-4 mt-0.5 text-[13px] text-muted">
-                    Bu saat aralığına değen vardiyalar gece çarpanıyla primlenir (tüm vardiya). Varsayılan 20:00–06:00.
-                  </p>
+          <fieldset disabled={!canEditPool} className="min-w-0 space-y-8 lg:space-y-9">
+            <FormSection title="Fazla mesai" description="Eşik, çarpanlar ve gece çalışma penceresi.">
+              <Card>
+                <CardBody className="space-y-6">
                   <div className="grid gap-4 sm:grid-cols-2">
-                    <Field label="Gece başlangıcı" htmlFor="ot-night-start">
+                    <Field
+                      label="Haftalık mesai eşiği"
+                      htmlFor="ot-threshold"
+                      hint="Saat. Bu süreyi aşan çalışma fazla mesai sayılır (İş Kanunu: 45)."
+                    >
                       <Input
-                        id="ot-night-start"
-                        type="time"
-                        value={formData.nightStart}
+                        id="ot-threshold"
+                        type="number"
+                        step="0.5"
+                        min="0"
+                        value={formData.weeklyOvertimeThresholdHours}
                         onChange={(e) =>
                           setFormData({
                             ...formData,
-                            nightStart: e.target.value,
+                            weeklyOvertimeThresholdHours: num(e.target.value),
                           })
                         }
                       />
                     </Field>
-                    <Field label="Gece bitişi" htmlFor="ot-night-end">
+                    <Field label="Fazla mesai çarpanı" htmlFor="ot-multiplier" hint="Katsayı (×). %50 zam için 1,5.">
                       <Input
-                        id="ot-night-end"
-                        type="time"
-                        value={formData.nightEnd}
-                        onChange={(e) => setFormData({ ...formData, nightEnd: e.target.value })}
+                        id="ot-multiplier"
+                        type="number"
+                        step="0.1"
+                        min="1"
+                        value={formData.overtimeMultiplier}
+                        onChange={(e) =>
+                          setFormData({
+                            ...formData,
+                            overtimeMultiplier: num(e.target.value),
+                          })
+                        }
+                      />
+                    </Field>
+                    <Field label="Gece çalışma çarpanı" htmlFor="ot-night" hint="Katsayı (×).">
+                      <Input
+                        id="ot-night"
+                        type="number"
+                        step="0.1"
+                        min="1"
+                        value={formData.nightMultiplier}
+                        onChange={(e) =>
+                          setFormData({
+                            ...formData,
+                            nightMultiplier: num(e.target.value),
+                          })
+                        }
+                      />
+                    </Field>
+                    <Field label="Hafta sonu çarpanı" htmlFor="ot-weekend" hint="Katsayı (×).">
+                      <Input
+                        id="ot-weekend"
+                        type="number"
+                        step="0.1"
+                        min="1"
+                        value={formData.weekendMultiplier}
+                        onChange={(e) =>
+                          setFormData({
+                            ...formData,
+                            weekendMultiplier: num(e.target.value),
+                          })
+                        }
+                      />
+                    </Field>
+                    <Field label="Resmi tatil çarpanı" htmlFor="ot-holiday" hint="Katsayı (×). Bayramlar tanınır, arife ve 28 Ekim 13.00'ten sonra.">
+                      <Input
+                        id="ot-holiday"
+                        type="number"
+                        step="0.1"
+                        min="1"
+                        value={formData.holidayMultiplier}
+                        onChange={(e) =>
+                          setFormData({
+                            ...formData,
+                            holidayMultiplier: num(e.target.value),
+                          })
+                        }
                       />
                     </Field>
                   </div>
-                </div>
 
-                <label className="flex cursor-pointer items-start gap-3 border-t border-line pt-6">
-                  <Checkbox
-                    checked={formData.requireOvertimeApproval}
-                    onChange={(e) =>
-                      setFormData({
-                        ...formData,
-                        requireOvertimeApproval: e.target.checked,
-                      })
-                    }
-                  />
-                  <span>
-                    <span className="block text-sm font-medium text-ink">Fazla mesai yönetici onayı zorunlu</span>
-                    <span className="block text-[13px] text-muted">
-                      Eşiği aşan fazla mesaisi olan haftanın onaylanmadığı dönem kapatılamaz. Ücret yine ödenir.
-                    </span>
-                  </span>
-                </label>
+                  <div className="border-t border-line pt-6">
+                    <h3 className="text-sm font-semibold text-ink">Gece çalışma penceresi</h3>
+                    <p className="mb-4 mt-0.5 text-[13px] text-muted">
+                      Bu saat aralığına değen vardiyalar gece çarpanıyla primlenir (tüm vardiya). Varsayılan 20:00–06:00.
+                    </p>
+                    <div className="grid gap-4 sm:grid-cols-2">
+                      <Field label="Gece başlangıcı" htmlFor="ot-night-start">
+                        <Input
+                          id="ot-night-start"
+                          type="time"
+                          value={formData.nightStart}
+                          onChange={(e) =>
+                            setFormData({
+                              ...formData,
+                              nightStart: e.target.value,
+                            })
+                          }
+                        />
+                      </Field>
+                      <Field label="Gece bitişi" htmlFor="ot-night-end">
+                        <Input
+                          id="ot-night-end"
+                          type="time"
+                          value={formData.nightEnd}
+                          onChange={(e) => setFormData({ ...formData, nightEnd: e.target.value })}
+                        />
+                      </Field>
+                    </div>
+                  </div>
 
-                <label className="flex cursor-pointer items-start gap-3">
-                  <Checkbox
-                    checked={formData.premiumOnlyAffectedHours}
-                    onChange={(e) =>
-                      setFormData({
-                        ...formData,
-                        premiumOnlyAffectedHours: e.target.checked,
-                      })
-                    }
-                  />
-                  <span>
-                    <span className="block text-sm font-medium text-ink">
-                      Gece, hafta sonu ve tatil primi yalnızca o saatlere uygulansın
-                    </span>
-                    <span className="block text-[13px] text-muted">
-                      Kapalıyken geceye değen, hafta sonu ya da tatilde başlayan vardiyanın tüm saatleri primlenir.
-                    </span>
-                  </span>
-                </label>
-              </CardBody>
-            </Card>
-
-            <Card className="mt-6">
-              <CardHeader
-                icon={<QrCode />}
-                title="Giriş-çıkış esnekliği"
-                description="Geç kalma ve erken çıkma toleransı, QR ile giriş."
-                divider
-              />
-              <CardBody className="space-y-6">
-                <div className="grid gap-4 sm:grid-cols-2">
-                  <Field
-                    label="Geç giriş toleransı"
-                    htmlFor="late-grace"
-                    hint="Dakika. Vardiya başlangıcından bu kadar geç gelen kişi geç sayılmaz ve ücretinden kesinti yapılmaz. 0 = tolerans yok."
-                  >
-                    <Input
-                      id="late-grace"
-                      type="number"
-                      min="0"
-                      max="60"
-                      step="1"
-                      value={formData.lateGraceMinutes}
+                  <label className="flex cursor-pointer items-start gap-3 border-t border-line pt-6">
+                    <Checkbox
+                      className="mt-0.5"
+                      checked={formData.requireOvertimeApproval}
                       onChange={(e) =>
                         setFormData({
                           ...formData,
-                          lateGraceMinutes: num(e.target.value),
+                          requireOvertimeApproval: e.target.checked,
                         })
                       }
                     />
-                  </Field>
-                  <Field
-                    label="Erken çıkış toleransı"
-                    htmlFor="early-grace"
-                    hint="Dakika. Vardiya bitişinden bu kadar erken çıkan kişinin ücreti vardiya sonuna tamamlanır."
-                  >
-                    <Input
-                      id="early-grace"
-                      type="number"
-                      min="0"
-                      max="60"
-                      step="1"
-                      value={formData.earlyLeaveGraceMinutes}
+                    <span>
+                      <span className="block text-sm font-medium text-ink">Fazla mesai yönetici onayı zorunlu</span>
+                      <span className="block text-[13px] text-muted">
+                        Eşiği aşan fazla mesaisi olan haftanın onaylanmadığı dönem kapatılamaz. Ücret yine ödenir.
+                      </span>
+                    </span>
+                  </label>
+
+                  <label className="flex cursor-pointer items-start gap-3">
+                    <Checkbox
+                      className="mt-0.5"
+                      checked={formData.premiumOnlyAffectedHours}
                       onChange={(e) =>
                         setFormData({
                           ...formData,
-                          earlyLeaveGraceMinutes: num(e.target.value),
+                          premiumOnlyAffectedHours: e.target.checked,
                         })
                       }
                     />
-                  </Field>
-                </div>
-                <p className="text-[13px] text-muted">
-                  Tolerans aşılırsa gerçek giriş-çıkış saati esas alınır. Haberin olan bir gecikmeyi Puantaj sayfasından
-                  tek tek onaylayıp kesintiyi kaldırabilirsin. Gerçek saat kayıtları hiçbir zaman değişmez.
-                </p>
+                    <span>
+                      <span className="block text-sm font-medium text-ink">
+                        Gece, hafta sonu ve tatil primi yalnızca o saatlere uygulansın
+                      </span>
+                      <span className="block text-[13px] text-muted">
+                        Kapalıyken geceye değen, hafta sonu ya da tatilde başlayan vardiyanın tüm saatleri primlenir.
+                      </span>
+                    </span>
+                  </label>
+                </CardBody>
+                {canEditPool && (
+                  <CardFooter>
+                    <SaveButton loading={saving} />
+                  </CardFooter>
+                )}
+              </Card>
+            </FormSection>
 
-                <div className="grid gap-4 border-t border-line pt-6 sm:grid-cols-2">
-                  <Field
-                    label="Puantaj yuvarlama"
-                    htmlFor="clock-rounding"
-                    hint="Ücretlendirilen giriş-çıkış en yakın dakikaya yuvarlanır. Gerçek saat değişmez."
-                  >
-                    <Select
-                      id="clock-rounding"
-                      value={formData.clockRoundingMinutes}
-                      onChange={(e) =>
-                        setFormData({
-                          ...formData,
-                          clockRoundingMinutes: num(e.target.value),
-                        })
-                      }
+            <FormSection title="Giriş-çıkış esnekliği" description="Geç kalma ve erken çıkma toleransı, QR ile giriş.">
+              <Card>
+                <CardBody className="space-y-6">
+                  <div className="grid gap-4 sm:grid-cols-2">
+                    <Field
+                      label="Geç giriş toleransı"
+                      htmlFor="late-grace"
+                      hint="Dakika. Vardiya başlangıcından bu kadar geç gelen kişi geç sayılmaz ve ücretinden kesinti yapılmaz. 0 = tolerans yok."
                     >
-                      <option value={0}>Yuvarlama yok</option>
-                      <option value={5}>5 dakika</option>
-                      <option value={10}>10 dakika</option>
-                      <option value={15}>15 dakika</option>
-                    </Select>
-                  </Field>
-                </div>
+                      <Input
+                        id="late-grace"
+                        type="number"
+                        min="0"
+                        max="60"
+                        step="1"
+                        value={formData.lateGraceMinutes}
+                        onChange={(e) =>
+                          setFormData({
+                            ...formData,
+                            lateGraceMinutes: num(e.target.value),
+                          })
+                        }
+                      />
+                    </Field>
+                    <Field
+                      label="Erken çıkış toleransı"
+                      htmlFor="early-grace"
+                      hint="Dakika. Vardiya bitişinden bu kadar erken çıkan kişinin ücreti vardiya sonuna tamamlanır."
+                    >
+                      <Input
+                        id="early-grace"
+                        type="number"
+                        min="0"
+                        max="60"
+                        step="1"
+                        value={formData.earlyLeaveGraceMinutes}
+                        onChange={(e) =>
+                          setFormData({
+                            ...formData,
+                            earlyLeaveGraceMinutes: num(e.target.value),
+                          })
+                        }
+                      />
+                    </Field>
+                  </div>
+                  <p className="text-[13px] text-muted">
+                    Tolerans aşılırsa gerçek giriş-çıkış saati esas alınır. Haberin olan bir gecikmeyi Puantaj sayfasından
+                    tek tek onaylayıp kesintiyi kaldırabilirsin. Gerçek saat kayıtları hiçbir zaman değişmez.
+                  </p>
 
-                <div className="grid gap-4 sm:grid-cols-2">
-                  <Field
-                    label="Otomatik mola: eşik"
-                    htmlFor="auto-break-after"
-                    hint="Saat. Çalışma bu süreyi aşarsa mola düşülür. 0 = kapalı. İş Kanunu md. 68 ara dinlenme, örn. 6 saat + 30 dk."
-                  >
-                    <Input
-                      id="auto-break-after"
-                      type="number"
-                      min="0"
-                      step="0.5"
-                      value={formData.autoBreakAfterHours}
+                  <div className="grid gap-4 border-t border-line pt-6 sm:grid-cols-2">
+                    <Field
+                      label="Puantaj yuvarlama"
+                      htmlFor="clock-rounding"
+                      hint="Ücretlendirilen giriş-çıkış en yakın dakikaya yuvarlanır. Gerçek saat değişmez."
+                    >
+                      <Select
+                        id="clock-rounding"
+                        value={formData.clockRoundingMinutes}
+                        onChange={(e) =>
+                          setFormData({
+                            ...formData,
+                            clockRoundingMinutes: num(e.target.value),
+                          })
+                        }
+                      >
+                        <option value={0}>Yuvarlama yok</option>
+                        <option value={5}>5 dakika</option>
+                        <option value={10}>10 dakika</option>
+                        <option value={15}>15 dakika</option>
+                      </Select>
+                    </Field>
+                  </div>
+
+                  <div className="grid gap-4 sm:grid-cols-2">
+                    <Field
+                      label="Otomatik mola: eşik"
+                      htmlFor="auto-break-after"
+                      hint="Saat. Çalışma bu süreyi aşarsa mola düşülür. 0 = kapalı. İş Kanunu md. 68 ara dinlenme, örn. 6 saat + 30 dk."
+                    >
+                      <Input
+                        id="auto-break-after"
+                        type="number"
+                        min="0"
+                        step="0.5"
+                        value={formData.autoBreakAfterHours}
+                        onChange={(e) =>
+                          setFormData({
+                            ...formData,
+                            autoBreakAfterHours: num(e.target.value),
+                          })
+                        }
+                      />
+                    </Field>
+                    <Field label="Otomatik mola: düşülecek süre" htmlFor="auto-break-minutes" hint="Dakika.">
+                      <Input
+                        id="auto-break-minutes"
+                        type="number"
+                        min="0"
+                        step="5"
+                        value={formData.autoBreakMinutes}
+                        onChange={(e) =>
+                          setFormData({
+                            ...formData,
+                            autoBreakMinutes: num(e.target.value),
+                          })
+                        }
+                      />
+                    </Field>
+                  </div>
+
+                  <label className="flex cursor-pointer items-start gap-3 border-t border-line pt-6">
+                    <Checkbox
+                      className="mt-0.5"
+                      checked={formData.requireQrClock}
                       onChange={(e) =>
                         setFormData({
                           ...formData,
-                          autoBreakAfterHours: num(e.target.value),
+                          requireQrClock: e.target.checked,
                         })
                       }
                     />
-                  </Field>
-                  <Field label="Otomatik mola: düşülecek süre" htmlFor="auto-break-minutes" hint="Dakika.">
-                    <Input
-                      id="auto-break-minutes"
-                      type="number"
-                      min="0"
-                      step="5"
-                      value={formData.autoBreakMinutes}
-                      onChange={(e) =>
-                        setFormData({
-                          ...formData,
-                          autoBreakMinutes: num(e.target.value),
-                        })
-                      }
-                    />
-                  </Field>
-                </div>
-
-                <label className="flex cursor-pointer items-start gap-3 border-t border-line pt-6">
-                  <Checkbox
-                    checked={formData.requireQrClock}
-                    onChange={(e) =>
-                      setFormData({
-                        ...formData,
-                        requireQrClock: e.target.checked,
-                      })
-                    }
-                  />
-                  <span>
-                    <span className="block text-sm font-medium text-ink">Giriş ve çıkış yalnızca QR ile yapılsın</span>
-                    <span className="block text-[13px] text-muted">
-                      Açıkken personel şubedeki ekranda dönen QR kodu (20 saniyede bir değişir) telefonuyla okutmak
-                      zorundadır; uygulamadaki Giriş yap / Çıkış yap düğmeleri çalışmaz.
+                    <span>
+                      <span className="block text-sm font-medium text-ink">Giriş ve çıkış yalnızca QR ile yapılsın</span>
+                      <span className="block text-[13px] text-muted">
+                        Açıkken personel şubedeki ekranda dönen QR kodu (20 saniyede bir değişir) telefonuyla okutmak
+                        zorundadır; uygulamadaki Giriş yap / Çıkış yap düğmeleri çalışmaz.
+                      </span>
                     </span>
-                  </span>
-                </label>
-              </CardBody>
-              {canEditPool && (
-                <CardFooter>
-                  <Button type="submit" loading={saving}>
-                    Kaydet
-                  </Button>
-                </CardFooter>
-              )}
-            </Card>
+                  </label>
+                </CardBody>
+                {canEditPool && (
+                  <CardFooter>
+                    <SaveButton loading={saving} />
+                  </CardFooter>
+                )}
+              </Card>
+            </FormSection>
           </fieldset>
         </form>
+
+        <StaffPayForm initial={showPay} canEdit={canEditPool} />
 
         <PublishReminderForm initialDays={reminderDays} canEdit={canEditPool} />
 
@@ -422,57 +425,51 @@ export default function OvertimeSettingsForm({
         <LaborCheckForm initial={laborCheck} canEdit={canEditPool} />
 
         <form onSubmit={onPoolSubmit}>
-          <Card>
-            <CardHeader
-              icon={<Repeat />}
-              title="Vardiya havuzu"
-              description="Personelin vardiya sunma ve alma kuralı."
-              divider
-            />
-            <CardBody className="space-y-4">
-              {poolError && (
-                <Alert tone="danger" title="Kaydedilemedi" onDismiss={() => setPoolError(null)}>
-                  {poolError}
-                </Alert>
-              )}
-              {poolSuccess && (
-                <Alert tone="success" onDismiss={() => setPoolSuccess(false)}>
-                  Havuz ayarı kaydedildi.
-                </Alert>
-              )}
-              <Field
-                label="Havuz modu"
-                htmlFor="pool-mode"
-                hint={
-                  pool === 0
-                    ? "Alma ve sunma işlemi anında uygulanır."
-                    : pool === 1
-                      ? "Talep Ana Sayfa'daki onay kuyruğuna düşer."
-                      : "Personel havuzu kullanamaz."
-                }
-              >
-                <Select
-                  id="pool-mode"
-                  value={pool}
-                  disabled={!canEditPool}
-                  onChange={(e) => setPool(num(e.target.value))}
-                  wrapperClassName="sm:max-w-xs"
+          <FormSection title="Vardiya havuzu" description="Personelin vardiya sunma ve alma kuralı.">
+            <Card>
+              <CardBody className="space-y-4">
+                {poolError && (
+                  <Alert tone="danger" title="Kaydedilemedi" onDismiss={() => setPoolError(null)}>
+                    {poolError}
+                  </Alert>
+                )}
+                {poolSuccess && (
+                  <Alert tone="success" onDismiss={() => setPoolSuccess(false)}>
+                    Havuz ayarı kaydedildi.
+                  </Alert>
+                )}
+                <Field
+                  label="Havuz modu"
+                  htmlFor="pool-mode"
+                  hint={
+                    pool === 0
+                      ? "Alma ve sunma işlemi anında uygulanır."
+                      : pool === 1
+                        ? "Talep Ana Sayfa'daki onay kuyruğuna düşer."
+                        : "Personel havuzu kullanamaz."
+                  }
                 >
-                  <option value={0}>Serbest</option>
-                  <option value={1}>Yönetici onayı gerekir</option>
-                  <option value={2}>Kapalı</option>
-                </Select>
-              </Field>
-              {!canEditPool && <p className="text-[13px] text-muted">Yalnız işletme sahibi değiştirir.</p>}
-            </CardBody>
-            {canEditPool && (
-              <CardFooter>
-                <Button type="submit" loading={poolSaving}>
-                  Kaydet
-                </Button>
-              </CardFooter>
-            )}
-          </Card>
+                  <Select
+                    id="pool-mode"
+                    value={pool}
+                    disabled={!canEditPool}
+                    onChange={(e) => setPool(num(e.target.value))}
+                    wrapperClassName="sm:max-w-xs"
+                  >
+                    <option value={0}>Serbest</option>
+                    <option value={1}>Yönetici onayı gerekir</option>
+                    <option value={2}>Kapalı</option>
+                  </Select>
+                </Field>
+                {!canEditPool && <p className="text-[13px] text-muted">Yalnız işletme sahibi değiştirir.</p>}
+              </CardBody>
+              {canEditPool && (
+                <CardFooter>
+                  <SaveButton loading={poolSaving} />
+                </CardFooter>
+              )}
+            </Card>
+          </FormSection>
         </form>
       </div>
     </>

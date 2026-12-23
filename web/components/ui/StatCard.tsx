@@ -1,14 +1,23 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
+import { ChevronRight } from "lucide-react";
 import { cn } from "@/lib/cn";
 
-// Özet sayı kutucuğu (Ana Sayfa üst şeridi, rapor özetleri).
-// `attention` → etiketin yanında amber nokta (ör. bekleyen talep > 0).
+/** Özet sayıların şeridi: tek kart, hücreler ince çizgiyle ayrılır. Sütun sayısını className verir
+ *  (ör. "grid-cols-2 lg:grid-cols-4"). Son satır boşluk bırakmasın, gerekirse hücreye col-span ver. */
+export function StatGroup({ className, children }: { className?: string; children: ReactNode }) {
+  return (
+    <div className={cn("grid gap-px overflow-hidden rounded-xl border border-line bg-line shadow-card", className)}>
+      {children}
+    </div>
+  );
+}
+
+// Şeridin bir hücresi. `attention` → etiketin yanında amber nokta (ör. bekleyen talep > 0).
 export function StatCard({
   label,
   value,
   hint,
-  icon,
   href,
   attention = false,
   className,
@@ -16,35 +25,31 @@ export function StatCard({
   label: ReactNode;
   value: ReactNode;
   hint?: ReactNode;
-  icon?: ReactNode;
   href?: string;
   attention?: boolean;
   className?: string;
 }) {
   const body = (
     <>
-      <div className="flex items-center justify-between gap-3">
-        <p className="flex items-center gap-1.5 text-[13px] font-medium text-muted">
-          {attention && <span aria-hidden="true" className="size-1.5 rounded-full bg-accent" />}
-          {label}
-        </p>
-        {icon && <span className="text-faint [&_svg]:size-4">{icon}</span>}
-      </div>
-      <p className="mt-2 text-[26px] font-semibold leading-8 tracking-tight text-ink tabular-nums">{value}</p>
-      {hint && <p className="mt-1 truncate text-xs text-muted">{hint}</p>}
+      <p className="flex items-center gap-1.5 text-[13px] text-muted">
+        {attention && <span aria-hidden="true" className="size-1.5 rounded-full bg-accent" />}
+        {label}
+        {href && (
+          <ChevronRight
+            aria-hidden="true"
+            className="ml-auto size-3.5 text-faint transition-transform duration-200 ease-[var(--ease-out)] group-hover:translate-x-0.5 motion-reduce:transition-none"
+          />
+        )}
+      </p>
+      <p className="mt-1.5 text-2xl font-semibold leading-8 tracking-tight text-ink tabular-nums">{value}</p>
+      {hint && <p className="mt-0.5 truncate text-xs text-muted">{hint}</p>}
     </>
   );
 
-  const box = cn(
-    "block rounded-xl border border-line bg-surface p-4 shadow-card",
-    // Bağlantılı kart imlece yanıt verir: 2px kalkar, gölge derinleşir (yalnız hover cihazında anlamlı).
-    href &&
-      "transition-[border-color,box-shadow,translate] duration-200 ease-[var(--ease-out)] hover:-translate-y-0.5 hover:border-line-strong hover:shadow-float motion-reduce:hover:translate-y-0",
-    className,
-  );
+  const box = cn("block bg-surface px-5 py-4", className);
 
   return href ? (
-    <Link href={href} className={box}>
+    <Link href={href} className={cn("group transition-colors hover:bg-[color-mix(in_oklab,var(--color-subtle)_50%,var(--color-surface))] focus-visible:-outline-offset-2!", box)}>
       {body}
     </Link>
   ) : (

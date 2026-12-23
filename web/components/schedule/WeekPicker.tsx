@@ -41,8 +41,8 @@ export default function WeekPicker({ weekStartIso, todayIso, label }: { weekStar
 
   return (
     <>
-      <Button type="button" variant="secondary" size="sm" leftIcon={<CalendarDays />} onClick={() => setOpen(true)}>
-        <span className="tabular-nums">{label}</span>
+      <Button type="button" variant="ghost" leftIcon={<CalendarDays />} onClick={() => setOpen(true)} title="Hafta seç">
+        <span className="tabular-nums text-ink">{label}</span>
       </Button>
       {open && (
         <Modal title="Hafta seç" size="sm" onClose={() => setOpen(false)}>

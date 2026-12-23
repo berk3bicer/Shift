@@ -25,7 +25,6 @@ export default function Error({
   return (
     <main className="flex min-h-dvh flex-1 flex-col items-center justify-center bg-canvas px-6 py-16 text-center">
       <ShiftleMark className="mb-8 size-10" />
-      <p className="mb-2 text-label uppercase text-faint">Bağlantı hatası</p>
       <h1 className="text-title text-ink">Sunucuya ulaşılamıyor</h1>
       <p className="mt-1.5 max-w-sm text-sm text-muted">
         Bağlantı kurulamadı. Birkaç saniye sonra tekrar dene.

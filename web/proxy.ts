@@ -81,6 +81,6 @@ function redirectTo(req: NextRequest, pathname: string) {
 // için oturumsuz da erişilebilmeli; /offline çevrimdışı fallback (oturum gerektirmez).
 export const config = {
   matcher: [
-    "/((?!api|_next/static|_next/image|favicon.ico|manifest.webmanifest|sw.js|offline|icon-192x192.png|icon-512x512.png|icon.svg|apple-icon).*)",
+    "/((?!api|_next/static|_next/image|favicon.ico|manifest.webmanifest|sw.js|offline|icon-192x192.png|icon-badge-96x96.png|icon-512x512.png|icon-maskable-512.png|apple-touch-icon.png|icon.svg).*)",
   ],
 };

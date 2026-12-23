@@ -29,7 +29,9 @@ export async function POST(req: Request) {
   if (!res.ok) {
     const problem = (await res.json().catch(() => null)) as ProblemDetails | null;
     return NextResponse.json(
-      { title: problem?.title ?? "Giriş başarısız", detail: problem?.detail },
+      {
+        title: res.status === 429 ? "Çok fazla hatalı deneme yapıldı. 5 dakika sonra tekrar dene." : (problem?.detail ?? problem?.title ?? "Giriş başarısız."),
+      },
       { status: res.status },
     );
   }

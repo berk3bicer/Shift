@@ -12,6 +12,7 @@ import {
 import { TASK_PRIORITY, TASK_STATUS, metaOr } from "@/lib/status";
 import { CATEGORY_LABEL } from "@/lib/taskMeta";
 import TaskDue from "./TaskDue";
+import { useDropQuery } from "@/lib/useDropQuery";
 
 const errMsg = (e: unknown) => (e instanceof Error ? e.message : "");
 
@@ -20,7 +21,9 @@ export default function TasksBoard({
   branch,
   positions,
   staff,
+  openNew = false,
 }: {
+  openNew?: boolean; // ana sayfadaki kısayoldan gelince pencere açık başlar
   initialTasks: TaskItemDto[];
   branch: BranchDto;
   positions: PositionDto[];
@@ -29,8 +32,15 @@ export default function TasksBoard({
   const router = useRouter();
   const { confirm, confirmDialog } = useConfirm();
   const [tasks, setTasks] = useState<TaskItemDto[]>(initialTasks);
+  // router.refresh() yeni liste getirir; useState(initial) güncellenmediği için elle eşitle.
+  const [seenInitial, setSeenInitial] = useState(initialTasks);
+  if (seenInitial !== initialTasks) {
+    setSeenInitial(initialTasks);
+    setTasks(initialTasks);
+  }
   const [error, setError] = useState<string | null>(null);
-  const [isModalOpen, setIsModalOpen] = useState(false);
+  const [isModalOpen, setIsModalOpen] = useState(openNew);
+  useDropQuery(openNew);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [uploadingTaskId, setUploadingTaskId] = useState<string | null>(null);
 
@@ -245,8 +255,8 @@ export default function TasksBoard({
             return (
               <section
                 key={col.id}
-                className={`rounded-xl p-2 ring-1 ring-inset transition-[background-color,box-shadow] duration-150 ${
-                  overCol === col.id && draggingId ? "bg-accent-soft/60 ring-accent/40" : "bg-ink/[0.03] ring-transparent"
+                className={`rounded-2xl p-2 ring-1 ring-inset transition-[background-color,box-shadow] duration-150 ${
+                  overCol === col.id && draggingId ? "bg-accent-soft/60 ring-accent/40" : "bg-ink/[0.035] ring-transparent"
                 }`}
                 onDragOver={(e) => handleDragOver(e, col.id)}
                 onDragLeave={(e) => {
@@ -254,10 +264,10 @@ export default function TasksBoard({
                 }}
                 onDrop={(e) => handleDrop(e, col.id)}
               >
-                <div className="flex items-center gap-2 px-2 py-2">
+                <div className="flex items-center gap-2 px-2 pb-2.5 pt-1.5">
                   <span aria-hidden="true" className={`size-2 rounded-full ${dotColor[col.tone] ?? "bg-faint"}`} />
                   <h2 className="text-sm font-semibold text-ink">{col.label}</h2>
-                  <span className="rounded-md bg-surface px-1.5 text-xs tabular-nums text-muted ring-1 ring-inset ring-ink/10">
+                  <span className="text-[13px] tabular-nums text-muted">
                     {colTasks.length}
                   </span>
                 </div>
@@ -272,7 +282,7 @@ export default function TasksBoard({
                         draggable
                         onDragStart={(e) => handleDragStart(e, task.id)}
                         onDragEnd={handleDragEnd}
-                        className={`group relative cursor-grab rounded-lg border border-line bg-surface p-3 shadow-xs transition-[border-color,opacity,scale,box-shadow] duration-150 hover:border-line-strong active:cursor-grabbing ${
+                        className={`group relative cursor-grab rounded-lg border border-line bg-surface px-3.5 pb-2 pt-3 shadow-xs transition-[border-color,opacity,scale,box-shadow] duration-150 hover:border-line-strong active:cursor-grabbing ${
                           draggingId === task.id ? "scale-[0.98] opacity-50" : ""
                         } ${landedId === task.id ? "animate-pop-in" : ""}`}
                       >
@@ -290,8 +300,8 @@ export default function TasksBoard({
                           <p className="mt-1 line-clamp-2 text-[13px] text-muted">{task.description}</p>
                         )}
 
-                        <div className="mt-2 flex flex-wrap items-center gap-2">
-                          <Badge tone={prio.tone}>{prio.label}</Badge>
+                        <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1">
+                          <Badge tone={prio.tone} quiet={task.priority < 2}>{prio.label}</Badge>
                           <span className="text-xs text-muted">{CATEGORY_LABEL[task.category] ?? ""}</span>
                           <TaskDue task={task} />
                         </div>
@@ -305,7 +315,7 @@ export default function TasksBoard({
                           />
                         )}
 
-                        <div className="mt-3 flex items-center justify-between gap-2 border-t border-line pt-2.5">
+                        <div className="mt-1.5 flex items-center justify-between gap-2">
                           <div className="flex min-w-0 items-center gap-1.5 text-xs text-muted">
                             {task.assignedUserName ? (
                               <>
@@ -319,14 +329,14 @@ export default function TasksBoard({
                             )}
                           </div>
 
-                          <div className="flex shrink-0 items-center">
+                          <div className="-mr-1.5 flex shrink-0 items-center [&_button]:text-faint [&_label]:text-faint group-hover:[&_button]:text-muted group-hover:[&_label]:text-muted">
                             {uploadingTaskId === task.id ? (
-                              <span className="flex size-8 items-center justify-center">
+                              <span className="flex size-8 max-sm:size-10 items-center justify-center">
                                 <Spinner />
                               </span>
                             ) : (
                               <label
-                                className="focus-within:ring-2 focus-within:ring-accent/60 flex size-8 cursor-pointer items-center justify-center rounded-lg text-muted transition-colors hover:bg-ink/[0.05] hover:text-ink"
+                                className="focus-within:ring-2 focus-within:ring-accent/60 flex size-8 max-sm:size-10 cursor-pointer items-center justify-center rounded-lg transition-colors hover:bg-ink/[0.05]"
                                 title="Kanıt fotoğrafı yükle"
                               >
                                 <Camera className="size-4" />
@@ -364,7 +374,7 @@ export default function TasksBoard({
                   })}
 
                   {colTasks.length === 0 && (
-                    <div className="rounded-lg border border-dashed border-line-strong px-3 py-6 text-center text-xs text-faint">
+                    <div className="px-3 py-6 text-center text-[13px] text-muted">
                       Görev yok
                     </div>
                   )}

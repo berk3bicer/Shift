@@ -13,7 +13,7 @@ export async function POST(req: Request) {
   const res = await fetch(`${API_BASE_URL}/api/auth/accept-invite`, {
     method: "POST",
     headers: { "Content-Type": "application/json", ...clientHeaders(req.headers) },
-    body: JSON.stringify({ token: body.token, password: body.password }),
+    body: JSON.stringify({ token: body.token, password: body.password, kvkkVersion: body.kvkkVersion }),
     cache: "no-store",
   });
 

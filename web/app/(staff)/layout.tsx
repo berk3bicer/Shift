@@ -10,6 +10,8 @@ import ShiftleMark from "@/components/brand/ShiftleMark";
 import Wordmark from "@/components/brand/Wordmark";
 import { StaffTabBar } from "@/components/shell/StaffTabBar";
 import { AccountNotices } from "@/components/shell/AccountNotices";
+import OfflineBar from "@/components/shell/OfflineBar";
+import RefreshOnReturn from "@/components/shell/RefreshOnReturn";
 import type { MeResponse, NotificationDto } from "@/lib/types";
 
 // Personel (Staff) kabuğu — mobil uygulama gibi: üstte sade başlık (logo + zil + çıkış),
@@ -38,6 +40,7 @@ export default async function StaffLayout({ children }: { children: React.ReactN
 
   return (
     <div className="min-h-dvh bg-canvas">
+      <RefreshOnReturn keep="/today /today/shifts" />
       <header className="sticky top-0 z-40 border-b border-line bg-surface/90 pt-[env(safe-area-inset-top)] backdrop-blur-md">
         <div className="mx-auto flex h-14 max-w-lg items-center gap-1 px-3">
           <Link href="/today" aria-label="Shiftle — Bugün" className="flex items-center gap-2 rounded-md px-1.5 py-1">
@@ -56,6 +59,7 @@ export default async function StaffLayout({ children }: { children: React.ReactN
         </div>
       </header>
       <main className="mx-auto w-full max-w-lg px-4 pb-[calc(6rem+env(safe-area-inset-bottom))] pt-5">
+        <OfflineBar />
         {account && <AccountNotices me={account} />}
         {children}
       </main>

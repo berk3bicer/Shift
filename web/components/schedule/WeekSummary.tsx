@@ -1,12 +1,14 @@
 import Link from "next/link";
-import { Avatar, Badge, Card, CardHeader } from "@/components/ui";
+import { Avatar, Badge } from "@/components/ui";
+import FoldCard from "./FoldCard";
 import type { PositionDto, ScheduleIssueDto, ShiftDto, StaffDto } from "@/lib/types";
 import { estimateLaborCost, paidHours, type OvertimeRules } from "@/lib/labor-cost";
 import { LABOR_RULE_LABEL } from "@/lib/labor-rules";
 import { formatHours, formatMoney } from "@/lib/format";
 import { cn } from "@/lib/cn";
 
-// Haftalık saat özeti: kişi başı planlanan toplam. Rozetler sunucunun kanun denetiminden gelir.
+// Haftalık saat ve maliyet: kapalıyken toplam, açılınca görev görev. Kişi başı saat bilgisayarda
+// çizelgenin satırlarında yazar, burada yalnız telefonda listelenir. Rozetler kanun denetiminden gelir.
 
 export default function WeekSummary({
   shifts,
@@ -28,12 +30,8 @@ export default function WeekSummary({
   const hoursOf = (s: ShiftDto) => paid.get(s.id) ?? 0;
   const strict = issues.some((i) => i.needsReason);
   const people = new Map<string, { name: string; total: number }>();
-  let openCount = 0;
   for (const s of shifts) {
-    if (!s.userId) {
-      openCount++;
-      continue;
-    }
+    if (!s.userId) continue;
     const p = people.get(s.userId) ?? { name: s.userFullName ?? "İsimsiz", total: 0 };
     p.total += hoursOf(s);
     people.set(s.userId, p);
@@ -42,29 +40,19 @@ export default function WeekSummary({
   const total = shifts.reduce((sum, s) => sum + hoursOf(s), 0);
 
   return (
-    <Card className="overflow-hidden">
-      <CardHeader
-        title="Haftalık saatler"
-        description={`Toplam ${formatHours(total)}${overtime.breakAfterHours > 0 ? " (otomatik mola düşüldü)" : ""}${openCount ? ` · ${openCount} açık vardiya` : ""}`}
-        divider
-      />
+    <FoldCard
+      title={showCost ? "Haftalık maliyet" : "Haftalık saatler"}
+      summary={[
+        showCost && cost.hoursPaid > 0 && `Yaklaşık ${formatMoney(cost.total)}`,
+        formatHours(total),
+        showCost && cost.hoursUnrated > 0 && "ücreti eksik görev var",
+      ].filter(Boolean).join(", ")}
+      className={showCost ? undefined : "md:hidden"}
+    >
       {showCost && (
-      <div className="border-b border-line px-5 py-4">
-        <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1">
-          <div>
-            <p className="text-xs text-muted">Tahmini işçilik maliyeti</p>
-            <p className="text-2xl font-semibold tabular-nums text-ink">
-              {cost.hoursPaid > 0 ? formatMoney(cost.total) : "—"}
-            </p>
-          </div>
-          {cost.overtimeHours > 0 && (
-            <p className="text-xs text-muted">
-              İçinde {formatHours(cost.overtimeHours)} fazla mesai primi var
-            </p>
-          )}
-        </div>
+      <div className="px-4 py-3.5 max-md:border-b max-md:border-line">
         {cost.byPosition.length > 0 && (
-          <ul className="mt-3 flex flex-wrap gap-x-5 gap-y-1 text-xs text-muted">
+          <ul className="flex flex-wrap gap-x-5 gap-y-1 text-[13px] text-muted">
             {cost.byPosition.map((p) => (
               <li key={p.positionId}>
                 {p.name}{" "}
@@ -82,18 +70,18 @@ export default function WeekSummary({
             <Link href="/ekip" className="underline underline-offset-2">Ekip sayfasından ücret gir</Link>
           </p>
         )}
-        <p className="mt-2 text-xs text-faint">
-          Planlanan saatlere göre tahmin. Gece, hafta sonu ve tatil primi bordro kapanışında eklenir.
+        <p className="mt-2 text-xs text-muted">
+          Planlanan saatlere göre tahmin{cost.overtimeHours > 0 && `, içinde ${formatHours(cost.overtimeHours)} fazla mesai primi var`}. Gece, hafta sonu ve tatil primi bordro kapanışında eklenir.
         </p>
       </div>
       )}
-      <ul className="grid gap-x-8 px-5 py-2 sm:grid-cols-2 xl:grid-cols-3">
+      <ul className="grid gap-x-8 px-4 py-2 sm:grid-cols-2 md:hidden">
         {rows.map(([id, p]) => {
           const limit = overtime.thresholdHours;
           const rules = [...new Set(issues.filter((i) => i.userId === id).map((i) => i.rule))];
           const over = p.total > limit;
           return (
-            <li key={id} className="flex items-center gap-3 py-2.5">
+            <li key={id} className="flex items-start gap-3 py-2.5">
               <Avatar name={p.name} size="sm" />
               <div className="min-w-0 flex-1">
                 <div className="flex items-baseline justify-between gap-2">
@@ -102,9 +90,9 @@ export default function WeekSummary({
                     {formatHours(p.total)} / {limit}
                   </span>
                 </div>
-                <div aria-hidden="true" className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-subtle">
+                <div aria-hidden="true" className="mt-1.5 h-1 overflow-hidden rounded-full bg-ink/[0.07]">
                   <div
-                    className={cn("h-full rounded-full", over ? "bg-danger" : p.total > limit - 5 ? "bg-warning" : "bg-primary")}
+                    className={cn("h-full rounded-full", over ? "bg-danger" : p.total > limit - 5 ? "bg-warning" : "bg-coffee")}
                     style={{ width: `${Math.min(100, (p.total / limit) * 100)}%` }}
                   />
                 </div>
@@ -120,6 +108,6 @@ export default function WeekSummary({
           );
         })}
       </ul>
-    </Card>
+    </FoldCard>
   );
 }

@@ -3,11 +3,11 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { CalendarPlus } from "lucide-react";
-import { createTimeOffRequest } from "@/lib/api-client";
+import { createTimeOffRequest, withdrawTimeOffRequest } from "@/lib/api-client";
 import { formatDayRange } from "@/lib/date";
 import { TIME_OFF_STATUS, TIME_OFF_TYPE, metaOr } from "@/lib/status";
 import { Alert, Badge, Button, Card, CardBody, CardHeader, EmptyState, Field, Input, Select, Textarea } from "@/components/ui";
-import { TimeOffType, type TimeOffRequestDto } from "@/lib/types";
+import { TimeOffStatus, TimeOffType, type TimeOffRequestDto } from "@/lib/types";
 
 // Personel izin ekranı — yeni talep + kendi geçmişi. Backend uçları HAZIR
 // (POST /timeoffrequests + GET /mine); bu tamamen FE-only bir bağlama.
@@ -25,6 +25,21 @@ export default function StaffTimeOff({
   const [note, setNote] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+  const [withdrawing, setWithdrawing] = useState<string | null>(null);
+  const [listError, setListError] = useState<string | null>(null);
+
+  async function onWithdraw(id: string) {
+    setListError(null);
+    setWithdrawing(id);
+    try {
+      await withdrawTimeOffRequest(id);
+      router.refresh();
+    } catch (err) {
+      setListError(err instanceof Error ? err.message : "Talep geri çekilemedi.");
+    } finally {
+      setWithdrawing(null);
+    }
+  }
 
   async function onSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -112,7 +127,8 @@ export default function StaffTimeOff({
       </Card>
 
       <section className="space-y-2">
-        <h2 className="text-heading text-ink">Geçmiş talepler</h2>
+        <h2 className="text-heading text-ink">Taleplerim</h2>
+        {listError && <Alert tone="danger">{listError}</Alert>}
         {initialRequests.length === 0 ? (
           <EmptyState bordered compact icon={<CalendarPlus />} title="Henüz talep yok" description="Oluşturduğun izin talepleri burada görünür." />
         ) : (
@@ -131,11 +147,27 @@ export default function StaffTimeOff({
                       {r.reason ? ` · ${r.reason}` : ""}
                     </p>
                     {r.decisionNote && <p className="mt-1 text-xs text-faint">Yönetici notu: {r.decisionNote}</p>}
+                    {r.status === TimeOffStatus.Pending && (
+                      <Button
+                        type="button"
+                        variant="secondary"
+                        size="lg"
+                        className="mt-3"
+                        loading={withdrawing === r.id}
+                        disabled={withdrawing !== null}
+                        onClick={() => onWithdraw(r.id)}
+                      >
+                        Geri çek
+                      </Button>
+                    )}
                   </li>
                 );
               })}
             </ul>
           </Card>
+        )}
+        {initialRequests.some((r) => r.status === TimeOffStatus.Approved) && (
+          <p className="text-[13px] text-muted">Onaylanan izni iptal etmek için yöneticine söyle.</p>
         )}
       </section>
     </div>

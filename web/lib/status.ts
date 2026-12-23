@@ -9,6 +9,7 @@ export const TIME_OFF_STATUS: Record<number, StatusMeta> = {
   [TimeOffStatus.Pending]: { label: "Bekliyor", tone: "warning" },
   [TimeOffStatus.Approved]: { label: "Onaylandı", tone: "success" },
   [TimeOffStatus.Rejected]: { label: "Reddedildi", tone: "danger" },
+  [TimeOffStatus.Cancelled]: { label: "İptal edildi", tone: "neutral" },
 };
 
 // Personelin bildirdiği müsaitlik
@@ -20,6 +21,7 @@ export const AVAILABILITY_STATUS: Record<number, StatusMeta> = {
 
 export const TIME_OFF_TYPE: Record<number, string> = {
   [TimeOffType.Annual]: "Yıllık izin",
+  [TimeOffType.Unpaid]: "Ücretsiz izin",
   [TimeOffType.Sick]: "Hastalık izni",
   [TimeOffType.Excuse]: "Mazeret izni",
 };

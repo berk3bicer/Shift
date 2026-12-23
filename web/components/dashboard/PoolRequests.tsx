@@ -2,8 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { Repeat } from "lucide-react";
-import { Alert, Avatar, Button, Card, CardHeader } from "@/components/ui";
+import { Alert, Avatar, Button, Card } from "@/components/ui";
 import { decideShiftSwap, ApiClientError } from "@/lib/api-client";
 import { formatDayShort, formatTime } from "@/lib/date";
 import type { PendingShiftSwapDto } from "@/lib/types";
@@ -33,7 +32,7 @@ export default function PoolRequests({ requests }: { requests: PendingShiftSwapD
 
   return (
     <Card className="overflow-hidden">
-      <CardHeader title="Havuz talepleri" description="Vardiya havuzunda onayını bekleyen talepler." icon={<Repeat />} divider />
+      <h2 className="px-5 pb-1 pt-4 text-heading text-ink">Havuz talepleri</h2>
       {error && (
         <div className="px-5 pt-4">
           <Alert tone="danger" onDismiss={() => setError(null)}>
@@ -41,7 +40,7 @@ export default function PoolRequests({ requests }: { requests: PendingShiftSwapD
           </Alert>
         </div>
       )}
-      <ul className="divide-y divide-line">
+      <ul className="divide-y divide-line pb-1">
         {visible.map((r) => {
           const isBusy = busy === r.swapId;
           const first = r.requestedByUserName.trim().split(/\s+/)[0] || r.requestedByUserName;
@@ -58,8 +57,7 @@ export default function PoolRequests({ requests }: { requests: PendingShiftSwapD
                     {first} {what}
                   </p>
                   <p className="mt-0.5 text-xs tabular-nums text-muted">
-                    {r.positionName} · {r.branchName} · {formatDayShort(r.startTime.slice(0, 10))} {formatTime(r.startTime)}–
-                    {formatTime(r.endTime)}
+                    {r.positionName} · {r.branchName} · {formatDayShort(r.startTime.slice(0, 10))} <span className="whitespace-nowrap">{formatTime(r.startTime)}–{formatTime(r.endTime)}</span>
                   </p>
                   {r.warnings.length > 0 && (
                     <ul className="mt-1.5 space-y-1 text-xs leading-4 text-warning-ink">
@@ -70,7 +68,7 @@ export default function PoolRequests({ requests }: { requests: PendingShiftSwapD
                   )}
                 </div>
               </div>
-              <div className="flex shrink-0 items-center gap-2">
+              <div className="ml-auto flex shrink-0 items-center gap-2">
                 <Button type="button" variant="ghost" disabled={busy !== null} onClick={() => decide(r.swapId, "reject")}>
                   Reddet
                 </Button>

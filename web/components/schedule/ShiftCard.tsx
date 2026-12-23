@@ -1,67 +1,66 @@
+import type { CSSProperties } from "react";
 import { Info, TriangleAlert } from "lucide-react";
 import type { OpenCoverDto, ShiftDto } from "@/lib/types";
 import { ShiftStatus } from "@/lib/types";
+import { cardFont } from "@/lib/card-font";
 import { formatTime } from "@/lib/date";
-import { positionTone } from "@/lib/position-color";
+import { isLightTone, positionTone } from "@/lib/position-color";
 import { cn } from "@/lib/cn";
 
-// Tek vardiya kartı: solda 3px pozisyon rengi şeridi, ad, saat aralığı, pozisyon adı.
-// Taslak = kesikli kenar + soluk. Pozisyon rengi (API colorCode) tek kimlik kanalı.
+/** Saatin altına yalnız sıra dışı durum yazılır: başka görev, havuzda, yerine kişi aranıyor. */
+export function shiftNotes(shift: Pick<ShiftDto, "status">, cover?: OpenCoverDto, position?: string): string {
+  const text = [
+    position,
+    shift.status === ShiftStatus.UpForGrabs && "havuzda",
+    cover && (cover.waiting > 0 ? `${cover.waiting} kişiye soruldu` : "kimse gelemiyor"),
+  ].filter(Boolean).join(", ");
+  return text.charAt(0).toLocaleUpperCase("tr") + text.slice(1);
+}
+
+// Vardiya kartı: tamamı pozisyonun renginde, görev okunmadan sayılabilsin.
+// Dolu = kişi atanmış, çerçeveli beyaz = açık vardiya. Kişi satırında isim zaten yazdığı için kart
+// yalnız saati taşır; satırı olmayan yerde (açık vardiyalar, telefon) title verilir.
+// Saat ve başlık hiçbir genişlikte kısaltılmaz, sığmayan alt satıra iner. Düğme içinde de
+// geçerli olsun diye yalnız span kullanır.
 export default function ShiftCard({
   shift,
+  title,
+  position,
   issues,
   strict = false,
   cover,
 }: {
-  shift: ShiftDto;
+  shift: Pick<ShiftDto, "userFullName" | "positionColor" | "startTime" | "endTime" | "status">;
+  title?: string;
+  /** Kişi kendi görevinden başka bir işteyse o görevin adı. */
+  position?: string;
   issues?: string[];
   strict?: boolean;
   cover?: OpenCoverDto; // yerine kişi aranıyor
 }) {
-  const color = positionTone(shift.positionColor);
-  const isDraft = shift.status === ShiftStatus.Draft;
-  const isUnassigned = !shift.userId;
+  const tone = positionTone(shift.positionColor);
+  const notes = shiftNotes(shift, cover, position);
+  const IssueIcon = strict ? TriangleAlert : Info;
 
   return (
-    <div className="relative">
-      <div
+    <span className={cn("@container block text-left", cardFont)} style={{ "--tone": tone } as CSSProperties}>
+      <span
         className={cn(
-          "relative overflow-hidden rounded-lg border py-2 pl-3.5 pr-2.5 shadow-xs transition-colors hover:border-line-strong",
-          isDraft ? "border-dashed border-line-strong opacity-70" : "border-line",
+          "flex flex-wrap items-baseline gap-x-2 rounded-md px-2 py-[7px] text-[13px] leading-4 tracking-[-0.012em] tabular-nums transition-shadow duration-150 hover:shadow-raised",
+          "@min-[15rem]:px-3 @min-[15rem]:py-2.5 @min-[15rem]:text-[15px] @min-[15rem]:leading-5",
+          !shift.userFullName
+            ? "bg-surface text-tone-ink inset-ring-[1.5px] inset-ring-(--tone)"
+            : isLightTone(tone) ? "bg-(--tone) text-ink" : "bg-tone-solid text-white",
         )}
-        // Kartın zemini pozisyon tonundan çok hafif bir iz taşır.
-        style={{ backgroundColor: `color-mix(in oklab, ${color} 7%, var(--color-surface))` }}
       >
-        <span aria-hidden="true" className="absolute inset-y-0 left-0 w-1" style={{ backgroundColor: color }} />
-        <span
-          className={cn(
-            "block truncate text-[13px] font-medium leading-tight",
-            issues && "pr-4",
-            isUnassigned ? "text-faint" : "text-ink",
-          )}
-        >
-          {shift.userFullName ?? "Açık vardiya"}
-        </span>
-        <span className="mt-0.5 block text-xs tabular-nums text-muted">
+        {title && <span className="w-full font-semibold wrap-anywhere @min-[15rem]:w-auto @min-[15rem]:flex-1">{title}</span>}
+        <span className={cn("whitespace-nowrap", !title && "font-semibold")}>
           {formatTime(shift.startTime)}–{formatTime(shift.endTime)}
         </span>
-        <span className="block truncate text-xs text-faint">{shift.positionName}</span>
-        {cover && (
-          <span className="block text-xs font-medium text-warning-ink">
-            {cover.waiting > 0 ? `${cover.waiting} kişiye soruldu` : "Kimse gelemiyor"}
-          </span>
-        )}
-        {shift.status === ShiftStatus.UpForGrabs && (
-          <span className="block truncate text-xs font-medium text-warning-ink">Havuzda</span>
-        )}
-      </div>
-      {/* Kartın dışında: taslak kart soluklaşsa da işaret soluklaşmaz. */}
-      {issues && (
-        <span title={issues.join("\n")} className={cn("absolute right-1.5 top-1.5", strict ? "text-warning-ink" : "text-faint")}>
-          {strict ? <TriangleAlert aria-hidden="true" className="size-3.5" /> : <Info aria-hidden="true" className="size-3.5" />}
-          <span className="sr-only">Kanun sınırı: {issues.join(" ")}</span>
-        </span>
-      )}
-    </div>
+        {/* Dar kartta uyarı simgesi saatin yanına sığmaz, alt satırda notun yanına geçer. */}
+        {issues && <IssueIcon aria-hidden="true" className="order-1 ml-auto size-3.5 shrink-0 self-center @min-[7.375rem]:order-none @min-[15rem]:size-4" />}
+        {notes && <span className="min-w-[60%] flex-1 text-xs leading-[15px] @min-[7.375rem]:basis-full @min-[15rem]:text-[13px] @min-[15rem]:leading-[18px]">{notes}</span>}
+      </span>
+    </span>
   );
 }

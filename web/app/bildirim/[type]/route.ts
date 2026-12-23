@@ -11,7 +11,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ type: st
     const id = new URL(req.url).searchParams.get("b");
     // Okundu işareti kaçarsa zil yeni gösterir, sayfa yine açılır.
     const [me] = await Promise.all([getMe(), id && markNotificationRead(id).catch(() => {})]);
-    target = notificationTarget(Number(type), me.roles);
+    target = notificationTarget(Number(type), me);
   } catch (e) {
     if (!(e instanceof ApiError && e.status === 401)) throw e;
     target = "/login?oturum=bitti";

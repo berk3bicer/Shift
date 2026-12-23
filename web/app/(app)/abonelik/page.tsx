@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { getSubscription } from "@/lib/api-server";
-import { requireOwner } from "@/lib/require-manager";
+import { requireOwner } from "@/lib/require-access";
 import { formatInstantDate } from "@/lib/date";
 import { formatMoney } from "@/lib/format";
 import { SUBSCRIPTION_BADGE } from "@/lib/subscription";

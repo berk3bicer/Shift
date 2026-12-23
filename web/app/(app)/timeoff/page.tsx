@@ -1,4 +1,5 @@
-import { requireManager } from "@/lib/require-manager";
+import { Permission } from "@/lib/permissions";
+import { requireAccess } from "@/lib/require-access";
 import { getDecidedTimeOff, getTimeOffRequests, getMyTimeOffRequests } from "@/lib/api-server";
 import { addDaysIso, todayIso } from "@/lib/date";
 import { isOwner } from "@/lib/roles";
@@ -14,7 +15,7 @@ export const metadata: Metadata = {
 // (token'dan; gövdedeki userId yok sayılır). Bu yüzden personel seçici yok — kim
 // giriş yaptıysa talep onun adına düşer (gerçeğe uygun optimistic görünüm için ad).
 export default async function TimeOffPage() {
-  const me = await requireManager();
+  const me = await requireAccess(Permission.TimeOff);
   const today = todayIso();
   const [pending, decided, mine] = await Promise.all([
     getTimeOffRequests(),

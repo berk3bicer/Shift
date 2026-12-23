@@ -1,25 +1,24 @@
-import { canOpenPanel, isManager, isOwner } from "./roles";
+import { ALL_PERMISSIONS, Permission } from "./permissions";
+import { can, homePathFor, isOwner, type Access } from "./roles";
 
 // Bildirime tıklayınca açılacak sayfa. Aynı bildirim türü yöneticiyi panele, personeli kendi
 // ekranına götürür; zil (NotificationBell) ve telefon bildirimi (/bildirim/[type]) bunu kullanır.
 //   self: kişinin KENDİSİYLE ilgili (vardiyam, iznim) → /today ekranı; sahibin /today'i yok → panel
-//   manager: yöneticiye gelen iş (onay, geç giriş) → panel; yönetici olmayana gelirse kendi ekranı
-//   panel: panele giren herkes (kıdemli dahil) panelde açar
-type Audience = "self" | "manager" | "panel";
-type Target = { audience: Audience; panel: string; staff: string };
+//   sayı: panel sayfası bu iş rolünde açık olana açılır, diğerleri kendi ekranına gider
+type Target = { audience: "self" | number; panel: string; staff: string };
 
 const TARGETS: Record<number, Target> = {
   0: { audience: "self", panel: "/schedule", staff: "/today/shifts" },
-  1: { audience: "manager", panel: "/timeclock", staff: "/today/clock" },
+  1: { audience: Permission.TimeClock, panel: "/timeclock", staff: "/today/clock" },
   2: { audience: "self", panel: "/tasks", staff: "/today/tasks" },
-  3: { audience: "panel", panel: "/tasks", staff: "/today/tasks" },
-  4: { audience: "manager", panel: "/announcements", staff: "/today/announcements" },
+  3: { audience: Permission.Tasks, panel: "/tasks", staff: "/today/tasks" },
+  4: { audience: Permission.Announcements, panel: "/announcements", staff: "/today/announcements" },
   5: { audience: "self", panel: "/schedule", staff: "/today/pool" },
-  6: { audience: "manager", panel: "/dashboard", staff: "/today/pool" },
-  7: { audience: "manager", panel: "/schedule", staff: "/today/pool" },
+  6: { audience: Permission.ShiftRequests, panel: "/dashboard", staff: "/today/pool" },
+  7: { audience: Permission.Schedule, panel: "/schedule", staff: "/today/pool" },
   8: { audience: "self", panel: "/schedule", staff: "/today/shifts" },
   9: { audience: "self", panel: "/schedule", staff: "/today/pool" },
-  10: { audience: "manager", panel: "/timeoff", staff: "/today/timeoff" },
+  10: { audience: Permission.TimeOff, panel: "/timeoff", staff: "/today/timeoff" },
   11: { audience: "self", panel: "/timeoff", staff: "/today/timeoff" },
   12: { audience: "self", panel: "/timeoff", staff: "/today/timeoff" },
   13: { audience: "self", panel: "/schedule", staff: "/today/shifts" },
@@ -29,38 +28,36 @@ const TARGETS: Record<number, Target> = {
   17: { audience: "self", panel: "/payroll", staff: "/today/clock" },
   18: { audience: "self", panel: "/payroll", staff: "/today/clock" },
   19: { audience: "self", panel: "/ekip", staff: "/today" },
-  20: { audience: "manager", panel: "/ekip", staff: "/today" },
+  20: { audience: Permission.Team, panel: "/ekip", staff: "/today" },
   21: { audience: "self", panel: "/schedule", staff: "/today" },
-  22: { audience: "manager", panel: "/timeclock", staff: "/today/clock" },
-  23: { audience: "manager", panel: "/timeclock", staff: "/today/clock" },
-  24: { audience: "panel", panel: "/shift-notes", staff: "/today/notes" },
-  25: { audience: "manager", panel: "/availability", staff: "/today/availability" },
-  26: { audience: "panel", panel: "/checklists", staff: "/today/checklists" },
+  22: { audience: Permission.ClockFix, panel: "/timeclock", staff: "/today/clock" },
+  23: { audience: Permission.TimeClock, panel: "/timeclock", staff: "/today/clock" },
+  24: { audience: ALL_PERMISSIONS, panel: "/shift-notes", staff: "/today/notes" },
+  25: { audience: Permission.TimeOff, panel: "/availability", staff: "/today/availability" },
+  26: { audience: ALL_PERMISSIONS, panel: "/checklists", staff: "/today/checklists" },
   27: { audience: "self", panel: "/dashboard", staff: "/today/trades" },
-  28: { audience: "manager", panel: "/dashboard", staff: "/today/trades" },
+  28: { audience: Permission.ShiftRequests, panel: "/dashboard", staff: "/today/trades" },
   29: { audience: "self", panel: "/schedule", staff: "/today/shifts" },
   30: { audience: "self", panel: "/dashboard", staff: "/today/trades" },
   31: { audience: "self", panel: "/availability", staff: "/today/availability" },
   32: { audience: "self", panel: "/availability", staff: "/today/availability" },
-  33: { audience: "panel", panel: "/schedule", staff: "/today/shifts" },
+  33: { audience: Permission.Schedule, panel: "/schedule", staff: "/today/shifts" },
   34: { audience: "self", panel: "/schedule", staff: "/today/cover" },
-  35: { audience: "panel", panel: "/schedule", staff: "/today/shifts" },
+  35: { audience: Permission.Schedule, panel: "/schedule", staff: "/today/shifts" },
   36: { audience: "self", panel: "/checklists", staff: "/today/checklists" },
-  37: { audience: "panel", panel: "/checklists", staff: "/today/checklists" },
-  38: { audience: "panel", panel: "/checklists", staff: "/today/checklists" },
+  37: { audience: ALL_PERMISSIONS, panel: "/checklists", staff: "/today/checklists" },
+  38: { audience: ALL_PERMISSIONS, panel: "/checklists", staff: "/today/checklists" },
   39: { audience: "self", panel: "/pulse", staff: "/today/thanks" },
-  40: { audience: "manager", panel: "/pulse", staff: "/today/thanks" },
-  41: { audience: "panel", panel: "/training", staff: "/today/training" },
+  40: { audience: Permission.Pulse, panel: "/pulse", staff: "/today/thanks" },
+  41: { audience: Permission.Training, panel: "/training", staff: "/today/training" },
   42: { audience: "self", panel: "/training", staff: "/today/training" },
   43: { audience: "self", panel: "/documents", staff: "/today/documents" },
   44: { audience: "self", panel: "/tips", staff: "/today/tips" },
   45: { audience: "self", panel: "/timeoff", staff: "/today/timeoff" },
 };
 
-export function notificationTarget(type: number, roles: string[]): string {
+export function notificationTarget(type: number, me: Access): string {
   const t = TARGETS[type];
-  if (!t) return canOpenPanel(roles) ? "/dashboard" : "/today";
-  const toPanel =
-    t.audience === "self" ? isOwner(roles) : t.audience === "manager" ? isManager(roles) : canOpenPanel(roles);
-  return toPanel ? t.panel : t.staff;
+  if (!t) return homePathFor(me);
+  return (t.audience === "self" ? isOwner(me.roles) : can(me, t.audience)) ? t.panel : t.staff;
 }

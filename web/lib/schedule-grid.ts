@@ -65,6 +65,7 @@ export function buildScheduleGrid({ shifts, staff, positions, days, branchId, ho
   const homeOf = (m: StaffDto | undefined) => (m?.positionId ? groups.get(m.positionId) : undefined);
 
   for (const m of staff) {
+    if (m.allBranches || m.roles.includes(RoleType.Trainer)) continue; // gezici: yalnız vardiyası olan şubede satırı çıkar
     if (hasLeft(m) || (m.branchIds.length > 0 && !m.branchIds.includes(branchId))) continue;
     const home = homeOf(m);
     if (home) rowOf(m.id, m.fullName, home);

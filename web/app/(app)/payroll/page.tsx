@@ -1,7 +1,8 @@
-import { requireManager } from "@/lib/require-manager";
+import { Permission } from "@/lib/permissions";
+import { requireAccess } from "@/lib/require-access";
 import { getOvertimeRecords, getOvertimeSettings, getOvertimeSummary, getStaff } from "@/lib/api-server";
 import PayrollBoard from "@/components/payroll/PayrollBoard";
-import { canDecideFor, isOwner } from "@/lib/roles";
+import { can, canSeePay, isOwner } from "@/lib/roles";
 import type { OvertimeSummaryDto } from "@/lib/types";
 import { todayIso } from "@/lib/date";
 import { Metadata } from "next";
@@ -11,13 +12,14 @@ export const metadata: Metadata = {
 };
 
 export default async function PayrollPage({ searchParams }: { searchParams: Promise<{ month?: string }> }) {
-  const me = await requireManager();
+  const me = await requireAccess(Permission.Pay);
   const { month } = await searchParams;
-  const [records, staff, settings] = await Promise.all([
+  const [records, everyone, settings] = await Promise.all([
     getOvertimeRecords(),
     getStaff(),
     getOvertimeSettings().catch(() => null),
   ]);
+  const staff = everyone.filter((s) => canSeePay(me, s)); // diğer yöneticilerin ve eğitmenin bordrosu sahibe açık
   const requireOvertimeApproval = settings?.requireOvertimeApproval ?? false;
 
   // Fazla mesai onayı açıksa içinde bulunulan ayın canlı haftalık özetini çek
@@ -39,7 +41,7 @@ export default async function PayrollPage({ searchParams }: { searchParams: Prom
       initialRecords={records}
       staff={staff}
       canClose={isOwner(me.roles)}
-      decidableIds={staff.filter((s) => canDecideFor(me, s)).map((s) => s.id)}
+      decidableIds={can(me, Permission.ClockFix) ? staff.filter((s) => s.canDecide).map((s) => s.id) : []}
       requireOvertimeApproval={requireOvertimeApproval}
       summaries={summaries}
       summaryMonth={summaryMonth}

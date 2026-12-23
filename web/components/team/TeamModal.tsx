@@ -1,33 +1,41 @@
 "use client";
 
 import { useState } from "react";
-import type { BranchDto, PositionDto } from "@/lib/types";
-import { ASSIGNABLE_ROLES, RoleType } from "@/lib/types";
+import { RoleType, type BranchDto, type MeResponse, type PositionDto, type RoleDto } from "@/lib/types";
 import { createStaff, createPosition, ApiClientError } from "@/lib/api-client";
+import BranchAccess, { type BranchAccessValue } from "./BranchAccess";
+import PayAccess from "./PayAccess";
+import RoleSelect, { type RoleValue } from "./RoleSelect";
+import { isOwner } from "@/lib/roles";
 import { Alert, Button, Field, Input, Modal, ModalBody, ModalFooter, Select } from "@/components/ui";
 
 // Pozisyon dropdown'unda "yeni yaz" moduna geçiren sentinel değer (gerçek bir id değil).
 const NEW_POSITION = "__new__";
 
 // Personel DAVET formu. Şifre alanı YOK — personel davet linkiyle kendi kurar.
-// Rol dropdown'ı SADECE Yönetici/Asistan Yönetici/Personel (Owner+Supplier backend'de red).
+// Personel dışındaki rolleri ve "bütün şubeler" yetkisini sahip verir; yönetici kıdemli de davet edebilir (kural sunucuda).
 export default function TeamModal({
   branches,
   positions,
-  canInviteManager,
+  roles,
+  me,
+  branchId,
   onClose,
   onInvited,
 }: {
   branches: BranchDto[];
   positions: PositionDto[];
-  canInviteManager: boolean; // yöneticiyi yalnız sahip davet eder
+  roles: RoleDto[];
+  me: MeResponse;
+  branchId: string | null; // menüde seçili şube, işaretli açılır
   onClose: () => void;
   onInvited: (email: string) => void;
 }) {
   const [fullName, setFullName] = useState("");
   const [email, setEmail] = useState("");
-  const [role, setRole] = useState<number>(RoleType.Staff);
-  const [branchId, setBranchId] = useState(branches[0]?.id ?? "");
+  const [role, setRole] = useState<RoleValue>({ type: RoleType.Staff, customId: null });
+  const [access, setAccess] = useState<BranchAccessValue>({ all: false, ids: [branchId ?? branches[0]?.id].filter((id) => id != null) });
+  const [payHidden, setPayHidden] = useState(false);
   const [positionId, setPositionId] = useState(""); // "" = pozisyon yok; NEW_POSITION = yeni yaz
   const [newPositionName, setNewPositionName] = useState(""); // sadece NEW_POSITION modunda
   const [error, setError] = useState<string | null>(null);
@@ -41,7 +49,7 @@ export default function TeamModal({
     if (!name) { setError("Ad soyad zorunludur."); return; }
     if (name.length > 200) { setError("Ad soyad en fazla 200 karakter olabilir."); return; }
     if (!email.trim()) { setError("E-posta zorunludur."); return; }
-    if (!branchId) { setError("Şube seçmelisiniz."); return; }
+    if (!access.all && access.ids.length === 0) { setError("En az bir şube seç."); return; }
 
     setSaving(true);
     try {
@@ -69,8 +77,11 @@ export default function TeamModal({
       await createStaff({
         fullName: name,
         email: email.trim(),
-        role,
-        branchId,
+        role: role.type,
+        customRoleId: role.customId,
+        branchIds: access.ids,
+        allBranches: access.all,
+        payHidden: role.type === RoleType.Manager && payHidden,
         positionId: finalPositionId,
       });
       onInvited(email.trim());
@@ -80,8 +91,6 @@ export default function TeamModal({
       setSaving(false);
     }
   }
-
-  const roleDescription = ASSIGNABLE_ROLES.find((r) => r.value === role)?.description;
 
   return (
     <Modal
@@ -115,21 +124,11 @@ export default function TeamModal({
             />
           </Field>
 
-          <Field label="Rol" htmlFor="team-role" hint={roleDescription}>
-            <Select id="team-role" value={role} onChange={(e) => setRole(Number(e.target.value))}>
-              {ASSIGNABLE_ROLES.filter((r) => canInviteManager || r.value !== RoleType.Manager).map((r) => (
-                <option key={r.value} value={r.value}>{r.label}</option>
-              ))}
-            </Select>
-          </Field>
+          <RoleSelect id="team-role" me={me} roles={roles} value={role} onChange={setRole} />
 
-          <Field label="Şube" htmlFor="team-branch">
-            <Select id="team-branch" value={branchId} onChange={(e) => setBranchId(e.target.value)}>
-              {branches.map((b) => (
-                <option key={b.id} value={b.id}>{b.name}</option>
-              ))}
-            </Select>
-          </Field>
+          {/* Tek şubede seçecek bir şey yok. */}
+          {branches.length > 1 && <BranchAccess branches={branches} value={access} canGrantAll={isOwner(me.roles)} onChange={setAccess} />}
+          {role.type === RoleType.Manager && <PayAccess hidden={payHidden} onChange={setPayHidden} />}
 
           <Field label="Pozisyon" htmlFor="team-position" optional>
             <Select id="team-position" value={positionId} onChange={(e) => setPositionId(e.target.value)}>

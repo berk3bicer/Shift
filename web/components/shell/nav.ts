@@ -13,59 +13,65 @@ import {
   NotebookPen,
   Palmtree,
   Settings,
+  Store,
   Users,
   Wallet,
   type LucideIcon,
   FileCheck,
+  KeyRound,
   GraduationCap,
   HandCoins,
   HeartHandshake,
   Thermometer,
 } from "lucide-react";
-import { isManager, isOwner } from "@/lib/roles";
+import { Permission } from "@/lib/permissions";
+import { can, isOwner, type Access } from "@/lib/roles";
+import type { MeResponse } from "@/lib/types";
 
 // Yönetici menüsü — TEK kaynak (masaüstü kenar menü + mobil çekmece aynı listeyi çizer).
 // Eski üst menü 13 sayfanın 10'unu açılır grupların içine saklıyordu; artık hepsi görünür,
 // gruplar yalnız başlık olarak duruyor.
-// managerOnly: kıdemli bu sayfaları görmez (onay, ücret, ekip yönetimi). ownerOnly: yalnız sahip.
-export type NavItem = { href: string; label: string; icon: LucideIcon; managerOnly?: true; ownerOnly?: true };
+// needs: sayfa, bu işlerden biri rolünde açık olana görünür (boşsa panele giren herkese). ownerOnly: yalnız sahip.
+export type NavItem = { href: string; label: string; icon: LucideIcon; needs?: number; ownerOnly?: true };
 export type NavGroup = { label?: string; items: NavItem[] };
 
 const MANAGER_NAV: NavGroup[] = [
   {
     items: [
       { href: "/dashboard", label: "Ana Sayfa", icon: LayoutDashboard },
-      { href: "/schedule", label: "Çizelge", icon: CalendarDays },
+      { href: "/schedule", label: "Çizelge", icon: CalendarDays, needs: Permission.Schedule },
     ],
   },
   {
     label: "Ekip",
     items: [
-      { href: "/ekip", label: "Ekip", icon: Users, managerOnly: true },
-      { href: "/timeclock", label: "Puantaj", icon: Clock },
-      { href: "/timeoff", label: "İzinler", icon: Palmtree, managerOnly: true },
-      { href: "/availability", label: "Müsaitlik", icon: CalendarClock, managerOnly: true },
+      { href: "/ekip", label: "Ekip", icon: Users, needs: Permission.Team },
+      { href: "/subeler", label: "Şubeler", icon: Store, ownerOnly: true },
+      { href: "/roller", label: "Roller", icon: KeyRound, ownerOnly: true },
+      { href: "/timeclock", label: "Puantaj", icon: Clock, needs: Permission.TimeClock },
+      { href: "/timeoff", label: "İzinler", icon: Palmtree, needs: Permission.TimeOff },
+      { href: "/availability", label: "Müsaitlik", icon: CalendarClock, needs: Permission.TimeOff },
       { href: "/documents", label: "Belgeler", icon: FileCheck, ownerOnly: true },
-      { href: "/training", label: "Eğitim ve Beceri", icon: GraduationCap },
-      { href: "/pulse", label: "Nabız ve Takdir", icon: HeartHandshake, managerOnly: true },
+      { href: "/training", label: "Eğitim ve Beceri", icon: GraduationCap, needs: Permission.Training },
+      { href: "/pulse", label: "Nabız ve Takdir", icon: HeartHandshake, needs: Permission.Pulse },
     ],
   },
   {
     label: "Operasyon",
     items: [
-      { href: "/tasks", label: "Görevler", icon: ListTodo },
+      { href: "/tasks", label: "Görevler", icon: ListTodo, needs: Permission.Tasks },
       { href: "/checklists", label: "Kontrol Listeleri", icon: ClipboardCheck },
-      { href: "/hygiene", label: "Hijyen Defteri", icon: Thermometer },
+      { href: "/hygiene", label: "Hijyen Defteri", icon: Thermometer, needs: Permission.Hygiene },
       { href: "/shift-notes", label: "Vardiya Defteri", icon: NotebookPen },
-      { href: "/announcements", label: "Duyurular", icon: Megaphone, managerOnly: true },
+      { href: "/announcements", label: "Duyurular", icon: Megaphone, needs: Permission.Announcements },
     ],
   },
   {
     label: "Finans",
     items: [
-      { href: "/payroll", label: "Bordro", icon: Wallet, managerOnly: true },
-      { href: "/tips", label: "Bahşiş", icon: HandCoins, managerOnly: true },
-      { href: "/reports", label: "Raporlar", icon: ChartColumn, managerOnly: true },
+      { href: "/payroll", label: "Bordro", icon: Wallet, needs: Permission.Pay },
+      { href: "/tips", label: "Bahşiş", icon: HandCoins, needs: Permission.Tips },
+      { href: "/reports", label: "Raporlar", icon: ChartColumn, needs: Permission.Reports },
       { href: "/abonelik", label: "Abonelik", icon: CreditCard, ownerOnly: true },
     ],
   },
@@ -74,31 +80,37 @@ const MANAGER_NAV: NavGroup[] = [
 // Vardiyada çalışan yönetici/kıdemli kendi ekranına (vardiya, takas, izin) buradan geçer.
 const MY_SHIFTS_NAV: NavItem = { href: "/today", label: "Kendi vardiyalarım", icon: CalendarCheck };
 
-export function navFor(roles: string[]): NavGroup[] {
-  const manager = isManager(roles);
+const visible = (me: Access) => (item: NavItem) => (isOwner(me.roles) || !item.ownerOnly) && (item.needs === undefined || can(me, item.needs));
+
+export function navFor(me: Access): NavGroup[] {
   return MANAGER_NAV.map((g, i) => {
-    const items = g.items.filter((item) => (manager || !item.managerOnly) && (isOwner(roles) || !item.ownerOnly));
-    return { ...g, items: i === 0 && !isOwner(roles) ? [...items, MY_SHIFTS_NAV] : items };
+    const items = g.items.filter(visible(me));
+    return { ...g, items: i === 0 && !isOwner(me.roles) ? [...items, MY_SHIFTS_NAV] : items };
   }).filter((g) => g.items.length > 0);
 }
+
+// Bağlantının sayfası bu kişiye açık mı? Açamayacağı sayfaya giden satır ve düğme gösterilmez.
+export const canOpen = (me: Access, href: string) => navFor(me).some((g) => g.items.some((i) => i.href === href.split("?")[0]));
 
 // Menünün en altındaki sabit satırlar.
 const FOOTER_NAV: NavItem[] = [
   { href: "/bize-yaz", label: "Bize yaz", icon: MessageSquare, ownerOnly: true },
-  { href: "/settings", label: "Ayarlar", icon: Settings },
+  { href: "/settings", label: "Ayarlar", icon: Settings, needs: Permission.Schedule | Permission.TimeClock | Permission.Pay | Permission.Reports },
 ];
 
-export const footerNavFor = (roles: string[]): NavItem[] => FOOTER_NAV.filter((i) => isOwner(roles) || !i.ownerOnly);
+export const footerNavFor = (me: Access): NavItem[] => FOOTER_NAV.filter(visible(me));
 
 export function isActivePath(pathname: string, href: string): boolean {
   return pathname === href || pathname.startsWith(`${href}/`);
 }
 
-// me.roles (string) → insan dili. Bilinmeyen rol olduğu gibi gösterilmez, "Yönetici"ye düşer.
-export function roleLabel(roles: string[]): string {
+// me.roles (string) → insan dili. İşletmenin kendi rolü sahibin verdiği adla görünür.
+export function roleLabel({ roles, roleName }: Pick<MeResponse, "roles" | "roleName">): string {
+  if (roleName) return roleName;
   if (roles.includes("Owner")) return "İşletme sahibi";
   if (roles.includes("Manager")) return "Yönetici";
   if (roles.includes("AssistantManager")) return "Kıdemli";
+  if (roles.includes("Trainer")) return "Eğitmen";
   if (roles.includes("Staff")) return "Personel";
   return "Yönetici";
 }

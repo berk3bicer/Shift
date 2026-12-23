@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { requireOwner } from "@/lib/require-manager";
+import { requireOwner } from "@/lib/require-access";
 import { PageHeader } from "@/components/ui";
 import { FeedbackForm } from "@/components/feedback/FeedbackForm";
 

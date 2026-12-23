@@ -24,6 +24,8 @@ import type { NotificationDto } from "@/lib/types";
 import { markNotificationAsRead, fetchNotifications } from "@/lib/api-client";
 import { cn } from "@/lib/cn";
 import { notificationTarget } from "@/lib/notification-target";
+import type { Access } from "@/lib/roles";
+import { MARKETING_URL } from "@/lib/config";
 import { clearDelivered, disablePush, enablePush, syncPush, type PushState } from "@/lib/push-client";
 import { isSoundEnabled, playNotificationSound, setSoundEnabled, unlockNotificationSound } from "@/lib/notification-sound";
 
@@ -101,11 +103,11 @@ function relativeTime(iso: string): string {
 // içerik alanına doğru açılır.
 export default function NotificationBell({
   initialNotifications,
-  roles,
+  me,
   align = "right",
 }: {
   initialNotifications: NotificationDto[];
-  roles: string[];
+  me: Access;
   align?: "right" | "responsive";
 }) {
   const router = useRouter();
@@ -211,7 +213,7 @@ export default function NotificationBell({
 
     setIsOpen(false);
 
-    router.push(notificationTarget(notif.type, roles));
+    router.push(notificationTarget(notif.type, me));
   };
 
   return (
@@ -297,6 +299,15 @@ export default function NotificationBell({
                     {pushState === "subscribed" ? "Kapat" : "Aç"}
                   </button>
                 </div>
+              )}
+              {pushState === "available" && (
+                <p className="mt-1">
+                  Açarsan bildirimlerin telefonunun ya da tarayıcının yurt dışındaki bildirim servisinden geçmesine{" "}
+                  <a href={`${MARKETING_URL}/kvkk#bildirim-rizasi`} target="_blank" rel="noopener noreferrer" className="font-medium text-ink underline underline-offset-4">
+                    açık rıza
+                  </a>{" "}
+                  verirsin.
+                </p>
               )}
               {pushError && <p className="mt-1 text-danger-ink">{pushError}</p>}
             </div>

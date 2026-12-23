@@ -1,7 +1,7 @@
 import { Building2 } from "lucide-react";
 import { getBranches, getDocumentBoard, getPositions } from "@/lib/api-server";
 import { selectBranch } from "@/lib/branch";
-import { requireOwner } from "@/lib/require-manager";
+import { requireOwner } from "@/lib/require-access";
 import { EmptyState } from "@/components/ui";
 import DocumentsBoard from "@/components/documents/DocumentsBoard";
 

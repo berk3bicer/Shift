@@ -1,10 +1,12 @@
 import { Building2 } from "lucide-react";
 import { EmptyState } from "@/components/ui";
-import { getTimeClocks, getBranches, getMe, getOvertimeSettings, getStaff } from "@/lib/api-server";
+import { getTimeClocks, getBranches, getOvertimeSettings, getStaff } from "@/lib/api-server";
 import { selectBranch } from "@/lib/branch";
 import { addDaysIso, thisMondayIso, todayIso } from "@/lib/date";
 import { pickMonth, shiftMonth } from "@/lib/hours";
-import { canDecideFor } from "@/lib/roles";
+import { Permission } from "@/lib/permissions";
+import { requireAccess } from "@/lib/require-access";
+import { can } from "@/lib/roles";
 import TimeClockBoard from "@/components/timeclock/TimeClockBoard";
 import { Metadata } from "next";
 
@@ -21,7 +23,7 @@ const DEFAULT_SETTINGS = {
 };
 
 export default async function TimeClockPage({ searchParams }: { searchParams: Promise<{ qr?: string; month?: string }> }) {
-  const [branches, me] = await Promise.all([getBranches(), getMe()]);
+  const [branches, me] = await Promise.all([getBranches(), requireAccess(Permission.TimeClock)]);
   const branch = await selectBranch(branches);
   if (!branch) {
     return (
@@ -57,7 +59,7 @@ export default async function TimeClockPage({ searchParams }: { searchParams: Pr
       settings={settings}
       meId={me.userId}
       openQr={qr === "1"}
-      decidableIds={staff.filter((s) => canDecideFor(me, s)).map((s) => s.id)}
+      decidableIds={can(me, Permission.ClockFix) ? staff.filter((s) => s.canDecide).map((s) => s.id) : []}
     />
   );
 }

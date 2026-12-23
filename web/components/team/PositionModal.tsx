@@ -15,12 +15,14 @@ export default function PositionModal({
   position,
   others,
   canSetRate,
+  seesPay,
   onClose,
   onSaved,
 }: {
   position: PositionDto | null;
   others: PositionDto[]; // aynı rengi iki pozisyona vermemek için
   canSetRate: boolean;
+  seesPay: boolean; // ücreti kapalı yöneticiye ücret alanı çıkmaz; boş giden ücret sunucuda değişmez
   onClose: () => void;
   onSaved: (message: string) => void;
 }) {
@@ -77,11 +79,13 @@ export default function PositionModal({
         <ModalBody>
           {error && <Alert tone="danger">{error}</Alert>}
           <Field label="Ad" htmlFor="pos-name">
-            <Input id="pos-name" value={name} maxLength={100} onChange={(e) => setName(e.target.value)} placeholder="Örn: Barista" autoFocus />
+            <Input id="pos-name" value={name} maxLength={100} onChange={(e) => setName(e.target.value)} placeholder="Örn: Barista" data-autofocus />
           </Field>
-          <Field label="Saat ücreti (₺)" htmlFor="pos-rate" optional hint={canSetRate ? "Brüt saatlik ücret. Boş bırakılırsa maliyet ve bordro hesabına katılmaz." : "Saat ücretini yalnızca işletme sahibi değiştirir."}>
-            <Input id="pos-rate" disabled={!canSetRate} type="number" inputMode="decimal" min="0" step="0.01" value={rate} onChange={(e) => setRate(e.target.value)} placeholder="Örn: 180" />
-          </Field>
+          {seesPay && (
+            <Field label="Saat ücreti (₺)" htmlFor="pos-rate" optional hint={canSetRate ? "Brüt saatlik ücret. Boş bırakılırsa maliyet ve bordro hesabına katılmaz." : "Saat ücretini yalnızca işletme sahibi değiştirir."}>
+              <Input id="pos-rate" disabled={!canSetRate} type="number" inputMode="decimal" min="0" step="0.01" value={rate} onChange={(e) => setRate(e.target.value)} placeholder="Örn: 180" />
+            </Field>
+          )}
           <fieldset>
             <legend className="text-sm font-medium text-ink">Renk</legend>
             <div className="mt-2.5 grid grid-cols-[repeat(5,auto)] justify-between gap-y-2.5 sm:grid-cols-[repeat(10,auto)]">

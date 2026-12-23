@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getMe, getNotifications, ApiError } from "@/lib/api-server";
-import { canOpenPanel, isOwner } from "@/lib/roles";
+import { canOpenPanel, isOwner, type Access } from "@/lib/roles";
 import { LayoutDashboard } from "lucide-react";
 import { ButtonLink } from "@/components/ui";
 import LogoutButton from "@/components/LogoutButton";
@@ -20,7 +20,7 @@ import type { MeResponse, NotificationDto } from "@/lib/types";
 export default async function StaffLayout({ children }: { children: React.ReactNode }) {
   let notifications: NotificationDto[] = [];
   let owner = false;
-  let roles: string[] = [];
+  let access: Access = { roles: [], permissions: 0 };
   let account: MeResponse | null = null;
   try {
     const me = await getMe();
@@ -29,7 +29,7 @@ export default async function StaffLayout({ children }: { children: React.ReactN
       owner = true;
     } else {
       account = me;
-      roles = me.roles;
+      access = { roles: me.roles, permissions: me.permissions };
       notifications = await getNotifications();
     }
   } catch (e) {
@@ -48,12 +48,12 @@ export default async function StaffLayout({ children }: { children: React.ReactN
             <Wordmark className="text-[19px] text-ink" />
           </Link>
           <div className="ml-auto flex items-center gap-0.5">
-            {canOpenPanel(roles) && (
+            {canOpenPanel(access) && (
               <ButtonLink href="/dashboard" variant="ghost" size="sm" leftIcon={<LayoutDashboard />}>
                 Panel
               </ButtonLink>
             )}
-            <NotificationBell initialNotifications={notifications} roles={roles} />
+            <NotificationBell initialNotifications={notifications} me={access} />
             <LogoutButton className="size-10!" />
           </div>
         </div>

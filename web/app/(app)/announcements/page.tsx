@@ -1,4 +1,5 @@
-import { requireManager } from "@/lib/require-manager";
+import { Permission } from "@/lib/permissions";
+import { requireAccess } from "@/lib/require-access";
 import { getAnnouncements, getBranches } from "@/lib/api-server";
 import { selectBranch } from "@/lib/branch";
 import { Building2 } from "lucide-react";
@@ -10,7 +11,7 @@ export const metadata = {
 };
 
 export default async function AnnouncementsPage({ searchParams }: { searchParams: Promise<{ yeni?: string }> }) {
-  const me = await requireManager();
+  const me = await requireAccess(Permission.Announcements);
   const branches = await getBranches();
   if (branches.length === 0) {
     return (

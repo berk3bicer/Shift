@@ -25,9 +25,9 @@ export default function Pricing({ hideHeader = false, suggested }: { hideHeader?
             className={clsx("flex items-center justify-between gap-4 rounded-3xl bg-foam px-6 py-5 text-espresso md:block md:rounded-[1.75rem] md:p-8", suggested === tier.people && "ring-4 ring-crema")}
           >
             <h3 className="font-display text-h3">{tier.people}</h3>
-            <p className="max-md:text-right md:mt-6">
-              <span className="block font-display text-4xl font-bold leading-none tabular-nums md:text-5xl md:leading-[inherit] tracking-[-0.03em]">{tier.price}</span>
-              <span className="mt-1 block text-sm font-medium text-muted">TL/ay, şube başına</span>
+            <p className="max-md:text-right md:mt-10">
+              <span className="font-display text-5xl font-extrabold leading-none tabular-nums tracking-[-0.04em] md:text-6xl lg:text-7xl">{tier.price}</span>{" "}
+              <span className="text-base font-medium text-muted">TL/ay</span>
             </p>
           </li>
         ))}

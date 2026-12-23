@@ -1,5 +1,6 @@
 import { Camera, Check } from "lucide-react";
 import clsx from "clsx";
+import Hand from "./Hand";
 import { Card, PageHead, Pill, at } from "./parts";
 
 // web ChecklistsBoard minyatürü. Son iki madde sahne görününce işaretlenir.
@@ -35,6 +36,7 @@ export default function ChecklistScreen() {
                   <span className={clsx("absolute -inset-px flex items-center justify-center rounded-[5px] bg-[#2f6b41] text-white", anim && "act act-pop")} style={anim ? style : undefined}>
                     <Check className="size-3" strokeWidth={3.5} />
                   </span>
+                  {k === ITEMS.length - 1 && <Hand at={650} />}
                 </span>
                 <span className="min-w-0 flex-1">
                   <span className="block text-[12px] leading-tight text-[#1c1713]">{i.t}</span>

@@ -1,11 +1,12 @@
 import type { ReactNode } from "react";
 import Link from "next/link";
 import clsx from "clsx";
-import { ArrowUpRight, Check, Clock, Share2, X } from "lucide-react";
+import { ArrowUpRight, Check, Clock, Copy, Palmtree, Share2, X } from "lucide-react";
 import { Container, SectionHeading } from "@/components/ui";
 import { INITIAL, clock } from "@/components/planner";
+import Hand from "@/components/product/Hand";
 import Strip from "./Strip";
-import { Avatar, PEOPLE, at, toneStyle } from "@/components/product/parts";
+import { PEOPLE, at, toneStyle } from "@/components/product/parts";
 import { Face } from "@/components/product/PulseScreen";
 import { PEOPLE_HOURS } from "@/components/product/ReportsScreen";
 import { MarkBox, SKILLS, SKILL_ROWS } from "@/components/product/TrainingScreen";
@@ -33,39 +34,52 @@ function Tile({ href, title, text, tone, wide, children }: { href: string; title
   );
 }
 
-function CoverPiece() {
-  const rows = [
-    { n: "Selin Arslan", d: "Bu hafta 31 sa, bununla 38 sa", ok: true },
-    { n: "Deniz Koç", d: "Pozisyonu Komi" },
-    { n: "Emre Doğan", d: "O saatte vardiyası var", off: true },
-  ];
+const PEOPLE_LIST = Object.keys(PEOPLE);
+const AWAY = "Ece Demirtaş"; // sonraki hafta izinli: vardiyaları açık kalır
+
+function MiniWeek({ next }: { next?: boolean }) {
   return (
-    <span className={clsx(paper, "block overflow-hidden")}>
-      <span className="block border-b border-line px-4 py-3">
-        <span className="block text-[15px] font-semibold">Yerine kişi bul</span>
-        <span className="text-[13px] text-muted">12 Aralık Cumartesi 16:00–23:00, Kasiyer</span>
+    <span className="block min-w-0">
+      <span className="block text-[13px] font-semibold tabular-nums">{next ? "14–20 Aralık" : "7–13 Aralık"}</span>
+      <span className="mt-2 block space-y-1">
+        {PEOPLE_LIST.map((n) => (
+          <span key={n} className="grid grid-cols-7 gap-1">
+            {[0, 1, 2, 3, 4, 5, 6].map((day) => {
+              const s = INITIAL.find((x) => x.who === n && x.day === day);
+              const open = next && n === AWAY;
+              return (
+                <span key={day} className="relative h-5 rounded-[5px] bg-[#f5f2ee] sm:h-6">
+                  {s && (
+                    <span
+                      style={{ ...toneStyle(s.pos), ...(next && at(1500 + day * 110)) }}
+                      className={clsx("absolute inset-0 rounded-[5px]", open ? "bg-white inset-ring-2 inset-ring-(--tone)" : "bg-tone", next && "act act-pop")}
+                    />
+                  )}
+                </span>
+              );
+            })}
+          </span>
+        ))}
       </span>
-      {rows.map((r, i) => (
-        <span key={r.n} className="act flex items-center gap-3 border-b border-line px-4 py-3" style={at(150 + i * 110)}>
-          <span className={clsx("relative size-5 shrink-0 rounded-md border", r.off ? "border-line bg-[#f5f2ee]" : "border-[#d6cec3]")}>
-            {r.ok && (
-              <span className="act act-pop absolute -inset-px flex items-center justify-center rounded-md bg-[#2e1e16] text-white" style={at(900)}>
-                <Check className="size-3.5" strokeWidth={3.5} />
-              </span>
-            )}
-          </span>
-          <Avatar name={r.n} className="size-9 text-[12px] max-sm:hidden" />
-          <span className="text-[14px] leading-tight">
-            <span className={clsx("block font-medium", r.off && "text-muted")}>{r.n}</span>
-            <span className="text-[13px] text-muted">{r.d}</span>
-          </span>
+    </span>
+  );
+}
+
+function CopyPiece() {
+  return (
+    <span className={clsx(paper, "block p-4 sm:p-5")}>
+      <span className="flex justify-end">
+        <span className="relative inline-flex h-9 items-center gap-2 rounded-lg bg-[#2e1e16] px-3.5 text-[13px] font-medium text-[#fbf4ea]">
+          <Copy className="size-3.5" /> Sonraki haftaya aktar
+          <Hand at={250} />
         </span>
-      ))}
-      <span className="grid px-4 py-3">
-        <span className="act act-out flex h-10 items-center justify-center rounded-lg bg-[#2e1e16] text-[14px] font-medium text-[#fbf4ea] [grid-area:1/1]" style={at(1700)}>1 kişiye sor</span>
-        <span className="act flex h-10 items-center justify-center gap-2 rounded-lg bg-ok-soft text-[14px] font-medium text-[#2e6a3f] [grid-area:1/1]" style={at(1900)}>
-          <Check className="size-4" strokeWidth={3} /> Selin kabul etti
-        </span>
+      </span>
+      <span className="mt-4 grid grid-cols-2 gap-4 sm:gap-6">
+        <MiniWeek />
+        <MiniWeek next />
+      </span>
+      <span className="act mt-4 flex items-center gap-2 rounded-lg bg-crema-soft px-3 py-2.5 text-[13px] font-medium text-crema-ink" style={at(2700)}>
+        <Palmtree className="size-4 shrink-0" /> Ece izinli, beş vardiyası açık kaldı
       </span>
     </span>
   );
@@ -214,9 +228,9 @@ export default function DetailBoard() {
   return (
     <section id="kucuk-isler" className="overflow-x-clip pb-14 pt-8 sm:pb-28 sm:pt-10">
       <Container>
-        <SectionHeading title="Aklında tuttuğun işler de burada" lead="Yerine kim bakar, dolap kaç derece, yeni gelen neyi öğrendi: hepsinin kendi ekranı var. Görüntülerdeki veriler örnek." />
+        <SectionHeading title="Aklında tuttuğun işler de burada" lead="Dolap kaç derece, kimin belgesi eksik, yeni gelen neyi öğrendi: hepsinin kendi ekranı var. Görüntülerdeki veriler örnek." />
         <Strip count={7} label="Küçük işler" className="strip relative -mx-5 mt-8 flex snap-x snap-mandatory scroll-px-5 gap-3 overflow-x-auto px-5 pb-3 sm:-mx-8 sm:scroll-px-8 sm:px-8 lg:mx-0 lg:mt-12 lg:grid lg:grid-cols-6 lg:gap-4 lg:overflow-visible lg:p-0">
-          <Tile wide href="/moduller/vardiya-havuzu" tone="stage bg-night text-milk" title="Gelemeyenin yerine kişiyi bul" text="Kim uygun, kim değil, nedeniyle sıralanır. Sorarsın, ilk kabul eden vardiyayı alır."><CoverPiece /></Tile>
+          <Tile wide href="/moduller/vardiya" tone="stage bg-night text-milk" title="Her hafta sıfırdan başlama" text="Bu haftayı sonrakine aktar. İzinde olanın vardiyası açık kalır, yalnız orayı doldurursun."><CopyPiece /></Tile>
           <Tile href="/moduller/vardiya" tone="bg-crema text-espresso" title="Haftayı as ya da gruba at" text="Tek düğmeyle yazdır, görsel olarak paylaş."><SheetPiece /></Tile>
           <Tile href="/moduller/egitim-beceri" tone="bg-foam-2 text-espresso" title="Kim neyi yapabiliyor?" text="Yeni gelen karttan öğrenir, gösterince onaylanır."><SkillPiece /></Tile>
           <Tile wide href="/moduller/raporlar" tone="stage bg-terra text-milk" title="Ayın saatleri kendiliğinden toplanır" text="Kim kaç saat çalıştı, fazla mesai kimde birikti: giriş kayıtlarından gelir, tablo tutmazsın."><HoursPiece /></Tile>

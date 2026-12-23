@@ -1,5 +1,6 @@
 import { Check, Download } from "lucide-react";
 import clsx from "clsx";
+import Hand from "./Hand";
 import { Avatar, Card, GhostBtn, PageHead, Pill, PrimaryBtn, StatCard, at } from "./parts";
 
 // web PayrollBoard minyatürü. Örnek tutarlar: saat ücreti ₺200, gece farkı saatte ₺40 (Compliance fişiyle aynı).
@@ -20,7 +21,7 @@ export default function PayrollScreen() {
     <div className="@container">
       <PageHead title="Bordro" sub="Aralık 2026">
         <GhostBtn className="hidden! @min-[28rem]:inline-flex!"><Download className="size-3" /> CSV indir</GhostBtn>
-        <PrimaryBtn>Tümünü onayla</PrimaryBtn>
+        <PrimaryBtn className="relative">Tümünü onayla<Hand at={300} /></PrimaryBtn>
       </PageHead>
       <Card className="mb-2.5 grid grid-cols-3 divide-x divide-line">
         <StatCard label="Toplam saat" value={`${sum((r) => r.reg + r.ot)} sa`} />
@@ -44,7 +45,7 @@ export default function PayrollScreen() {
               <span className={clsx("text-right", r.ot > 0 && "font-semibold text-warn-ink")}>{r.ot} sa</span>
               <span className="hidden text-right @min-[28rem]:block">{r.reg + r.ot} sa</span>
               <span className="text-right font-medium text-[#1c1713]">{tl(gross(r))}</span>
-              <span className="act act-pop hidden justify-end @min-[28rem]:flex" style={at(600 + k * 180)}><Pill tone="ok"><Check className="size-2.5" strokeWidth={3} /> Onaylandı</Pill></span>
+              <span className="act act-pop hidden justify-end @min-[28rem]:flex" style={at(1500 + k * 140)}><Pill tone="ok"><Check className="size-2.5" strokeWidth={3} /> Onaylandı</Pill></span>
             </li>
           ))}
         </ul>

@@ -106,7 +106,7 @@ export default function ShiftNotesBoard({
 
       {error && <Alert tone="danger" className="mb-4" onDismiss={() => setError(null)}>{error}</Alert>}
 
-      <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
+      <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
         <div className="space-y-6">
           <Card>
             <NoteForm

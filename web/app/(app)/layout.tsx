@@ -70,7 +70,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   return (
     <div className="min-h-dvh bg-canvas">
       <RefreshOnReturn />
-      <header className="print:hidden fixed inset-x-0 top-0 z-40 flex h-(--shell-top) items-center gap-1 border-b border-line bg-surface/90 px-2 pt-[env(safe-area-inset-top)] backdrop-blur-md [--bell-bg:var(--color-surface)] lg:right-auto lg:w-64 lg:border-r lg:bg-sidebar lg:px-3 lg:backdrop-blur-none lg:[--bell-bg:var(--color-sidebar)]">
+      <header className="print:hidden fixed inset-x-0 top-0 z-40 flex h-(--shell-top) items-center gap-1 border-b border-line bg-surface/90 pl-[max(0.5rem,env(safe-area-inset-left))] pr-[max(0.5rem,env(safe-area-inset-right))] pt-[env(safe-area-inset-top)] backdrop-blur-md [--bell-bg:var(--color-surface)] lg:right-auto lg:w-64 lg:border-r lg:bg-sidebar lg:px-3 lg:backdrop-blur-none lg:[--bell-bg:var(--color-sidebar)]">
         <MobileNav
           me={access}
           branchSwitcher={<BranchSwitcher branches={branches} currentId={currentBranchId} />}
@@ -102,7 +102,8 @@ export default async function AppLayout({ children }: { children: React.ReactNod
         </div>
       </aside>
 
-      <div className="pt-(--shell-top) lg:pl-64 lg:pt-0 print:p-0">
+      {/* Yan çevrilmiş telefonda içerik kameranın altına girmesin. */}
+      <div className="pt-(--shell-top) pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)] lg:pl-64 lg:pt-0 print:p-0">
         <main className="mx-auto w-full max-w-[1240px] px-4 pb-16 pt-6 sm:px-6 lg:px-10 lg:pt-9 print:max-w-none print:p-px">
           <OfflineBar />
           <div className="print:hidden">{account && <AccountNotices me={account} />}</div>

@@ -32,7 +32,10 @@ export function MobileNav({
   useEffect(() => {
     const dialog = ref.current;
     if (!dialog) return;
-    if (open && !dialog.open) dialog.showModal();
+    if (open && !dialog.open) {
+      dialog.showModal();
+      dialog.focus(); // Safari dokunuşla açılınca da × düğmesine odak halkası çiziyor
+    }
     else if (!open && dialog.open) dialog.close();
   }, [open]);
 
@@ -56,7 +59,8 @@ export function MobileNav({
       <dialog
         ref={ref}
         aria-label="Menü"
-        className="ui-drawer"
+        tabIndex={-1}
+        className="ui-drawer outline-none!"
         onCancel={(e) => {
           e.preventDefault();
           setOpen(false);
@@ -65,7 +69,8 @@ export function MobileNav({
           if (e.target === e.currentTarget) setOpen(false);
         }}
       >
-        <div className="flex h-full flex-col">
+        {/* Alçak ekranda (yan çevrilmiş telefon) menü değil çekmecenin bütünü kayar, yoksa listeye bir satır kalıyor. */}
+        <div className="flex h-full flex-col pl-[env(safe-area-inset-left)] [@media(max-height:30rem)]:overflow-y-auto">
           <div className="flex h-(--shell-top) shrink-0 items-center justify-between border-b border-line pl-4 pr-2 pt-[env(safe-area-inset-top)]">
             <span className="flex items-center gap-2">
               <ShiftleMark className="size-7" />
@@ -76,7 +81,7 @@ export function MobileNav({
             </IconButton>
           </div>
           <div className="shrink-0 px-3 pt-3">{branchSwitcher}</div>
-          <NavScroll className="px-3 pb-3 pt-5">
+          <NavScroll className="px-3 pb-3 pt-5 [@media(max-height:30rem)]:flex-none! [@media(max-height:30rem)]:overflow-visible!">
             <SidebarNav me={me} onNavigate={() => setOpen(false)} />
           </NavScroll>
           <div className="shrink-0 border-t border-line p-2 pb-[max(0.5rem,env(safe-area-inset-bottom))]">

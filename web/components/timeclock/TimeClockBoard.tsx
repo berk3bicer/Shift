@@ -198,7 +198,7 @@ export default function TimeClockBoard({
             </ButtonLink>
             <PeriodLabel>{formatMonthYear(`${month}-01`)}</PeriodLabel>
             {isCurrent ? (
-              <span className="size-10 sm:size-9" />
+              <span className="size-10 desk:size-9" />
             ) : (
               <ButtonLink href={hrefFor(shiftMonth(month, 1))} variant="ghost" iconOnly aria-label="Sonraki ay" title="Sonraki ay">
                 <ChevronRight />

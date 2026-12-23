@@ -132,7 +132,7 @@ export function TenantModal({ tenant, onClose }: { tenant: AdminTenantDto; onClo
             <TenantTalk tenant={tenant} history={history} busy={busy} run={run} />
           ) : (
             <>
-              <Button type="button" className="max-sm:h-10 max-sm:w-full" disabled={busy} onClick={giveFree}>
+              <Button type="button" className="touch:h-10 max-sm:w-full" disabled={busy} onClick={giveFree}>
                 {FREE_DAYS} gün ücretsiz ver
               </Button>
 
@@ -155,7 +155,7 @@ export function TenantModal({ tenant, onClose }: { tenant: AdminTenantDto; onClo
                         required
                         min={1}
                         max={24}
-                        className="max-sm:h-10"
+                        className="touch:h-10"
                         value={months}
                         onChange={(e) => {
                           setMonths(e.target.value);
@@ -164,18 +164,18 @@ export function TenantModal({ tenant, onClose }: { tenant: AdminTenantDto; onClo
                       />
                     </Field>
                     <Field label="Alınan tutar (TL)" htmlFor="amount">
-                      <Input id="amount" type="number" required min={0} step="0.01" className="max-sm:h-10" value={amount} onChange={(e) => setAmount(e.target.value)} />
+                      <Input id="amount" type="number" required min={0} step="0.01" className="touch:h-10" value={amount} onChange={(e) => setAmount(e.target.value)} />
                     </Field>
                   </div>
                 ) : (
                   <Field label="Kaç gün" htmlFor="days" hint="Yanlış girilen süreyi düşmek için eksi yaz (ör. -7).">
-                    <Input id="days" type="number" required min={-366} max={366} className="max-sm:h-10" value={days} onChange={(e) => setDays(e.target.value)} />
+                    <Input id="days" type="number" required min={-366} max={366} className="touch:h-10" value={days} onChange={(e) => setDays(e.target.value)} />
                   </Field>
                 )}
                 <Field label="Not" htmlFor="note" optional>
-                  <Input id="note" maxLength={500} className="max-sm:h-10" value={note} onChange={(e) => setNote(e.target.value)} />
+                  <Input id="note" maxLength={500} className="touch:h-10" value={note} onChange={(e) => setNote(e.target.value)} />
                 </Field>
-                <Button type="submit" variant="secondary" loading={busy} className="max-sm:h-10 max-sm:w-full">
+                <Button type="submit" variant="secondary" loading={busy} className="touch:h-10 max-sm:w-full">
                   {mode === "payment" ? "Ödemeyi işle" : "Süreyi değiştir"}
                 </Button>
               </form>
@@ -207,7 +207,7 @@ export function TenantModal({ tenant, onClose }: { tenant: AdminTenantDto; onClo
               </section>
 
               <div className="border-t border-line pt-4">
-                <Button type="button" variant={suspended ? "secondary" : "danger-soft"} className="max-sm:h-10 max-sm:w-full" disabled={busy} onClick={toggleSuspend}>
+                <Button type="button" variant={suspended ? "secondary" : "danger-soft"} className="touch:h-10 max-sm:w-full" disabled={busy} onClick={toggleSuspend}>
                   {suspended ? "Yeniden aç" : "Askıya al"}
                 </Button>
                 {!suspended && <p className="mt-2 text-[13px] text-muted">Silmek için önce askıya al.</p>}
@@ -222,9 +222,9 @@ export function TenantModal({ tenant, onClose }: { tenant: AdminTenantDto; onClo
                     </p>
                   </div>
                   <Field label={`Onaylamak için “${tenant.name}” yaz`} htmlFor="delete-name">
-                    <Input id="delete-name" autoComplete="off" className="max-sm:h-10" value={typedName} onChange={(e) => setTypedName(e.target.value)} />
+                    <Input id="delete-name" autoComplete="off" className="touch:h-10" value={typedName} onChange={(e) => setTypedName(e.target.value)} />
                   </Field>
-                  <Button type="submit" variant="danger" className="max-sm:h-10 max-sm:w-full" loading={busy} disabled={busy || typedName.trim() !== tenant.name.trim()}>
+                  <Button type="submit" variant="danger" className="touch:h-10 max-sm:w-full" loading={busy} disabled={busy || typedName.trim() !== tenant.name.trim()}>
                     Kalıcı sil
                   </Button>
                 </form>

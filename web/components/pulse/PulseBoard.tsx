@@ -85,7 +85,7 @@ export default function PulseBoard({ week, branch, isOwner }: { week: PulseWeekD
           <StatCard label="Teşekkür" value={week.thanks.length} hint="Bu şubeden gönderilen" />
         </StatGroup>
 
-        <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
+        <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
           <Card className="overflow-hidden">
             <CardHeader divider title="Günler ve cevaplar" />
             {week.answers.length === 0 ? (

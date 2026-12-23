@@ -11,7 +11,7 @@ export default function Loading() {
           <Skeleton className="h-8 w-56" />
           <Skeleton className="h-4 w-36" />
         </div>
-        <Skeleton className="h-14 w-full sm:h-9 sm:w-[40rem] sm:max-w-full" />
+        <Skeleton className="h-14 w-full sm:h-10 desk:h-9 sm:w-[40rem] sm:max-w-full" />
       </div>
       <div className="space-y-6 xl:grid xl:grid-cols-[minmax(0,1fr)_20.5rem] xl:items-start xl:gap-6 xl:space-y-0">
         <div className="space-y-5 rounded-xl border border-line bg-surface p-5 shadow-card xl:order-1">

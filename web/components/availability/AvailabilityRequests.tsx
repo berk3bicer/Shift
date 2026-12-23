@@ -43,7 +43,7 @@ export default function AvailabilityRequests({
       <Button
         type="button"
         variant="ghost"
-        className="max-sm:h-10"
+        className="touch:h-10"
         disabled={busy !== null}
         aria-label={`${who}: ${all ? "tümünü reddet" : "reddet"}`}
         onClick={() => decide(key, ids, false)}
@@ -53,7 +53,7 @@ export default function AvailabilityRequests({
       <Button
         type="button"
         variant="success"
-        className="max-sm:h-10"
+        className="touch:h-10"
         loading={busy === key}
         disabled={busy !== null}
         aria-label={`${who}: ${all ? "tümünü onayla" : "onayla"}`}

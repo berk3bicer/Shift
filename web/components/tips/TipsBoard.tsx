@@ -92,7 +92,7 @@ export default function TipsBoard({ board, branchId, meId, owner, today }: {
           action={<Button type="button" leftIcon={<HandCoins />} onClick={() => setDistributing(true)}>Bahşiş dağıt</Button>}
         />
       ) : (
-        <div className="grid items-start gap-6 lg:grid-cols-[18rem_minmax(0,1fr)]">
+        <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-6 lg:grid-cols-[18rem_minmax(0,1fr)]">
           <div className="lg:hidden">
             <Select controlSize="lg" aria-label="Dağıtım seç" value={selected.id} onChange={(e) => setSelectedId(e.target.value)}>
               {pools.map((p) => <option key={p.id} value={p.id}>{title(p)}, {formatMoney(p.amount)}</option>)}

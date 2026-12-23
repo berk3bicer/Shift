@@ -80,7 +80,7 @@ export default function ThanksModal({
           </Field>
           <div className="flex flex-col items-start gap-1.5" role="group" aria-label="Hazır cümleler">
             {THANK_IDEAS.map((t) => (
-              <Button key={t} type="button" size="sm" variant="secondary" className="h-auto! whitespace-normal py-1.5 text-left" onClick={() => setMessage(t)}>
+              <Button key={t} type="button" size="sm" variant="secondary" className="h-auto! max-w-full whitespace-normal! py-1.5 text-left touch:min-h-10" onClick={() => setMessage(t)}>
                 {t}
               </Button>
             ))}

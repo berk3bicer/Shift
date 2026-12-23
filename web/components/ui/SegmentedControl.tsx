@@ -8,7 +8,7 @@ import { cn } from "@/lib/cn";
 export type SegmentOption<T extends string | number> = {
   value: T;
   label: ReactNode;
-  /** Seçeneğin yanında küçük sayı (ör. bekleyen talep adedi). */
+  /** Seçeneğin yanında küçük sayı (ör. bekleyen talep adedi); 0 yazılmaz. */
   count?: number;
 };
 
@@ -35,14 +35,31 @@ export function SegmentedControl<T extends string | number>({
   useLayoutEffect(() => {
     const group = groupRef.current;
     if (!group) return;
+    // Sığmayan sekmede devamı olan kenar solar, kaydırılabildiği belli olsun.
+    const edges = () => {
+      group.toggleAttribute("data-more-left", group.scrollLeft > 1);
+      group.toggleAttribute("data-more-right", group.scrollLeft + group.clientWidth < group.scrollWidth - 1);
+    };
     const measure = (animate: boolean) => {
       const el = group.querySelectorAll<HTMLButtonElement>('[role="radio"]')[activeIndex];
-      if (el) setPill({ x: el.offsetLeft, w: el.offsetWidth, animate });
+      if (el) {
+        setPill({ x: el.offsetLeft, w: el.offsetWidth, animate });
+        // Yarım görünen seçenek seçilince tamamı görünsün; yalnız bu şerit kayar, sayfa değil.
+        const pad = 28;
+        if (el.offsetLeft - pad < group.scrollLeft) group.scrollLeft = el.offsetLeft - pad;
+        else if (el.offsetLeft + el.offsetWidth + pad > group.scrollLeft + group.clientWidth)
+          group.scrollLeft = el.offsetLeft + el.offsetWidth + pad - group.clientWidth;
+      }
+      edges();
     };
     measure(pill !== null);
     const ro = new ResizeObserver(() => measure(false));
     ro.observe(group);
-    return () => ro.disconnect();
+    group.addEventListener("scroll", edges, { passive: true });
+    return () => {
+      ro.disconnect();
+      group.removeEventListener("scroll", edges);
+    };
     // pill bilerek bağımlılık değil: yalnız seçim/seçenek değişince ölçülür.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [activeIndex, options.length]);
@@ -67,7 +84,7 @@ export function SegmentedControl<T extends string | number>({
       ref={groupRef}
       role="radiogroup"
       aria-label={label}
-      className={cn("relative inline-flex max-w-full items-center gap-0.5 overflow-x-auto rounded-lg bg-ink/[0.05] p-0.5 [scrollbar-width:none]", className)}
+      className={cn("ui-fade-x relative inline-flex max-w-full items-center gap-0.5 overflow-x-auto rounded-lg bg-ink/[0.05] p-0.5 [scrollbar-width:none]", className)}
     >
       {pill && (
         <span
@@ -91,13 +108,13 @@ export function SegmentedControl<T extends string | number>({
             onClick={() => onChange(o.value)}
             onKeyDown={(e) => onKeyDown(e, i)}
             className={cn(
-              "relative inline-flex h-9 sm:h-7 shrink-0 items-center gap-1.5 rounded-md px-2.5 text-[13px] font-medium transition-colors",
+              "relative inline-flex h-10 desk:h-7 shrink-0 items-center gap-1.5 rounded-md px-2.5 text-[13px] font-medium transition-colors",
               // Kutu ölçülmeden (ilk SSR karesi) seçili seçenek kendi zeminini taşır; sonra kayan kutu devralır.
               active ? cn("text-ink", !pill && "bg-surface shadow-xs ring-1 ring-ink/5") : "text-muted hover:text-ink",
             )}
           >
             {o.label}
-            {o.count !== undefined && (
+            {!!o.count && (
               <span
                 className={cn(
                   "min-w-[1.125rem] rounded px-1 text-center text-[11px] tabular-nums",

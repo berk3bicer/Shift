@@ -4,7 +4,7 @@ import { useState } from "react";
 import type { AvailabilityDto, PositionDto, ShiftDto, StaffDto, TimeOffRequestDto } from "@/lib/types";
 import { ShiftStatus } from "@/lib/types";
 import { createShift, updateShift, ApiClientError } from "@/lib/api-client";
-import { addDaysIso, formatDayLong, formatTime, nowWallClock, shiftDay, weekDays } from "@/lib/date";
+import { addDaysIso, formatDayLong, formatDayShort, formatWeekdayShort, formatTime, nowWallClock, shiftDay, weekDays } from "@/lib/date";
 import { minBreakMinutes, shiftMinutes } from "@/lib/labor-rules";
 import { hasLeft } from "@/lib/roles";
 import { describeUnavailability, unavailabilityFor } from "@/lib/availability";
@@ -151,7 +151,7 @@ export default function ShiftModal({
           <div className="grid grid-cols-2 gap-3">
             <Field label="Gün" htmlFor="shift-day">
               <Select id="shift-day" value={dayIso} onChange={(e) => setDayIso(e.target.value)}>
-                {weekDays(weekStartIso).map((d) => <option key={d.iso} value={d.iso}>{formatDayLong(d.iso)}</option>)}
+                {weekDays(weekStartIso).map((d) => <option key={d.iso} value={d.iso}>{`${formatWeekdayShort(d.iso)} ${formatDayShort(d.iso)}`}</option>)}
               </Select>
             </Field>
             <Field label="Görev" htmlFor="shift-position">

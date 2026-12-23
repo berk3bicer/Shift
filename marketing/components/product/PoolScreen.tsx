@@ -1,4 +1,5 @@
 import { Check } from "lucide-react";
+import Hand from "./Hand";
 import { Avatar, Card, GhostBtn, PageHead, Pill, PrimaryBtn, ShiftBlock, at } from "./parts";
 
 // web PoolBoard minyatürü: bırakılan vardiyayı aynı pozisyondan biri alır, yönetici onaylar. Örnek veri.
@@ -25,10 +26,10 @@ export default function PoolScreen() {
             </span>
           </div>
           <div className="act mt-3 flex items-center gap-1.5" style={at(1200)}>
-            <PrimaryBtn>Onayla</PrimaryBtn>
+            <PrimaryBtn className="relative">Onayla<Hand at={1100} /></PrimaryBtn>
             <GhostBtn>Reddet</GhostBtn>
           </div>
-          <p className="act mt-2.5 flex items-center gap-1.5 rounded-md bg-ok-soft px-2.5 py-2 text-[11px] font-medium text-[#2e6a3f]" style={at(2100)}>
+          <p className="act mt-2.5 flex items-center gap-1.5 rounded-md bg-ok-soft px-2.5 py-2 text-[11px] font-medium text-[#2e6a3f]" style={at(2350)}>
             <Check className="size-3.5 shrink-0" strokeWidth={3} /> Vardiya artık Selin&apos;in, çizelge güncellendi
           </p>
         </Card>

@@ -97,7 +97,7 @@ export default function DistributeModal({ branchId, meId, today, onClose, onDone
                   type="button"
                   aria-pressed={from === x.from && to === x.to}
                   onClick={() => { setFrom(x.from); setTo(x.to); }}
-                  className="min-h-9 rounded-lg border border-line-strong px-3 text-[13px] font-medium text-ink transition-colors hover:border-line-hover aria-pressed:border-ink aria-pressed:bg-ink aria-pressed:text-white"
+                  className="min-h-10 desk:min-h-9 rounded-lg border border-line-strong px-3 text-[13px] font-medium text-ink transition-colors hover:border-line-hover aria-pressed:border-ink aria-pressed:bg-ink aria-pressed:text-white"
                 >
                   {x.label}
                 </button>

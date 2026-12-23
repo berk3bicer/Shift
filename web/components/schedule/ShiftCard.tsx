@@ -46,7 +46,7 @@ export default function ShiftCard({
     <span className={cn("@container block text-left", cardFont)} style={{ "--tone": tone } as CSSProperties}>
       <span
         className={cn(
-          "flex flex-wrap items-baseline gap-x-2 rounded-md px-2 py-[7px] text-[13px] leading-4 tracking-[-0.012em] tabular-nums transition-shadow duration-150 hover:shadow-raised",
+          "flex flex-wrap items-baseline gap-x-2 rounded-md px-2 py-[7px] touch:min-h-10 touch:content-center text-[13px] leading-4 tracking-[-0.012em] tabular-nums transition-shadow duration-150 hover:shadow-raised",
           "@min-[15rem]:px-3 @min-[15rem]:py-2.5 @min-[15rem]:text-[15px] @min-[15rem]:leading-5",
           !shift.userFullName
             ? "bg-surface text-tone-ink inset-ring-[1.5px] inset-ring-(--tone)"

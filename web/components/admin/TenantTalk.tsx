@@ -58,7 +58,7 @@ export function TenantTalk({ tenant, history, busy, run }: { tenant: AdminTenant
               type="tel"
               maxLength={25}
               placeholder="0532 123 45 67"
-              className="max-sm:h-10 sm:w-44!"
+              className="touch:h-10 sm:w-44!"
               value={phone}
               onChange={(e) => setPhoneText(e.target.value)}
             />
@@ -89,12 +89,12 @@ export function TenantTalk({ tenant, history, busy, run }: { tenant: AdminTenant
             id="callback"
             type="date"
             min={todayIso()}
-            className="max-sm:h-10 sm:w-44!"
+            className="touch:h-10 sm:w-44!"
             value={callBackOn}
             onChange={(e) => setCallBackOn(e.target.value)}
           />
         </Field>
-        <Button type="submit" loading={busy} className="max-sm:h-10 max-sm:w-full">
+        <Button type="submit" loading={busy} className="touch:h-10 max-sm:w-full">
           Notu kaydet
         </Button>
       </form>

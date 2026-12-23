@@ -115,7 +115,14 @@ export default function ChecklistForm({
                     type="button"
                     size="sm"
                     variant="secondary"
-                    onClick={() => { setName(p.name); setType(p.type); setInLogbook(!!p.logbook); setRows(p.items.map((i) => row(i))); }}
+                    onClick={() => {
+                      setName(p.name);
+                      setType(p.type);
+                      setInLogbook(!!p.logbook);
+                      setRepeat(p.days ? "days" : "daily");
+                      setDays(p.days ?? EVERY_DAY);
+                      setRows(p.items.map((i) => row(i)));
+                    }}
                   >
                     {p.label}
                   </Button>

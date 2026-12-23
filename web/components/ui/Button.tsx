@@ -38,8 +38,8 @@ const VARIANTS: Record<ButtonVariant, string> = {
 };
 
 const SIZES: Record<ButtonSize, string> = {
-  sm: "h-10 sm:h-8 text-[13px] [&_svg]:size-3.5",
-  md: "h-10 sm:h-9 text-sm [&_svg]:size-4",
+  sm: "h-10 desk:h-8 text-[13px] [&_svg]:size-3.5",
+  md: "h-10 desk:h-9 text-sm [&_svg]:size-4",
   lg: "h-11 text-[15px] [&_svg]:size-[18px]",
 };
 
@@ -52,8 +52,8 @@ const PADS: Record<ButtonSize, { left: string; leftIcon: string; right: string; 
 
 const ICON_SIZES: Record<ButtonSize, string> = {
   // Telefonda dokunma hedefi en az 40px (TASARIM.md §7).
-  sm: "size-10 sm:size-8 [&_svg]:size-4",
-  md: "size-10 sm:size-9 [&_svg]:size-[18px]",
+  sm: "size-10 desk:size-8 [&_svg]:size-4",
+  md: "size-10 desk:size-9 [&_svg]:size-[18px]",
   lg: "size-11 [&_svg]:size-5",
 };
 

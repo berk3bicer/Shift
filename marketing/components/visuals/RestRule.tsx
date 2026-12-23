@@ -18,14 +18,14 @@ export default function RestRule() {
   const pick = (label: string, list: number[], value: number, set: (n: number) => void) => (
     <fieldset>
       <legend className="text-sm font-semibold text-espresso">{label}</legend>
-      <div className="mt-2 flex flex-wrap gap-1.5">
+      <div className={clsx("mt-2 grid gap-1.5 sm:flex", list.length === 5 ? "grid-cols-5" : "grid-cols-3")}>
         {list.map((h) => (
           <button
             key={h}
             type="button"
             aria-pressed={value === h}
             onClick={() => set(h)}
-            className={clsx("h-11 rounded-lg px-3 text-sm font-medium tabular-nums transition-colors", value === h ? "bg-espresso text-milk" : "border border-line-strong bg-milk text-espresso hover:bg-foam")}
+            className={clsx("h-11 rounded-lg px-0 text-sm sm:px-3 font-medium tabular-nums transition-colors", value === h ? "bg-espresso text-milk" : "border border-line-strong bg-milk text-espresso hover:bg-foam")}
           >
             {t(h)}
           </button>

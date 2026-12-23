@@ -207,13 +207,13 @@ export default function Nav() {
       {open && (
         <div
           id="mobil-menu"
-          className="menu-sheet pointer-events-auto fixed inset-0 overflow-y-auto bg-night pt-20 text-milk lg:hidden"
+          className="menu-sheet pointer-events-auto fixed inset-x-0 top-0 flex h-dvh flex-col bg-night pt-[4.5rem] text-milk lg:hidden"
           // Aynı sayfaya giden bağlantıda da kapansın (route değişmezse pathname kapatmaz)
           onClick={(e) => {
             if ((e.target as HTMLElement).closest("a")) setOpen(false);
           }}
         >
-          <div className="mx-auto flex min-h-full max-w-[1200px] flex-col px-5 pb-8 pt-2">
+          <div className="mx-auto w-full max-w-[1200px] flex-1 overflow-y-auto overscroll-contain px-5 pb-6">
             <ul>
               {[
                 { href: "/moduller", label: "Modüller" },
@@ -225,7 +225,7 @@ export default function Nav() {
                   <Link
                     href={l.href}
                     aria-current={pathname === l.href ? "page" : undefined}
-                    className="group flex items-center justify-between py-4 font-display text-[clamp(1.75rem,9vw,2.5rem)] font-bold leading-tight tracking-[-0.03em] text-milk aria-[current=page]:text-crema"
+                    className="group flex min-h-14 items-center justify-between py-2.5 font-display text-[clamp(1.5rem,6.8vw,2.25rem)] font-bold leading-tight tracking-[-0.03em] text-milk aria-[current=page]:text-crema"
                   >
                     {l.label}
                     <ArrowRight size={22} aria-hidden="true" className="opacity-40 group-aria-[current=page]:opacity-100" />
@@ -236,22 +236,23 @@ export default function Nav() {
             <ul className="mt-4 grid grid-cols-2 gap-2">
               {MODULE_PAGES.map((m, i) => (
                 <li key={m.slug} className="anim-item" style={{ "--i": i + 4 } as CSSProperties}>
-                  <Link href={`/moduller/${m.slug}`} className="flex h-full flex-col gap-2 rounded-2xl bg-espresso-2 p-3 text-sm font-semibold leading-snug text-milk">
-                    <ModuleIcon name={m.icon} className="size-5 text-crema" />
-                    <span>{m.name}</span>
-                    {m.phase && <span className="text-xs font-medium text-foam-ink">Yakında</span>}
+                  <Link href={`/moduller/${m.slug}`} className="flex h-full min-h-13 items-center gap-2.5 rounded-2xl bg-espresso-2 px-3 py-2 text-[0.9375rem] font-semibold leading-tight text-milk">
+                    <ModuleIcon name={m.icon} className="size-5 shrink-0 text-crema" />
+                    <span className="min-w-0">
+                      {m.name}
+                      {m.phase && <span className="block text-xs font-medium text-foam-ink">Yakında</span>}
+                    </span>
                   </Link>
                 </li>
               ))}
             </ul>
-            <div className="anim-item mt-auto flex flex-col gap-2 pt-8" style={{ "--i": 10 } as CSSProperties}>
-              <ButtonLink href={REGISTER_URL} variant="on-dark" size="lg">
-                Ücretsiz başla
-              </ButtonLink>
-              <ButtonLink href={LOGIN_URL} variant="on-dark-secondary" size="lg">
-                Giriş yap
-              </ButtonLink>
-            </div>
+          </div>
+          {/* Hesabı olanın yolu: liste ne kadar uzun olursa olsun başparmağın altında. "Ücretsiz başla" üstteki çubukta;
+              geniş telefonda ve tablette "Giriş yap" da orada, bu alan gizlenir. */}
+          <div className="border-t border-espresso-line px-5 sm:hidden pb-[max(1rem,env(safe-area-inset-bottom))] pt-3">
+            <ButtonLink href={LOGIN_URL} variant="on-dark-secondary" size="lg" className="w-full">
+              Giriş yap
+            </ButtonLink>
           </div>
         </div>
       )}

@@ -14,7 +14,7 @@ export default function Manifesto() {
   const ref = useRef<HTMLParagraphElement>(null);
   useScrollVar(ref, progress);
   return (
-    <section className="py-24 sm:py-40">
+    <section className="py-16 sm:py-40">
       <Container>
         <p ref={ref} className="manifesto font-display text-[clamp(2rem,5vw,4.25rem)] font-bold leading-[1.12] tracking-[-0.03em] text-espresso" style={{ "--n": WORDS.length } as CSSProperties}>
           {WORDS.map((w, i) => (

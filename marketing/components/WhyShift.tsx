@@ -1,3 +1,4 @@
+import clsx from "clsx";
 import { Check, Minus } from "lucide-react";
 import { WHY_CARDS, COMPARISON } from "@/lib/content";
 import { phaseLabel } from "@/lib/modules";
@@ -29,35 +30,40 @@ function Cell({ value, isShiftle }: { value: string; isShiftle: boolean }) {
   return <span className={`text-sm ${isShiftle ? "font-semibold text-espresso" : "text-muted"}`}>{label}</span>;
 }
 
+// Telefonda satır ikiye bölünür: özellik üstte, üç değer altında eşit sütunda; yana kaydırma yok.
+// Görünüm `grid` olunca tarayıcı tablo anlamını düşürdüğü için roller açık yazılır.
+const LINE = "max-sm:grid max-sm:grid-cols-3";
+
 export function ComparisonTable({ data }: { data: Data }) {
   return (
     <>
-      <div className="relative overflow-x-auto rounded-xl border border-line">
-        <table className="w-full min-w-[560px] border-collapse text-left">
-          <thead>
-            <tr className="border-b border-line">
-              <th scope="col" className="px-5 py-4 text-sm font-semibold text-muted">
+      <div className="relative overflow-clip rounded-xl border border-line">
+        <table role="table" className="w-full border-collapse text-left max-sm:block">
+          <thead role="rowgroup" className="max-sm:sticky max-sm:top-[4.25rem] max-sm:z-1 max-sm:block max-sm:bg-milk">
+            <tr role="row" className={clsx("border-b border-line", LINE)}>
+              <th role="columnheader" scope="col" className="px-5 py-4 text-sm font-semibold text-muted max-sm:sr-only">
                 Özellik
               </th>
               {data.competitors.map((c, i) => (
                 <th
                   key={c}
+                  role="columnheader"
                   scope="col"
-                  className={`px-5 py-4 text-sm font-semibold ${i === 0 ? "bg-foam text-espresso" : "text-muted"}`}
+                  className={clsx("px-3 py-3 text-sm font-semibold leading-snug sm:px-5 sm:py-4", i === 0 ? "bg-foam text-espresso" : "text-muted")}
                 >
                   {c}
                 </th>
               ))}
             </tr>
           </thead>
-          <tbody>
+          <tbody role="rowgroup" className="max-sm:block">
             {data.rows.map((row) => (
-              <tr key={row.feature} className="border-b border-line last:border-b-0">
-                <th scope="row" className="px-5 py-3.5 text-sm font-medium text-espresso">
+              <tr key={row.feature} role="row" className={clsx("border-b border-line last:border-b-0", LINE)}>
+                <th role="rowheader" scope="row" className="px-3 pb-1 pt-3 text-[0.9375rem] font-semibold text-espresso max-sm:col-span-3 sm:px-5 sm:py-3.5 sm:text-sm sm:font-medium">
                   {row.feature}
                 </th>
                 {row.values.map((v, i) => (
-                  <td key={i} className={`px-5 py-3.5 ${i === 0 ? "bg-foam" : ""}`}>
+                  <td key={i} role="cell" className={clsx("flex min-h-9 items-center px-3 pb-2 sm:table-cell sm:px-5 sm:py-3.5", i === 0 && "sm:bg-foam")}>
                     <Cell value={v} isShiftle={i === 0} />
                   </td>
                 ))}

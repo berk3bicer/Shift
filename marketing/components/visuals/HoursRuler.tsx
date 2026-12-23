@@ -16,14 +16,14 @@ export default function HoursRuler() {
   return (
     <div className="rounded-2xl border border-line bg-milk p-5 sm:p-7">
       <p className="font-display text-h3 text-espresso">45 saat cetveli</p>
-      <div role="group" aria-label="Çalışılan günler" className="mt-4 grid grid-cols-4 gap-1.5 sm:grid-cols-7">
+      <div role="group" aria-label="Çalışılan günler" className="mt-4 grid grid-cols-7 gap-1 sm:gap-1.5">
         {DAYS.map((d, i) => (
           <button
             key={d}
             type="button"
             aria-pressed={on[i]}
             onClick={() => setOn(on.map((v, k) => (k === i ? !v : v)))}
-            className={clsx("h-11 rounded-lg text-sm font-medium transition-colors", on[i] ? "bg-espresso text-milk" : "border border-line-strong text-muted hover:bg-foam")}
+            className={clsx("h-11 rounded-lg text-[0.8125rem] font-medium sm:text-sm transition-colors", on[i] ? "bg-espresso text-milk" : "border border-line-strong text-muted hover:bg-foam")}
           >
             {d}
           </button>

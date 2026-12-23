@@ -18,22 +18,22 @@ export default function Pricing({ hideHeader = false, suggested }: { hideHeader?
         />
       )}
 
-      <ul className={clsx("grid gap-3 md:grid-cols-3", !hideHeader && "mt-14")}>
+      <ul className={clsx("grid gap-2 md:grid-cols-3 md:gap-3", !hideHeader && "mt-8 sm:mt-14")}>
         {PRICING.map((tier) => (
           <li
             key={tier.people}
-            className={clsx("rounded-[1.75rem] bg-foam p-7 text-espresso sm:p-8", suggested === tier.people && "ring-4 ring-crema")}
+            className={clsx("flex items-center justify-between gap-4 rounded-3xl bg-foam px-6 py-5 text-espresso md:block md:rounded-[1.75rem] md:p-8", suggested === tier.people && "ring-4 ring-crema")}
           >
             <h3 className="font-display text-h3">{tier.people}</h3>
-            <p className="mt-6">
-              <span className="block font-display text-5xl font-bold tabular-nums tracking-[-0.03em]">{tier.price}</span>
+            <p className="max-md:text-right md:mt-6">
+              <span className="block font-display text-4xl font-bold leading-none tabular-nums md:text-5xl md:leading-[inherit] tracking-[-0.03em]">{tier.price}</span>
               <span className="mt-1 block text-sm font-medium text-muted">TL/ay, şube başına</span>
             </p>
           </li>
         ))}
       </ul>
 
-      <div className="mt-3 grid gap-10 rounded-[1.75rem] bg-night p-7 text-milk sm:p-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)] lg:gap-16">
+      <div className="mt-3 grid gap-10 rounded-[1.75rem] bg-night p-6 text-milk sm:p-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)] lg:gap-16">
         <div className="flex flex-col items-start">
           <h3 className="max-w-[16ch] font-display text-h3">Hepsi her şubede açık</h3>
           <p className="mt-3 max-w-[40ch] text-base text-foam-ink">{TRIAL_NOTE} Devam etmezsen kayıtların silinmez.</p>
@@ -42,7 +42,7 @@ export default function Pricing({ hideHeader = false, suggested }: { hideHeader?
             <ArrowRight aria-hidden="true" />
           </ButtonLink>
         </div>
-        <ul className="grid gap-x-8 gap-y-3.5 sm:grid-cols-2">
+        <ul className="grid gap-x-8 gap-y-2.5 sm:grid-cols-2 sm:gap-y-3.5">
           {INCLUDED.map((item) => (
             <li key={item} className="flex items-start gap-2.5 text-base">
               <Check aria-hidden="true" size={16} strokeWidth={2.5} className="mt-1.5 shrink-0 text-crema" />

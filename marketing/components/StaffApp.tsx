@@ -1,37 +1,107 @@
-import { Clock, Download, Repeat, type LucideIcon } from "lucide-react";
-import { Section, SectionHeading } from "./ui";
-import { PhoneFrame, StaffTodayScreen } from "./product";
+"use client";
 
-const POINTS: { icon: LucideIcon; title: string; body: string }[] = [
-  { icon: Download, title: "Mağaza gerekmez", body: "Tarayıcıdan açılır, ana ekrana eklenir. Ekip indirme ve güncelleme uğraşmaz." },
-  { icon: Clock, title: "Giriş-çıkış telefondan", body: "Personel kendi telefonundan giriş yapar, kayıt zaman damgalı düşer." },
-  { icon: Repeat, title: "Vardiya değişimi havuzdan", body: "Gelemeyen vardiyasını havuza bırakır, uygun biri alır. Sen onaylarsın." },
+import { useState, type ComponentType } from "react";
+import clsx from "clsx";
+import { CalendarDays, Hourglass, QrCode, Smartphone, type LucideIcon } from "lucide-react";
+import { Section, SectionHeading } from "./ui";
+import { PhoneFrame, StaffHoursScreen, StaffScanScreen, StaffTodayScreen, StaffWeekScreen } from "./product";
+
+// Ekip telefonda: sol listeden konu seçilir, telefon o ekrana geçer. Ekranlar aynı yükseklikte, sayfa zıplamaz.
+const VIEWS: { icon: LucideIcon; tab: string; title: string; body: string; screen: ComponentType; alt: string }[] = [
+  {
+    icon: Smartphone,
+    tab: "Bugün",
+    title: "Mağaza gerekmez",
+    body: "Tarayıcıdan açılır, ana ekrana eklenir. Bugünkü vardiya, görevler ve izin talebi tek ekranda.",
+    screen: StaffTodayScreen,
+    alt: "Personel telefonunda Bugün ekranı: 08:00 – 16:00 vardiyası, giriş düğmesi ve kısayollar",
+  },
+  {
+    icon: CalendarDays,
+    tab: "Haftam",
+    title: "Haftasını bir bakışta görür",
+    body: "Vardiyalar pozisyonun renginde, gün gün. Sen yayınlayınca haber gelir, “bu hafta kaçta geliyorum?” diye sormaz.",
+    screen: StaffWeekScreen,
+    alt: "Personel telefonunda Vardiyalarım ekranı: haftanın günleri ve vardiya saatleri",
+  },
+  {
+    icon: QrCode,
+    tab: "Giriş",
+    title: "Girişi QR ile yapar",
+    body: "Şubedeki ekranda kod 20 saniyede bir yenilenir. Telefonuyla okutur, saat kaydedilir.",
+    screen: StaffScanScreen,
+    alt: "Telefonla QR kod okutma, ardından Giriş yapıldı, saat 08:00 ekranı",
+  },
+  {
+    icon: Hourglass,
+    tab: "Saatlerim",
+    title: "Kendi saatini takip eder",
+    body: "Ay içinde kaç saat çalıştığını gün gün görür. İstersen tahmini kazancını da gösterirsin, karar senin.",
+    screen: StaffHoursScreen,
+    alt: "Personel telefonunda Saatlerim ekranı: toplam saat, tahmini kazanç ve haftalar",
+  },
 ];
 
 export default function StaffApp() {
+  const [active, setActive] = useState(0);
+  const { screen: Screen, alt, title, body } = VIEWS[active];
   return (
     <Section id="ekip-cebinde">
-      <div className="grid items-center gap-12 lg:grid-cols-[1fr_minmax(0,420px)] lg:gap-20">
+      <div className="grid items-center gap-8 lg:grid-cols-[1fr_minmax(0,420px)] lg:gap-20">
         <div>
-          <SectionHeading
-            title="Ekip vardiyasını telefonundan görür"
-            lead="Personel kendi vardiyasını, görevlerini ve izin talebini cebinden takip eder. Sana “saat kaçta?” diye sormaz."
-          />
-          <ul className="mt-10 max-w-[44rem] space-y-6">
-            {POINTS.map((p) => (
-              <li key={p.title} className="flex gap-4">
-                <p.icon aria-hidden="true" className="mt-0.5 size-5 shrink-0 text-espresso" strokeWidth={1.75} />
-                <div>
-                  <p className="font-semibold text-espresso">{p.title}</p>
-                  <p className="mt-0.5 max-w-[56ch] text-muted">{p.body}</p>
-                </div>
-              </li>
-            ))}
+          <SectionHeading title="Ekip vardiyasını telefonundan görür" lead="Bir başlık seç, telefonda ne gördüklerini izle." />
+          <ul className="mt-10 hidden max-w-[40rem] space-y-1.5 lg:block">
+            {VIEWS.map((v, i) => {
+              const on = i === active;
+              return (
+                <li key={v.title}>
+                  <button
+                    type="button"
+                    aria-pressed={on}
+                    onClick={() => setActive(i)}
+                    className={clsx("group flex w-full gap-4 rounded-2xl p-5 text-left transition-colors duration-200", on ? "bg-foam" : "hover:bg-foam/60")}
+                  >
+                    <span className={clsx("flex size-11 shrink-0 items-center justify-center rounded-xl transition-colors duration-200", on ? "bg-crema text-espresso" : "bg-foam text-espresso")}>
+                      <v.icon aria-hidden="true" className="size-5" strokeWidth={1.75} />
+                    </span>
+                    <span className="min-w-0 flex-1">
+                      <span className="flex min-h-11 items-center font-display text-xl font-bold leading-tight text-espresso">{v.title}</span>
+                      <span className={clsx("fold", on && "fold-open")}>
+                        <span className="block overflow-hidden text-base text-muted">{v.body}</span>
+                      </span>
+                    </span>
+                  </button>
+                </li>
+              );
+            })}
           </ul>
         </div>
-        <div className="rounded-3xl bg-foam px-6 py-10 sm:px-10">
-          <PhoneFrame>
-            <StaffTodayScreen />
+        <div className="rounded-[2rem] bg-foam px-4 pb-8 pt-4 sm:px-10 lg:py-10">
+          {/* Dar ekran: seçim telefonun hemen üstünde durur, dokununca değişen şey göz önündedir. */}
+          <div className="mx-auto mb-6 max-w-[26rem] lg:hidden">
+            <div role="group" aria-label="Personel ekranı seç" className="grid grid-cols-4 gap-1 rounded-2xl bg-foam-2 p-1">
+              {VIEWS.map((v, i) => (
+                <button
+                  key={v.tab}
+                  type="button"
+                  aria-pressed={i === active}
+                  onClick={() => setActive(i)}
+                  className={clsx("flex h-14 flex-col items-center justify-center gap-1 rounded-xl text-xs font-semibold min-[360px]:text-[0.8125rem] transition-colors duration-200", i === active ? "bg-espresso text-milk" : "text-espresso")}
+                >
+                  <v.icon aria-hidden="true" className={clsx("size-5", i === active && "text-crema")} strokeWidth={1.75} />
+                  {v.tab}
+                </button>
+              ))}
+            </div>
+            <div key={active} className="anim-swap mt-5 min-h-[7.5rem] px-1" aria-live="polite">
+              <h3 className="font-display text-h3 text-espresso">{title}</h3>
+              <p className="mt-1 text-base text-muted">{body}</p>
+            </div>
+          </div>
+          <PhoneFrame label={alt}>
+            <div key={active} className="anim-swap">
+              <Screen />
+            </div>
           </PhoneFrame>
         </div>
       </div>

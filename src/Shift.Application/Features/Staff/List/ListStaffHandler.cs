@@ -21,7 +21,11 @@ public class ListStaffHandler : IRequestHandler<ListStaffQuery, IReadOnlyList<St
     {
         var me = await AccessScope.LoadAsync(_db, _currentUser, ct);
         var visible = me.VisibleUserIds(_db);
-        var manages = me.AtLeast(RoleType.Manager); // kıdemli ücretleri ve onay kaydını görmez
+        var pay = me.PayUserIds(_db); // başka yöneticinin ve eğitmenin ücretini yalnız sahip görür
+        var seesPay = me.SeesPay;
+        var isOwner = me.IsOwner;
+        var manages = me.Can(Permission.Team); // ekibi yönetmeyen onay kaydını görmez
+        var decidable = me.SubordinateIds(_db);
         // Tenant filtresi otomatik; yönetici ve kıdemli yalnız kendi şubesindekileri görür. Rolleri UserRoles→Roles üzerinden topla (çok rol olabilir).
         return await _db.Users
             .Where(u => visible.Contains(u.Id))
@@ -37,10 +41,16 @@ public class ListStaffHandler : IRequestHandler<ListStaffQuery, IReadOnlyList<St
                     .Join(_db.Roles, ur => ur.RoleId, r => r.Id, (ur, r) => (int)r.Type)
                     .ToArray(),
                 u.IsActive,
-                u.PasswordHash != string.Empty,
-                manages ? u.HourlyRateOverride : null,
+                u.PasswordHash != string.Empty || u.ErasedAt != null,
+                seesPay && pay.Contains(u.Id) ? u.HourlyRateOverride : null,
                 _db.UserBranches.Where(ub => ub.UserId == u.Id).Select(ub => ub.BranchId).ToArray(),
-                manages ? _db.ConsentRecords.Where(c => c.UserId == u.Id).Max(c => (DateTime?)c.CreatedAt) : null))
+                manages ? _db.ConsentRecords.Where(c => c.UserId == u.Id).Max(c => (DateTime?)c.CreatedAt) : null,
+                u.ErasedAt,
+                u.AllBranches,
+                isOwner && u.PayHidden,
+                u.CustomRoleId,
+                u.CustomRole != null ? u.CustomRole.Name : null,
+                decidable.Contains(u.Id)))
             .ToListAsync(ct);
     }
 }

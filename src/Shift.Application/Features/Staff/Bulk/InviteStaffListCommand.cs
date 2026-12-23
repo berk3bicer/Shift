@@ -64,7 +64,7 @@ public class InviteStaffListHandler : IRequestHandler<InviteStaffListCommand, IR
         var role = await _db.Roles.FirstOrDefaultAsync(x => x.Type == RoleType.Staff, ct)
             ?? throw new InvalidOperationException("Rol bulunamadı.");
         // Pasif + şifresiz = davet bekliyor.
-        if (await _db.Users.CountAsync(u => !u.IsActive && u.PasswordHash == string.Empty, ct) + r.Rows.Count > MaxPending)
+        if (await _db.Users.CountAsync(u => !u.IsActive && u.PasswordHash == string.Empty && u.ErasedAt == null, ct) + r.Rows.Count > MaxPending)
             throw new InvalidOperationException($"Yanıt bekleyen davet sayısı {MaxPending} kişiyi geçemez. Önce bekleyen davetlerin kabul edilmesini bekle.");
 
         var emails = r.Rows.Select(x => EmailText.Clean(x.Email ?? "")).ToList();

@@ -2,7 +2,8 @@ import { Building2 } from "lucide-react";
 import { getBranches, getPulseWeek } from "@/lib/api-server";
 import { selectBranch } from "@/lib/branch";
 import { mondayOf, thisMondayIso } from "@/lib/date";
-import { requireManager } from "@/lib/require-manager";
+import { Permission } from "@/lib/permissions";
+import { requireAccess } from "@/lib/require-access";
 import { isOwner } from "@/lib/roles";
 import { EmptyState } from "@/components/ui";
 import PulseBoard from "@/components/pulse/PulseBoard";
@@ -10,7 +11,7 @@ import PulseBoard from "@/components/pulse/PulseBoard";
 export const metadata = { title: "Nabız ve Takdir | Shiftle" };
 
 export default async function PulsePage({ searchParams }: { searchParams: Promise<{ week?: string | string[] }> }) {
-  const me = await requireManager();
+  const me = await requireAccess(Permission.Pulse);
   const branches = await getBranches();
   const branch = await selectBranch(branches);
   if (!branch)

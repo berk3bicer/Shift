@@ -43,6 +43,7 @@ public interface IShiftDbContext
     DbSet<Attachment> Attachments { get; }
     DbSet<User> Users { get; }
     DbSet<Role> Roles { get; }
+    DbSet<CustomRole> CustomRoles { get; }
     DbSet<UserRole> UserRoles { get; }
     DbSet<UserBranch> UserBranches { get; }
     DbSet<RefreshToken> RefreshTokens { get; }
@@ -53,6 +54,7 @@ public interface IShiftDbContext
     DbSet<SubscriptionEvent> SubscriptionEvents { get; }
     DbSet<TenantNote> TenantNotes { get; }
     DbSet<Feedback> Feedbacks { get; }
+    DbSet<DeletionRecord> DeletionRecords { get; }
 
     Task<int> SaveChangesAsync(CancellationToken cancellationToken = default);
 }

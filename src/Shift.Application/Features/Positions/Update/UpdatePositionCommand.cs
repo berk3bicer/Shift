@@ -55,12 +55,13 @@ public class UpdatePositionHandler : IRequestHandler<UpdatePositionCommand>
                     $"Bu pozisyonda {inUse} aktif personel var. Önce onları başka pozisyona taşıyın.");
         }
 
-        if (!request.CanSetRate && request.HourlyRate != position.HourlyRate)
+        // Ücreti görmeyen yönetici ücreti boş gönderir; mevcut ücret olduğu gibi kalır.
+        if (!request.CanSetRate && request.HourlyRate is not null && request.HourlyRate != position.HourlyRate)
             throw new Shift.Application.Common.Exceptions.ForbiddenAccessException("Saat ücretini yalnızca işletme sahibi değiştirebilir.");
 
         position.Name = name;
         position.ColorCode = request.ColorCode;
-        position.HourlyRate = request.HourlyRate;
+        if (request.CanSetRate) position.HourlyRate = request.HourlyRate;
         position.IsActive = request.IsActive;
         position.UpdatedAt = DateTime.UtcNow;
         await _db.SaveChangesAsync(ct);

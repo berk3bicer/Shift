@@ -53,7 +53,7 @@ public class CreateTimeOffHandler
         // Spec §5.2: kanal Push + E-posta; şimdilik yalnız in-app Notification (FCM/SMTP yok).
         var branchIds = await _db.UserBranches.Where(ub => ub.UserId == userId.Value)
             .Select(ub => ub.BranchId).ToListAsync(ct);
-        await Notifier.AddToApproversAsync(_db, branchIds, [userId.Value], NotificationType.TimeOffRequested,
+        await Notifier.AddToApproversAsync(_db, branchIds, [userId.Value], Permission.TimeOff, NotificationType.TimeOffRequested,
             $"{name}, {DateText.Days(request.StartDate, request.EndDate)} için izin istiyor.", timeOff.Id, ct);
 
         await _db.SaveChangesAsync(ct);

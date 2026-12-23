@@ -19,13 +19,15 @@ import { payLines, pickMonth, shiftMonth, weeksWithDays } from "@/lib/hours";
 import { isPhone, telHref, whatsappHref } from "@/lib/phone";
 import { audienceText, formatScore, nearestScore, overdueThanks, reasonText } from "@/lib/pulse";
 import { firstUnpublishedWeek, weeksToRemind } from "@/lib/publish-reminder";
-import { canDecideFor, hasLeft, homePathFor } from "@/lib/roles";
+import { ALL_PERMISSIONS, PERMISSION_GROUPS, Permission, permissionLabels, ROLE_PERMISSIONS, togglePermission } from "@/lib/permissions";
+import { canSeePay, hasLeft, homePathFor, type Access } from "@/lib/roles";
+import { branchViewers } from "@/lib/branch-access";
 import { isLightTone, POSITION_COLORS, positionTone } from "@/lib/position-color";
 import { buildScheduleGrid, checkPlacement, dayOffLabel, NO_POSITION } from "@/lib/schedule-grid";
 import { workingBranch } from "@/lib/staff-branch";
 import { teamGroups } from "@/lib/team-groups";
 import { TRAINING_PRESETS, cardsFor, dayNo, newcomerProgress } from "@/lib/training";
-import { KVKK_STATEMENT, KVKK_VERSION } from "@/lib/kvkk";
+import { KVKK_STATEMENT, KVKK_VERSION, TERMS_STATEMENT } from "@/lib/kvkk";
 import { stateText } from "@/lib/documents";
 import { isNewPosition, parseStaffList, rowProblem } from "@/lib/staff-list";
 import { planItems, planShifts, planTotal } from "@/lib/week-plan";
@@ -36,31 +38,37 @@ import QRCode from "qrcode";
 import { decodeQR } from "qr/decode.js";
 import { clockQrUrl, parseClockQr } from "@/lib/clock-qr";
 import { NoteCategory, RoleType, SubscriptionState, TimeOffStatus, TimeOffType, type AdminTenantDto, type AvailabilityDto, type OvertimeSummaryDto, type PositionDto, type ShiftDto, type StaffDto, type TaskItemDto, type ChecklistRunSummaryDto, type TrainingCardDto, type TrainingPersonDto, type SubscriptionStatus, type TimeClockDto, type TimeOffRequestDto } from "@/lib/types";
-import { footerNavFor, navFor } from "@/components/shell/nav";
+import { canOpen, footerNavFor, navFor, roleLabel } from "@/components/shell/nav";
 
 const TYPES = Array.from({ length: 46 }, (_, i) => i);
+// Sunucunun /me yanıtı: hazır rolün izinleri ya da özel rolde seçilenler.
+const as = (role: string, permissions?: number): Access => ({
+  roles: [role],
+  permissions: permissions ?? (role === "Owner" ? ALL_PERMISSIONS : ROLE_PERMISSIONS[RoleType[role as keyof typeof RoleType]] ?? 0),
+});
+const pagesOf = (me: Access) => navFor(me).flatMap((g) => g.items.map((i) => i.href));
 const APP = fileURLToPath(new URL("../app/", import.meta.url));
 
 test("bildirim: personel hiçbir türde yönetici sayfasına gönderilmez", () => {
-  for (const type of TYPES) assert.match(notificationTarget(type, ["Staff"]), /^\/today/, `tür ${type}`);
+  for (const type of TYPES) assert.match(notificationTarget(type, as("Staff")), /^\/today/, `tür ${type}`);
 });
 
 test("bildirim: sahip personel ekranına gönderilmez (o ekran sahibi panele geri atar)", () => {
-  for (const type of TYPES) assert.doesNotMatch(notificationTarget(type, ["Owner"]), /^\/today/, `tür ${type}`);
+  for (const type of TYPES) assert.doesNotMatch(notificationTarget(type, as("Owner")), /^\/today/, `tür ${type}`);
 });
 
 test("bildirim: kıdemli yalnız menüsünde olan panel sayfalarına gider", () => {
-  const allowed = navFor(["AssistantManager"]).flatMap((g) => g.items.map((i) => i.href));
+  const allowed = navFor(as("AssistantManager")).flatMap((g) => g.items.map((i) => i.href));
   for (const type of TYPES) {
-    const target = notificationTarget(type, ["AssistantManager"]);
+    const target = notificationTarget(type, as("AssistantManager"));
     assert.ok(target.startsWith("/today") || allowed.includes(target), `tür ${type} → ${target}`);
   }
 });
 
 test("bildirim: bütün hedef sayfalar gerçekten var", () => {
-  for (const role of ["Owner", "Manager", "AssistantManager", "Staff"])
+  for (const role of ["Owner", "Manager", "AssistantManager", "Trainer", "Staff"])
     for (const type of [...TYPES, 999]) {
-      const target = notificationTarget(type, [role]);
+      const target = notificationTarget(type, as(role));
       assert.ok(
         existsSync(`${APP}(app)${target}/page.tsx`) || existsSync(`${APP}(staff)${target}/page.tsx`),
         `${role} tür ${type} → ${target}`,
@@ -69,9 +77,9 @@ test("bildirim: bütün hedef sayfalar gerçekten var", () => {
 });
 
 test("bildirim: yönetici onay işini panelde, kendi vardiyasını kendi ekranında açar", () => {
-  assert.equal(notificationTarget(10, ["Manager"]), "/timeoff");
-  assert.equal(notificationTarget(28, ["Manager"]), "/dashboard");
-  assert.equal(notificationTarget(13, ["Manager"]), "/today/shifts");
+  assert.equal(notificationTarget(10, as("Manager")), "/timeoff");
+  assert.equal(notificationTarget(28, as("Manager")), "/dashboard");
+  assert.equal(notificationTarget(13, as("Manager")), "/today/shifts");
 });
 
 const busy = (dayOfWeek: number, startTime: string, endTime: string) =>
@@ -93,17 +101,86 @@ test("müsaitlik: gece vardiyası ertesi günün kaydına da bakar", () => {
   assert.equal(at(busy(2, "00:00:00", "05:00:00"), "00:00"), 0); // tam gece yarısı biten
 });
 
-test("yetki: yönetici kendisine ve diğer yöneticilere karar veremez", () => {
-  const me = { userId: "m", roles: ["Manager"] };
-  assert.equal(canDecideFor(me, { id: "s", roles: [RoleType.Staff] }), true);
-  assert.equal(canDecideFor(me, { id: "m", roles: [RoleType.Manager] }), false);
-  assert.equal(canDecideFor(me, { id: "x", roles: [RoleType.Manager] }), false);
-  assert.equal(canDecideFor({ userId: "o", roles: ["Owner"] }, { id: "x", roles: [RoleType.Manager] }), true);
+test("ücret: kişi kendisininkini ve karar verdiği kişininkini görür", () => {
+  const me = { userId: "m" };
+  assert.deepEqual([{ id: "m", canDecide: false }, { id: "s", canDecide: true }, { id: "x", canDecide: false }].map((x) => canSeePay(me, x)), [true, true, false]);
+});
+
+test("izinler sunucuyla aynı sayıda ve sırada, hepsi rol penceresinde bir kez", () => {
+  const source = readFileSync(new URL("../../src/Shift.Domain/Entities/CustomRole.cs", import.meta.url), "utf8");
+  const server = Object.fromEntries([...source.matchAll(/^ {4}(\w+) = 1 << (\d+)/gm)].map((m) => [m[1], 1 << Number(m[2])]));
+  assert.deepEqual(server, { ...Permission });
+  assert.deepEqual(PERMISSION_GROUPS.flatMap((g) => g.items.map((i) => i.value)).sort((a, b) => a - b), Object.values(Permission));
+  for (const [role, body] of source.matchAll(/RoleType\.(AssistantManager|Trainer) => ([^,]+),/g).map((m) => [m[1], m[2]])) {
+    const sum: number = [...body.matchAll(/Permission\.(\w+)/g)].reduce((n: number, m) => n | (server as Record<string, number>)[m[1]], 0);
+    assert.equal(ROLE_PERMISSIONS[RoleType[role as keyof typeof RoleType]], sum, role);
+  }
+});
+
+test("özel rol: menüsü ve bildirimleri yalnız seçilen işleri açar", () => {
+  const open = ["/dashboard", "/today", "/checklists", "/shift-notes"];
+  const own: Partial<Record<number, string[]>> = {
+    [Permission.Schedule]: ["/schedule"], [Permission.TimeOff]: ["/timeoff", "/availability"], [Permission.TimeClock]: ["/timeclock"],
+    [Permission.Team]: ["/ekip"], [Permission.Pay]: ["/payroll"], [Permission.Reports]: ["/reports"], [Permission.Tips]: ["/tips"],
+    [Permission.Tasks]: ["/tasks"], [Permission.Training]: ["/training"], [Permission.Hygiene]: ["/hygiene"],
+    [Permission.Announcements]: ["/announcements"], [Permission.Pulse]: ["/pulse"],
+  };
+  own[Permission.ClockFix] = own[Permission.TimeClock];
+  own[Permission.TrainingCards] = own[Permission.Training];
+  for (const item of PERMISSION_GROUPS.flatMap((g) => g.items)) {
+    const p = item.value;
+    const me = as("Custom", togglePermission(0, item, true)); // dayandığı işle birlikte
+    const pages = pagesOf(me);
+    assert.equal(homePathFor(me), "/dashboard");
+    assert.deepEqual([...pages].sort(), [...open, ...(own[p] ?? [])].sort(), permissionLabels(p)[0]);
+    for (const type of TYPES) {
+      const target = notificationTarget(type, me);
+      assert.ok(target.startsWith("/today") || pages.includes(target), `izin ${p}, tür ${type} → ${target}`);
+    }
+  }
+  assert.equal(canOpen(as("Custom", Permission.Tasks), "/schedule?yeni=1"), false);
+  assert.equal(roleLabel({ roles: ["Custom"], roleName: "Vardiya amiri" }), "Vardiya amiri");
+});
+
+test("rol penceresi: bağlı iş dayandığıyla birlikte açılır ve kapanır", () => {
+  const item = (value: number) => PERMISSION_GROUPS.flatMap((g) => g.items).find((i) => i.value === value)!;
+  const on = togglePermission(Permission.Tasks, item(Permission.ClockFix), true);
+  assert.equal(on, Permission.Tasks | Permission.ClockFix | Permission.TimeClock);
+  assert.equal(togglePermission(on, item(Permission.ClockFix), false), Permission.Tasks | Permission.TimeClock);
+  assert.equal(togglePermission(on, item(Permission.TimeClock), false), Permission.Tasks);
+});
+
+test("eğitmen: menüsü, ana sayfası ve bildirimleri kendi sayfalarında kalır", () => {
+  assert.equal(homePathFor(as("Trainer")), "/dashboard");
+  assert.equal(roleLabel({ roles: ["Trainer"], roleName: null }), "Eğitmen");
+  const pages = navFor(as("Trainer")).flatMap((g) => g.items.map((i) => i.href));
+  assert.deepEqual([...pages].sort(), ["/checklists", "/dashboard", "/hygiene", "/shift-notes", "/tasks", "/today", "/training"]);
+  assert.deepEqual(footerNavFor(as("Trainer")), []);
+  for (const type of TYPES) {
+    const target = notificationTarget(type, as("Trainer"));
+    assert.ok(target.startsWith("/today") || pages.includes(target), `tür ${type} → ${target}`);
+  }
+});
+
+test("şubeler: her şubeyi kimin gördüğü, bütün şubelere bakan ayrı", () => {
+  const person = (fullName: string, role: RoleType, branchIds: string[], allBranches = false, isActive = true) =>
+    ({ id: fullName, fullName, roles: [role], branchIds, allBranches, isActive }) as unknown as StaffDto;
+  const { everywhere, of } = branchViewers([
+    person("Can", RoleType.AssistantManager, ["a"]),
+    person("Ece", RoleType.Manager, ["a"]),
+    person("Bora", RoleType.Trainer, ["a", "b"], true),
+    person("Ali", RoleType.Staff, ["a"]),
+    person("Eski", RoleType.Manager, ["a"], false, false),
+    person("Sahip", RoleType.Owner, []),
+  ]);
+  assert.deepEqual(everywhere.map((v) => [v.name, v.role]), [["Bora", "Eğitmen"]]);
+  assert.deepEqual(of("a").map((v) => v.name), ["Ece", "Can"]);
+  assert.deepEqual(of("b"), []);
 });
 
 test("giriş sonrası ana sayfa role göre", () => {
-  assert.equal(homePathFor(["Staff"]), "/today");
-  assert.equal(homePathFor(["AssistantManager"]), "/dashboard");
+  assert.equal(homePathFor(as("Staff")), "/today");
+  assert.equal(homePathFor(as("AssistantManager")), "/dashboard");
 });
 
 test("personel şubesi: süren vardiyanın şubesi, yoksa birincil şube", () => {
@@ -146,7 +223,7 @@ test("abonelik: salt okunurken herkes uyarılır, ödeme bağlantısını yalnı
 });
 
 test("abonelik sayfası yalnız sahibin menüsünde", () => {
-  const has = (role: string) => navFor([role]).some((g) => g.items.some((i) => i.href === "/abonelik"));
+  const has = (role: string) => navFor(as(role)).some((g) => g.items.some((i) => i.href === "/abonelik"));
   assert.deepEqual(["Owner", "Manager", "AssistantManager"].map(has), [true, false, false]);
 });
 
@@ -162,7 +239,7 @@ test("telefon: arama ve WhatsApp bağlantısı ülke koduyla", () => {
 });
 
 test("Bize yaz yalnız sahibin menüsünde, Ayarlar herkeste", () => {
-  const hrefs = (role: string) => footerNavFor([role]).map((i) => i.href);
+  const hrefs = (role: string) => footerNavFor(as(role)).map((i) => i.href);
   assert.deepEqual(hrefs("Owner"), ["/bize-yaz", "/settings"]);
   assert.deepEqual(hrefs("Manager"), ["/settings"]);
 });
@@ -454,20 +531,29 @@ test("ilk hafta: gece yarısından sonraki vardiya ertesi güne yazılır", () =
 // Metni değiştirdiysen üç dosyada sürümü artır ve buraya YENİ satır ekle; eskiyi değiştirme.
 const KVKK_TEXTS: Record<string, string> = {
   "2026-12-23": "85400ff0ff723044",
+  "2026-12-23.2": "31ebeb009de9853c",
 };
 
+const repoFile = (path: string) => readFileSync(new URL(`../../${path}`, import.meta.url), "utf8");
+
 test("kvkk: sürüm API, panel ve sitede aynı", () => {
-  const read = (path: string) => readFileSync(new URL(`../../${path}`, import.meta.url), "utf8");
-  assert.equal(read("src/Shift.Application/Common/Services/KvkkText.cs").match(/Version = "([^"]+)"/)?.[1], KVKK_VERSION);
-  assert.equal(read("marketing/app/kvkk/page.tsx").match(/KVKK_VERSION = "([^"]+)"/)?.[1], KVKK_VERSION);
+  assert.equal(repoFile("src/Shift.Application/Common/Services/KvkkText.cs").match(/Version = "([^"]+)"/)?.[1], KVKK_VERSION);
+  assert.equal(repoFile("marketing/lib/legal.ts").match(/LEGAL_VERSION = "([^"]+)"/)?.[1], KVKK_VERSION);
 });
 
-test("kvkk: metin değişince sürüm de artar", () => {
-  const page = readFileSync(new URL("../../marketing/app/kvkk/page.tsx", import.meta.url), "utf8");
-  const text = page.slice(page.indexOf("const SECTIONS"), page.indexOf("const slugOf")).replace(/\s+/g, " ");
-  assert.ok(text.length > 1000);
-  const hash = createHash("sha256").update(text + KVKK_STATEMENT).digest("hex").slice(0, 16);
+test("kvkk: metinlerden biri değişince sürüm de artar", () => {
+  const texts = ["kvkk", "kosullar"].map((page) => {
+    const file = repoFile(`marketing/app/${page}/page.tsx`);
+    const text = file.slice(file.indexOf("const SECTIONS"), file.indexOf("export default")).replace(/\s+/g, " ");
+    assert.ok(text.length > 1000, page);
+    return text;
+  });
+  const hash = createHash("sha256").update(texts.join("") + KVKK_STATEMENT + TERMS_STATEMENT).digest("hex").slice(0, 16);
   assert.equal(hash, KVKK_TEXTS[KVKK_VERSION]);
+});
+
+test("kvkk: aydınlatma metni için onay istenmez (Kurul 2026/347)", () => {
+  assert.doesNotMatch(KVKK_STATEMENT, /kabul|onay|rıza/i);
 });
 
 test("saatlerim: ay seçimi geleceğe ve bozuk adrese kaymaz", () => {
@@ -735,4 +821,10 @@ test("izin türü numaraları sunucuyla aynı", () => {
   const body = source.slice(source.indexOf("enum TimeOffType"), source.indexOf("}", source.indexOf("enum TimeOffType")));
   const server = Object.fromEntries([...body.matchAll(/(\w+) = (\d)/g)].map((m) => [m[1], Number(m[2])]));
   assert.deepEqual(server, { AnnualPaid: TimeOffType.Annual, Unpaid: TimeOffType.Unpaid, Sick: TimeOffType.Sick, Excuse: TimeOffType.Excuse });
+});
+
+test("ücreti kapatılan yöneticinin menüsünde yalnız Bordro kaybolur", () => {
+  const pages = (seesPay: boolean) => pagesOf(as("Manager", seesPay ? ALL_PERMISSIONS : ALL_PERMISSIONS & ~Permission.Pay));
+  assert.deepEqual(pages(true).filter((h) => !pages(false).includes(h)), ["/payroll"]);
+  assert.ok(pages(false).includes("/reports"));
 });

@@ -7,6 +7,7 @@ using Shift.Application.Features.Feedbacks;
 using Shift.Application.Features.Notifications.MarkRead;
 using Shift.Application.Features.Push;
 using Shift.Application.Features.Staff.Deactivate;
+using Shift.Application.Features.Staff.Erase;
 using Shift.Application.Features.TimeClocks.ClockOut;
 using Shift.Application.Features.TimeClocks.Scan;
 
@@ -47,8 +48,8 @@ public static class SubscriptionGate
         // İçerideki kişi çıkışını yapabilsin. QR okutma çıkışı da taşır; giriş yaparsa içteki
         // ClockInCommand yine buradan geçer ve durur.
         ClockOutCommand or ScanClockCommand => false,
-        // Ayrılan kişinin erişimi her zaman kapatılabilmeli.
-        DeactivateStaffCommand => false,
+        // Ayrılan kişinin erişimi her zaman kapatılabilmeli, bilgileri silinebilmeli (KVKK talebi ödemeyi beklemez).
+        DeactivateStaffCommand or EraseStaffCommand => false,
         // Süresi biten işletme de bize yazabilsin.
         SendFeedbackCommand => false,
         // Yalnız kişinin kendi cihazı ve bildirim kutusu.

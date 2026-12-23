@@ -30,6 +30,14 @@ public class ConsentRecordTests
     }
 
     [Fact]
+    public void Kosullar_Ayrica_Kabul_Edilmeden_Isletme_Acilmaz()
+    {
+        var read = new RegisterCommand("K", 0, "S", "s@x.com", "uzun-sifre", KvkkText.Version);
+        Assert.Equal(KvkkText.TermsError, Assert.Single(new RegisterValidator().Validate(read).Errors).ErrorMessage);
+        Assert.True(new RegisterValidator().Validate(read with { TermsAccepted = true }).IsValid);
+    }
+
+    [Fact]
     public void Ip_Istek_Govdesinden_Okunmaz()
     {
         var web = new JsonSerializerOptions(JsonSerializerDefaults.Web);
@@ -58,7 +66,7 @@ public class ConsentRecordTests
         await db.SaveChangesAsync();
         var mail = new FakeEmailSender();
         var user = (await new CreateStaffHandler(db, new InvitationService(db, mail, new AppUrlOptions("http://x")))
-            .Handle(new CreateStaffCommand("Ali", "ali@kafe.com", RoleType.Staff, branch.Id, null), default)).UserId;
+            .Handle(new CreateStaffCommand("Ali", "ali@kafe.com", RoleType.Staff, [branch.Id], null), default)).UserId;
         Assert.Empty(await db.ConsentRecords.ToListAsync()); // davet edilmek onay değildir
 
         var accept = new AcceptInviteHandler(db);

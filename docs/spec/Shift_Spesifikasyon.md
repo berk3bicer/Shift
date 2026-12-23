@@ -175,12 +175,19 @@ Shift'te yetki iki katmanda çalışır ve bu ayrım mimari olarak kritiktir:
 | İşletme Sahibi (Owner) | Tek/çok şube sahibi | Tüm şubeleri görür; performans, maliyet, genel ayarlar; en yüksek yetki | Tüm tenant (tüm şubeler) |
 | Yönetici / Müdür (Manager) | Şef, vardiya müdürü | Vardiya planlar, görev atar, izin/talep onaylar, tedarik verir, raporları görür | Atandığı şube(ler) |
 | Asistan Yönetici (opsiyonel) | Vardiya sorumlusu | Sınırlı yönetici yetkisi; ayarları görür ama değiştiremez (özelleştirilebilir izin) | Atandığı şube |
+| Eğitmen (Trainer) | Şubeleri gezen eğitmen, denetçi | Eğitim kartı yazar ve onaylar, listeleri, hijyen ve vardiya defterini okur, görev açar; çizelgeyi yalnız ana sayfadaki gün olarak görür. İzin, puantaj, ücret, ekip kapalı. Yalnız sahibe bağlı | Seçilen şubeler ya da bütün şubeler |
 | Personel (Staff) | Barista, kasiyer, komi, garson, aşçı | Vardiya görür, görev tamamlar, giriş-çıkış yapar, izin/değişim talebi oluşturur | Kendi verisi + atandığı şube |
 | Tedarikçi (Supplier) | Fırın, süt, sebze tedarikçisi | Sipariş alır, fiyat günceller, teslimat durumu girer (sonraki faz: portal) | Yalnızca kendisine gelen siparişler |
 
 **Hiyerarşi inceliği (7shifts****'****ten): **Aynı seviyedeki kullanıcılar birbirinin taleplerini onaylayamaz. Bir yönetici, başka bir yöneticinin izin talebini onaylamaz — yalnızca asistan yönetici ve personelin taleplerini onaylar. İşletme sahibi yöneticilerin taleplerini onaylar.
 
 **Çoklu rol: **Küçük kafelerde bir kişi hem sahip hem yönetici hem barista olabilir. Sistem bir kullanıcının birden fazla rol taşımasına izin vermelidir. Bu, esneklik için zorunludur.
+
+**Pozisyon, rol ve şube ayrı şeylerdir (Aralık 2026): **Pozisyon işletmenin yazdığı unvandır (barista, şef), yetki vermez. Rol ne yapabildiğini, şubeler nerede yapabildiğini belirler. Şube müdürü = Yönetici + bir şube, bölge müdürü = Yönetici + bütün şubeler, gezici eğitmen = Eğitmen + seçilen ya da bütün şubeler. "Bütün şubeler" sonradan açılanları da kapsar. Rolü ve şubeyi yalnız sahip değiştirir. Sahip ayrıca her yönetici için "Ücret ve bordroyu görsün" ayarını kapatabilir: saat ücretleri, çizelgedeki maliyet ve Bordro gizlenir, çalışma saatleri görünür kalır (varsayılan açık).
+
+**İşletmenin kendi rolleri (Aralık 2026): **Hazır roller yetmezse sahip Roller sayfasında kendi rolünü kurar: ad verir, işleri tek tek açar (çizelge, takas ve havuz talepleri, izin ve müsaitlik, puantajı görme, puantajı onaylama, ekip, ücret ve bordro, raporlar, bahşiş, görevler, eğitim, eğitim kartı yazma, kontrol listesi hazırlama, hijyen defteri, yönetici notları, duyurular, nabız). Ana sayfa, vardiya defteri ve liste doldurma her rolde açıktır; kişi yalnız kendi şubelerini görür. Şube, rol, saat ücreti, bordro kapatma, belgeler, ayar değiştirme ve abonelik yalnız sahiptedir, seçilemez. Bu roldekinin izin ve puantajına rol ayarına göre şube yöneticisi de ya da yalnız sahip karar verir; özel roldekiler birbirine karar veremez. Rolü yalnız sahip verir, değişiklik hemen geçerli olur, taşıyanı olan rol silinemez.
+
+**Ortak kayıtlar: **Pozisyon gibi bütün şubelerin kullandığı kaydı yalnız sahip ve bütün şubelere bakan yönetici değiştirir. Başka şubede de çalışan kişinin hesabını yalnız sahip kapatıp açar. Yönetici, diğer yöneticinin ve eğitmenin saat ve ücretini görmez.
 
 ## 3.2 Yetki Matrisi (özet)
 

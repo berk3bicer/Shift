@@ -16,7 +16,7 @@ export default async function Home() {
       const branches = await getBranches();
       target = branches.length === 0 ? "/onboarding" : "/dashboard";
     } else {
-      target = homePathFor(me.roles);
+      target = homePathFor(me);
     }
   } catch (e) {
     if (e instanceof ApiError && e.status === 401) redirect("/login?oturum=bitti");

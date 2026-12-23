@@ -20,48 +20,40 @@ public static class Notifier
         db.Notifications.Add(n);
     }
 
-    // Bir talebe KARAR VEREBİLECEK kişiler: şube yöneticileri + sahipler, talep edenler hariç.
-    // Talep edenlerden biri yönetici/sahipse yalnız sahipler (eşit seviye onaylayamaz, spec 3.1).
+    // Şubelerde bu işe bakanlar: yöneticiler ve özel rolünde izni açık olanlar (sahip ayrıca eklenir).
+    public static IQueryable<Guid> Holders(IShiftDbContext db, IReadOnlyCollection<Guid> branchIds, Permission permission)
+        => db.UserBranches.Where(ub => branchIds.Contains(ub.BranchId)
+                && (db.UserRoles.Any(ur => ur.UserId == ub.UserId && ur.Role.Type == RoleType.Manager)
+                    || (ub.User.CustomRole != null && (ub.User.CustomRole.Permissions & permission) != 0)))
+            .Select(ub => ub.UserId).Distinct();
+
+    private static Task<List<Guid>> OwnersAsync(IShiftDbContext db, CancellationToken ct)
+        => db.UserRoles.Where(ur => ur.Role.Type == RoleType.Owner).Select(ur => ur.UserId).ToListAsync(ct);
+
+    // Bir talebe KARAR VEREBİLECEK kişiler: şubede o işe bakanlar + sahipler, talep edenler hariç.
+    // Kural AccessScope.SubordinateIds ile aynıdır: yönetici, eğitmen ve sahibe bağlı özel rol için yalnız sahipler;
+    // yöneticiye bağlı özel rol için şube yöneticileri (özel roldekiler birbirine karar veremez).
     public static async Task AddToApproversAsync(IShiftDbContext db, IReadOnlyCollection<Guid> branchIds,
-        Guid[] requesterIds, NotificationType type, string message, Guid? relatedId, CancellationToken ct)
+        Guid[] requesterIds, Permission permission, NotificationType type, string message, Guid? relatedId, CancellationToken ct)
     {
         var ownersOnly = await db.UserRoles.AnyAsync(ur => requesterIds.Contains(ur.UserId)
-            && (ur.Role.Type == RoleType.Owner || ur.Role.Type == RoleType.Manager), ct);
-        var ids = await db.UserRoles.Where(ur => ur.Role.Type == RoleType.Owner)
-            .Select(ur => ur.UserId).ToListAsync(ct);
+            && (ur.Role.Type == RoleType.Owner || ur.Role.Type == RoleType.Manager || ur.Role.Type == RoleType.Trainer
+                || (ur.Role.Type == RoleType.Custom && !(ur.User.CustomRole != null && ur.User.CustomRole.UnderManager))), ct);
+        var managersOnly = await db.Users.AnyAsync(u => requesterIds.Contains(u.Id) && u.CustomRoleId != null, ct);
+        var ids = await OwnersAsync(db, ct);
         if (!ownersOnly)
-            ids.AddRange(await db.UserBranches.Where(ub => branchIds.Contains(ub.BranchId))
-                .Join(db.UserRoles, ub => ub.UserId, ur => ur.UserId, (ub, ur) => new { ub.UserId, ur.Role.Type })
-                .Where(x => x.Type == RoleType.Manager).Select(x => x.UserId).ToListAsync(ct));
+            ids.AddRange(await Holders(db, branchIds, managersOnly ? Permission.None : permission).ToListAsync(ct));
         foreach (var id in ids.Distinct().Where(id => !requesterIds.Contains(id)))
             Add(db, id, type, message, relatedId);
     }
 
-    // Şube yöneticileri + sahipler (bir şubeyle ilgili olaylar).
-    public static async Task AddToManagersAsync(IShiftDbContext db, Guid branchId, Guid? excludeUserId,
+    // Şubede o işe bakanlar + sahipler (bir şubeyle ilgili olaylar).
+    public static async Task AddToManagersAsync(IShiftDbContext db, Guid branchId, Guid? excludeUserId, Permission permission,
         NotificationType type, string message, Guid? relatedId, CancellationToken ct)
     {
-        var managers = await db.UserBranches.Where(ub => ub.BranchId == branchId)
-            .Join(db.UserRoles, ub => ub.UserId, ur => ur.UserId, (ub, ur) => new { ub.UserId, ur.Role.Type })
-            .Where(x => x.Type == RoleType.Manager).Select(x => x.UserId).ToListAsync(ct);
-        var owners = await db.UserRoles.Where(ur => ur.Role.Type == RoleType.Owner)
-            .Select(ur => ur.UserId).ToListAsync(ct);
-        foreach (var id in managers.Union(owners).Distinct().Where(id => id != excludeUserId))
-            Add(db, id, type, message, relatedId);
-    }
-
-    // Kişinin şubelerinin yöneticileri + sahipler (şubesiz olaylar: müsaitlik vb.).
-    public static async Task AddToManagersOfUserAsync(IShiftDbContext db, Guid userId, Guid? excludeUserId,
-        NotificationType type, string message, Guid? relatedId, CancellationToken ct)
-    {
-        var branchIds = await db.UserBranches.Where(ub => ub.UserId == userId)
-            .Select(ub => ub.BranchId).ToListAsync(ct);
-        var managers = await db.UserBranches.Where(ub => branchIds.Contains(ub.BranchId))
-            .Join(db.UserRoles, ub => ub.UserId, ur => ur.UserId, (ub, ur) => new { ub.UserId, ur.Role.Type })
-            .Where(x => x.Type == RoleType.Manager).Select(x => x.UserId).ToListAsync(ct);
-        var owners = await db.UserRoles.Where(ur => ur.Role.Type == RoleType.Owner)
-            .Select(ur => ur.UserId).ToListAsync(ct);
-        foreach (var id in managers.Union(owners).Distinct().Where(id => id != excludeUserId))
+        var ids = await OwnersAsync(db, ct);
+        ids.AddRange(await Holders(db, [branchId], permission).ToListAsync(ct));
+        foreach (var id in ids.Distinct().Where(id => id != excludeUserId))
             Add(db, id, type, message, relatedId);
     }
 }

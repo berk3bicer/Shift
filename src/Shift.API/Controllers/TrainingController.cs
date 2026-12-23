@@ -15,7 +15,7 @@ public class TrainingController : ControllerBase
 
     public TrainingController(IMediator mediator) => _mediator = mediator;
 
-    [Authorize(Roles = Roles.Leads)]
+    [Authorize(Roles = Roles.Panel)]
     [HttpGet]
     public async Task<IActionResult> Board([FromQuery] Guid branchId) => Ok(await _mediator.Send(new TrainingBoardQuery(branchId)));
 
@@ -24,12 +24,12 @@ public class TrainingController : ControllerBase
     public async Task<IActionResult> Gaps([FromQuery] Guid branchId, [FromQuery] DateTime from, [FromQuery] DateTime to)
         => Ok(await _mediator.Send(new SkillGapsQuery(branchId, from, to)));
 
-    [Authorize(Roles = Roles.Managers)]
+    [Authorize(Roles = Roles.Teachers)]
     [HttpPut("cards")]
     public async Task<IActionResult> Save([FromBody] SaveTrainingCardCommand command)
         => Ok(new { id = await _mediator.Send(command) });
 
-    [Authorize(Roles = Roles.Managers)]
+    [Authorize(Roles = Roles.Teachers)]
     [HttpDelete("cards/{id:guid}")]
     public async Task<IActionResult> Delete(Guid id)
     {
@@ -37,7 +37,7 @@ public class TrainingController : ControllerBase
         return NoContent();
     }
 
-    [Authorize(Roles = Roles.Managers)]
+    [Authorize(Roles = Roles.Teachers)]
     [HttpDelete("photos/{id:guid}")]
     public async Task<IActionResult> DeletePhoto(Guid id)
     {

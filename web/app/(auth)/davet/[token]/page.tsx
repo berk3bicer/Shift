@@ -18,8 +18,8 @@ export default function AcceptInvitePage({
   const router = useRouter();
   const [password, setPassword] = useState("");
   const [passwordAgain, setPasswordAgain] = useState("");
-  // Zorunlu; onaylanan metin sürümü sunucuda tarihiyle kaydedilir.
-  const [consent, setConsent] = useState(false);
+  // Zorunlu; okunan metnin sürümü sunucuda tarihiyle kaydedilir.
+  const [kvkkRead, setKvkkRead] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [done, setDone] = useState(false);
@@ -36,7 +36,7 @@ export default function AcceptInvitePage({
       setError("Şifreler aynı değil.");
       return;
     }
-    if (!consent) {
+    if (!kvkkRead) {
       setError(KVKK_MISSING);
       return;
     }
@@ -92,7 +92,7 @@ export default function AcceptInvitePage({
           />
         </Field>
 
-        <KvkkCheck checked={consent} onChange={setConsent} />
+        <KvkkCheck checked={kvkkRead} onChange={setKvkkRead} />
 
         <Button type="submit" size="lg" fullWidth loading={loading} disabled={done}>
           Hesabı aç

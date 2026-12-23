@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
 using Shift.API.RateLimiting;
 using Shift.Application.Features.Admin;
+using Shift.Infrastructure.Persistence;
 
 namespace Shift.API.Controllers;
 
@@ -14,11 +15,13 @@ namespace Shift.API.Controllers;
 public class AdminController : ControllerBase
 {
     private readonly TenantAdminService _admin;
+    private readonly TenantEraser _eraser;
     private readonly IConfiguration _config;
 
-    public AdminController(TenantAdminService admin, IConfiguration config)
+    public AdminController(TenantAdminService admin, TenantEraser eraser, IConfiguration config)
     {
         _admin = admin;
+        _eraser = eraser;
         _config = config;
     }
 
@@ -28,6 +31,7 @@ public class AdminController : ControllerBase
     public record NoteBody(string? Note);
     public record TalkBody(string? Text, DateOnly? CallBackOn);
     public record PhoneBody(string? Phone);
+    public record DeleteBody(string? Name);
 
     private string Me => User.FindFirstValue(ClaimTypes.Email)!;
 
@@ -94,6 +98,14 @@ public class AdminController : ControllerBase
     public async Task<IActionResult> Resume(Guid id, [FromBody] NoteBody body, CancellationToken ct)
     {
         await _admin.SetSuspendedAsync(id, false, body.Note, Me, ct);
+        return NoContent();
+    }
+
+    // Geri alınamaz: işletmenin bütün kayıtları ve fotoğrafları gider.
+    [HttpPost("tenants/{id:guid}/delete")]
+    public async Task<IActionResult> Delete(Guid id, [FromBody] DeleteBody body, CancellationToken ct)
+    {
+        await _eraser.DeleteAsync(id, body.Name, ct);
         return NoContent();
     }
 }

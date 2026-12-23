@@ -5,17 +5,18 @@ import { useRouter } from "next/navigation";
 import { Search } from "lucide-react";
 import { Input, Modal, ModalBody } from "@/components/ui";
 import { cn } from "@/lib/cn";
+import type { Access } from "@/lib/roles";
 import { footerNavFor, navFor } from "./nav";
 
 // Hızlı geçiş: Cmd/Ctrl+K ya da kenar menüdeki düğme. Yaz, ok tuşlarıyla seç, Enter.
 const norm = (s: string) => s.toLocaleLowerCase("tr-TR");
 
-export function CommandMenu({ roles }: { roles: string[] }) {
+export function CommandMenu({ me }: { me: Access }) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
   const [index, setIndex] = useState(0);
-  const found = [...navFor(roles).flatMap((g) => g.items), ...footerNavFor(roles)].filter((i) => norm(i.label).includes(norm(query.trim())));
+  const found = [...navFor(me).flatMap((g) => g.items), ...footerNavFor(me)].filter((i) => norm(i.label).includes(norm(query.trim())));
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {

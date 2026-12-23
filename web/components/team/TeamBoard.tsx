@@ -3,11 +3,12 @@
 import { useState, type CSSProperties } from "react";
 import { useRouter } from "next/navigation";
 import { ClipboardPaste, Pencil, Plus, UserPlus, Users } from "lucide-react";
-import { ROLE_LABELS, RoleType, type BranchDto, type MeResponse, type PositionDto, type StaffDto } from "@/lib/types";
-import { resendInvite, deactivateStaff, reactivateStaff, ApiClientError } from "@/lib/api-client";
+import { roleNameOf, RoleType, type BranchDto, type MeResponse, type PositionDto, type RoleDto, type StaffDto } from "@/lib/types";
+import { resendInvite, deactivateStaff, eraseStaff, reactivateStaff, ApiClientError } from "@/lib/api-client";
 import { formatMoney } from "@/lib/format";
 import { positionTone } from "@/lib/position-color";
-import { isOwner } from "@/lib/roles";
+import { Permission } from "@/lib/permissions";
+import { can, isOwner } from "@/lib/roles";
 import { teamGroups } from "@/lib/team-groups";
 import { Alert, Avatar, Button, Card, EmptyState, Input, PageHeader, useConfirm } from "@/components/ui";
 import BulkInviteModal from "./BulkInviteModal";
@@ -23,6 +24,7 @@ export default function TeamBoard({
   staff,
   branches,
   positions,
+  roles,
   me,
   branchId,
   openList,
@@ -33,8 +35,10 @@ export default function TeamBoard({
   staff: StaffDto[];
   branches: BranchDto[];
   positions: PositionDto[];
+  roles: RoleDto[]; // işletmenin kendi rolleri; yalnız sahibe dolu gelir
 }) {
   const router = useRouter();
+  const seesPay = can(me, Permission.Pay);
   const canSetRate = isOwner(me.roles); // saat ücreti, rol ve şube yalnız işletme sahibinde
   const { confirm, confirmDialog } = useConfirm();
   const [modalOpen, setModalOpen] = useState(false);
@@ -47,14 +51,14 @@ export default function TeamBoard({
 
   const { groups, passive, removed } = teamGroups(staff, positions, query);
   const open = staff.find((m) => m.id === openId) ?? null;
-  const branchName = new Map(branches.map((b) => [b.id, b.name]));
 
   // Herkeste aynı olan (Personel, Aktif, menüde seçili şube) yazılmaz.
   function noteOf(m: StaffDto): string {
-    const role = m.roles.filter((r) => r !== RoleType.Staff).map((r) => ROLE_LABELS[r]);
-    const elsewhere = m.branchIds.length > 1 || (m.branchIds.length === 1 && m.branchIds[0] !== branchId);
-    const at = elsewhere && !m.roles.includes(RoleType.Owner) ? m.branchIds.map((id) => branchName.get(id)) : [];
-    return [...role, ...at].filter(Boolean).join(", ");
+    const role = m.roles.every((r) => r === RoleType.Staff) ? [] : [roleNameOf(m)];
+    if (m.allBranches) return [...role, "Bütün şubeler"].join(", ");
+    const known = branches.filter((b) => m.branchIds.includes(b.id)); // yönetici, kendi bakmadığı şubenin adını görmez
+    const at = known.length === 1 && known[0].id === branchId ? [] : known.map((b) => b.name);
+    return [...role, ...at].join(", ");
   }
 
   function onInvited(email: string) {
@@ -88,6 +92,18 @@ export default function TeamBoard({
       });
       if (!ok) return;
     }
+    const invited = !member.isActive && !member.inviteAccepted;
+    if (action === "erase") {
+      const ok = await confirm({
+        title: invited ? `${member.fullName} için davet silinsin mi?` : `${member.fullName} için bilgiler silinsin mi?`,
+        description: invited
+          ? "Davet bağlantısı çalışmaz olur, adı ve e-postası silinir. Yazıldığı vardiyalar açık vardiyaya döner."
+          : "Adı, iletişim bilgisi, izinleri, müsaitliği ve belgeleri kalıcı silinir, geri alınamaz. Saat ve bordro satırları “Silinen kişi” adıyla kalır. Adıyla saklaman gereken bordroyu önce indir. Başkalarının yazdığı notlarda adı geçiyorsa orada durur.",
+        confirmLabel: invited ? "Daveti sil" : "Kalıcı sil",
+        tone: "danger",
+      });
+      if (!ok) return;
+    }
     setFeedback(null);
     setBusy(action);
     let left = "";
@@ -98,11 +114,13 @@ export default function TeamBoard({
         if (openedShifts > 0) left += ` ${openedShifts} vardiyası açığa çıktı, çizelgeden yerine birini yazabilirsin.`;
         if (releasedTasks > 0) left += ` ${releasedTasks} görevi atanmamışa döndü.`;
       }
+      else if (action === "erase") await eraseStaff(member.id);
       else await reactivateStaff(member.id);
       setFeedback({
         type: "success",
         text:
           action === "resend" ? `Davet ${member.email} adresine yeniden gönderildi.`
+          : action === "erase" ? (invited ? "Davet silindi." : `${member.fullName} için bilgiler silindi.`)
           : action === "deactivate" ? `${member.fullName} pasifleştirildi.${left}`
           : `${member.fullName} yeniden aktifleştirildi.`,
       });
@@ -154,7 +172,7 @@ export default function TeamBoard({
     <>
       <PageHeader
         title="Ekip"
-        description="Düzenlemek için kişiye ya da pozisyona tıkla."
+        description={me.coversAll ? "Düzenlemek için kişiye ya da pozisyona tıkla." : "Düzenlemek için kişiye tıkla."}
         actions={staff.length > 0 ? inviteButton : undefined}
       >
         {staff.length > 0 && (
@@ -192,14 +210,20 @@ export default function TeamBoard({
                   aria-label={p?.name ?? "Pozisyonu yok"}
                   style={p ? ({ "--tone": positionTone(p.colorCode) } as CSSProperties) : neutral}
                 >
-                  {p ? (
+                  {p && !me.coversAll ? (
+                    // Pozisyon bütün şubelerde ortak: tek şubenin yöneticisi görür, değiştiremez.
+                    <h2 className="flex min-h-10 items-center gap-3 bg-tone-soft px-4 py-2 text-sm font-semibold text-tone-ink">
+                      <span className="min-w-0 flex-1">{p.name}{!p.isActive && " (kaldırıldı)"}</span>
+                      {seesPay && <span className="font-normal tabular-nums text-ink-soft">{p.hourlyRate == null ? "Ücret girilmedi" : `${formatMoney(p.hourlyRate)} / saat`}</span>}
+                    </h2>
+                  ) : p ? (
                     <button
                       type="button"
                       onClick={() => setPosition(p)}
                       className="group/band flex min-h-10 w-full items-center gap-3 bg-tone-soft px-4 py-2 text-left text-sm"
                     >
                       <span className="min-w-0 flex-1 font-semibold text-tone-ink">{p.name}{!p.isActive && " (kaldırıldı)"}</span>
-                      <span className="tabular-nums text-ink-soft">{p.hourlyRate == null ? "Ücret girilmedi" : `${formatMoney(p.hourlyRate)} / saat`}</span>
+                      {seesPay && <span className="tabular-nums text-ink-soft">{p.hourlyRate == null ? "Ücret girilmedi" : `${formatMoney(p.hourlyRate)} / saat`}</span>}
                       <Pencil aria-hidden="true" className="size-3.5 shrink-0 text-muted transition-colors group-hover/band:text-ink" />
                       <span className="sr-only">Pozisyonu düzenle</span>
                     </button>
@@ -223,7 +247,7 @@ export default function TeamBoard({
             <EmptyState bordered compact icon={<Users />} title="Aramayla eşleşen kimse yok" />
           )}
 
-          {removed.length > 0 && (
+          {removed.length > 0 && me.coversAll && (
             <p className="flex flex-wrap items-center gap-x-1 text-[13px] text-muted">
               Kaldırılan pozisyonlar:
               {removed.map((p) => (
@@ -250,6 +274,7 @@ export default function TeamBoard({
           me={me}
           branches={branches}
           positions={positions}
+          roles={roles}
           busy={busy}
           onAction={(action) => onAction(open, action)}
           onClose={() => setOpenId(null)}
@@ -266,6 +291,7 @@ export default function TeamBoard({
           position={position === "new" ? null : position}
           others={positions.filter((p) => p.isActive && (position === "new" || p.id !== position.id))}
           canSetRate={canSetRate}
+          seesPay={seesPay}
           onClose={() => setPosition(null)}
           onSaved={(text) => {
             setFeedback({ type: "success", text });
@@ -279,7 +305,9 @@ export default function TeamBoard({
         <TeamModal
           branches={branches}
           positions={positions}
-          canInviteManager={canSetRate}
+          me={me}
+          roles={roles}
+          branchId={branchId}
           onClose={() => setModalOpen(false)}
           onInvited={onInvited}
         />

@@ -2,7 +2,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getMe, getNotifications, getBranches, ApiError } from "@/lib/api-server";
 import { selectBranch } from "@/lib/branch";
-import { canOpenPanel, isOwner } from "@/lib/roles";
+import { canOpenPanel, isOwner, type Access } from "@/lib/roles";
 import NotificationBell from "@/components/NotificationBell";
 import BranchSwitcher from "@/components/BranchSwitcher";
 import ShiftleMark from "@/components/brand/ShiftleMark";
@@ -26,7 +26,6 @@ import type { BranchDto, MeResponse, NotificationDto } from "@/lib/types";
 // başlığı, mobilde tam genişlik üst çubuk — böylece zil (45 sn polling) tek örnek kalır.
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
   let name = "";
-  let roles: string[] = [];
   let notifications: NotificationDto[] = [];
   let branches: BranchDto[] = [];
   let currentBranchId = "";
@@ -37,12 +36,11 @@ export default async function AppLayout({ children }: { children: React.ReactNod
     const me = await getMe();
     // GUARD: Staff bu yönetici route grubuna girmemeli. getBranches/getStaff gibi
     // M/O-only uçları çağırmadan ÖNCE yönlendir — yoksa Staff'a 403 → 500 (eski bug).
-    if (!canOpenPanel(me.roles)) {
+    if (!canOpenPanel(me)) {
       staff = true;
     } else {
       account = me;
       name = me.name ?? "";
-      roles = me.roles;
       notifications = await getNotifications();
       branches = await getBranches();
       // Kurulum yapılmamış sahip (0 şube; şubeyi yalnız sahip açar) doğrudan /dashboard yazsa şube seçici boş
@@ -60,7 +58,8 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   if (staff) redirect("/today");
   if (needsOnboarding) redirect("/onboarding");
 
-  const role = roleLabel(roles);
+  const role = account ? roleLabel(account) : "";
+  const access: Access = { roles: account?.roles ?? [], permissions: account?.permissions ?? 0 }; // tarayıcıya yalnız gereken gider
   const userCard = (
     <>
       {account && <TrialLink me={account} />}
@@ -73,7 +72,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
       <RefreshOnReturn />
       <header className="print:hidden fixed inset-x-0 top-0 z-40 flex h-(--shell-top) items-center gap-1 border-b border-line bg-surface/90 px-2 pt-[env(safe-area-inset-top)] backdrop-blur-md [--bell-bg:var(--color-surface)] lg:right-auto lg:w-64 lg:border-r lg:bg-sidebar lg:px-3 lg:backdrop-blur-none lg:[--bell-bg:var(--color-sidebar)]">
         <MobileNav
-          roles={roles}
+          me={access}
           branchSwitcher={<BranchSwitcher branches={branches} currentId={currentBranchId} />}
           userCard={userCard}
         />
@@ -86,17 +85,17 @@ export default async function AppLayout({ children }: { children: React.ReactNod
           <Wordmark className="text-[19px] text-ink" />
         </Link>
         <div className="ml-auto">
-          <NotificationBell initialNotifications={notifications} roles={roles} align="responsive" />
+          <NotificationBell initialNotifications={notifications} me={access} align="responsive" />
         </div>
       </header>
 
       <aside className="print:hidden fixed bottom-0 left-0 top-(--shell-top) z-30 hidden w-64 flex-col border-r border-line bg-sidebar lg:flex">
         <div className="shrink-0 px-3 pt-3">
           <BranchSwitcher branches={branches} currentId={currentBranchId} />
-          <CommandMenu roles={roles} />
+          <CommandMenu me={access} />
         </div>
         <NavScroll className="px-3 pb-3 pt-5">
-          <SidebarNav roles={roles} />
+          <SidebarNav me={access} />
         </NavScroll>
         <div className="shrink-0 border-t border-line p-2">
           {userCard}

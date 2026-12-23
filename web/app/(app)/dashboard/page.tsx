@@ -3,7 +3,8 @@ import { EmptyState } from "@/components/ui";
 import { getBranches, getMe, getShifts, getTimeOffRequests, getOpenNotes, getShiftNotes, getStaff, getPositions, getPendingAvailabilities, getPendingShiftSwaps, getPendingShiftTrades, getOpenCovers, getChecklistRuns, getPublishReminder, getPulseWeek, getSetupGuide, getDaySummary, getTasks, getApprovedTimeOff, getDocumentBoard } from "@/lib/api-server";
 import { selectBranch } from "@/lib/branch";
 import { addDaysIso, mondayOf, nowWallClock, rangeForWeek, todayIso } from "@/lib/date";
-import { isManager, isOwner } from "@/lib/roles";
+import { Permission } from "@/lib/permissions";
+import { can, isOwner } from "@/lib/roles";
 import { firstUnpublishedWeek, weeksToRemind } from "@/lib/publish-reminder";
 import { dayWork, tomorrowText } from "@/lib/day-work";
 import { DocumentState } from "@/lib/types";
@@ -28,7 +29,10 @@ export default async function DashboardPage() {
   
   const branch = (await selectBranch(branches))!;
   const me = await getMe();
-  const canApprove = isManager(me.roles); // kıdemli onay kuyruklarını görmez
+  // Her kart, işi rolünde açık olana gelir (kıdemli onay kuyruklarını, eğitmen çizelgeyi görmez).
+  const planner = can(me, Permission.Schedule);
+  const leave = can(me, Permission.TimeOff);
+  const requests = can(me, Permission.ShiftRequests);
 
   const today = todayIso(); // İşletmenin bugünü (İstanbul) — gece yarısı kaymasın
   // Vardiya saatleri duvar saati (UTC bileşeni = gösterilen saat): gün aralığı da öyle.
@@ -40,7 +44,7 @@ export default async function DashboardPage() {
   const week = rangeForWeek(monday);
 
   // Ayarlardaki hatırlatma süresine giren ve henüz yayınlanmamış ilk hafta.
-  const upcoming = (async () => {
+  const upcoming = () => (async () => {
     const { days } = await getPublishReminder();
     const weeks = weeksToRemind(today, days);
     if (weeks.length === 0) return null;
@@ -52,22 +56,22 @@ export default async function DashboardPage() {
   const [weekShifts, shifts, timeOffs, notes, staff, positions, poolRequests, tradeRequests, availabilityRequests, unpublishedWeek, covers, checklistRuns, openNotes, pulse, guide, summary, tasks, approved, documents] = await Promise.all([
     getShifts(branch.id, week.startIso, week.endIso),
     getShifts(branch.id, startOfDay, endOfTomorrow),
-    canApprove ? getTimeOffRequests() : [],
+    leave ? getTimeOffRequests() : [],
     getShiftNotes(branch.id, addDaysIso(today, -6), today),
     getStaff(),
     getPositions(),
-    canApprove ? getPendingShiftSwaps().catch(() => []) : [],
-    canApprove ? getPendingShiftTrades().catch(() => []) : [],
-    canApprove ? getPendingAvailabilities().catch(() => []) : [],
-    upcoming,
-    getOpenCovers(branch.id).catch(() => []),
+    requests ? getPendingShiftSwaps().catch(() => []) : [],
+    requests ? getPendingShiftTrades().catch(() => []) : [],
+    leave ? getPendingAvailabilities().catch(() => []) : [],
+    planner ? upcoming() : null,
+    planner ? getOpenCovers(branch.id).catch(() => []) : [],
     getChecklistRuns(branch.id, today).catch(() => []),
     getOpenNotes(branch.id).catch(() => []),
-    canApprove ? getPulseWeek(branch.id, monday).catch(() => null) : null,
+    can(me, Permission.Pulse) ? getPulseWeek(branch.id, monday).catch(() => null) : null,
     isOwner(me.roles) ? getSetupGuide().catch(() => null) : null,
     getDaySummary(branch.id, today).catch(() => null),
-    getTasks(branch.id).catch(() => []),
-    canApprove ? getApprovedTimeOff(today, addDaysIso(today, 6)).catch(() => []) : [],
+    can(me, Permission.Tasks) ? getTasks(branch.id).catch(() => []) : [],
+    leave ? getApprovedTimeOff(today, addDaysIso(today, 6)).catch(() => []) : [],
     isOwner(me.roles) ? getDocumentBoard(branch.id).catch(() => null) : null,
   ]);
 
@@ -93,7 +97,7 @@ export default async function DashboardPage() {
         .map((d) => `${p.name}: ${documents.types.find((t) => t.id === d.typeId)?.name ?? "belge"}`)) ?? []}
       work={dayWork(checklistRuns, tasks, today, now)}
       tomorrow={{ text: tomorrowText(shifts, today), href: `/schedule?week=${mondayOf(new Date(`${tomorrowIso}T00:00:00Z`))}` }}
-      manager={canApprove}
+      access={{ roles: me.roles, permissions: me.permissions }}
       outReadings={checklistRuns.reduce((n, r) => n + r.outCount, 0)}
       pendingTimeOffs={pendingTimeOffs}
       approvedTimeOffs={approved.filter((t) => here.has(t.userId))}

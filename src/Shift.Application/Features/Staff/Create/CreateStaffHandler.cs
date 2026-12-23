@@ -32,10 +32,8 @@ public class CreateStaffHandler : IRequestHandler<CreateStaffCommand, CreateStaf
         if (emailExists)
             throw new InvalidOperationException("Bu e-posta zaten kayıtlı.");
 
-        // Şube bu tenant'a ait mi? (global filter altında)
-        var branchExists = await _db.Branches.AnyAsync(b => b.Id == request.BranchId, ct);
-        if (!branchExists)
-            throw new InvalidOperationException("Şube bulunamadı.");
+        // Şubeler bu tenant'a ait mi? (global filter altında)
+        var branchIds = await StaffBranches.ResolveAsync(_db, request.BranchIds ?? [], request.AllBranches, ct);
 
         if (request.PositionId is { } positionId)
         {
@@ -48,6 +46,7 @@ public class CreateStaffHandler : IRequestHandler<CreateStaffCommand, CreateStaf
         var role = await _db.Roles.FirstOrDefaultAsync(r => r.Type == request.Role, ct);
         if (role is null)
             throw new InvalidOperationException("Rol bulunamadı.");
+        var customRoleId = await CustomRoles.ResolveAsync(_db, request.Role, request.CustomRoleId, ct);
 
         var user = new User
         {
@@ -56,12 +55,16 @@ public class CreateStaffHandler : IRequestHandler<CreateStaffCommand, CreateStaf
             Email = email,
             PasswordHash = string.Empty, // şifre yok — davet kabulünde personel koyar
             PositionId = request.PositionId,
+            AllBranches = request.AllBranches,
+            PayHidden = request.PayHidden && request.Role == RoleType.Manager,
+            CustomRoleId = customRoleId,
             IsActive = false,            // davet bekliyor; login IsActive kontrolüyle kapalı
         };
         _db.Users.Add(user);
 
         _db.UserRoles.Add(new UserRole { UserId = user.Id, RoleId = role.Id });
-        _db.UserBranches.Add(new UserBranch { UserId = user.Id, BranchId = request.BranchId });
+        foreach (var id in branchIds)
+            _db.UserBranches.Add(new UserBranch { UserId = user.Id, BranchId = id });
 
         // Token üret + kaydet (bekleyen User/rol/şube ekleriyle tek SaveChanges) + e-posta.
         await _invites.SendInviteAsync(user, ct);

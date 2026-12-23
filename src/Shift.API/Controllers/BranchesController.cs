@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Shift.Application.Features.Branches.Create;
 using Shift.Application.Features.Branches.List;
+using Shift.Application.Features.Branches.Update;
 
 namespace Shift.API.Controllers;
 
@@ -27,8 +28,19 @@ public class BranchesController : ControllerBase
         return Ok(result);
     }
 
-    // Şubeleri listeleme: sahip veya yönetici
-    [Authorize(Roles = Roles.Leads)]
+    // Ad ve adres: yalnızca işletme sahibi
+    [Authorize(Roles = Roles.Owner)]
+    [HttpPut("{id:guid}")]
+    public async Task<IActionResult> Update(Guid id, [FromBody] BranchBody body)
+    {
+        await _mediator.Send(new UpdateBranchCommand(id, body.Name, body.Address));
+        return NoContent();
+    }
+
+    public record BranchBody(string Name, string? Address);
+
+    // Şubeleri listeleme: panele girenler, kendi şubeleri
+    [Authorize(Roles = Roles.Panel)]
     [HttpGet]
     public async Task<IActionResult> List()
     {

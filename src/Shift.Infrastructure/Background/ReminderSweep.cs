@@ -53,12 +53,14 @@ public static class ReminderSweep
             RelatedEntityId = related, IsRead = false
         });
 
-    private static async Task<List<Guid>> ManagersAsync(ShiftDbContext db, Guid tenantId, Guid branchId, CancellationToken ct)
+    // Notifier.Holders + sahipler, oturumsuz (süpürme bütün işletmelerde çalışır).
+    private static async Task<List<Guid>> ManagersAsync(ShiftDbContext db, Guid tenantId, Guid branchId, Permission permission, CancellationToken ct)
     {
         var branchManagers = await db.UserBranches.IgnoreQueryFilters()
             .Where(ub => ub.TenantId == tenantId && ub.BranchId == branchId)
-            .Join(db.UserRoles.IgnoreQueryFilters(), ub => ub.UserId, ur => ur.UserId, (ub, ur) => new { ub.UserId, ur.Role.Type })
-            .Where(x => x.Type == RoleType.Manager).Select(x => x.UserId).ToListAsync(ct);
+            .Where(ub => db.UserRoles.IgnoreQueryFilters().Any(ur => ur.UserId == ub.UserId && ur.Role.Type == RoleType.Manager)
+                || (ub.User.CustomRole != null && (ub.User.CustomRole.Permissions & permission) != 0))
+            .Select(ub => ub.UserId).ToListAsync(ct);
         var owners = await db.UserRoles.IgnoreQueryFilters()
             .Where(ur => ur.TenantId == tenantId && ur.Role.Type == RoleType.Owner)
             .Select(ur => ur.UserId).ToListAsync(ct);
@@ -109,7 +111,7 @@ public static class ReminderSweep
                 && r.Status == TimeOffStatus.Approved && r.StartDate <= day && r.EndDate >= day, ct);
             if (onLeave) continue;
             var name = await db.Users.IgnoreQueryFilters().Where(u => u.Id == s.UserId).Select(u => u.FullName).FirstOrDefaultAsync(ct);
-            foreach (var m in await ManagersAsync(db, s.TenantId, s.BranchId, ct))
+            foreach (var m in await ManagersAsync(db, s.TenantId, s.BranchId, Permission.TimeClock, ct))
             {
                 Add(db, s.TenantId, m, NotificationType.NoShow,
                     $"{name} {s.StartTime:HH:mm} vardiyasına henüz giriş yapmadı.", TurnKey(s.Id, s.UserId, s.StartTime));
@@ -183,7 +185,7 @@ public static class ReminderSweep
                     n++;
                 }
             if (r.Checklist.NotifyMissed && !missed.Contains(r.Id) && now >= plan.MissedAt && now < plan.MissedAt.AddHours(6))
-                foreach (var m in await ManagersAsync(db, r.TenantId, r.BranchId, ct))
+                foreach (var m in await ManagersAsync(db, r.TenantId, r.BranchId, Permission.Checklists, ct))
                 {
                     Add(db, r.TenantId, m, NotificationType.ChecklistMissed,
                         $"{r.Branch}: {r.ChecklistName} bitmedi, {r.Left} madde açık kaldı (bitirme saati {plan.DueAt:HH:mm}).", r.Id);
@@ -238,7 +240,7 @@ public static class ReminderSweep
             if (week.Any(s => s != ShiftStatus.Draft)) continue;
             var message = $"{branches[d.BranchId]}: {d.Monday.ToString("d MMMM", Turkish)} haftasının planı henüz yayınlanmadı. "
                 + (week.Count > 0 ? $"{week.Count} taslak bekliyor." : "Çizelge boş.");
-            foreach (var m in await ManagersAsync(db, d.TenantId, d.BranchId, ct))
+            foreach (var m in await ManagersAsync(db, d.TenantId, d.BranchId, Permission.Schedule, ct))
             {
                 Add(db, d.TenantId, m, NotificationType.PublishReminder, message, d.Key);
                 n++;
@@ -274,7 +276,7 @@ public static class ReminderSweep
         {
             var owners = await db.UserRoles.IgnoreQueryFilters().Where(r => r.TenantId == w.TenantId && r.Role.Type == RoleType.Owner)
                 .Select(r => r.UserId).ToListAsync(ct);
-            var all = await ManagersAsync(db, w.TenantId, w.BranchId, ct);
+            var all = await ManagersAsync(db, w.TenantId, w.BranchId, Permission.Pulse, ct);
             var managers = all.Except(owners).ToList();
             foreach (var m in managers.Count > 0 ? managers : all)
             {
@@ -343,7 +345,7 @@ public static class ReminderSweep
             Add(db, o.TenantId, o.UserId, NotificationType.ForgotClockOut,
                 "Vardiyan bitti ama çıkış yapmadın. Çıkışını yap ya da yöneticine haber ver.", o.Id);
             n++;
-            foreach (var m in (await ManagersAsync(db, o.TenantId, o.BranchId, ct)).Where(m => m != o.UserId))
+            foreach (var m in (await ManagersAsync(db, o.TenantId, o.BranchId, Permission.ClockFix, ct)).Where(m => m != o.UserId))
             {
                 Add(db, o.TenantId, m, NotificationType.ForgotClockOut,
                     $"{name} çıkış yapmadı (giriş {o.CheckInTime:dd.MM HH:mm}). Saati Puantaj'dan düzeltebilirsin.", o.Id);

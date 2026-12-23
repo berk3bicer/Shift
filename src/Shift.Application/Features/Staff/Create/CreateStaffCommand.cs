@@ -9,9 +9,12 @@ namespace Shift.Application.Features.Staff.Create;
 public record CreateStaffCommand(
     string FullName,
     string Email,
-    RoleType Role,        // Manager / AssistantManager / Staff (Owner/Supplier değil)
-    Guid BranchId,
-    Guid? PositionId
+    RoleType Role,        // Manager / AssistantManager / Trainer / Custom / Staff (Owner/Supplier değil)
+    IReadOnlyList<Guid> BranchIds,
+    Guid? PositionId,
+    bool AllBranches = false, // sonradan açılanlar dahil; yalnız sahip verir
+    bool PayHidden = false,   // yöneticiye ücret ve bordro kapalı
+    Guid? CustomRoleId = null // Role = Custom ise işletmenin kendi rolü; yalnız sahip verir
 ) : IRequest<CreateStaffResult>;
 
 public record CreateStaffResult(Guid UserId);

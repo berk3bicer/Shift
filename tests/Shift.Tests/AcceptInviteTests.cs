@@ -31,7 +31,7 @@ public class AcceptInviteTests
         var email = new FakeEmailSender();
         var created = await new CreateStaffHandler(db,
                 new InvitationService(db, email, new AppUrlOptions("http://localhost:3000")))
-            .Handle(new CreateStaffCommand("Ali Vural", "ali@kafe.com", RoleType.Staff, branch.Id, null),
+            .Handle(new CreateStaffCommand("Ali Vural", "ali@kafe.com", RoleType.Staff, [branch.Id], null),
                 CancellationToken.None);
         var rawToken = CreateStaffTests.ExtractToken(email.Sent.Single().HtmlBody, "davet");
         return (db, rawToken, created.UserId);

@@ -76,7 +76,7 @@ public class CheckChecklistItemHandler
         {
             run.CompletedAt = now;
             run.CompletedByUserId = _currentUser.GetUserId();
-            await Notifier.AddToManagersAsync(_db, run.BranchId, run.CompletedByUserId, NotificationType.ChecklistCompleted,
+            await Notifier.AddToManagersAsync(_db, run.BranchId, run.CompletedByUserId, Permission.Checklists, NotificationType.ChecklistCompleted,
                 $"{run.ChecklistName} kontrol listesi tamamlandı{(skipped > 0 ? $", {skipped} madde atlandı" : "")}.", run.Id, ct);
         }
         else if (!allChecked && run.CompletedAt is not null)
@@ -111,7 +111,7 @@ public class CheckChecklistItemHandler
         });
         if (!isOut || wasOut) return;
         var branch = await _db.Branches.Where(b => b.Id == run.BranchId).Select(b => b.Name).FirstOrDefaultAsync(ct);
-        await Notifier.AddToManagersAsync(_db, run.BranchId, _currentUser.GetUserId(), NotificationType.LimitExceeded,
+        await Notifier.AddToManagersAsync(_db, run.BranchId, _currentUser.GetUserId(), Permission.Checklists, NotificationType.LimitExceeded,
             $"{branch}: {item.Text}, ölçülen {Measurements.Format(value, item.Unit)} (sınır {Measurements.Limits(item.Min, item.Max, item.Unit)}).",
             run.Id, ct);
     }

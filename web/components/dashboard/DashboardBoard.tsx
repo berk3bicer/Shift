@@ -5,6 +5,8 @@ import type { BranchDto, OpenCoverDto, ShiftDto, TimeOffRequestDto, ShiftNoteDto
 import { ArrowRight, CalendarClock, CalendarDays, ChevronRight, Clock, FileCheck, HeartHandshake, NotebookPen, Send, Thermometer, UserPlus, UserSearch } from "lucide-react";
 import { Badge, Card, ButtonLink } from "@/components/ui";
 import { cn } from "@/lib/cn";
+import type { Access } from "@/lib/roles";
+import { canOpen } from "@/components/shell/nav";
 import { addDaysIso, formatDayLong, formatDayRange, formatDayShort, formatInstantTime, formatTime, greeting, mondayOf } from "@/lib/date";
 import DayTimeline from "./DayTimeline";
 import type { DayWork } from "@/lib/day-work";
@@ -35,7 +37,7 @@ export default function DashboardBoard({
   documents,
   work,
   tomorrow,
-  manager,
+  access,
   outReadings,
   pendingTimeOffs,
   approvedTimeOffs,
@@ -62,7 +64,7 @@ export default function DashboardBoard({
   documents: string[]; // süresi dolan ya da dolmak üzere olan belgeler, "Ad: belge"
   work: DayWork[];
   tomorrow: { text: string; href: string };
-  manager: boolean;
+  access: Access; // açamayacağı sayfanın satırı ve kısayolu gösterilmez
   outReadings: number;
   pendingTimeOffs: TimeOffRequestDto[];
   approvedTimeOffs: TimeOffRequestDto[]; // bugün ve önümüzdeki altı gün
@@ -148,7 +150,7 @@ export default function DashboardBoard({
       text: `${struggling.join(", ")} üst üste zor vardiya geçirdi`,
       hint: "Kısa bir sohbet iyi gelebilir",
     },
-  ].filter((x) => !!x);
+  ].filter((x) => !!x).filter((x) => canOpen(access, x.href));
   const shown = todo.length > TODO_SHOWN + 1 ? TODO_SHOWN : todo.length; // tek satır için "1 konu daha" denmez
   const todoRow = ({ href, icon: Icon, text, hint }: (typeof todo)[number]) => (
     <li key={text}>
@@ -178,7 +180,7 @@ export default function DashboardBoard({
             <span className="lg:hidden"> · {branch.name}</span>
           </p>
         </div>
-        <Shortcuts manager={manager} />
+        <Shortcuts access={access} />
       </div>
 
       {/* Kurulum sürerken tek kart: ikisi üst üste binmesin. */}
@@ -211,7 +213,7 @@ export default function DashboardBoard({
         )}
 
         <div className="xl:col-start-1 xl:row-start-1">
-          <DayTimeline shifts={todayShifts} staff={staffList} positions={positions} today={todayStr} initialNow={now} tomorrow={tomorrow} />
+          <DayTimeline shifts={todayShifts} staff={staffList} positions={positions} today={todayStr} initialNow={now} tomorrow={tomorrow} canPlan={canOpen(access, "/schedule")} />
         </div>
 
         <div className={cn("grid items-start gap-6 xl:col-start-1", work.length > 0 && "md:grid-cols-2")}>

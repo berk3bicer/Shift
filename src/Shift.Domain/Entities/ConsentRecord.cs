@@ -8,8 +8,9 @@ public enum ConsentSource
     Invite = 1     // personel davetini kabul ederken
 }
 
-// KVKK metninin onaylandığının kanıtı: kim, ne zaman (CreatedAt), hangi sürüm, nereden.
-// Yalnız eklenir; değiştiren ya da silen bir uç yoktur.
+// KVKK metninin okunduğunun kanıtı: kim, ne zaman (CreatedAt), hangi sürüm, nereden.
+// Register kaydı, aynı sürümdeki kullanım koşullarının kabulünü de gösterir: ikisi olmadan kayıt açılmaz.
+// Yalnız eklenir, değiştirilmez; kişinin bilgileri ya da işletme silinirse onunla birlikte gider.
 public class ConsentRecord : BaseEntity, ITenantEntity
 {
     public Guid TenantId { get; set; }

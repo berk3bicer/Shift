@@ -55,7 +55,7 @@ public class ChecklistRunsController : ControllerBase
     }
 
     // Hijyen defteri dökümü.
-    [Authorize(Roles = Roles.Leads)]
+    [Authorize(Roles = Roles.Panel)]
     [HttpGet("logbook")]
     public async Task<IActionResult> Logbook([FromQuery] Guid branchId, [FromQuery] DateOnly from, [FromQuery] DateOnly to)
         => Ok(await _mediator.Send(new LogbookQuery(branchId, from, to)));

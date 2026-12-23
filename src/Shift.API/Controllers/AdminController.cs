@@ -37,6 +37,7 @@ public class AdminController : ControllerBase
 
     [AllowAnonymous]
     [EnableRateLimiting(AuthRateLimitPolicies.AuthLogin)]
+    [ServiceFilter<FailedLoginLimitFilter>]
     [HttpPost("login")]
     public IActionResult Login([FromBody] LoginBody body)
         => AdminAuth.Login(_config, body.Email, body.Password) is { } token

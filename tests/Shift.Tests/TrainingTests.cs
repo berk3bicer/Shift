@@ -224,7 +224,7 @@ public class TrainingTests
         await SetupAsync();
         var card = await Card();
         Task Add() => new ConfirmAttachmentHandler(_db, As(_owner)).Handle(
-            new ConfirmAttachmentCommand(AttachmentOwnerType.TrainingCard, card, $"trainingcard/{card:N}/x.jpg", "image/jpeg", "x.jpg"), default);
+            new ConfirmAttachmentCommand(AttachmentOwnerType.TrainingCard, card, $"trainingcard/{card:N}/{Guid.NewGuid():N}.jpg", "image/jpeg", "x.jpg"), default);
         for (var i = 0; i < 4; i++) await Add();
         await Assert.ThrowsAsync<InvalidOperationException>(Add);
         var photos = (await H(_manager).Handle(new TrainingBoardQuery(_branch), default)).Cards.Single().Photos;

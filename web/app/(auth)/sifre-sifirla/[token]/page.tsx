@@ -2,6 +2,7 @@
 
 import { use, useState } from "react";
 import { useRouter } from "next/navigation";
+import { MIN_PASSWORD, PASSWORD_HINT, PASSWORD_SHORT } from "@/lib/password";
 import { AuthShell } from "@/components/shell/AuthShell";
 import { Alert, Button, Field, Input } from "@/components/ui";
 
@@ -22,9 +23,8 @@ export default function ResetPasswordPage({
   async function onSubmit(e: React.FormEvent) {
     e.preventDefault();
     setError(null);
-    // Backend ResetPasswordValidator ile aynalı: en az 6 karakter.
-    if (password.length < 6) {
-      setError("Şifre en az 6 karakter olmalı.");
+    if (password.length < MIN_PASSWORD) {
+      setError(PASSWORD_SHORT);
       return;
     }
     if (password !== passwordAgain) {
@@ -58,7 +58,7 @@ export default function ResetPasswordPage({
         {error && <Alert tone="danger">{error}</Alert>}
         {done && <Alert tone="success">Şifren güncellendi. Girişe yönlendiriliyorsun…</Alert>}
 
-        <Field label="Yeni şifre" htmlFor="password" hint="En az 6 karakter.">
+        <Field label="Yeni şifre" htmlFor="password" hint={PASSWORD_HINT}>
           <Input
             id="password"
             type="password"

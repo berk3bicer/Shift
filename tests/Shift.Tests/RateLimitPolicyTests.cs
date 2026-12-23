@@ -5,6 +5,7 @@ using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.Extensions.Configuration;
 using Shift.API.Controllers;
 using Shift.API.RateLimiting;
+using Shift.Application.Features.Auth.Login;
 
 namespace Shift.Tests;
 
@@ -49,15 +50,64 @@ public class RateLimitPolicyTests
     }
 
     // Filtreden bir istek geçirir; 429 döndüyse true.
-    private static async Task<bool> BlockedAsync(FailedLoginLimiter limiter, string ip, Exception? result)
+    private static async Task<bool> BlockedAsync(FailedLoginLimiter limiter, string ip, Exception? result, object? body = null)
     {
         var http = new DefaultHttpContext();
         http.Connection.RemoteIpAddress = System.Net.IPAddress.Parse(ip);
         var action = new ActionContext(http, new(), new());
-        var executing = new ActionExecutingContext(action, [], new Dictionary<string, object?>(), new object());
+        var executing = new ActionExecutingContext(action, [], new Dictionary<string, object?> { ["command"] = body }, new object());
         await new FailedLoginLimitFilter(limiter, new ConfigurationBuilder().Build()).OnActionExecutionAsync(executing,
             () => Task.FromResult(new ActionExecutedContext(action, [], new object()) { Exception = result }));
-        return executing.Result is StatusCodeResult { StatusCode: 429 };
+        if (executing.Result is not StatusCodeResult { StatusCode: 429 }) return false;
+        Assert.InRange(int.Parse(http.Response.Headers.RetryAfter!), 1, (int)FailedLoginLimiter.AccountWindow.TotalSeconds);
+        return true;
+    }
+
+    private static readonly UnauthorizedAccessException Wrong = new();
+    private static LoginCommand Login(string email) => new(email, "x");
+
+    // Adres değiştirerek tek hesabın şifresini deneyen de durur; kayıtlı olmayan e-posta aynı davranır.
+    [Fact]
+    public async Task Farkli_Aglardan_Tek_Hesaba_Tahmin_Sinirli()
+    {
+        var clock = new Clock();
+        var limiter = new FailedLoginLimiter(clock);
+        for (var i = 0; i < FailedLoginLimiter.MaxAccountFailures; i++)
+            Assert.False(await BlockedAsync(limiter, $"198.51.100.{i}", Wrong, Login(i % 2 == 0 ? "sahip@x.com" : " Sahip@X.com ")));
+        Assert.True(await BlockedAsync(limiter, "198.51.100.200", null, Login("sahip@x.com")));
+        Assert.False(await BlockedAsync(limiter, "198.51.100.200", null, Login("baska@x.com")));                         // başka hesap
+        Assert.False(await BlockedAsync(limiter, "198.51.100.200", null, new AdminController.LoginBody("sahip@x.com", "x"))); // yönetim girişi ayrı
+        clock.Now += FailedLoginLimiter.AccountWindow;
+        Assert.False(await BlockedAsync(limiter, "198.51.100.200", null, Login("sahip@x.com")));
+    }
+
+    // Biri bilerek yanlış şifre deneyip sahibi dışarıda bırakamaz: daha önce girdiği ağdan girer.
+    [Fact]
+    public async Task Hesap_Kilitliyken_Sahibi_Bildigi_Agdan_Girer()
+    {
+        var clock = new Clock();
+        var limiter = new FailedLoginLimiter(clock);
+        Assert.False(await BlockedAsync(limiter, "203.0.113.7", null, Login("sahip@x.com")));
+        clock.Now += TimeSpan.FromDays(3);
+        for (var i = 0; i < FailedLoginLimiter.MaxAccountFailures; i++)
+            Assert.False(await BlockedAsync(limiter, $"198.51.100.{i}", Wrong, Login("sahip@x.com")));
+
+        Assert.True(await BlockedAsync(limiter, "198.51.100.200", null, Login("sahip@x.com")));
+        Assert.False(await BlockedAsync(limiter, "203.0.113.7", null, Login("sahip@x.com")));
+        // Bilinen ağdan da sınırsız tahmin yok: ağ sınırı orada da geçerli.
+        for (var i = 0; i < FailedLoginLimiter.MaxFailures; i++)
+            Assert.False(await BlockedAsync(limiter, "203.0.113.7", Wrong, Login("sahip@x.com")));
+        Assert.True(await BlockedAsync(limiter, "203.0.113.7", null, Login("sahip@x.com")));
+    }
+
+    [Fact]
+    public async Task Yonetim_Girisinde_De_Hesap_Siniri_Var()
+    {
+        var limiter = new FailedLoginLimiter(new Clock());
+        var body = new AdminController.LoginBody("yonetim@x.com", "x");
+        for (var i = 0; i < FailedLoginLimiter.MaxAccountFailures; i++)
+            Assert.False(await BlockedAsync(limiter, $"198.51.100.{i}", Wrong, body));
+        Assert.True(await BlockedAsync(limiter, "198.51.100.200", null, body));
     }
 
     [Fact]
@@ -90,14 +140,15 @@ public class RateLimitPolicyTests
     {
         var limiter = new FailedLoginLimiter(new Clock());
         var reserved = 0;
-        Parallel.For(0, 200, _ => { if (limiter.TryReserve("x") is not null) Interlocked.Increment(ref reserved); });
+        Parallel.For(0, 200, i => { if (limiter.TryReserve("x", null, out _) is not null) Interlocked.Increment(ref reserved); });
         Assert.Equal(FailedLoginLimiter.MaxFailures, reserved);
     }
 
     [Fact]
     public void Giris_Ucu_Sinira_Bagli()
     {
-        Assert.Single(typeof(AuthController).GetMethod(nameof(AuthController.Login))!.GetCustomAttributes(typeof(ServiceFilterAttribute<FailedLoginLimitFilter>), false));
+        foreach (var login in new[] { typeof(AuthController).GetMethod(nameof(AuthController.Login))!, typeof(AdminController).GetMethod(nameof(AdminController.Login))! })
+            Assert.Single(login.GetCustomAttributes(typeof(ServiceFilterAttribute<FailedLoginLimitFilter>), false));
         Assert.Equal(AuthRateLimitPolicies.AuthLogin, typeof(AdminController).GetMethod(nameof(AdminController.Login))!
             .GetCustomAttributes(typeof(EnableRateLimitingAttribute), false).Cast<EnableRateLimitingAttribute>().Single().PolicyName);
     }

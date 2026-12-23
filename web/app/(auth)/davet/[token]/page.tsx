@@ -3,6 +3,7 @@
 import { use, useState } from "react";
 import { useRouter } from "next/navigation";
 import { KVKK_MISSING, KVKK_VERSION } from "@/lib/kvkk";
+import { MIN_PASSWORD, PASSWORD_HINT, PASSWORD_SHORT } from "@/lib/password";
 import { KvkkCheck } from "@/components/shell/KvkkCheck";
 import { AuthShell } from "@/components/shell/AuthShell";
 import { Alert, Button, Field, Input } from "@/components/ui";
@@ -27,9 +28,8 @@ export default function AcceptInvitePage({
   async function onSubmit(e: React.FormEvent) {
     e.preventDefault();
     setError(null);
-    // Backend AcceptInviteValidator ile aynalı: en az 6 karakter.
-    if (password.length < 6) {
-      setError("Şifre en az 6 karakter olmalı.");
+    if (password.length < MIN_PASSWORD) {
+      setError(PASSWORD_SHORT);
       return;
     }
     if (password !== passwordAgain) {
@@ -68,7 +68,7 @@ export default function AcceptInvitePage({
         {error && <Alert tone="danger">{error}</Alert>}
         {done && <Alert tone="success">Hesabın aktif. Girişe yönlendiriliyorsun…</Alert>}
 
-        <Field label="Şifre" htmlFor="password" hint="En az 6 karakter.">
+        <Field label="Şifre" htmlFor="password" hint={PASSWORD_HINT}>
           <Input
             id="password"
             type="password"

@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { KVKK_MISSING, KVKK_VERSION, TERMS_MISSING } from "@/lib/kvkk";
+import { MIN_PASSWORD, PASSWORD_SHORT } from "@/lib/password";
 import { isPhone } from "@/lib/phone";
 import { afterLogin } from "@/lib/device-cleanup";
 import { KvkkCheck, TermsCheck } from "@/components/shell/KvkkCheck";
@@ -43,7 +44,7 @@ export default function RegisterPage() {
     if (!fullName.trim()) return "Ad soyad gerekli.";
     if (!EMAIL_RE.test(email)) return "Geçerli bir e-posta girin.";
     if (!isPhone(phone)) return "Telefon numarası geçersiz. Örnek: 0532 123 45 67";
-    if (password.length < 8) return "Şifre en az 8 karakter olmalı.";
+    if (password.length < MIN_PASSWORD) return PASSWORD_SHORT;
     if (!kvkkRead) return KVKK_MISSING;
     if (!termsAccepted) return TERMS_MISSING;
     return null;
@@ -170,7 +171,7 @@ export default function RegisterPage() {
             id="password"
             type="password"
             required
-            minLength={8}
+            minLength={MIN_PASSWORD}
             autoComplete="new-password"
             controlSize="lg"
             value={password}

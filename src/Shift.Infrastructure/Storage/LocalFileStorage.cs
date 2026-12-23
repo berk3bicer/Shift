@@ -98,9 +98,12 @@ public class LocalFileStorage : IFileStorage
         return Convert.ToBase64String(hash);
     }
 
-    // key'i base klasöre güvenli çöz (path traversal'a kapalı).
+    // key'i base klasöre güvenli çöz (path traversal'a kapalı). ".." klasörün içinde kalsa da
+    // reddedilir: bir kaydın anahtarı başka kaydın dosyasına çıkmasın.
     private string ResolvePath(string key)
     {
+        if (key.Split('/', '\\').Contains(".."))
+            throw new InvalidOperationException("Geçersiz dosya yolu.");
         var baseFull = Path.GetFullPath(_opt.LocalBasePath);
         var full = Path.GetFullPath(Path.Combine(baseFull, key));
         if (!full.StartsWith(baseFull + Path.DirectorySeparatorChar, StringComparison.Ordinal)

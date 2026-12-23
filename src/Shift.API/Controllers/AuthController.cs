@@ -50,7 +50,7 @@ public class AuthController : ControllerBase
         return Ok(result);
     }
 
-    // IP bazlı şifre tahmini sınırı; yalnız hatalı denemeler sayılır.
+    // Şifre tahmini sınırı, ağ ve hesap başına; yalnız hatalı denemeler sayılır.
     [ServiceFilter<FailedLoginLimitFilter>]
     [HttpPost("login")]
     public async Task<IActionResult> Login([FromBody] LoginCommand command)

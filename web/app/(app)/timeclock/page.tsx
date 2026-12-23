@@ -2,6 +2,8 @@ import { Building2 } from "lucide-react";
 import { EmptyState } from "@/components/ui";
 import { getTimeClocks, getBranches, getMe, getOvertimeSettings, getStaff } from "@/lib/api-server";
 import { selectBranch } from "@/lib/branch";
+import { addDaysIso, thisMondayIso, todayIso } from "@/lib/date";
+import { pickMonth, shiftMonth } from "@/lib/hours";
 import { canDecideFor } from "@/lib/roles";
 import TimeClockBoard from "@/components/timeclock/TimeClockBoard";
 import { Metadata } from "next";
@@ -18,7 +20,7 @@ const DEFAULT_SETTINGS = {
   autoBreakMinutes: 30, requireOvertimeApproval: false, premiumOnlyAffectedHours: false,
 };
 
-export default async function TimeClockPage({ searchParams }: { searchParams: Promise<{ qr?: string }> }) {
+export default async function TimeClockPage({ searchParams }: { searchParams: Promise<{ qr?: string; month?: string }> }) {
   const [branches, me] = await Promise.all([getBranches(), getMe()]);
   const branch = await selectBranch(branches);
   if (!branch) {
@@ -32,17 +34,29 @@ export default async function TimeClockPage({ searchParams }: { searchParams: Pr
     );
   }
 
-  // Şubenin tüm puantaj kayıtları (yönetici görünümü).
-  const [clocks, settings, staff] = await Promise.all([getTimeClocks(branch.id, false), getOvertimeSettings().catch(() => DEFAULT_SETTINGS), getStaff()]);
+  // Seçilen ayın kayıtları. İçinde bulunulan ayda "Bu hafta" önceki aydan başlayabilir ve
+  // çıkışı unutulmuş eski kayıt da görünmelidir.
+  const { qr, month: asked } = await searchParams;
+  const today = todayIso();
+  const month = pickMonth(asked, today);
+  const isCurrent = month === today.slice(0, 7);
+  const first = `${month}-01`;
+  const monday = thisMondayIso();
+  const from = isCurrent && monday < first ? monday : first;
+  const to = addDaysIso(`${shiftMonth(month, 1)}-01`, -1);
+  const [clocks, settings, staff] = await Promise.all([getTimeClocks(branch.id, from, to, isCurrent), getOvertimeSettings().catch(() => DEFAULT_SETTINGS), getStaff()]);
 
   return (
     <TimeClockBoard
+      key={month}
+      month={month}
+      isCurrent={isCurrent}
       initialClocks={clocks}
       branchId={branch.id}
       branchName={branch.name}
       settings={settings}
       meId={me.userId}
-      openQr={(await searchParams).qr === "1"}
+      openQr={qr === "1"}
       decidableIds={staff.filter((s) => canDecideFor(me, s)).map((s) => s.id)}
     />
   );

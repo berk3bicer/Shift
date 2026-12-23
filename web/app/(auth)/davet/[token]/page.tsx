@@ -2,9 +2,10 @@
 
 import { use, useState } from "react";
 import { useRouter } from "next/navigation";
-import { MARKETING_URL } from "@/lib/config";
+import { KVKK_MISSING, KVKK_VERSION } from "@/lib/kvkk";
+import { KvkkCheck } from "@/components/shell/KvkkCheck";
 import { AuthShell } from "@/components/shell/AuthShell";
-import { Alert, Button, Checkbox, Field, Input } from "@/components/ui";
+import { Alert, Button, Field, Input } from "@/components/ui";
 
 // Davet kabulü: e-postadaki linkten gelinir, personel şifresini KENDİ belirler
 // (yönetici hiç görmez). Başarıda hesap aktifleşir → login'e yönlendiririz.
@@ -17,8 +18,7 @@ export default function AcceptInvitePage({
   const router = useRouter();
   const [password, setPassword] = useState("");
   const [passwordAgain, setPasswordAgain] = useState("");
-  // KVKK açık rızası: personelin kişisel verisi ilk bu adımda aktifleşir → kutu zorunlu.
-  // Onay DB'ye yazılmıyor — kalıcı rıza kanıtı gap #kvkk-kalici-riza-kaniti.
+  // Zorunlu; onaylanan metin sürümü sunucuda tarihiyle kaydedilir.
   const [consent, setConsent] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
@@ -37,7 +37,7 @@ export default function AcceptInvitePage({
       return;
     }
     if (!consent) {
-      setError("Devam etmek için KVKK aydınlatma metnini onaylamalısınız.");
+      setError(KVKK_MISSING);
       return;
     }
     setLoading(true);
@@ -45,7 +45,7 @@ export default function AcceptInvitePage({
       const res = await fetch("/api/auth/accept-invite", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ token, password }),
+        body: JSON.stringify({ token, password, kvkkVersion: KVKK_VERSION }),
       });
       if (!res.ok) {
         const body = await res.json().catch(() => null);
@@ -92,21 +92,7 @@ export default function AcceptInvitePage({
           />
         </Field>
 
-        {/* KVKK rızası — metin marketing sitesinde (/kvkk), ayrı origin olduğu için env-driven URL. */}
-        <label className="flex items-start gap-2.5 text-[13px] text-muted">
-          <Checkbox className="mt-0.5" checked={consent} onChange={(e) => setConsent(e.target.checked)} />
-          <span>
-            <a
-              href={`${MARKETING_URL}/kvkk`}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="font-medium text-ink underline-offset-4 hover:underline"
-            >
-              KVKK Aydınlatma Metni
-            </a>
-            &rsquo;ni okudum, kişisel verilerimin işlenmesini kabul ediyorum.
-          </span>
-        </label>
+        <KvkkCheck checked={consent} onChange={setConsent} />
 
         <Button type="submit" size="lg" fullWidth loading={loading} disabled={done}>
           Hesabı aç

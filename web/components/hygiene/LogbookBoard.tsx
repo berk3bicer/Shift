@@ -8,7 +8,7 @@ import { formatAmount, limitLabel } from "@/lib/checklist";
 import { formatDate, formatDayShort, formatInstantTime, formatMonthYear, formatWeekdayShort } from "@/lib/date";
 import { columnChunks, logNotes, logTables, type LogTable } from "@/lib/logbook";
 import {
-  Badge, Button, ButtonLink, Card, CardHeader, EmptyState, Input, PageHeader, StatCard, Table, TBody, TD, TH, THead, TR,
+  Badge, Button, ButtonLink, Card, CardHeader, EmptyState, Input, PageHeader, StatCard, StatGroup, Table, TBody, TD, TH, THead, TR,
 } from "@/components/ui";
 
 // Hijyen defteri. Aynı sayfa hem ekranda okunur hem kâğıda basılır; menü ve düğmeler baskıda gizlenir.
@@ -86,7 +86,7 @@ export default function LogbookBoard({
         />
       ) : (
         <div className="space-y-6">
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 print:hidden">
+          <StatGroup className="grid-cols-2 sm:grid-cols-3 print:hidden">
             <StatCard label="Ölçüm" value={measured} hint={title} className="max-sm:col-span-2" />
             <StatCard
               label="Sınır dışı"
@@ -95,7 +95,7 @@ export default function LogbookBoard({
               attention={missingNotes > 0}
             />
             <StatCard label="Eksik kalan liste" value={unfinished} hint="Bugün hariç" attention={unfinished > 0} />
-          </div>
+          </StatGroup>
 
           {tables.map((t) => (
             <LogTableCard key={t.id} table={t} />

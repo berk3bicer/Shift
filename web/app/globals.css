@@ -105,14 +105,17 @@
   --text-heading--line-height: 1.375rem;
   --text-heading--letter-spacing: -0.01em;
   --text-heading--font-weight: 600;
-  --text-label: 0.6875rem;                 /* 11px — BÜYÜK HARF grup etiketi (en küçük punto) */
+  --text-label: 0.6875rem;                 /* 11px — en küçük punto (cümle düzeni) */
   --text-label--line-height: 1rem;
-  --text-label--letter-spacing: 0.06em;
-  --text-label--font-weight: 600;
+  --text-label--letter-spacing: 0;
+  --text-label--font-weight: 500;
 
   /* Gölgeler — sıcak, çok hafif. Kart: neredeyse düz; yüzen panel/modal: belirgin. */
   --shadow-xs: 0 1px 2px rgb(28 23 19 / 0.05);
-  --shadow-card: 0 1px 2px rgb(28 23 19 / 0.04), 0 1px 3px rgb(28 23 19 / 0.03);
+  --shadow-raised: 0 1px 2px rgb(28 23 19 / 0.05), 0 5px 12px -3px rgb(28 23 19 / 0.1); /* kart hover */
+  --shadow-card: 0 1px 1px rgb(28 23 19 / 0.025), 0 2px 5px -1px rgb(28 23 19 / 0.045);
+  /* Dolu buton: üst kenarda ince ışık, altta kısa gölge. */
+  --shadow-solid: inset 0 1px 0 rgb(255 255 255 / 0.09), 0 1px 2px rgb(28 23 19 / 0.2);
   --shadow-float: 0 12px 32px -8px rgb(28 23 19 / 0.16), 0 4px 10px -4px rgb(28 23 19 / 0.08);
   --shadow-modal: 0 24px 64px -16px rgb(28 23 19 / 0.3), 0 8px 24px -12px rgb(28 23 19 / 0.14);
 
@@ -166,7 +169,37 @@
 
   html {
     color-scheme: light;
+    /* Üst çubuğun yüksekliği; kurulu uygulamada telefonun saat/pil alanı da eklenir. */
+    --shell-top: calc(3.5rem + env(safe-area-inset-top));
     -webkit-text-size-adjust: 100%;
+    scrollbar-color: var(--color-line-strong) transparent;
+  }
+
+  /* Başlık satırları dengeli bölünür, açıklamada tek kelime alta düşmez. */
+  h1, h2, h3 {
+    text-wrap: balance;
+  }
+  p {
+    text-wrap: pretty;
+  }
+
+  /* Dokunuşta çift dokunma beklemesi olmasın. */
+  a, button, summary, label, select, input {
+    touch-action: manipulation;
+  }
+
+  input, textarea {
+    caret-color: var(--color-primary);
+  }
+
+  /* Tarih/saat/ay seçicinin siyah tarayıcı ikonu, çizgi ikonlarla aynı ağırlığa iner. */
+  input::-webkit-calendar-picker-indicator {
+    opacity: 0.5;
+    cursor: pointer;
+    transition: opacity 150ms ease-out;
+  }
+  input:hover::-webkit-calendar-picker-indicator {
+    opacity: 0.8;
   }
 
   /* next/font değişkeni <html>'e düşüyor (layout.tsx) → aile burada açıkça kurulur.
@@ -323,9 +356,23 @@
     transition-delay: 40ms;
   }
 
+  /* Kaydırılan menü: devamı olan kenar yumuşakça solar (components/shell/NavScroll.tsx). */
+  .ui-scroll-fade {
+    --fade-top: 0px;
+    --fade-bottom: 0px;
+    overscroll-behavior: contain;
+    scrollbar-width: none;
+    mask-image: linear-gradient(to bottom, transparent, #000 var(--fade-top), #000 calc(100% - var(--fade-bottom)), transparent);
+  }
+  .ui-scroll-fade[data-more-top] { --fade-top: 28px; }
+  .ui-scroll-fade[data-more-bottom] { --fade-bottom: 36px; }
+
   /* Üstü çizili metin: çizgi soldan sağa çekilir (tamamlanan madde/görev). */
   .ui-strike {
-    background-image: linear-gradient(currentColor, currentColor);
+    background-image: linear-gradient(
+      color-mix(in oklab, currentColor 50%, transparent),
+      color-mix(in oklab, currentColor 50%, transparent)
+    );
     background-repeat: no-repeat;
     background-position: 0 55%;
     background-size: 0% 1px;
@@ -366,4 +413,25 @@
   .animate-dot-in {
     animation: none;
   }
+}
+
+/* Pozisyon tonu: --tone'u veren öğenin içinde kullanılır (vardiya kartı). */
+@utility text-tone-ink {
+  color: color-mix(in oklab, var(--tone) 55%, var(--color-ink));
+}
+/* Orta tonlar beyaz yazı okunacak koyuluğa iner, koyular olduğu gibi kalır. */
+@utility bg-tone-solid {
+  background-color: color-mix(in oklab, var(--tone) 80%, var(--color-ink));
+  background-color: oklch(from var(--tone) min(l, 0.5) c h);
+}
+/* Görev bandı: kartın dolu renginin yanında sakin kalan açık zemin. */
+@utility bg-tone-soft {
+  background-color: color-mix(in oklab, var(--tone) 16%, var(--color-surface));
+}
+/* Ana sayfadaki saat çizgisinin geçen kısmı. */
+@utility bg-tone-past {
+  background-color: color-mix(in oklab, var(--tone) 26%, var(--color-surface));
+}
+@utility font-card {
+  font-family: var(--ff-geist), var(--ff-geist-ext), var(--font-sans);
 }

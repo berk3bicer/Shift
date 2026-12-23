@@ -9,7 +9,7 @@ export const metadata = {
   title: "Görevler | Shiftle",
 };
 
-export default async function TasksPage() {
+export default async function TasksPage({ searchParams }: { searchParams: Promise<{ yeni?: string }> }) {
   // Demo amaçlı ilk şubeyi alıyoruz
   const branches = await getBranches();
   if (branches.length === 0) {
@@ -35,6 +35,7 @@ export default async function TasksPage() {
 
   return (
     <TasksBoard 
+      openNew={(await searchParams).yeni === "1"}
       initialTasks={tasks} 
       branch={branch} 
       positions={positions} 

@@ -1,5 +1,6 @@
 "use client";
 
+import { cn } from "@/lib/cn";
 import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -70,7 +71,7 @@ export default function ChecklistsBoard({
   }
 
   const newButton = (
-    <Button type="button" leftIcon={<ListPlus />} onClick={() => setForm({ editing: null })}>
+    <Button type="button" leftIcon={<Plus />} onClick={() => setForm({ editing: null })}>
       Yeni liste
     </Button>
   );
@@ -102,17 +103,17 @@ export default function ChecklistsBoard({
         <section className="space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h2 className="text-heading text-ink">{isToday ? "Bugünkü listeler" : formatDayLong(date)}</h2>
-            <div className="flex items-center gap-1">
-              <ButtonLink href={`/checklists?date=${addDaysIso(date, -1)}`} variant="ghost" size="sm" aria-label="Önceki gün">
-                <ChevronLeft className="size-4" />
+            <div className={cn("-my-1 flex items-center gap-1", isToday && "-mr-2.5")}>
+              <ButtonLink href={`/checklists?date=${addDaysIso(date, -1)}`} variant="ghost" size="sm" leftIcon={<ChevronLeft />}>
+                Önceki gün
               </ButtonLink>
               {!isToday && (
                 <>
+                  <ButtonLink href={`/checklists?date=${addDaysIso(date, 1)}`} variant="ghost" size="sm" rightIcon={<ChevronRight />}>
+                    Sonraki gün
+                  </ButtonLink>
                   <ButtonLink href="/checklists" variant="secondary" size="sm">
                     Bugün
-                  </ButtonLink>
-                  <ButtonLink href={`/checklists?date=${addDaysIso(date, 1)}`} variant="ghost" size="sm" aria-label="Sonraki gün">
-                    <ChevronRight className="size-4" />
                   </ButtonLink>
                 </>
               )}

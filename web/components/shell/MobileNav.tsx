@@ -7,6 +7,7 @@ import { IconButton } from "@/components/ui/Button";
 import ShiftleMark from "@/components/brand/ShiftleMark";
 import Wordmark from "@/components/brand/Wordmark";
 import { SidebarNav } from "./SidebarNav";
+import { NavScroll } from "./NavScroll";
 
 // Mobil/tablet menüsü: hamburger + soldan açılan çekmece (native <dialog> — odak tuzağı,
 // Esc, arka plan etkisiz). İçerik masaüstü kenar menüyle AYNI (SidebarNav).
@@ -64,7 +65,7 @@ export function MobileNav({
         }}
       >
         <div className="flex h-full flex-col">
-          <div className="flex h-14 shrink-0 items-center justify-between border-b border-line pl-4 pr-2">
+          <div className="flex h-(--shell-top) shrink-0 items-center justify-between border-b border-line pl-4 pr-2 pt-[env(safe-area-inset-top)]">
             <span className="flex items-center gap-2">
               <ShiftleMark className="size-7" />
               <Wordmark className="text-[19px] text-ink" />
@@ -74,9 +75,9 @@ export function MobileNav({
             </IconButton>
           </div>
           <div className="shrink-0 px-3 pt-3">{branchSwitcher}</div>
-          <div className="min-h-0 flex-1 overflow-y-auto px-3 pb-3 pt-5">
+          <NavScroll className="px-3 pb-3 pt-5">
             <SidebarNav roles={roles} onNavigate={() => setOpen(false)} />
-          </div>
+          </NavScroll>
           <div className="shrink-0 border-t border-line p-2 pb-[max(0.5rem,env(safe-area-inset-bottom))]">
             {userCard}
           </div>

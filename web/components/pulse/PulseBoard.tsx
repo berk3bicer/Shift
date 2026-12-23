@@ -7,7 +7,7 @@ import { ChevronLeft, ChevronRight, HeartHandshake, Smile } from "lucide-react";
 import { addDaysIso, formatDayLong, formatDayRange, formatDayShort, formatInstantDate, thisMondayIso, todayIso, weekDays } from "@/lib/date";
 import { PULSE_LABEL, formatScore, nearestScore, overdueThanks, reasonText } from "@/lib/pulse";
 import type { BranchDto, PulseWeekDto } from "@/lib/types";
-import { Alert, Avatar, Badge, Button, Card, CardHeader, EmptyState, IconButton, PageHeader, StatCard } from "@/components/ui";
+import { Alert, Avatar, Badge, Button, Card, CardHeader, EmptyState, IconButton, PageHeader, PeriodLabel, PeriodNav, StatCard, StatGroup } from "@/components/ui";
 import Face from "./Face";
 import ThanksModal from "./ThanksModal";
 
@@ -52,16 +52,16 @@ export default function PulseBoard({ week, branch, isOwner }: { week: PulseWeekD
         }
       >
         <div className="flex flex-wrap items-center gap-2">
-          <IconButton type="button" variant="secondary" label="Önceki hafta" onClick={() => goTo(addDaysIso(week.weekStart, -7))}>
-            <ChevronLeft />
-          </IconButton>
-          <span className="min-w-28 text-center text-sm font-medium tabular-nums text-ink">
-            {formatDayRange(week.weekStart, addDaysIso(week.weekStart, 6))}
-          </span>
-          <IconButton type="button" variant="secondary" label="Sonraki hafta" disabled={isThisWeek} onClick={() => goTo(addDaysIso(week.weekStart, 7))}>
-            <ChevronRight />
-          </IconButton>
-          {!isThisWeek && <Button type="button" variant="secondary" size="sm" onClick={() => goTo(thisMondayIso())}>Bu hafta</Button>}
+          <PeriodNav label="Hafta">
+            <IconButton type="button" label="Önceki hafta" onClick={() => goTo(addDaysIso(week.weekStart, -7))}>
+              <ChevronLeft />
+            </IconButton>
+            <PeriodLabel>{formatDayRange(week.weekStart, addDaysIso(week.weekStart, 6))}</PeriodLabel>
+            <IconButton type="button" label="Sonraki hafta" disabled={isThisWeek} onClick={() => goTo(addDaysIso(week.weekStart, 7))}>
+              <ChevronRight />
+            </IconButton>
+          </PeriodNav>
+          {!isThisWeek && <Button type="button" variant="secondary" onClick={() => goTo(thisMondayIso())}>Bu hafta</Button>}
         </div>
       </PageHeader>
 
@@ -74,17 +74,16 @@ export default function PulseBoard({ week, branch, isOwner }: { week: PulseWeekD
           </Alert>
         )}
 
-        <div className="grid grid-cols-2 gap-4 sm:grid-cols-3">
+        <StatGroup className="grid-cols-2 sm:grid-cols-3">
           <StatCard
             className="col-span-2 sm:col-span-1"
             label="Haftanın nabzı"
-            value={week.average === null ? "Yok" : `${formatScore(week.average)} / 5`}
+            value={week.average === null ? "—" : `${formatScore(week.average)} / 5`}
             hint={week.previousAverage === null ? "Önceki haftadan cevap yok" : `Önceki hafta ${formatScore(week.previousAverage)}`}
-            icon={<Smile />}
           />
           <StatCard label="Cevap" value={week.answers.length} hint={`${week.shiftCount} biten vardiyadan`} />
-          <StatCard label="Teşekkür" value={week.thanks.length} hint="Bu şubeden gönderilen" icon={<HeartHandshake />} />
-        </div>
+          <StatCard label="Teşekkür" value={week.thanks.length} hint="Bu şubeden gönderilen" />
+        </StatGroup>
 
         <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
           <Card className="overflow-hidden">

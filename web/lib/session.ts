@@ -5,11 +5,11 @@ import { requestRefresh, type SessionTokens } from "./backend";
 // Oturum, httpOnly cookie'lerde tutulur — tarayıcı JS'i token'ları GÖRMEZ (XSS'e kapalı).
 // Yalnız Next SUNUCUSU (route handler, server component, proxy.ts) erişir.
 //   shift_token   : kısa ömürlü erişim token'ı (backend Jwt:AccessTokenMinutes)
-//   shift_refresh : 7 günlük yenileme token'ı; her yenilemede değişir, süre baştan başlar
+//   shift_refresh : 30 günlük yenileme token'ı; her yenilemede değişir, süre baştan başlar
 export const SESSION_COOKIE_NAME = "shift_token";
 export const REFRESH_COOKIE_NAME = "shift_refresh";
 
-const REFRESH_MAX_AGE_SECONDS = 7 * 24 * 60 * 60;
+const REFRESH_MAX_AGE_SECONDS = 30 * 24 * 60 * 60; // API ile aynı: RefreshToken.Lifetime
 const FALLBACK_MAX_AGE_SECONDS = 60 * 60; // exp okunamayan token (mock modu)
 const EXPIRY_MARGIN_SECONDS = 30; // istek yoldayken dolmasın
 

@@ -49,6 +49,15 @@ const maskableSvg = Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" viewBox
   <rect x="60" y="62" width="12" height="12" rx="3" fill="#faf7f2" opacity="0.35"/>
 </svg>`);
 
+// Android durum çubuğu simgesi: telefon renkleri atar, yalnız saydamlığı kullanır → zeminsiz, tek renk.
+const badgeSvg = Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="18 18 60 60">
+  <g fill="#fff">
+    <rect x="22" y="22" width="34" height="14" rx="3"/><rect x="60" y="22" width="14" height="14" rx="3" opacity="0.5"/>
+    <rect x="22" y="41" width="14" height="14" rx="3" opacity="0.5"/><rect x="40" y="41" width="34" height="14" rx="3"/>
+    <rect x="22" y="60" width="34" height="14" rx="3"/><rect x="60" y="60" width="14" height="14" rx="3" opacity="0.5"/>
+  </g>
+</svg>`);
+
 // SVG'yi yüksek yoğunlukta rasterle → keskin küçük ikon (viewBox 96 birim, density px sağlar).
 const raster = (svg, w, h = w, density = 512) =>
   sharp(svg, { density }).resize(w, h, { fit: "contain" }).png().toBuffer();
@@ -68,9 +77,13 @@ write(join(APP, "favicon.ico"), toIco([ico16, ico32, ico48]));
 
 // PWA ikonları (manifest.ts bunlara bakar)
 write(join(PUBLIC, "icon-192x192.png"), await raster(mainSvg, 192));
+write(join(PUBLIC, "icon-badge-96x96.png"), await raster(badgeSvg, 96));
 write(join(PUBLIC, "icon-512x512.png"), await raster(mainSvg, 512));
 
 // Maskable (ayrı, full-bleed) — manifest maskable girişi buna işaret eder
 write(join(PUBLIC, "icon-maskable-512.png"), await raster(maskableSvg, 512));
+
+// iPhone ana ekran ikonu: iOS köşeyi kendi yuvarlar ve saydam köşeyi siyaha boyar → full-bleed
+write(join(PUBLIC, "apple-touch-icon.png"), await raster(maskableSvg, 180));
 
 console.log("gen-icons: tamam.");

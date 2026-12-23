@@ -19,10 +19,10 @@ export function PageHeader({
   children?: ReactNode;
 }) {
   return (
-    <header className={cn("mb-6 sm:mb-8", className)}>
-      <div className="flex flex-col gap-4 sm:flex-row sm:flex-wrap sm:items-end sm:justify-between">
+    <header className={cn("mb-6 sm:mb-7", className)}>
+      <div className="flex flex-col gap-4 sm:flex-row sm:flex-wrap sm:items-start sm:justify-between">
         {/* Eylemler sığmazsa alt satıra iner, başlığın üstüne binmez. */}
-        <div className="min-w-0 sm:flex-1 sm:basis-48">
+        <div className="min-w-0 sm:flex-1 sm:basis-48 sm:pt-0.5">
           <h1 className="text-title text-ink">{title}</h1>
           {description && <p className="mt-1 max-w-2xl text-sm text-muted">{description}</p>}
         </div>

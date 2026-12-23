@@ -24,7 +24,7 @@ import type { NotificationDto } from "@/lib/types";
 import { markNotificationAsRead, fetchNotifications } from "@/lib/api-client";
 import { cn } from "@/lib/cn";
 import { notificationTarget } from "@/lib/notification-target";
-import { disablePush, enablePush, getPushState, type PushState } from "@/lib/push-client";
+import { clearDelivered, disablePush, enablePush, syncPush, type PushState } from "@/lib/push-client";
 import { isSoundEnabled, playNotificationSound, setSoundEnabled, unlockNotificationSound } from "@/lib/notification-sound";
 
 // Zili canlı tutan poll aralığı. SignalR/websocket bu turun kapsamı değil (#13 gap);
@@ -65,7 +65,7 @@ const NOTIFICATION_META: Record<number, { label: string; icon: LucideIcon }> = {
   25: { label: "Müsaitlik onayı bekliyor", icon: CalendarDays },
   26: { label: "Kontrol listesi tamamlandı", icon: ClipboardCheck },
   27: { label: "Vardiya takası önerildi", icon: Repeat },
-  28: { label: "Takas onay aşamasında", icon: Repeat },
+  28: { label: "Takas onayı bekliyor", icon: Repeat },
   29: { label: "Vardiya takası onaylandı", icon: Repeat },
   30: { label: "Vardiya takası sonuçlandı", icon: Repeat },
   31: { label: "Müsaitliğin onaylandı", icon: CalendarDays },
@@ -82,6 +82,7 @@ const NOTIFICATION_META: Record<number, { label: string; icon: LucideIcon }> = {
   42: { label: "Yeni bir iş öğrendin", icon: GraduationCap },
   43: { label: "Belgenin süresi doluyor", icon: FileClock },
   44: { label: "Bahşiş payın hazır", icon: HandCoins },
+  45: { label: "İzin iptal edildi", icon: Palmtree },
 };
 
 function relativeTime(iso: string): string {
@@ -114,14 +115,16 @@ export default function NotificationBell({
   // Yalnız açılır panelde kullanılır (SSR'da render edilmez) → lazy init hydration riski yok.
   const [soundOn, setSoundOn] = useState(() => isSoundEnabled());
   const [pushState, setPushState] = useState<PushState>("unsupported");
+  const pushOnRef = useRef(false);
+  useEffect(() => { pushOnRef.current = pushState === "subscribed"; }, [pushState]);
   const [pushBusy, setPushBusy] = useState(false);
   const [pushError, setPushError] = useState<string | null>(null);
   // Daha önce görülmüş id'ler: yalnız GERÇEKTEN yeni gelenler ses çalar.
   const seenRef = useRef<Set<string>>(new Set(initialNotifications.map((n) => n.id)));
 
   useEffect(() => {
+    void syncPush().then(setPushState);
     // Tarayıcı sesi etkileşimsiz engeller: ilk dokunuşta ses motorunu uyandır.
-    void getPushState().then(setPushState);
     const unlock = () => unlockNotificationSound();
     window.addEventListener("pointerdown", unlock, { once: true });
     return () => window.removeEventListener("pointerdown", unlock);
@@ -140,21 +143,11 @@ export default function NotificationBell({
       try {
         const fresh = await fetchNotifications();
         if (cancelled) return;
-        // Yeni + okunmamış bildirim varsa ses çal (ve sekme arkadaysa sistem bildirimi göster).
+        // Yeni + okunmamış bildirim varsa ses çal. Telefon bildirimi açıksa ve uygulama önde
+        // değilse sesi telefon bildirimi çalar (sw.js), burada tekrarlanmaz.
         const incoming = fresh.filter((n) => !n.isRead && !seenRef.current.has(n.id));
         fresh.forEach((n) => seenRef.current.add(n.id));
-        if (incoming.length > 0) {
-          playNotificationSound();
-          if (document.hidden && typeof Notification !== "undefined" && Notification.permission === "granted") {
-            const first = incoming[0];
-            const note = new Notification(NOTIFICATION_META[first.type]?.label ?? "Yeni bildirim", {
-              body: incoming.length > 1 ? `${first.message} (+${incoming.length - 1} bildirim daha)` : first.message,
-              icon: "/icon-192x192.png",
-              tag: "shiftle-notification",
-            });
-            note.onclick = () => { window.focus(); note.close(); };
-          }
-        }
+        if (incoming.length > 0 && (document.hasFocus() || !pushOnRef.current)) playNotificationSound();
         setNotifications(
           fresh.map((n) => (readIdsRef.current.has(n.id) ? { ...n, isRead: true } : n)),
         );
@@ -170,12 +163,17 @@ export default function NotificationBell({
       if (!document.hidden) refresh();
     };
     document.addEventListener("visibilitychange", onVisible);
+    const onPush = (e: MessageEvent) => {
+      if (e.data?.type === "bildirim") refresh();
+    };
+    navigator.serviceWorker?.addEventListener("message", onPush);
 
     return () => {
       cancelled = true;
       clearInterval(timer);
       clearInterval(hiddenTimer);
       document.removeEventListener("visibilitychange", onVisible);
+      navigator.serviceWorker?.removeEventListener("message", onPush);
     };
   }, []);
 
@@ -199,6 +197,7 @@ export default function NotificationBell({
   const unreadCount = notifications.filter((n) => !n.isRead).length;
 
   const handleNotificationClick = async (notif: NotificationDto) => {
+    void clearDelivered(notif.id).catch(() => {});
     if (!notif.isRead) {
       // Optimistic okundu işareti — hata olursa sessiz geçilir (sonraki poll gerçeği getirir).
       readIdsRef.current.add(notif.id);

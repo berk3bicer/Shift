@@ -3,11 +3,12 @@
 import { useEffect, useRef, useState } from "react";
 import QRCode from "qrcode";
 import { fetchClockQr, ApiClientError } from "@/lib/api-client";
+import { clockQrUrl } from "@/lib/clock-qr";
 import { Alert, Button, Modal, ModalBody, ModalFooter } from "@/components/ui";
 
 // Şubenin dönen giriş-çıkış QR'ı. Kod her ~20 sn'de değişir; ekran görüntüsüyle uzaktan giriş
 // yapılamaz. Bu pencere şubedeki tablette/ekranda açık bırakılır. İçerik: panelin /qr adresi +
-// şube + imzalı kod → personel telefon kamerasıyla okutunca giriş/çıkış tek adımda yapılır.
+// şube + imzalı kod → personel uygulamadan (ClockScanner) ya da telefon kamerasıyla okutur.
 export default function ClockQrModal({
   branchId,
   branchName,
@@ -29,7 +30,7 @@ export default function ClockQrModal({
     async function refresh() {
       try {
         const qr = await fetchClockQr(branchId);
-        const url = `${window.location.origin}/qr?b=${branchId}&t=${encodeURIComponent(qr.token)}`;
+        const url = clockQrUrl(window.location.origin, { branchId, token: qr.token });
         const img = await QRCode.toDataURL(url, { margin: 2, width: 560, errorCorrectionLevel: "M" });
         if (cancelled) return;
         setDataUrl(img);
@@ -59,7 +60,7 @@ export default function ClockQrModal({
   return (
     <Modal
       title="Giriş-çıkış QR kodu"
-      description={`${branchName}. Personel telefon kamerasıyla okutur; kod 20 saniyede bir değişir.`}
+      description={`${branchName}. Personel uygulamada Giriş / Çıkış ekranından ya da telefon kamerasıyla okutur; kod 20 saniyede bir değişir.`}
       onClose={onClose}
       size="md"
     >

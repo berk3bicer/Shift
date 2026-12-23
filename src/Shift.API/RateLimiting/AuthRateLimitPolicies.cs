@@ -8,11 +8,15 @@ namespace Shift.API.RateLimiting;
 // Konfig testte assert edilir (RateLimitPolicyTests) — middleware sayaç testi kırılgan olurdu.
 public static class AuthRateLimitPolicies
 {
-    // register / forgot-password / accept-invite / reset-password / resend-invite:
+    // register / forgot-password / reset-password / resend-invite:
     // e-posta tetikler, token tüketir ya da hesap yaratır → dar pencere (bombardıman önleme).
     public const string AuthStrict = "auth-strict";
 
-    // login: brute-force yavaşlatma; normal kullanıcıyı rahatsız etmeyecek kadar cömert.
+    // accept-invite: ekip aynı Wi-Fi'dan (tek IP) art arda katılır, dar pencere onları durdururdu.
+    // Davet anahtarı uzun ve rastgeledir, deneyerek bulunamaz.
+    public const string AuthInvite = "auth-invite";
+
+    // Kurucunun yönetim girişi: tek kişi girer, her deneme sayılır. İşletme girişi: FailedLoginLimit.cs.
     public const string AuthLogin = "auth-login";
 
     public static FixedWindowRateLimiterOptions StrictWindow() => new()
@@ -20,6 +24,13 @@ public static class AuthRateLimitPolicies
         PermitLimit = 5,
         Window = TimeSpan.FromMinutes(15),
         QueueLimit = 0, // bekletme yok — aşan istek anında 429
+    };
+
+    public static FixedWindowRateLimiterOptions InviteWindow() => new()
+    {
+        PermitLimit = 60,
+        Window = TimeSpan.FromMinutes(15),
+        QueueLimit = 0,
     };
 
     public static FixedWindowRateLimiterOptions LoginWindow() => new()

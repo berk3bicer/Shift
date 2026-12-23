@@ -8,6 +8,15 @@ public static class NotificationText
 {
     public static (string Title, string Url) For(NotificationType t) => (Title(t), $"/bildirim/{(int)t}");
 
+    // Telefon kapalıysa push servisi bildirimi bu kadar bekletir. O anı anlatanlar sonradan yanıltır.
+    public static TimeSpan KeepFor(NotificationType t) => t switch
+    {
+        NotificationType.LateClockIn or NotificationType.ShiftReminder or NotificationType.ForgotClockOut
+            or NotificationType.NoShow or NotificationType.ChecklistDue or NotificationType.ChecklistMissed
+            => TimeSpan.FromHours(2),
+        _ => TimeSpan.FromDays(3)
+    };
+
     private static string Title(NotificationType t) => t switch
     {
         NotificationType.ShiftPublished => "Vardiya programı yayınlandı",
@@ -55,6 +64,7 @@ public static class NotificationText
         NotificationType.TrainingApproved => "Yeni bir iş öğrendin",
         NotificationType.DocumentExpiring => "Belgenin süresi doluyor",
         NotificationType.TipShared => "Bahşiş payın hazır",
+        NotificationType.TimeOffCancelled => "İzin iptal edildi",
         _ => "Yeni bildirim"
     };
 }

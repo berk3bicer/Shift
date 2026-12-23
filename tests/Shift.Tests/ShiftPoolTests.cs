@@ -126,8 +126,8 @@ public class ShiftPoolTests
         Assert.Equal(_giver, savedShift.UserId);   // sahibi hâlâ giver, biri kapana kadar
 
         // Uygun peer (aynı pozisyon+şube) bildirim aldı; giver'a gitmedi.
-        Assert.Equal(1, await _db.Notifications.CountAsync(
-            n => n.UserId == _peer && n.Type == NotificationType.ShiftUpForGrabs));
+        Assert.Equal("5 Ekim Pazartesi 09:00–13:00. İstersen alabilirsin.",
+            (await _db.Notifications.SingleAsync(n => n.UserId == _peer && n.Type == NotificationType.ShiftUpForGrabs)).Message);
         Assert.Equal(0, await _db.Notifications.CountAsync(n => n.UserId == _giver));
         // Farklı pozisyondaki kullanıcı görünürlük dışı → bildirim yok.
         Assert.Equal(0, await _db.Notifications.CountAsync(n => n.UserId == _wrongPosUser));
@@ -310,8 +310,11 @@ public class ShiftPoolTests
         Assert.Equal(ShiftStatus.Filled, savedShift.Status);
 
         // Talep edene onay bildirimi.
-        Assert.Equal(1, await _db.Notifications.CountAsync(
-            n => n.UserId == _peer && n.Type == NotificationType.ShiftPoolApproved));
+        Assert.EndsWith("vardiyasını alma talebin onaylandı.",
+            (await _db.Notifications.SingleAsync(n => n.UserId == _peer && n.Type == NotificationType.ShiftPoolApproved)).Message);
+        // Yöneticiye giden istek kimin, hangi vardiya için olduğunu söyler.
+        Assert.All(await _db.Notifications.Where(n => n.Type == NotificationType.ShiftPoolActionRequested).ToListAsync(),
+            n => { Assert.StartsWith("U-", n.Message); Assert.Contains(" Ekim ", n.Message); });
     }
 
     // ── ŞART 1 (KRİTİK): Onay anında ShiftRuleChecker TEKRAR koşar ──

@@ -42,10 +42,10 @@ public class TimeClocksController : ControllerBase
     // Kendi puantaj geçmişim: login olan herkes (token'dan kimlik).
     [HttpGet("mine")]
     public async Task<IActionResult> Mine(
-        [FromQuery] DateTime? from, [FromQuery] DateTime? to)
+        [FromQuery] DateTime? from, [FromQuery] DateTime? to, [FromQuery] bool withOpen = false)
     {
         var result = await _mediator.Send(
-            new ListTimeClocksQuery(Mine: true, BranchId: null, From: from, To: to));
+            new ListTimeClocksQuery(Mine: true, BranchId: null, From: from, To: to, WithOpen: withOpen));
         return Ok(result);
     }
 
@@ -55,10 +55,11 @@ public class TimeClocksController : ControllerBase
     public async Task<IActionResult> List(
         [FromQuery] Guid branchId,
         [FromQuery] DateTime? from,
-        [FromQuery] DateTime? to)
+        [FromQuery] DateTime? to,
+        [FromQuery] bool withOpen = false)
     {
         var result = await _mediator.Send(
-            new ListTimeClocksQuery(Mine: false, BranchId: branchId, From: from, To: to));
+            new ListTimeClocksQuery(Mine: false, BranchId: branchId, From: from, To: to, WithOpen: withOpen));
         return Ok(result);
     }
 
@@ -69,6 +70,10 @@ public class TimeClocksController : ControllerBase
         var result = await _mediator.Send(command);
         return Ok(result);
     }
+
+    // Giriş-çıkış yalnız QR ile mi: login olan herkes.
+    [HttpGet("rule")]
+    public async Task<IActionResult> Rule() => Ok(await _mediator.Send(new ClockRuleQuery()));
 
     // Şubenin şu anki dönen QR kodu (ekranda gösterilir, ~20 sn'de yenilenir).
     [Authorize(Roles = Roles.Leads)]

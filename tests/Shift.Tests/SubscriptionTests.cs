@@ -112,7 +112,7 @@ public class SubscriptionTests
         var db = NewDb();
         var mail = new FakeEmailSender();
         await new RegisterHandler(db, new EmailVerificationService(db, mail, new AppUrlOptions("http://x")), NullLogger<RegisterHandler>.Instance)
-            .Handle(new RegisterCommand("Kafe", 0, "Sahip", "s@x.com", "uzun-sifre"), default);
+            .Handle(new RegisterCommand("Kafe", 0, "Sahip", "s@x.com", "uzun-sifre", KvkkText.Version), default);
         return (db, mail, await db.Users.IgnoreQueryFilters().SingleAsync());
     }
 
@@ -139,7 +139,7 @@ public class SubscriptionTests
     {
         var db = NewDb();
         await new RegisterHandler(db, new EmailVerificationService(db, new BrokenEmailSender(), new AppUrlOptions("http://x")), NullLogger<RegisterHandler>.Instance)
-            .Handle(new RegisterCommand("Kafe", 0, "Sahip", "s@x.com", "uzun-sifre"), default);
+            .Handle(new RegisterCommand("Kafe", 0, "Sahip", "s@x.com", "uzun-sifre", KvkkText.Version), default);
         Assert.Equal(1, await db.Users.IgnoreQueryFilters().CountAsync());
     }
 
@@ -299,7 +299,7 @@ public class SubscriptionTests
     [InlineData(null, true)] [InlineData("", true)] [InlineData("0532 123 45 67", true)] [InlineData("+90 (532) 123-4567", true)]
     [InlineData("12345", false)] [InlineData("0532 123 45 6x", false)] [InlineData("javascript:1234567890", false)]
     public void Telefon_Denetimi(string? phone, bool ok)
-        => Assert.Equal(ok, new RegisterValidator().Validate(new RegisterCommand("Kafe", 0, "S", "s@x.com", "uzun-sifre", phone)).IsValid);
+        => Assert.Equal(ok, new RegisterValidator().Validate(new RegisterCommand("Kafe", 0, "S", "s@x.com", "uzun-sifre", KvkkText.Version, phone)).IsValid);
 
     // Süresi biten işletme de yazabilir.
     [Fact]

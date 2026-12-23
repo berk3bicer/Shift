@@ -11,6 +11,9 @@ namespace Shift.Infrastructure.Storage;
 // Gerçek R2'de bu URL'ler doğrudan R2'ye gider; akış (URL al → PUT → key kaydet) aynı kalır.
 public class LocalFileStorage : IFileStorage
 {
+    public const string Read = "GET";
+    public const string Write = "PUT";
+
     private readonly FileStorageOptions _opt;
 
     public LocalFileStorage(IOptions<FileStorageOptions> options)
@@ -19,29 +22,47 @@ public class LocalFileStorage : IFileStorage
     }
 
     public Task<FileUploadTarget> CreateUploadUrlAsync(string key, string contentType, CancellationToken ct)
-        => Task.FromResult(new FileUploadTarget(BuildSignedUrl(key), "PUT"));
+        => Task.FromResult(new FileUploadTarget(BuildSignedUrl(key, Write), Write));
 
     public Task<string> CreateDownloadUrlAsync(string key, CancellationToken ct)
-        => Task.FromResult(BuildSignedUrl(key));
+        => Task.FromResult(BuildSignedUrl(key, Read));
 
     // ── Mock ucunun (FilesController) kullandığı yardımcılar ──
 
-    public bool ValidateSignature(string key, long exp, string sig)
+    // İmza yöntemi de kapsar: fotoğrafı görme bağlantısı üstüne yazmaya yaramaz.
+    public bool ValidateSignature(string method, string key, long exp, string sig)
     {
         if (DateTimeOffset.UtcNow.ToUnixTimeSeconds() > exp)
             return false;   // süresi geçmiş
-        var expected = ComputeSignature(key, exp);
+        var expected = ComputeSignature(method, key, exp);
         // Sabit-zamanlı karşılaştırma (timing attack'a kapalı).
         return CryptographicOperations.FixedTimeEquals(
             Encoding.UTF8.GetBytes(expected), Encoding.UTF8.GetBytes(sig));
     }
 
-    public async Task SaveAsync(string key, Stream content, CancellationToken ct)
+    // Yazılmış dosyanın üstüne yazılmaz (false döner): yükleme bağlantısı da tek kullanımlıktır.
+    // Önce geçici dosyaya yazılır, yarım kalan yükleme anahtarı kilitlemesin.
+    public async Task<bool> SaveAsync(string key, Stream content, CancellationToken ct)
     {
         var path = ResolvePath(key);
+        if (File.Exists(path)) return false;
         Directory.CreateDirectory(Path.GetDirectoryName(path)!);
-        await using var fs = File.Create(path);
-        await content.CopyToAsync(fs, ct);
+        var temp = $"{path}.{Guid.NewGuid():N}.tmp";
+        try
+        {
+            await using (var fs = File.Create(temp))
+                await content.CopyToAsync(fs, ct);
+            File.Move(temp, path, overwrite: false);
+            return true;
+        }
+        catch (IOException) when (File.Exists(path))
+        {
+            return false;
+        }
+        finally
+        {
+            File.Delete(temp);
+        }
     }
 
     public bool TryOpenRead(string key, out Stream stream, out string contentType)
@@ -55,18 +76,18 @@ public class LocalFileStorage : IFileStorage
 
     // ── İç yardımcılar ──
 
-    private string BuildSignedUrl(string key)
+    private string BuildSignedUrl(string key, string method)
     {
         var exp = DateTimeOffset.UtcNow.AddMinutes(_opt.UrlExpiryMinutes).ToUnixTimeSeconds();
-        var sig = ComputeSignature(key, exp);
+        var sig = ComputeSignature(method, key, exp);
         var baseUrl = _opt.PublicBaseUrl.TrimEnd('/');
         return $"{baseUrl}/api/files/local?key={Uri.EscapeDataString(key)}&exp={exp}&sig={Uri.EscapeDataString(sig)}";
     }
 
-    private string ComputeSignature(string key, long exp)
+    private string ComputeSignature(string method, string key, long exp)
     {
         using var hmac = new HMACSHA256(Encoding.UTF8.GetBytes(_opt.SigningSecret));
-        var hash = hmac.ComputeHash(Encoding.UTF8.GetBytes($"{key}|{exp}"));
+        var hash = hmac.ComputeHash(Encoding.UTF8.GetBytes($"{method}|{key}|{exp}"));
         return Convert.ToBase64String(hash);
     }
 
@@ -88,6 +109,8 @@ public class LocalFileStorage : IFileStorage
             ".png" => "image/png",
             ".webp" => "image/webp",
             ".gif" => "image/gif",
+            ".heic" => "image/heic",
+            ".heif" => "image/heif",
             _ => "application/octet-stream"
         };
 }

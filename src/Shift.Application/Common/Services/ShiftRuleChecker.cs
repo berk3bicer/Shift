@@ -81,14 +81,13 @@ public class ShiftRuleChecker : IShiftRuleChecker
                      && t.Status == TimeOffStatus.Approved
                      && t.StartDate <= lastDay
                      && t.EndDate >= firstDay)
-            .Select(t => new { t.StartDate, t.EndDate, t.Type })
+            .Select(t => new { t.StartDate, t.EndDate })
             .ToListAsync(ct);
 
         foreach (var leave in approvedLeaves)
         {
             warnings.Add(
-                $"Personel bu tarihte onaylı izinde: {leave.StartDate:dd.MM.yyyy}–{leave.EndDate:dd.MM.yyyy} " +
-                $"({leave.Type} izni).");
+                $"Personel bu tarihte onaylı izinde: {leave.StartDate:dd.MM.yyyy}–{leave.EndDate:dd.MM.yyyy}.");
         }
 
         return warnings;

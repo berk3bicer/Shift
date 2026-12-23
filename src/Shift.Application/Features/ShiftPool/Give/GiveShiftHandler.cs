@@ -2,6 +2,7 @@ using MediatR;
 using Microsoft.EntityFrameworkCore;
 using Shift.Application.Common.Exceptions;
 using Shift.Application.Common.Interfaces;
+using Shift.Application.Common.Services;
 using Shift.Domain.Entities;
 using Entities = Shift.Domain.Entities;
 
@@ -59,6 +60,8 @@ public class GiveShiftHandler : IRequestHandler<GiveShiftCommand, ShiftSwapDto>
                 : SwapStatus.Pending
         };
         _db.ShiftSwaps.Add(swap);
+        var requester = await _db.Users.FirstAsync(u => u.Id == userId.Value, ct);
+        var when = DateText.Shift(shift.StartTime, shift.EndTime);
 
         if (settings.ApprovalMode == PoolApprovalMode.Open)
         {
@@ -68,7 +71,7 @@ public class GiveShiftHandler : IRequestHandler<GiveShiftCommand, ShiftSwapDto>
 
             await ShiftPoolNotifications.NotifyEligibleStaffAsync(
                 _db, shift.BranchId, shift.PositionId, userId.Value,
-                NotificationType.ShiftUpForGrabs, "Havuzda yeni bir açık vardiya var.",
+                NotificationType.ShiftUpForGrabs, $"{when}. İstersen alabilirsin.",
                 shift.Id, ct);
         }
         else
@@ -76,16 +79,14 @@ public class GiveShiftHandler : IRequestHandler<GiveShiftCommand, ShiftSwapDto>
             // ── SABİTLENMİŞ ÜRÜN KARARI ──
             // ApprovalRequired modunda Shift DEĞİŞMEZ, Published kalır — onay
             // yalnızca havuza düşmeyi tetikler. Yöneticiye onay bildirimi.
-            await Common.Services.Notifier.AddToApproversAsync(
+            await Notifier.AddToApproversAsync(
                 _db, [shift.BranchId], [userId.Value],
                 NotificationType.ShiftPoolActionRequested,
-                "Bir personel vardiyasını havuza sunmak istiyor, onayınız bekleniyor.",
+                $"{requester.FullName} {when} vardiyasını bırakmak istiyor.",
                 swap.Id, ct);
         }
 
         await _db.SaveChangesAsync(ct);
-
-        var requester = await _db.Users.FirstAsync(u => u.Id == userId.Value, ct);
 
         return new ShiftSwapDto(
             swap.Id, swap.ShiftId, swap.RequestedByUserId, requester.FullName,

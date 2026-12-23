@@ -44,14 +44,16 @@ public class MoveTaskHandler : IRequestHandler<MoveTaskCommand, MoveTaskResult>
             task.CompletedByUserId = _currentUser.GetUserId();
 
             // Görevi oluşturana/atayana "tamamlandı" bildirimi (spec 2.1).
-            // Oluşturan bilinmiyorsa (CreatedByUserId null) bildirim atlanır.
-            if (task.CreatedByUserId is { } creatorId)
+            // Oluşturan bilinmiyorsa (CreatedByUserId null) ya da görevi kendi bitirdiyse bildirim atlanır.
+            if (task.CreatedByUserId is { } creatorId && creatorId != task.CompletedByUserId)
             {
+                var name = await _db.Users.Where(u => u.Id == task.CompletedByUserId)
+                    .Select(u => u.FullName).FirstOrDefaultAsync(ct);
                 _db.Notifications.Add(new Notification
                 {
                     UserId = creatorId,
                     Type = NotificationType.TaskCompleted,
-                    Message = "Atadığın görev tamamlandı.",
+                    Message = $"{name} \"{task.Title}\" görevini tamamladı.",
                     RelatedEntityId = task.Id,
                     IsRead = false
                 });

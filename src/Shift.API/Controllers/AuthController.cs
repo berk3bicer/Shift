@@ -25,12 +25,17 @@ public class AuthController : ControllerBase
 {
     private readonly IMediator _mediator;
     private readonly IShiftDbContext _db;
+    private readonly IConfiguration _config;
 
-    public AuthController(IMediator mediator, IShiftDbContext db)
+    public AuthController(IMediator mediator, IShiftDbContext db, IConfiguration config)
     {
+        _config = config;
         _mediator = mediator;
         _db = db;
     }
+
+    // KVKK onay kaydına yazılır; hız sınırıyla aynı güven kuralı.
+    private string ClientIp => ClientIpResolver.Resolve(HttpContext, _config["Bff:SharedSecret"]);
 
     // Dar limit (forgot ile aynı): register hesap YARATIR — otomatik enumeration/spam
     // hesap üretimini yavaşlatır. Normal kullanıcıda seyrek aksiyon, 5/15dk rahatsız etmez.
@@ -38,12 +43,12 @@ public class AuthController : ControllerBase
     [HttpPost("register")]
     public async Task<IActionResult> Register([FromBody] RegisterCommand command)
     {
-        var result = await _mediator.Send(command);
+        var result = await _mediator.Send(command with { ClientIp = ClientIp });
         return Ok(result);
     }
 
-    // IP bazlı brute-force yavaşlatma (limit cömert, normal akışı kısıtlamaz).
-    [EnableRateLimiting(AuthRateLimitPolicies.AuthLogin)]
+    // IP bazlı şifre tahmini sınırı; yalnız hatalı denemeler sayılır.
+    [ServiceFilter<FailedLoginLimitFilter>]
     [HttpPost("login")]
     public async Task<IActionResult> Login([FromBody] LoginCommand command)
     {
@@ -120,11 +125,11 @@ public class AuthController : ControllerBase
 
     // Davet kabulü: davetli henüz login OLAMAZ (IsActive=false) → anonim olmak zorunda.
     [AllowAnonymous]
-    [EnableRateLimiting(AuthRateLimitPolicies.AuthStrict)]
+    [EnableRateLimiting(AuthRateLimitPolicies.AuthInvite)]
     [HttpPost("accept-invite")]
     public async Task<IActionResult> AcceptInvite([FromBody] AcceptInviteCommand command)
     {
-        var result = await _mediator.Send(command);
+        var result = await _mediator.Send(command with { ClientIp = ClientIp });
         return Ok(result);
     }
 

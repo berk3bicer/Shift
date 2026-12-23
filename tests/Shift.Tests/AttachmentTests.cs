@@ -1,9 +1,11 @@
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Options;
 using Shift.Application.Features.Attachments.Confirm;
 using Shift.Application.Features.Attachments.List;
 using Shift.Application.Features.Attachments.UploadUrl;
 using Shift.Domain.Entities;
 using Shift.Infrastructure.Persistence;
+using Shift.Infrastructure.Storage;
 
 namespace Shift.Tests;
 
@@ -76,6 +78,61 @@ public class AttachmentTests
             UploadHandler(db).Handle(
                 new CreateUploadUrlCommand(AttachmentOwnerType.Task, Guid.NewGuid(), "image/jpeg", "x.jpg"),
                 CancellationToken.None));
+    }
+
+    // ── Görev panosu son fotoğrafı döner (sayfa yenilenince kaybolmaz) ──
+    [Fact]
+    public async Task Gorev_Listesi_Son_Fotografi_Dondurur()
+    {
+        var (db, tenantId, branchId, _) = await SetupAsync();
+        var withPhoto = await AddTaskAsync(db, tenantId, branchId);
+        var without = await AddTaskAsync(db, tenantId, branchId);
+        var old = new Attachment { OwnerType = AttachmentOwnerType.Task, OwnerId = withPhoto, StorageKey = "task/eski.jpg" };
+        var last = new Attachment { OwnerType = AttachmentOwnerType.Task, OwnerId = withPhoto, StorageKey = "task/yeni.jpg" };
+        old.CreatedAt = DateTime.UtcNow.AddMinutes(-5);
+        db.Attachments.AddRange(last, old);
+        await db.SaveChangesAsync();
+
+        var tasks = await new Shift.Application.Features.Tasks.List.ListTasksHandler(db, new FakeFileStorage()).Handle(new(branchId, null, null), default);
+        Assert.Equal("https://fake/download/task/yeni.jpg", tasks.Single(t => t.Id == withPhoto).PhotoUrl);
+        Assert.Null(tasks.Single(t => t.Id == without).PhotoUrl);
+    }
+
+    // ── Yalnız fotoğraf; uzantı istemcinin adından değil türden gelir ──
+    [Theory]
+    [InlineData("image/heic", "IMG_1.HEIC", ".heic")]
+    [InlineData("", "foto.JPEG", ".jpg")]
+    [InlineData("image/png", "sahte.html", ".png")]
+    [InlineData("text/html", "kotu.html", null)]
+    [InlineData("image/svg+xml", "kotu.svg", null)]
+    public async Task UploadUrl_Yalniz_Fotograf(string type, string name, string? ext)
+    {
+        var (db, tenantId, branchId, _) = await SetupAsync();
+        var taskId = await AddTaskAsync(db, tenantId, branchId);
+        var run = () => UploadHandler(db).Handle(new CreateUploadUrlCommand(AttachmentOwnerType.Task, taskId, type, name), default);
+        if (ext is null) await Assert.ThrowsAsync<InvalidOperationException>(run);
+        else Assert.EndsWith(ext, (await run()).Key);
+    }
+
+    // ── Görme bağlantısı yazmaya yaramaz, yazılmış fotoğrafın üstüne yazılmaz ──
+    [Fact]
+    public async Task Gorme_Baglantisi_Yazamaz_Ve_Fotograf_Degistirilemez()
+    {
+        var dir = Path.Combine(Path.GetTempPath(), $"shift-test-{Guid.NewGuid():N}");
+        try
+        {
+            var storage = new LocalFileStorage(Options.Create(new FileStorageOptions { LocalBasePath = dir }));
+            var view = System.Web.HttpUtility.ParseQueryString(new Uri(await storage.CreateDownloadUrlAsync("task/a.jpg", default)).Query);
+            var (exp, sig) = (long.Parse(view["exp"]!), view["sig"]!);
+            Assert.True(storage.ValidateSignature("GET", "task/a.jpg", exp, sig));
+            Assert.False(storage.ValidateSignature("PUT", "task/a.jpg", exp, sig));
+
+            Assert.True(await storage.SaveAsync("task/a.jpg", new MemoryStream([1]), default));
+            Assert.False(await storage.SaveAsync("task/a.jpg", new MemoryStream([2]), default));
+            Assert.Equal([1], await File.ReadAllBytesAsync(Path.Combine(dir, "task/a.jpg")));
+            Assert.Single(Directory.GetFiles(dir, "*", SearchOption.AllDirectories));
+        }
+        finally { if (Directory.Exists(dir)) Directory.Delete(dir, true); }
     }
 
     // ── 3) Confirm: kayıt oluşur, yükleyen token'dan damgalanır ──

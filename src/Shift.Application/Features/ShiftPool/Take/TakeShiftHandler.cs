@@ -2,6 +2,7 @@ using MediatR;
 using Microsoft.EntityFrameworkCore;
 using Shift.Application.Common.Exceptions;
 using Shift.Application.Common.Interfaces;
+using Shift.Application.Common.Services;
 using Shift.Domain.Entities;
 using Entities = Shift.Domain.Entities;
 
@@ -69,6 +70,7 @@ public class TakeShiftHandler : IRequestHandler<TakeShiftCommand, ShiftSwapDto>
                 : SwapStatus.Pending
         };
         _db.ShiftSwaps.Add(swap);
+        var when = DateText.Shift(shift.StartTime, shift.EndTime);
 
         if (autoApprove)
         {
@@ -78,16 +80,16 @@ public class TakeShiftHandler : IRequestHandler<TakeShiftCommand, ShiftSwapDto>
 
             await ShiftPoolNotifications.NotifyBranchManagersAsync(
                 _db, shift.BranchId, userId.Value,
-                NotificationType.ShiftTaken, "Bir vardiya havuzdan dolduruldu.",
+                NotificationType.ShiftTaken, $"{caller.FullName} {when} vardiyasını havuzdan aldı.",
                 shift.Id, ct);
         }
         else
         {
             // ApprovalRequired: Shift DEĞİŞMEZ, yönetici onaylayana kadar eski sahibinde/açık kalır.
-            await Common.Services.Notifier.AddToApproversAsync(
+            await Notifier.AddToApproversAsync(
                 _db, [shift.BranchId], [userId.Value],
                 NotificationType.ShiftPoolActionRequested,
-                "Bir personel açık vardiya almak istiyor, onayınız bekleniyor.",
+                $"{caller.FullName} {when} vardiyasını almak istiyor.",
                 swap.Id, ct);
         }
 

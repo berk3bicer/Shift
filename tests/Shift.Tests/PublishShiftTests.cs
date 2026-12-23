@@ -57,7 +57,7 @@ public class PublishShiftTests
         var saved = await db.Shifts.FirstAsync(s => s.Id == shift.Id);
         Assert.Equal(ShiftStatus.Published, saved.Status);
         // Atanmış personele 1 bildirim
-        Assert.Equal(1, await db.Notifications.CountAsync(n => n.UserId == userId));
+        Assert.Equal("Yeni vardiyan: 7 Eylül Pazartesi 09:00–13:00.", (await db.Notifications.SingleAsync(n => n.UserId == userId)).Message);
     }
 
     // ── Zaten Published vardiya tekrar publish edilemez (state machine) ──
@@ -112,7 +112,7 @@ public class PublishShiftTests
 
         Assert.Equal(2, result.PublishedCount);      // iki vardiya yayınlandı
         Assert.Equal(1, result.NotifiedUserCount);   // ama tek personel
-        // Distinct: iki vardiya ama tek bildirim
-        Assert.Equal(1, await db.Notifications.CountAsync(n => n.UserId == userId));
+        // İki vardiya ama tek bildirim; aralığın son günü pazardır.
+        Assert.Equal("7–13 Eylül: 2 vardiyan yayınlandı.", (await db.Notifications.SingleAsync(n => n.UserId == userId)).Message);
     }
 }

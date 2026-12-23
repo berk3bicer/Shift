@@ -93,6 +93,9 @@ public class OvertimeSettings : BaseEntity, ITenantEntity
 
     // Cuma öğleden sonra "bu hafta kimseye teşekkür edilmedi" hatırlatması (yöneticiye).
     public bool ThanksReminder { get; set; } = true;
+
+    // Personel "Saatlerim" ekranında tahmini kazancını görsün mü. Kapalıyken yalnız saatler görünür.
+    public bool ShowPayToStaff { get; set; } = true;
 }
 
 public enum LaborCheckMode

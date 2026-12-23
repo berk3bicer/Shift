@@ -9,7 +9,8 @@ public record AdminTenantDto(
     Guid Id, string Name, BusinessType Type, DateTime CreatedAt,
     string? OwnerName, string? OwnerEmail, bool OwnerVerified,
     string? OwnerPhone, int Branches, int People, decimal Monthly, DateTime? LastSeenAt, SubscriptionStatus Status,
-    SetupProgress Setup, DateOnly? CallBackOn, List<AttentionReason> Attention);
+    SetupProgress Setup, DateOnly? CallBackOn, List<AttentionReason> Attention,
+    DateTime? KvkkAcceptedAt, string? KvkkVersion);
 
 // Kurulum adımları: yalnız "yapıldı mı". Kim, ne zaman, kaç saat bilgisi yönetim ekranına çıkmaz.
 public record SetupProgress(bool EmailVerified, bool Branch, bool Team, bool Schedule, bool ClockIn)
@@ -44,8 +45,12 @@ public class TenantAdminService
         var tenants = await _db.Tenants.AsNoTracking().OrderByDescending(t => t.CreatedAt).ToListAsync(ct);
         var owners = (await _db.UserRoles.IgnoreQueryFilters().Where(ur => ur.Role.Type == RoleType.Owner)
                 .OrderBy(ur => ur.User.CreatedAt)
-                .Select(ur => new { ur.TenantId, ur.User.FullName, ur.User.Email, ur.User.EmailVerifiedAt, ur.User.PhoneNumber }).ToListAsync(ct))
+                .Select(ur => new { ur.TenantId, ur.UserId, ur.User.FullName, ur.User.Email, ur.User.EmailVerifiedAt, ur.User.PhoneNumber }).ToListAsync(ct))
             .ToLookup(o => o.TenantId);
+        var ownerIds = owners.SelectMany(g => g.Select(o => o.UserId)).ToList();
+        var consents = (await _db.ConsentRecords.IgnoreQueryFilters().Where(c => ownerIds.Contains(c.UserId))
+                .OrderByDescending(c => c.CreatedAt).Select(c => new { c.UserId, c.CreatedAt, c.TextVersion }).ToListAsync(ct))
+            .ToLookup(c => c.UserId);
         var branches = (await _db.Branches.IgnoreQueryFilters()
                 .Select(b => new
                 {
@@ -73,6 +78,7 @@ public class TenantAdminService
         return tenants.Select(t =>
         {
             var owner = owners[t.Id].FirstOrDefault();
+            var consent = owner is null ? null : consents[owner.UserId].FirstOrDefault();
             var status = SubscriptionRules.Of(t, now);
             DateTime? lastSeen = seen.TryGetValue(t.Id, out var at) ? at : null;
             var setup = new SetupProgress(owner?.EmailVerifiedAt is not null, branches[t.Id].Any(),
@@ -82,7 +88,7 @@ public class TenantAdminService
             return new AdminTenantDto(t.Id, t.Name, t.Type, t.CreatedAt,
                 owner?.FullName, owner?.Email, owner?.EmailVerifiedAt is not null,
                 owner?.PhoneNumber, branches[t.Id].Count(), people.GetValueOrDefault(t.Id), branches[t.Id].Sum(b => Pricing.MonthlyFor(b.People)),
-                lastSeen, status, setup, t.CallBackOn, attention);
+                lastSeen, status, setup, t.CallBackOn, attention, consent?.CreatedAt, consent?.TextVersion);
         }).ToList();
     }
 

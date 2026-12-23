@@ -42,7 +42,7 @@ public class ClockInHandler : IRequestHandler<ClockInCommand, ClockInResult>
             .AnyAsync(tc => tc.UserId == userId.Value && tc.CheckOutTime == null, ct);
         if (hasOpenRecord)
             throw new InvalidOperationException(
-                "Zaten açık bir giriş kaydınız var. Önce çıkış yapmalısınız.");
+                "Zaten açık bir giriş kaydın var. Önce çıkış yapmalısın.");
 
         // ── QR / yöntem kuralı ──
         // QR ile girişte kod geçerli olmalı. QR zorunluysa (ayar) panel düğmesiyle giriş kapalı.
@@ -50,11 +50,11 @@ public class ClockInHandler : IRequestHandler<ClockInCommand, ClockInResult>
         if (request.Method == ClockMethod.QR)
         {
             if (!_qr.Validate(request.BranchId, request.QrToken))
-                throw new InvalidOperationException("QR kodunun süresi doldu. Ekrandaki güncel kodu okutun.");
+                throw new InvalidOperationException("QR kodunun süresi doldu. Ekrandaki güncel kodu okut.");
         }
         else if (settings?.RequireQrClock == true)
         {
-            throw new InvalidOperationException("Giriş için şubedeki QR kodu okutmalısınız.");
+            throw new InvalidOperationException("Giriş için şubedeki QR kodu okutmalısın.");
         }
         var lateGraceMinutes = settings?.LateGraceMinutes ?? 5;
 
@@ -87,7 +87,7 @@ public class ClockInHandler : IRequestHandler<ClockInCommand, ClockInResult>
         // Geç gelindiyse şubenin yöneticilerine + sahiplere bildirim.
         if (isLate)
         {
-            await NotifyManagersAsync(request.BranchId, userId.Value, ct);
+            await NotifyManagersAsync(request.BranchId, userId.Value, todaysShift!.StartTime, now, ct);
         }
 
         // Kayıt + bildirimler aynı SaveChanges'te → atomik.
@@ -99,8 +99,12 @@ public class ClockInHandler : IRequestHandler<ClockInCommand, ClockInResult>
     // Geç giriş bildirimini alacak yöneticileri bulur ve Notification ekler.
     // Hedef: (a) bu şubeye atanmış Manager'lar (UserBranch üzerinden)
     //        (b) tüm Owner'lar (Owner UserBranch'te yok — kapsamı tüm tenant).
-    private async Task NotifyManagersAsync(Guid branchId, Guid lateUserId, CancellationToken ct)
+    private async Task NotifyManagersAsync(
+        Guid branchId, Guid lateUserId, DateTime shiftStart, DateTime now, CancellationToken ct)
     {
+        var name = await _db.Users.Where(u => u.Id == lateUserId).Select(u => u.FullName).FirstOrDefaultAsync(ct);
+        var message = $"{name} {shiftStart:HH:mm} vardiyasına {(int)(now - shiftStart).TotalMinutes} dakika geç girdi.";
+
         // (a) Bu şubedeki Manager rolüne sahip kullanıcı id'leri.
         var branchManagerIds = await _db.UserBranches
             .Where(ub => ub.BranchId == branchId)
@@ -131,7 +135,7 @@ public class ClockInHandler : IRequestHandler<ClockInCommand, ClockInResult>
             {
                 UserId = managerId,
                 Type = NotificationType.LateClockIn,
-                Message = "Bir personel vardiyasına geç giriş yaptı.",
+                Message = message,
                 RelatedEntityId = lateUserId,   // hangi personel
                 IsRead = false
             });

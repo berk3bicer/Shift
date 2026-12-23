@@ -30,7 +30,7 @@ internal static class CoverRules
     private static readonly CultureInfo Turkish = CultureInfo.GetCultureInfo("tr-TR");
 
     public static string When(DateTime start, DateTime end)
-        => $"{start.ToString("d MMMM dddd", Turkish)} {start:HH:mm}–{end:HH:mm}";
+        => DateText.Shift(start, end);
 
     // Teklif hâlâ geçerli mi? Vardiya sorulduğu haldeyse, bitmediyse ve asıl kişi bu arada gelmediyse.
     public static IQueryable<CoverRequest> Live(IShiftDbContext db, DateTime now) => db.CoverRequests
@@ -78,7 +78,7 @@ internal static class CoverRules
                      && s.EndTime > from.AddDays(-1) && s.StartTime < until)
             .Select(s => new { UserId = s.UserId!.Value, s.Id, s.StartTime, s.EndTime }).ToListAsync(ct);
         var leaves = await db.TimeOffRequests
-            .Where(t => ids.Contains(t.UserId) && t.Status != TimeOffStatus.Rejected && t.StartDate <= lastDay && t.EndDate >= firstDay)
+            .Where(t => ids.Contains(t.UserId) && (t.Status == TimeOffStatus.Pending || t.Status == TimeOffStatus.Approved) && t.StartDate <= lastDay && t.EndDate >= firstDay)
             .Select(t => new { t.UserId, t.Status }).ToListAsync(ct);
         var unavailable = await db.Availabilities
             .Where(a => ids.Contains(a.UserId) && a.Status == AvailabilityStatus.Approved).ToListAsync(ct);

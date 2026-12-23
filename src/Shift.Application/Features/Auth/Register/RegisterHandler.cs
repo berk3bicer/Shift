@@ -59,6 +59,12 @@ public class RegisterHandler : IRequestHandler<RegisterCommand, RegisterResult>
             RoleId = ownerRoleId
         });
 
+        _db.ConsentRecords.Add(new ConsentRecord
+        {
+            TenantId = tenant.Id, UserId = user.Id, TextVersion = request.KvkkVersion!,
+            Source = ConsentSource.Register, IpAddress = request.ClientIp
+        });
+
         await _db.SaveChangesAsync(ct);
 
         // Hesap açıldı: e-posta sunucusu yanıt vermezse kayıt bozulmasın, panelden yeniden gönderilir.

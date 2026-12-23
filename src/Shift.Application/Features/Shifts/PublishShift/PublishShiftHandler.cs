@@ -49,7 +49,7 @@ public class PublishShiftHandler
             {
                 UserId = shift.UserId.Value,
                 Type = NotificationType.ShiftPublished,
-                Message = "Bir vardiyanız yayınlandı.",
+                Message = $"Yeni vardiyan: {DateText.Shift(shift.StartTime, shift.EndTime)}.",
                 RelatedEntityId = shift.Id,   // hangi vardiya
                 IsRead = false
             });

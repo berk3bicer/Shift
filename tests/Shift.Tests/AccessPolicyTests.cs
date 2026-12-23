@@ -18,6 +18,7 @@ using Shift.Application.Features.ChecklistRuns.List;
 using Shift.Application.Features.ChecklistRuns.Start;
 using Shift.Application.Features.Checklists.Create;
 using Shift.Application.Features.Overtime.Approvals;
+using Shift.Application.Features.Overtime.Mine;
 using Shift.Application.Features.Overtime.Records.List;
 using Shift.Application.Features.Overtime.Summary;
 using Shift.Application.Features.OvertimeSettings.Get;
@@ -186,9 +187,12 @@ public class AccessPolicyTests
     public async Task Izin_Karari_Hiyerarsiye_Uyar(string decider, string requester, bool allowed)
     {
         var w = await SetupAsync();
-        var cmd = new DecideTimeOffCommand((await Leave(w, requester)).Id, TimeOffDecision.Approve, null);
+        var leave = (await Leave(w, requester)).Id;
+        var decide = new DecideTimeOffCommand(leave, TimeOffDecision.Approve, null);
+        var cancel = new Shift.Application.Features.TimeOff.Cancel.CancelTimeOffCommand(leave); // iptal de aynı kurala bağlı
         w.As(decider);
-        if (allowed) await w.Check(cmd); else await w.Denied(cmd);
+        if (allowed) { await w.Check(decide); await w.Check(cancel); }
+        else { await w.Denied(decide); await w.Denied(cancel); }
     }
 
     [Fact]
@@ -201,6 +205,22 @@ public class AccessPolicyTests
         Assert.Equal(["kidemli", "personel"], await Names("yonetici"));
         Assert.Equal(["personelB"], await Names("yoneticiB"));
         Assert.Equal(5, (await Names("sahip")).Length);
+    }
+
+    [Fact]
+    public async Task Onayli_Izinler_Gun_Araligina_Ve_Kapsama_Gore_Gelir()
+    {
+        var w = await SetupAsync();
+        foreach (var who in new[] { "yonetici2", "personel", "personelB" }) await Leave(w, who);
+        var leaves = await w.Db.TimeOffRequests.ToListAsync();
+        async Task<string[]> Names(string who, int shift = 0) => (await new Shift.Application.Features.TimeOff.Approved.ApprovedTimeOffHandler(w.Db, w.As(who).Cu)
+            .Handle(new(leaves[0].EndDate.AddDays(shift), leaves[0].EndDate.AddDays(shift + 6)), default)).Select(r => r.UserFullName).Order().ToArray();
+        Assert.Empty(await Names("sahip")); // bekleyen talep izin sayılmaz
+        leaves.ForEach(l => l.Status = TimeOffStatus.Approved);
+        await w.Db.SaveChangesAsync();
+        Assert.Equal(3, (await Names("sahip")).Length);
+        Assert.Equal(["personel"], await Names("yonetici"));
+        Assert.Empty(await Names("sahip", 1)); // aralıktan önce biten
     }
 
     [Theory]
@@ -350,6 +370,7 @@ public class AccessPolicyTests
         await w.Check(new GetOvertimeSettingsQuery());
         await w.Check(new ListTimeClocksQuery(false, w.A, null, null));
         await w.Denied(new PendingTimeOffQuery());
+        await w.Denied(new Shift.Application.Features.TimeOff.Approved.ApprovedTimeOffQuery(new(2026, 1, 1), new(2026, 1, 7)));
         await w.Denied(new ListOvertimeRecordsQuery(null, null, null));
         await w.Denied(new CreateStaffCommand("Yeni", "yeni@x.com", RoleType.Staff, w.A, null));
         Assert.All(await new ListStaffHandler(w.Db, w.Cu).Handle(new(), default), s => Assert.Null(s.HourlyRateOverride));
@@ -563,5 +584,19 @@ public class AccessPolicyTests
         await w.Denied(new PulseWeekQuery(w.B, today));
         await w.Denied(new UpdatePulseSettingsCommand(false, false));
         await w.As("sahip").Check(new UpdatePulseSettingsCommand(false, false));
+    }
+
+    [Fact]
+    public async Task Kazanc_Gorunurlugunu_Yalniz_Sahip_Degistirir_Kendi_Saatini_Herkes_Gorur()
+    {
+        var w = await SetupAsync();
+        foreach (var who in new[] { "personel", "kidemli", "yonetici" })
+        {
+            w.As(who);
+            await w.Check(new MyHoursQuery(null));
+            await w.Denied(new UpdatePayVisibilityCommand(false));
+        }
+        await w.As("personel").Denied(new GetPayVisibilityQuery());
+        await w.As("sahip").Check(new UpdatePayVisibilityCommand(false));
     }
 }

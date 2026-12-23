@@ -106,7 +106,7 @@ export default function RegisterPage() {
             controlSize="lg"
             value={businessName}
             onChange={(e) => setBusinessName(e.target.value)}
-            placeholder="Berke Kahve"
+            placeholder="Köşe Kahve"
           />
         </Field>
 
@@ -135,7 +135,7 @@ export default function RegisterPage() {
             controlSize="lg"
             value={fullName}
             onChange={(e) => setFullName(e.target.value)}
-            placeholder="Berke Biçer"
+            placeholder="Elif Şahin"
           />
         </Field>
 

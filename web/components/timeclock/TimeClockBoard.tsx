@@ -164,7 +164,8 @@ export default function TimeClockBoard({
                 QR okut
               </Button>
             ) : (
-              <>
+              // Telefonda ilk satırda yan yana dururlar.
+              <div className="flex gap-2 max-sm:order-first max-sm:w-full max-sm:*:flex-1">
                 <Button
                   type="button"
                   variant="success"
@@ -185,7 +186,7 @@ export default function TimeClockBoard({
                 >
                   Çıkış yap
                 </Button>
-              </>
+              </div>
             )}
           </>
         }

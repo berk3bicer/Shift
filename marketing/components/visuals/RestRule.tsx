@@ -16,9 +16,9 @@ export default function RestRule() {
   const ok = rest >= 11;
 
   const pick = (label: string, list: number[], value: number, set: (n: number) => void) => (
-    <fieldset>
+    <fieldset className="min-w-0">
       <legend className="text-sm font-semibold text-espresso">{label}</legend>
-      <div className={clsx("mt-2 grid gap-1.5 sm:flex", list.length === 5 ? "grid-cols-5" : "grid-cols-3")}>
+      <div className={clsx("mt-2 grid gap-1.5 sm:flex sm:flex-wrap", list.length === 5 ? "grid-cols-5" : "grid-cols-3")}>
         {list.map((h) => (
           <button
             key={h}

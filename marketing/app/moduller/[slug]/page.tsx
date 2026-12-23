@@ -127,12 +127,12 @@ export default async function ModuleDetailPage({ params }: { params: Promise<{ s
 
       <Section>
         <SectionHeading title={mod.phase ? "Neler geliyor?" : "Neler var?"} />
-        <ul className="mt-8 grid gap-2 sm:mt-10 sm:grid-cols-2 sm:gap-3 lg:grid-cols-3">
+        <ul className="mt-8 grid sm:mt-12 sm:grid-cols-2 sm:gap-x-10 sm:gap-y-4 lg:grid-cols-3 lg:gap-x-14">
           {mod.features.map((f) => (
             <li
               key={f.title}
               data-rise
-              className="lift rounded-3xl bg-foam p-5 sm:p-8"
+              className="border-t border-line-strong py-5 sm:pb-8 sm:pt-6"
             >
               <h3 className="font-display text-h3 text-espresso">{f.title}</h3>
               <p className="mt-2 max-w-[62ch] text-base text-muted">{f.desc}</p>

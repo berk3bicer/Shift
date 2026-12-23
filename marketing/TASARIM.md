@@ -140,3 +140,9 @@ Görsel kontrol: Browser paneli ekran dışı bölümleri basmayabilir → böl�
 - **Yazı tipleri:** Inter yalnız ağırlık ekseniyle, Bricolage ağırlık + `opsz` ile iner (toplam 237 KB). Yeni eksen ekleme;
   Inter'in büyük boy harf aralığı `--text-*--letter-spacing` ile ayarlıdır.
 - **Bitti demeden:** 320, 390, 430, 844×390 ve masaüstü 1440'ta taşma ve kesik yazı yok; masaüstü değişmemiş.
+
+### v5.5 küçük düzeltmeler (2026-12-23)
+- Zeminli (`bg-foam`) bölüm ip cümlesine yapışmaz: boşluk kutunun dışındadır (`.flow .thread + div:has(> section.bg-foam)`).
+- Fiyat kartında yalnız rakam ve "TL/ay" yazar; "şube başına" bir kez, başlığın altında söylenir.
+- SSS geniş ekranda iki sütun: başlık solda sabit, sorular sağda. Modül sayfasında özellikler kart değil, çizgili listedir.
+- Footer'da modül listesi geniş ekranda iki sütuna bölünür.

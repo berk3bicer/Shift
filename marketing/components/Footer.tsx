@@ -1,4 +1,5 @@
 import Link from "next/link";
+import clsx from "clsx";
 import { MODULE_PAGES } from "@/lib/modules";
 import { LOGIN_URL, REGISTER_URL } from "@/lib/config";
 import { LEGAL, LEGAL_READY } from "@/lib/legal";
@@ -11,7 +12,7 @@ export default function Footer() {
     <footer className="stage px-2 pb-2 text-milk sm:px-3 sm:pb-3">
       <div className="rounded-[1.75rem] bg-night sm:rounded-[2.5rem]">
         <div className="mx-auto w-full max-w-[1200px] px-5 py-10 sm:px-8 sm:py-16">
-          <div className="grid gap-10 lg:grid-cols-[1.4fr_2fr]">
+          <div className="grid gap-10 lg:grid-cols-[1fr_2.4fr]">
             <div className="max-w-xs">
               <Link href="/" className="inline-flex min-h-11 items-center gap-2" aria-label="Shiftle ana sayfa">
                 <ShiftleMark className="h-8 w-8" variant="onDark" />
@@ -21,8 +22,8 @@ export default function Footer() {
                 Kafe ve restoran ekibin için vardiya, görev ve mesai tek yerde.
               </p>
             </div>
-            <nav aria-label="Alt menü" className="grid grid-cols-2 gap-x-5 gap-y-8 sm:grid-cols-3 sm:gap-8 [&>:first-child]:row-span-2 sm:[&>:first-child]:row-span-1">
-              <Col title="Modüller" links={MODULE_PAGES.map((m) => [m.name, `/moduller/${m.slug}`])} />
+            <nav aria-label="Alt menü" className="grid grid-cols-2 gap-x-5 gap-y-8 sm:grid-cols-4 sm:gap-8 [&>:first-child]:row-span-2 sm:[&>:first-child]:col-span-2 sm:[&>:first-child]:row-span-1">
+              <Col wide title="Modüller" links={MODULE_PAGES.map((m) => [m.name, `/moduller/${m.slug}`])} />
               <Col
                 title="Shiftle"
                 links={[
@@ -60,11 +61,12 @@ export default function Footer() {
   );
 }
 
-function Col({ title, links }: { title: string; links: string[][] }) {
+// `wide`: uzun liste geniş ekranda iki sütuna bölünür.
+function Col({ title, links, wide = false }: { title: string; links: string[][]; wide?: boolean }) {
   return (
     <div>
       <h3 className="text-[0.9375rem] font-semibold text-milk">{title}</h3>
-      <ul className="mt-2 sm:mt-4 sm:space-y-2.5">
+      <ul className={clsx("mt-2 sm:mt-4", wide ? "sm:columns-2 sm:gap-8 sm:[&>li]:break-inside-avoid sm:[&>li]:pb-2.5" : "sm:space-y-2.5")}>
         {links.map(([label, href]) => (
           <li key={href}>
             {/* Telefonda 44px dokunma alanı. */}

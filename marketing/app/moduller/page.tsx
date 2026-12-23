@@ -1,6 +1,7 @@
 import ModulesBoard from "@/components/openings/ModulesBoard";
 import type { Metadata } from "next";
 import Link from "next/link";
+import clsx from "clsx";
 import { MODULE_PAGES, ROADMAP_MODULES, phaseLabel } from "@/lib/modules";
 import { Section, SectionHeading } from "@/components/ui";
 import NextUp from "@/components/openings/NextUp";
@@ -61,11 +62,14 @@ export default function ModulesIndexPage() {
       <Section className="pt-0 sm:pt-0">
         <SectionHeading title="Her birinin içi" />
         <ul className="mt-8 grid grid-cols-2 gap-2 sm:mt-10 sm:gap-4 lg:grid-cols-3">
-          {MODULE_PAGES.map((m) => (
-            <li key={m.slug} data-rise>
-              <Link href={`/moduller/${m.slug}`} className="card-tap group flex h-full flex-col rounded-3xl p-2 sm:p-3">
+          {MODULE_PAGES.map((m, i) => {
+            // Üç sütunda son satırda tek kalan kart satırı doldurur.
+            const alone = i === MODULE_PAGES.length - 1 && i % 3 === 0;
+            return (
+            <li key={m.slug} data-rise className={clsx(alone && "lg:col-span-3")}>
+              <Link href={`/moduller/${m.slug}`} className={clsx("card-tap group flex h-full flex-col rounded-3xl p-2 sm:p-3", alone && "lg:grid lg:grid-cols-3 lg:items-center lg:gap-4")}>
                 <MiniVisual slug={m.slug} />
-                <div className="flex flex-1 items-start justify-between gap-3 px-1.5 pb-2 pt-3 sm:items-end sm:px-2 sm:pt-4">
+                <div className={clsx("flex flex-1 items-start justify-between gap-3 px-1.5 pb-2 pt-3 sm:items-end sm:px-2 sm:pt-4", alone && "lg:col-span-2 lg:pr-4")}>
                   <span>
                     <span className="block font-display text-lg font-bold leading-tight text-espresso sm:text-h3">{m.name}</span>
                     <span className="mt-1 block text-sm text-muted sm:text-base">{m.short}</span>
@@ -77,7 +81,8 @@ export default function ModulesIndexPage() {
                 </div>
               </Link>
             </li>
-          ))}
+            );
+          })}
         </ul>
       </Section>
 

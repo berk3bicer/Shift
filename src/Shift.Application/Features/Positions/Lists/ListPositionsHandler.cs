@@ -2,7 +2,6 @@ using MediatR;
 using Microsoft.EntityFrameworkCore;
 using Shift.Application.Common.Authorization;
 using Shift.Application.Common.Interfaces;
-using Shift.Domain.Entities;
 
 namespace Shift.Application.Features.Positions.List;
 
@@ -20,7 +19,7 @@ public class ListPositionsHandler : IRequestHandler<ListPositionsQuery, IReadOnl
     public async Task<IReadOnlyList<PositionDto>> Handle(ListPositionsQuery request, CancellationToken ct)
     {
         var me = await AccessScope.LoadAsync(_db, _currentUser, ct);
-        var seesRates = me.AtLeast(RoleType.Manager); // kıdemli ücretleri görmez
+        var seesRates = me.SeesPay;
         return await _db.Positions
             .OrderBy(p => p.Name)
             .Select(p => new PositionDto(

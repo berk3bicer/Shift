@@ -27,6 +27,13 @@ public class LocalFileStorage : IFileStorage
     public Task<string> CreateDownloadUrlAsync(string key, CancellationToken ct)
         => Task.FromResult(BuildSignedUrl(key, Read));
 
+    public Task DeleteAsync(string key, CancellationToken ct)
+    {
+        var path = ResolvePath(key);
+        if (File.Exists(path)) File.Delete(path);
+        return Task.CompletedTask;
+    }
+
     // ── Mock ucunun (FilesController) kullandığı yardımcılar ──
 
     // İmza yöntemi de kapsar: fotoğrafı görme bağlantısı üstüne yazmaya yaramaz.

@@ -26,6 +26,9 @@ public class ResendInviteHandler : IRequestHandler<ResendInviteCommand>
         if (user.IsActive)
             throw new InvalidOperationException("Kullanıcı zaten aktif, davet gerekmez.");
 
+        if (user.ErasedAt != null)
+            throw new InvalidOperationException("Bu kişinin bilgileri silindi. Yeni bir davet gönder.");
+
         await _invites.SendInviteAsync(user, ct);
     }
 }

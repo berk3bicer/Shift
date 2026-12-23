@@ -3,6 +3,7 @@ using MediatR;
 using Microsoft.EntityFrameworkCore;
 using Shift.Application.Common.Authorization;
 using Shift.Application.Common.Interfaces;
+using Shift.Application.Common.Services;
 using Shift.Domain.Entities;
 
 namespace Shift.Application.Features.Pulse;
@@ -45,9 +46,8 @@ public class MyPulseHandlers : IRequestHandler<MyPulseQuery, MyPulseDto?>, IRequ
 
         var owners = await NamesAsync(_db.Users.Where(u => u.IsActive
             && _db.UserRoles.Any(r => r.UserId == u.Id && r.Role.Type == RoleType.Owner)), ct);
-        var managers = me.AtLeast(RoleType.Manager) ? [] : await NamesAsync(_db.Users.Where(u => u.IsActive
-            && _db.UserBranches.Any(b => b.UserId == u.Id && b.BranchId == last.BranchId)
-            && _db.UserRoles.Any(r => r.UserId == u.Id && r.Role.Type == RoleType.Manager)
+        var holders = Notifier.Holders(_db, [last.BranchId], Permission.Pulse);
+        var managers = me.UnderOwner ? [] : await NamesAsync(_db.Users.Where(u => u.IsActive && u.Id != me.UserId && holders.Contains(u.Id)
             && !_db.UserRoles.Any(r => r.UserId == u.Id && r.Role.Type == RoleType.Owner)), ct);
         var given = await _db.ShiftPulses.Where(p => p.TimeClockId == last.ClockId)
             .Select(p => new { p.Score, p.Comment, p.OwnerOnly }).FirstOrDefaultAsync(ct);
@@ -71,7 +71,7 @@ public class MyPulseHandlers : IRequestHandler<MyPulseQuery, MyPulseDto?>, IRequ
         pulse.Score = request.Score;
         pulse.Comment = string.IsNullOrWhiteSpace(request.Comment) ? null : request.Comment.Trim();
         // Yöneticinin cevabını eşit seviyedeki yönetici görmez; rolü sonradan değişse de öyle kalsın.
-        pulse.OwnerOnly = request.OwnerOnly || me.AtLeast(RoleType.Manager);
+        pulse.OwnerOnly = request.OwnerOnly || me.UnderOwner;
         await _db.SaveChangesAsync(ct);
     }
 

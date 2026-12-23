@@ -33,6 +33,7 @@ public static class DependencyInjection
 
         services.AddScoped<IShiftDbContext>(sp => sp.GetRequiredService<ShiftDbContext>());
         services.AddScoped<ITenantLock, TenantLock>();
+        services.AddScoped<TenantEraser>();
 
         services.AddScoped<IJwtTokenGenerator, JwtTokenGenerator>();
 

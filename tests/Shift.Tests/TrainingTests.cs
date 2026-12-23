@@ -48,11 +48,12 @@ public class TrainingTests
     }
 
     private FakeCurrentUserProvider As(Guid u) => new() { CurrentUserId = u };
+    private readonly FakeFileStorage _files = new();
     private TrainingHandlers H(Guid u) => new(_db, As(u), new FakeFileStorage());
     private Task Allow(Guid u, object request) => new AccessPolicy(_db, As(u)).CheckAsync(request, default);
     private Task<ForbiddenAccessException> Denied(Guid u, object request) => Assert.ThrowsAsync<ForbiddenAccessException>(() => Allow(u, request));
     private Task<Guid> Card(string title = "Espresso", Guid? position = null, bool needed = false, Guid? branch = null, int? day = null, Guid? id = null)
-        => new TrainingCardHandlers(_db).Handle(new SaveTrainingCardCommand(id, branch, position, title, ["Isıt", " ", " Çek\nbak "], null, day, needed), default);
+        => new TrainingCardHandlers(_db, _files).Handle(new SaveTrainingCardCommand(id, branch, position, title, ["Isıt", " ", " Çek\nbak "], null, day, needed), default);
     private async Task Approve(Guid by, Guid card, Guid user, bool approved = true)
     {
         await Allow(by, new ApproveTrainingCommand(card, user, approved));
@@ -83,7 +84,7 @@ public class TrainingTests
         Assert.Equal(["Isıt", "Çek bak"], board.Cards[0].Steps);
 
         await Card("Kasa açılışı", id: first);
-        await new TrainingCardHandlers(_db).Handle(new DeleteTrainingCardCommand(first), default);
+        await new TrainingCardHandlers(_db, _files).Handle(new DeleteTrainingCardCommand(first), default);
         Assert.Equal(2, (await H(_manager).Handle(new TrainingBoardQuery(_branch), default)).Cards.Count);
         await Assert.ThrowsAsync<InvalidOperationException>(() => Card(id: first));
         await Assert.ThrowsAsync<InvalidOperationException>(() => Ready(_ayse, first));
@@ -228,7 +229,8 @@ public class TrainingTests
         await Assert.ThrowsAsync<InvalidOperationException>(Add);
         var photos = (await H(_manager).Handle(new TrainingBoardQuery(_branch), default)).Cards.Single().Photos;
         Assert.Equal(4, photos.Count);
-        await new TrainingCardHandlers(_db).Handle(new DeleteTrainingPhotoCommand(photos[0].Id), default);
+        await new TrainingCardHandlers(_db, _files).Handle(new DeleteTrainingPhotoCommand(photos[0].Id), default);
+        Assert.Single(_files.Deleted); // dosyanın kendisi de silinir
         await Add();
     }
 

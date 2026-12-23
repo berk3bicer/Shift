@@ -23,7 +23,7 @@ public class ListOvertimeRecordsHandler
         // Global filter zaten tenant izolasyonunu sağlıyor. Buradaki filtreler
         // opsiyonel daraltma. Join ile personel adını alıyoruz (liste okunabilirliği).
         var me = await AccessScope.LoadAsync(_db, _currentUser, ct);
-        var visible = me.VisibleUserIds(_db);
+        var visible = me.PayUserIds(_db);
         var query = _db.OvertimeRecords.Where(o => visible.Contains(o.UserId));
 
         if (request.UserId is { } uid)

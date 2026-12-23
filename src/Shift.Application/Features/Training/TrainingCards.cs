@@ -71,8 +71,13 @@ public class TrainingCardHandlers :
     IRequestHandler<SaveTrainingCardCommand, Guid>, IRequestHandler<DeleteTrainingCardCommand>, IRequestHandler<DeleteTrainingPhotoCommand>
 {
     private readonly IShiftDbContext _db;
+    private readonly IFileStorage _storage;
 
-    public TrainingCardHandlers(IShiftDbContext db) => _db = db;
+    public TrainingCardHandlers(IShiftDbContext db, IFileStorage storage)
+    {
+        _db = db;
+        _storage = storage;
+    }
 
     public async Task<Guid> Handle(SaveTrainingCardCommand r, CancellationToken ct)
     {
@@ -108,5 +113,6 @@ public class TrainingCardHandlers :
         if (photo is null) return;
         _db.Attachments.Remove(photo);
         await _db.SaveChangesAsync(ct);
+        await _storage.DeleteAsync(photo.StorageKey, ct);
     }
 }

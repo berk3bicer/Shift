@@ -56,7 +56,7 @@ public class CreateStaffTests
 
         var result = await Handler(db, email).Handle(
             new CreateStaffCommand("Ayşe Yılmaz", "ayse@kafe.com",
-                RoleType.Staff, branchId, position.Id),
+                RoleType.Staff, [branchId], position.Id),
             CancellationToken.None);
 
         var user = await db.Users.FirstAsync(u => u.Id == result.UserId);
@@ -77,7 +77,7 @@ public class CreateStaffTests
 
         var result = await Handler(db, email).Handle(
             new CreateStaffCommand("Mehmet Demir", "mehmet@kafe.com",
-                RoleType.Staff, branchId, null),
+                RoleType.Staff, [branchId], null),
             CancellationToken.None);
 
         var token = await db.OneTimeTokens.SingleAsync(t => t.UserId == result.UserId);
@@ -101,7 +101,7 @@ public class CreateStaffTests
 
         await Handler(db, new FakeEmailSender()).Handle(
             new CreateStaffCommand("Zeynep Kaya", "zeynep@kafe.com",
-                RoleType.Staff, branchId, null),
+                RoleType.Staff, [branchId], null),
             CancellationToken.None);
 
         Assert.Equal(before, await db.Tenants.IgnoreQueryFilters().CountAsync());
@@ -113,7 +113,7 @@ public class CreateStaffTests
     {
         var (db, _, branchId) = await SetupAsync();
         var cmd = new CreateStaffCommand("Zeynep Kaya", "zeynep@kafe.com",
-            RoleType.Staff, branchId, null);
+            RoleType.Staff, [branchId], null);
         await Handler(db, new FakeEmailSender()).Handle(cmd, CancellationToken.None);
 
         await Assert.ThrowsAsync<InvalidOperationException>(() =>
@@ -130,7 +130,7 @@ public class CreateStaffTests
         await Assert.ThrowsAsync<InvalidOperationException>(() =>
             Handler(db, email).Handle(
                 new CreateStaffCommand("Can Öztürk", "can@kafe.com",
-                    RoleType.Staff, Guid.NewGuid(), null),
+                    RoleType.Staff, [Guid.NewGuid()], null),
                 CancellationToken.None));
 
         Assert.Empty(email.Sent);

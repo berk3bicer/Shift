@@ -41,6 +41,7 @@ const OWNER = {
   fullName: "Nazlı Vural",
   email: "demo@vitrinkahve.example",
   password: "Vitrin1234",
+  termsAccepted: true,
   kvkkVersion: readFileSync(new URL("../src/Shift.Application/Common/Services/KvkkText.cs", import.meta.url), "utf8").match(/Version = "([^"]+)"/)[1],
 };
 
@@ -273,7 +274,7 @@ async function main() {
         fullName: s.fullName,
         email: s.email,
         role: s.role,
-        branchId: branch.id,
+        branchIds: [branch.id],
         positionId: posByName.get(s.position),
       });
       if (!r.ok) throw new Error(`Personel '${s.fullName}' eklenemedi: ${r.status} ${JSON.stringify(r.data)}`);

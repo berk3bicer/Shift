@@ -49,7 +49,7 @@ public class CreateShiftNoteHandler
         var head = string.Join(", ", new[] { NoteRules.Label(note.Category), subject }.Where(x => x is not null));
         // Yöneticilere özel notun içeriği telefonun kilit ekranına düşmesin.
         var text = note.ManagersOnly ? string.Join(", ", new[] { head, "yöneticilere özel" }.Where(x => x != "")) : string.Join(". ", new[] { head, preview }.Where(x => x != ""));
-        await Notifier.AddToManagersAsync(_db, request.BranchId, author, NotificationType.ShiftNoteAdded,
+        await Notifier.AddToManagersAsync(_db, request.BranchId, author, Permission.ManagerNotes, NotificationType.ShiftNoteAdded,
             $"{authorName ?? "Biri"} vardiya defterine not yazdı: {text}", note.Id, ct);
         await _db.SaveChangesAsync(ct);
 

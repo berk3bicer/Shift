@@ -380,7 +380,7 @@ public class AuditFixTests
         var mail = new FakeEmailSender();
 
         await new CreateStaffHandler(c.Db, new InvitationService(c.Db, mail, new AppUrlOptions("http://x")))
-            .Handle(new("<a href=x>Ali</a>", "z@x.com", RoleType.Staff, c.Branch, null), default);
+            .Handle(new("<a href=x>Ali</a>", "z@x.com", RoleType.Staff, [c.Branch], null), default);
 
         var sent = Assert.Single(mail.Sent);
         Assert.StartsWith("Bizim", sent.Subject);

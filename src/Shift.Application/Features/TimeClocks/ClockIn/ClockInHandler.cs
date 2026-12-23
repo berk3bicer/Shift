@@ -96,49 +96,12 @@ public class ClockInHandler : IRequestHandler<ClockInCommand, ClockInResult>
         return new ClockInResult(timeClock.Id, timeClock.CheckInTime, isLate);
     }
 
-    // Geç giriş bildirimini alacak yöneticileri bulur ve Notification ekler.
-    // Hedef: (a) bu şubeye atanmış Manager'lar (UserBranch üzerinden)
-    //        (b) tüm Owner'lar (Owner UserBranch'te yok — kapsamı tüm tenant).
+    // Hedef: şubede puantaja bakanlar ve sahipler; geç gelenin kendisine gitmez.
     private async Task NotifyManagersAsync(
         Guid branchId, Guid lateUserId, DateTime shiftStart, DateTime now, CancellationToken ct)
     {
         var name = await _db.Users.Where(u => u.Id == lateUserId).Select(u => u.FullName).FirstOrDefaultAsync(ct);
-        var message = $"{name} {shiftStart:HH:mm} vardiyasına {(int)(now - shiftStart).TotalMinutes} dakika geç girdi.";
-
-        // (a) Bu şubedeki Manager rolüne sahip kullanıcı id'leri.
-        var branchManagerIds = await _db.UserBranches
-            .Where(ub => ub.BranchId == branchId)
-            .Join(_db.UserRoles, ub => ub.UserId, ur => ur.UserId,
-                  (ub, ur) => new { ub.UserId, ur.Role.Type })
-            .Where(x => x.Type == RoleType.Manager)
-            .Select(x => x.UserId)
-            .Distinct()
-            .ToListAsync(ct);
-
-        // (b) Tüm Owner kullanıcı id'leri (şube bağımsız).
-        var ownerIds = await _db.UserRoles
-            .Where(ur => ur.Role.Type == RoleType.Owner)
-            .Select(ur => ur.UserId)
-            .Distinct()
-            .ToListAsync(ct);
-
-        // Birleştir, tekilleştir, geç gelen kişinin kendisini çıkar
-        // (kişi hem geç gelen hem owner olabilir — kendine bildirim gitmesin).
-        var targetIds = branchManagerIds
-            .Union(ownerIds)
-            .Where(id => id != lateUserId)
-            .ToList();
-
-        foreach (var managerId in targetIds)
-        {
-            _db.Notifications.Add(new Notification
-            {
-                UserId = managerId,
-                Type = NotificationType.LateClockIn,
-                Message = message,
-                RelatedEntityId = lateUserId,   // hangi personel
-                IsRead = false
-            });
-        }
+        await Notifier.AddToManagersAsync(_db, branchId, lateUserId, Permission.TimeClock, NotificationType.LateClockIn,
+            $"{name} {shiftStart:HH:mm} vardiyasına {(int)(now - shiftStart).TotalMinutes} dakika geç girdi.", lateUserId, ct);
     }
 }

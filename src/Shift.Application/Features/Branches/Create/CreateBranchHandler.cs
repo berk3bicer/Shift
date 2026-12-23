@@ -34,6 +34,9 @@ public class CreateBranchHandler : IRequestHandler<CreateBranchCommand, CreateBr
         };
 
         _db.Branches.Add(branch);
+        // "Bütün şubeler" yetkisi olanlar yeni şubeyi de görür.
+        foreach (var userId in await _db.Users.Where(u => u.AllBranches && u.ErasedAt == null).Select(u => u.Id).ToListAsync(ct))
+            _db.UserBranches.Add(new UserBranch { UserId = userId, BranchId = branch.Id });
         await _db.SaveChangesAsync(ct);
 
         return new CreateBranchResult(branch.Id);

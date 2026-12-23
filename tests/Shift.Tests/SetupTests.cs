@@ -133,8 +133,8 @@ public class SetupTests
         Assert.NotNull(await login.Handle(new LoginCommand(" eski@kafe.COM ", "Parola123"), default));
 
         var create = new CreateStaffHandler(_db, Invites());
-        await Assert.ThrowsAsync<InvalidOperationException>(() => create.Handle(new CreateStaffCommand("E", "ESKI@kafe.com", RoleType.Staff, _branch, null), default));
-        var id = (await create.Handle(new CreateStaffCommand("Yeni", "Yeni@Kafe.com", RoleType.Staff, _branch, null), default)).UserId;
+        await Assert.ThrowsAsync<InvalidOperationException>(() => create.Handle(new CreateStaffCommand("E", "ESKI@kafe.com", RoleType.Staff, [_branch], null), default));
+        var id = (await create.Handle(new CreateStaffCommand("Yeni", "Yeni@Kafe.com", RoleType.Staff, [_branch], null), default)).UserId;
         Assert.Equal("yeni@kafe.com", (await _db.Users.FindAsync(id))!.Email);
     }
 

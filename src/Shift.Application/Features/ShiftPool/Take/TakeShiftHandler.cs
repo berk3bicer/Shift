@@ -78,8 +78,8 @@ public class TakeShiftHandler : IRequestHandler<TakeShiftCommand, ShiftSwapDto>
             shift.Status = ShiftStatus.Filled;
             shift.UpdatedAt = DateTime.UtcNow;
 
-            await ShiftPoolNotifications.NotifyBranchManagersAsync(
-                _db, shift.BranchId, userId.Value,
+            await Notifier.AddToManagersAsync(
+                _db, shift.BranchId, userId.Value, Permission.ShiftRequests,
                 NotificationType.ShiftTaken, $"{caller.FullName} {when} vardiyasını havuzdan aldı.",
                 shift.Id, ct);
         }
@@ -88,7 +88,7 @@ public class TakeShiftHandler : IRequestHandler<TakeShiftCommand, ShiftSwapDto>
             // ApprovalRequired: Shift DEĞİŞMEZ, yönetici onaylayana kadar eski sahibinde/açık kalır.
             await Notifier.AddToApproversAsync(
                 _db, [shift.BranchId], [userId.Value],
-                NotificationType.ShiftPoolActionRequested,
+                Permission.ShiftRequests, NotificationType.ShiftPoolActionRequested,
                 $"{caller.FullName} {when} vardiyasını almak istiyor.",
                 swap.Id, ct);
         }

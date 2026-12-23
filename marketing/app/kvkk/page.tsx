@@ -13,6 +13,12 @@ import CtaBand from "@/components/CtaBand";
 // İki-marka kuralı: metinde hiçbir üçüncü firma adı geçmez (barındırma dahil). Barındırma henüz
 // seçilmedi: seçilince [BARINDIRMA KONUMU] doldurulur, firma adı verilmez.
 
+// Panel, kişinin hangi sürümü onayladığını saklar. SECTIONS değişince bu tarihi, web/lib/kvkk.ts ve
+// KvkkText.cs ile birlikte artır; web testleri ("kvkk:") unutulanı yakalar.
+const KVKK_VERSION = "2026-12-23";
+const VERSION_LABEL = new Intl.DateTimeFormat("tr-TR", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" })
+  .format(new Date(KVKK_VERSION));
+
 export const metadata: Metadata = {
   title: "KVKK Aydınlatma Metni — Shiftle",
   description:
@@ -64,7 +70,7 @@ const SECTIONS: { title: string; body: React.ReactNode }[] = [
         </li>
         <li>
           <strong>İşlem güvenliği verileri:</strong> IP adresi, oturum kayıtları, sistem giriş
-          kayıtları
+          kayıtları, bu metni onayladığınız tarih ve metnin sürümü
         </li>
       </ul>
     ),
@@ -157,6 +163,7 @@ export default function KvkkPage() {
             6698 sayılı Kişisel Verilerin Korunması Kanunu m.10 kapsamında, Shiftle platformunu
             kullanan işletme sahipleri ve çalışanlarına yönelik aydınlatma metnidir.
           </p>
+          <p className="mt-3 text-base text-muted">Metnin sürümü: {VERSION_LABEL}</p>
         </header>
 
         {/* Avukat onayı sonrası Berke tarafından kaldırılacak görünür taslak notu. */}

@@ -69,8 +69,7 @@ public class StaffController : ControllerBase
     [HttpPatch("{id:guid}/deactivate")]
     public async Task<IActionResult> Deactivate(Guid id)
     {
-        await _mediator.Send(new DeactivateStaffCommand(id));
-        return Ok(new { message = "Personel pasifleştirildi." });
+        return Ok(await _mediator.Send(new DeactivateStaffCommand(id)));
     }
 
     // Pozisyon değiştir (null = pozisyonsuz).

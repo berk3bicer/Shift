@@ -93,6 +93,11 @@ export function TenantModal({ tenant, onClose }: { tenant: AdminTenantDto; onClo
             <Badge tone={badge.tone}>{badge.label}</Badge>
             <span>Bitiş {formatInstantDate(tenant.status.endsAt)}</span>
             <span className="text-muted">Aylık {formatMoney(tenant.monthly)}</span>
+            <span className="text-muted">
+              {tenant.kvkkAcceptedAt
+                ? `KVKK onayı ${formatInstantDate(tenant.kvkkAcceptedAt)}, metin sürümü ${tenant.kvkkVersion}`
+                : "KVKK onay kaydı yok"}
+            </span>
           </div>
           <SegmentedControl
             label="Bölüm"

@@ -20,7 +20,7 @@ export const metadata: Metadata = {
   description: "Shiftle operasyon platformu",
   // manifest link'ini Next, app/manifest.ts konvansiyonundan otomatik ekler.
   appleWebApp: { capable: true, statusBarStyle: "default", title: "Shiftle" },
-  icons: { apple: "/icon-192x192.png" },
+  icons: { apple: "/apple-touch-icon.png" },
 };
 
 export const viewport: Viewport = {

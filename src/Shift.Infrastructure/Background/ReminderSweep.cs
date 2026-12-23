@@ -11,7 +11,7 @@ namespace Shift.Infrastructure.Background;
 // Otomatik (zamana bağlı) bildirimler. Oturum/tenant bağlamı yok → tüm sorgular
 // IgnoreQueryFilters, her kayıtta TenantId AÇIKÇA yazılır. Aynı olay için ikinci kez
 // bildirim üretilmez (RelatedEntityId + Type ile tekrar kontrolü).
-//   • ShiftReminder  : vardiya başlangıcına ≤60 dk kala → personele
+//   • ShiftReminder  : vardiya başlangıcına ≤60 dk kala → personele (taşınan vardiyada yeniden)
 //   • NoShow         : vardiya başlayalı ≥15 dk, giriş yok → şube yöneticilerine
 //   • ForgotClockOut : vardiya biteli ≥30 dk, çıkış yok → personele + yöneticilere
 //   • PublishReminder: yaklaşan hafta yayınlanmadı → şube yöneticilerine, hafta başına bir kez
@@ -70,14 +70,14 @@ public static class ReminderSweep
         var shifts = await db.Shifts.IgnoreQueryFilters()
             .Where(s => ShiftMatcher.Assigned.Contains(s.Status) && s.UserId != null
                      && s.StartTime > now && s.StartTime <= now.AddMinutes(ReminderLeadMinutes))
-            .Select(s => new { s.Id, s.TenantId, UserId = s.UserId!.Value, s.StartTime }).ToListAsync(ct);
+            .Select(s => new { s.Id, s.TenantId, UserId = s.UserId!.Value, s.StartTime, s.EndTime }).ToListAsync(ct);
         if (shifts.Count == 0) return 0;
-        var done = await AlreadyNotifiedAsync(db, NotificationType.ShiftReminder, shifts.Select(s => s.Id).ToList(), ct);
+        var done = await AlreadyNotifiedAsync(db, NotificationType.ShiftReminder, shifts.Select(s => TurnKey(s.Id, s.UserId, s.StartTime)).ToList(), ct);
         var n = 0;
-        foreach (var s in shifts.Where(s => !done.Contains(s.Id)))
+        foreach (var s in shifts.Where(s => !done.Contains(TurnKey(s.Id, s.UserId, s.StartTime))))
         {
             Add(db, s.TenantId, s.UserId, NotificationType.ShiftReminder,
-                $"Vardiyan {s.StartTime:HH:mm}'de başlıyor.", s.Id);
+                $"{s.StartTime:HH:mm}–{s.EndTime:HH:mm} arası çalışıyorsun.", TurnKey(s.Id, s.UserId, s.StartTime));
             n++;
         }
         return n;
@@ -96,9 +96,9 @@ public static class ReminderSweep
         var locked = (await db.Tenants.AsNoTracking().Where(t => ids.Contains(t.Id)).ToListAsync(ct))
             .Where(t => !SubscriptionRules.Of(t, DateTime.UtcNow).CanWrite).Select(t => t.Id).ToHashSet();
         shifts.RemoveAll(s => locked.Contains(s.TenantId));
-        var done = await AlreadyNotifiedAsync(db, NotificationType.NoShow, shifts.Select(s => s.Id).ToList(), ct);
+        var done = await AlreadyNotifiedAsync(db, NotificationType.NoShow, shifts.Select(s => TurnKey(s.Id, s.UserId, s.StartTime)).ToList(), ct);
         var n = 0;
-        foreach (var s in shifts.Where(s => !done.Contains(s.Id)))
+        foreach (var s in shifts.Where(s => !done.Contains(TurnKey(s.Id, s.UserId, s.StartTime))))
         {
             // Bu vardiyadan önce/sonra herhangi bir giriş yapıldıysa gelmiş say.
             var clocked = await db.TimeClocks.IgnoreQueryFilters().AnyAsync(t => t.UserId == s.UserId
@@ -112,7 +112,7 @@ public static class ReminderSweep
             foreach (var m in await ManagersAsync(db, s.TenantId, s.BranchId, ct))
             {
                 Add(db, s.TenantId, m, NotificationType.NoShow,
-                    $"{name} {s.StartTime:HH:mm} vardiyasına henüz giriş yapmadı.", s.Id);
+                    $"{name} {s.StartTime:HH:mm} vardiyasına henüz giriş yapmadı.", TurnKey(s.Id, s.UserId, s.StartTime));
                 n++;
             }
         }
@@ -317,6 +317,10 @@ public static class ReminderSweep
     // Şube + hafta (ya da belge + tarih) için her zaman aynı kimlik: aynı şey için ikinci hatırlatma gitmesin.
     private static Guid WeekKey(Guid id, DateTime day)
         => new(MD5.HashData([.. id.ToByteArray(), .. BitConverter.GetBytes(day.Ticks)]));
+
+    // Vardiya + kişi + başlangıç: vardiya taşınır ya da başkasına verilirse yeni hâli için yeniden haber gider.
+    private static Guid TurnKey(Guid shiftId, Guid userId, DateTime start)
+        => new(MD5.HashData([.. shiftId.ToByteArray(), .. userId.ToByteArray(), .. BitConverter.GetBytes(start.Ticks)]));
 
     private static async Task<int> ForgotClockOutsAsync(ShiftDbContext db, DateTime now, CancellationToken ct)
     {

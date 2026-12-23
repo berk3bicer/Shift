@@ -48,6 +48,12 @@ public class AcceptInviteHandler : IRequestHandler<AcceptInviteCommand, AcceptIn
             Notifier.Add(_db, id, NotificationType.StaffJoined,
                 $"{token.User.FullName} davetini kabul etti, artık giriş yapabilir.", token.User.Id, tenantId);
 
+        _db.ConsentRecords.Add(new ConsentRecord
+        {
+            TenantId = tenantId, UserId = token.User.Id, TextVersion = request.KvkkVersion!,
+            Source = ConsentSource.Invite, IpAddress = request.ClientIp
+        });
+
         await _db.SaveChangesAsync(ct);
 
         return new AcceptInviteResult(token.User.Email);

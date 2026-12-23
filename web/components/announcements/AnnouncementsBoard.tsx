@@ -11,6 +11,8 @@ import {
 } from "@/components/ui";
 import { formatInstant } from "@/lib/date";
 
+import { useDropQuery } from "@/lib/useDropQuery";
+
 const errMsg = (e: unknown) => (e instanceof Error ? e.message : "");
 
 export default function AnnouncementsBoard({
@@ -18,7 +20,9 @@ export default function AnnouncementsBoard({
   branch,
   currentUserId,
   canAnnounce,
+  openNew = false,
 }: {
+  openNew?: boolean; // ana sayfadaki kısayoldan gelince pencere açık başlar
   initialAnnouncements: AnnouncementDto[];
   branch: BranchDto;
   currentUserId: string;
@@ -26,7 +30,14 @@ export default function AnnouncementsBoard({
 }) {
   const router = useRouter();
   const [announcements, setAnnouncements] = useState<AnnouncementDto[]>(initialAnnouncements);
-  const [isModalOpen, setIsModalOpen] = useState(false);
+  // router.refresh() yeni liste getirir; useState(initial) güncellenmediği için elle eşitle.
+  const [seenInitial, setSeenInitial] = useState(initialAnnouncements);
+  if (seenInitial !== initialAnnouncements) {
+    setSeenInitial(initialAnnouncements);
+    setAnnouncements(initialAnnouncements);
+  }
+  const [isModalOpen, setIsModalOpen] = useState(openNew);
+  useDropQuery(openNew);
   
   // Form state
   const [title, setTitle] = useState("");
@@ -92,11 +103,11 @@ export default function AnnouncementsBoard({
   );
 
   return (
-    <div className="max-w-3xl">
+    <div>
       <PageHeader
         title="Duyurular"
         description="Ekibe duyuru gönder; herkes panelinde ve bildirimlerinde görür."
-        actions={canAnnounce ? <Button type="button" leftIcon={<Megaphone />} onClick={() => setIsModalOpen(true)}>Duyuru yayınla</Button> : undefined}
+        actions={canAnnounce && sortedAnns.length > 0 ? publishButton : undefined}
       />
 
       <div className="space-y-4">
@@ -115,22 +126,29 @@ export default function AnnouncementsBoard({
             action={canAnnounce ? publishButton : undefined}
           />
         ) : (
-          sortedAnns.map((ann) => {
-            const audience = audienceOf(ann.targetRole);
-            return (
-              <Card key={ann.id} className="p-5">
-                <h2 className="text-heading text-ink">{ann.title}</h2>
-                <div className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted">
-                  <Avatar name={ann.createdByUserName} size="xs" />
-                  <span>{ann.createdByUserName ?? "Bilinmeyen kullanıcı"}</span>
-                  <span aria-hidden="true">·</span>
-                  <span className="tabular-nums">{formatInstant(ann.createdAt)}</span>
-                  {audience && <Badge>{audience}</Badge>}
-                </div>
-                <p className="mt-3 whitespace-pre-wrap text-sm text-ink-soft">{ann.body}</p>
-              </Card>
-            );
-          })
+          <Card className="divide-y divide-line">
+            {sortedAnns.map((ann) => {
+              const audience = audienceOf(ann.targetRole);
+              return (
+                <article key={ann.id} className="grid gap-x-8 gap-y-3 px-5 py-5 lg:grid-cols-[13rem_minmax(0,1fr)]">
+                  <div className="flex items-center gap-2.5 self-start">
+                    <Avatar name={ann.createdByUserName} />
+                    <div className="min-w-0 text-xs text-muted">
+                      <p className="truncate text-[13px] font-medium text-ink">{ann.createdByUserName ?? "Bilinmeyen kullanıcı"}</p>
+                      <p className="tabular-nums">{formatInstant(ann.createdAt)}</p>
+                    </div>
+                  </div>
+                  <div className="min-w-0">
+                    <h2 className="flex flex-wrap items-center gap-2 text-heading text-ink">
+                      {ann.title}
+                      {audience && <Badge>{audience}</Badge>}
+                    </h2>
+                    <p className="mt-1.5 max-w-[68ch] whitespace-pre-wrap text-sm leading-[1.375rem] text-ink-soft">{ann.body}</p>
+                  </div>
+                </article>
+              );
+            })}
+          </Card>
         )}
       </div>
 

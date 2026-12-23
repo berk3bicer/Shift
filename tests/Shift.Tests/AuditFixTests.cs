@@ -254,6 +254,21 @@ public class AuditFixTests
         Assert.Equal((false, shift.Id), await ClockInAsync(c));
     }
 
+    // Puantaj ay ay yüklenir; çıkışı unutulmuş eski kayıt yine de listede kalmalı.
+    [Fact]
+    public async Task Ay_Araligi_Acik_Eski_Kaydi_Disarida_Birakmaz()
+    {
+        var c = await SetupAsync();
+        TimeClock At(int month, DateTime? end) => new() { TenantId = c.Tenant, UserId = c.User, BranchId = c.Branch, CheckInTime = new DateTime(2031, month, 5, 9, 0, 0, DateTimeKind.Utc), CheckOutTime = end };
+        var (closed, open, current) = (At(1, new DateTime(2031, 1, 5, 17, 0, 0, DateTimeKind.Utc)), At(2, null), At(3, null));
+        c.Db.TimeClocks.AddRange(closed, open, current);
+        await c.Db.SaveChangesAsync();
+        async Task<Guid[]> Ids(bool withOpen) => (await new Shift.Application.Features.TimeClocks.List.ListTimeClocksHandler(c.Db, c.Cu)
+            .Handle(new(false, c.Branch, new DateTime(2031, 3, 1, 0, 0, 0, DateTimeKind.Utc), null, withOpen), default)).Select(r => r.Id).ToArray();
+        Assert.Equal([current.Id], await Ids(false));
+        Assert.Equal([current.Id, open.Id], await Ids(true));
+    }
+
     // ── Oturum ──
 
     private static async Task AddSessionAsync(Ctx c, string raw)
@@ -271,10 +286,15 @@ public class AuditFixTests
         await AddSessionAsync(c, "a");
         await AddSessionAsync(c, "b");
         await RefreshAsync(c, "b"); // yeni değiştirilmiş token'ın toleransı da kapanmalı
+        c.Db.PushSubscriptions.Add(new() { TenantId = c.Tenant, UserId = c.User, Endpoint = "https://push.example/1", P256dh = "p", Auth = "a" });
+        c.Db.PushSubscriptions.Add(new() { TenantId = c.Tenant, UserId = Guid.NewGuid(), Endpoint = "https://push.example/2", P256dh = "p", Auth = "a" });
+        await c.Db.SaveChangesAsync();
 
         await new DeactivateStaffHandler(c.Db, new FakeCurrentUserProvider { CurrentUserId = Guid.NewGuid() }).Handle(new(c.User), default);
 
         Assert.All(await c.Db.RefreshTokens.ToListAsync(), t => Assert.True(t.IsRevoked && t.RotatedAt == null));
+        // Telefonuna bildirim gitmez, başkasınınki durur.
+        Assert.Equal("https://push.example/2", (await c.Db.PushSubscriptions.SingleAsync()).Endpoint);
         await Assert.ThrowsAsync<UnauthorizedAccessException>(() => RefreshAsync(c, "a"));
         await Assert.ThrowsAsync<UnauthorizedAccessException>(() => RefreshAsync(c, "b"));
     }
@@ -301,6 +321,23 @@ public class AuditFixTests
         stored.RotatedAt = DateTime.UtcNow - RefreshHandler.RotationGrace - TimeSpan.FromSeconds(1);
         await c.Db.SaveChangesAsync();
         await Assert.ThrowsAsync<UnauthorizedAccessException>(() => RefreshAsync(c, "a"));
+    }
+
+    [Fact]
+    public async Task Eski_Token_Yeniden_Gelince_O_Oturum_Kapanir_Diger_Cihaz_Acik_Kalir()
+    {
+        var c = await SetupAsync();
+        await AddSessionAsync(c, "telefon");
+        await AddSessionAsync(c, "bilgisayar");
+        var next = await RefreshAsync(c, "telefon");
+        var old = await c.Db.RefreshTokens.FirstAsync(t => t.TokenHash == TokenHasher.Hash("telefon"));
+        old.RotatedAt = DateTime.UtcNow - RefreshHandler.RotationGrace - TimeSpan.FromSeconds(1);
+        await c.Db.SaveChangesAsync();
+
+        await Assert.ThrowsAsync<UnauthorizedAccessException>(() => RefreshAsync(c, "telefon"));
+
+        await Assert.ThrowsAsync<UnauthorizedAccessException>(() => RefreshAsync(c, next.RefreshToken));
+        await RefreshAsync(c, "bilgisayar");
     }
 
     [Fact]

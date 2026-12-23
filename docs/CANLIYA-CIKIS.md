@@ -18,7 +18,7 @@ openssl rand -base64 48
 | `Jwt__Key` | evet | Oturum imzası. Değişirse herkesin oturumu kapanır |
 | `FileStorage__SigningSecret` | evet | Fotoğraf bağlantılarının imzası |
 | `Bff__SharedSecret` | evet | Paneldeki `BFF_SHARED_SECRET` ile **aynı** değer |
-| `App__BaseUrl` | evet | Panelin adresi (e-postalardaki linkler) |
+| `App__BaseUrl` | evet | Panelin adresi (e-postalardaki linkler ve telefon bildirimine dokununca açılan sayfa) |
 | `FileStorage__PublicBaseUrl` | evet | API'nin adresi (fotoğraf yükleme) |
 | `FileStorage__LocalBasePath` | önerilir | Kalıcı diskteki klasör (aşağıya bak) |
 | `Push__PublicKey`, `Push__PrivateKey`, `Push__Subject` | önerilir | Telefon bildirimi anahtarları. Verilmezse her yeni sunucuda abonelikler geçersiz kalır. `Subject`: `mailto:` ile başlayan adres |
@@ -60,6 +60,9 @@ durur; önce fazla kayıtları Puantaj'dan düzeltin.
 `TrialSubscriptionAndEmailVerification` geçişi, var olan işletmelere geçişin çalıştığı günden
 başlayan 30 günlük deneme verir ve şifresi olan hesapları doğrulanmış sayar.
 
+`SessionFamilyAndUniqueEmail` geçişi e-postayı bütün işletmelerde tekil yapar. Aynı adres iki kayıtta varsa geçiş
+durur; önce `select "Email", count(*) from "Users" group by 1 having count(*) > 1;` boş dönmeli.
+
 ## 4. Sağlık kontrolü
 
 `GET /health`: API ayakta ve veritabanına ulaşıyorsa `200 Healthy`, ulaşamıyorsa `503 Unhealthy`.
@@ -84,11 +87,27 @@ başlayan 30 günlük deneme verir ve şifresi olan hesapları doğrulanmış sa
   API sunucusu aynı fotoğrafları göremez. Bulut depolama (R2/S3) hesabı gerekir; bağlantı noktası
   hazır (`IFileStorage`), sağlayıcısı yazılmadı.
 - Panel ve API **HTTPS** arkasında olmalı: telefon bildirimi, ana ekrana ekleme ve kamera ister.
+  Panel ve site canlıda tarayıcıya bir yıl boyunca yalnız HTTPS kullanmasını söyler (HSTS); sertifika kesintisiz yenilenmeli.
+- Fotoğraf en çok 15 MB. Öndeki sunucunun (nginx, Caddy) gövde sınırı da en az 16 MB olmalı; nginx'te varsayılan 1 MB'tır.
+- Ana ekrana ekleme iPhone simülatöründe denendi; gerçek iPhone'da ve Android telefonda denenmedi. Yayın adresi belli olunca
+  ilk iş: iki telefonda kur, simgeden aç, uçak modunda tekrar aç.
+- Telefon bildirimi bilgisayardaki Chrome'da gerçek gönderimle denendi; gerçek telefonda denenmedi (iPhone simülatöründe
+  Apple'ın bildirim hizmeti çalışmıyor). Yayın adresinde iki telefonda denenecekler: zilden "Aç"; uygulama kapalıyken
+  iki görev ver (ikisi de görünmeli); dokun (doğru sayfa); uygulama öndeyken bir görev ver, sonra kapat ve bir tane daha
+  ver (ikincisi de gelmeli, gelmezse iPhone aboneliği iptal etmiştir).
+- Uygulamanın içinden QR okutma Chrome'a verilen kamera görüntüsüyle denendi, gerçek telefon kamerasıyla denenmedi.
+  Yayın adresinde iki telefonda: simgeden aç, Giriş / Çıkış → "QR okut", izin ver, şubedeki ekranı okut.
+- `web/public/sw.js` değişince baştaki `CACHE` adı artırılmalı, yoksa telefonlar eski kayıtları kullanır.
 - .NET çalışma zamanının en güncel 10.0 yaması kurulmalı.
 
 ## 7. Karar bekleyenler (yayından önce)
 
 - KVKK sayfasındaki şirket unvanı ve adresi boş; metin avukat onayı bekliyor.
+- KVKK metni ya da onay cümlesi değişince sürüm üç yerde artırılır: `KvkkText.cs`, `web/lib/kvkk.ts`,
+  `marketing/app/kvkk/page.tsx`; `web/tests/rules.test.ts` dosyasına yeni sürümün satırı eklenir. Unutulursa
+  panelin `kvkk:` testleri düşer. Onaylar `ConsentRecords` tablosunda (kim, ne zaman, sürüm, IP) durur.
+  Metin değişince eski kullanıcılardan yeniden onay isteyen ekran **yoktur**; metin ilk müşteriden önce kesinleşmeli.
+- Onay kutusu "okudum" ile "kabul ediyorum"u tek cümlede birleştiriyor. Ayrılması gerekip gerekmediği avukata sorulmalı.
 - KVKK sayfasında `[BARINDIRMA KONUMU]` boş. Barındırma seçilince doldurulmalı; veri konumu iddiası
   siteden kaldırıldı, istenirse o zaman doğrusuyla geri eklenebilir.
 

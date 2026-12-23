@@ -1,7 +1,10 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Shift.Application.Common;
 using Shift.Application.Common.Interfaces;
+using Shift.Application.Common.Services;
+using Shift.Application.Features.Push;
 using Shift.Domain.Entities;
 using Shift.Infrastructure.Persistence;
 using Shift.Infrastructure.Push;
@@ -22,7 +25,7 @@ public class PushDispatcherTests
         services.AddSingleton<ITenantProvider>(new FakeTenantProvider { CurrentTenantId = tenant });
         services.AddDbContext<ShiftDbContext>(o => o.UseInMemoryDatabase(dbName));
         var sp = services.BuildServiceProvider();
-        return (new PushDispatcher(sp.GetRequiredService<IServiceScopeFactory>(), new VapidKeys(cfg)), sp, tenant, Guid.NewGuid());
+        return (new PushDispatcher(sp.GetRequiredService<IServiceScopeFactory>(), new VapidKeys(cfg), new AppUrlOptions("https://panel.example/")), sp, tenant, Guid.NewGuid());
     }
 
     [Fact]
@@ -37,22 +40,32 @@ public class PushDispatcherTests
             await db.SaveChangesAsync();
         }
 
-        var sent = new List<(string Endpoint, string Payload)>();
-        d.Sender = (sub, payload, _, _) =>
+        var sent = new List<(string Endpoint, string Payload, Dictionary<string, object> Options)>();
+        d.Sender = (sub, payload, options, _) =>
         {
             if (sub.Endpoint.EndsWith("gone"))
                 throw new WebPushException("gone", sub, new HttpResponseMessage(System.Net.HttpStatusCode.Gone));
-            sent.Add((sub.Endpoint, payload));
+            sent.Add((sub.Endpoint, payload, options));
             return Task.CompletedTask;
         };
 
-        await d.DispatchAsync(new PushJob(user, NotificationType.ShiftReminder, "Vardiyan 09:00'da başlıyor."), CancellationToken.None);
+        var id = Guid.NewGuid();
+        await d.DispatchAsync(new PushJob(user, NotificationType.ShiftReminder, "09:00–17:00 arası çalışıyorsun.", id), CancellationToken.None);
 
         Assert.Single(sent);
         using var doc = System.Text.Json.JsonDocument.Parse(sent[0].Payload);
-        Assert.Equal("Vardiyan yaklaşıyor", doc.RootElement.GetProperty("title").GetString());
-        Assert.Equal("Vardiyan 09:00'da başlıyor.", doc.RootElement.GetProperty("body").GetString());
-        Assert.Equal("/bildirim/21", doc.RootElement.GetProperty("url").GetString());
+        var root = doc.RootElement;
+        var shown = root.GetProperty("notification");
+        Assert.Equal("Vardiyan yaklaşıyor", shown.GetProperty("title").GetString());
+        Assert.Equal("09:00–17:00 arası çalışıyorsun.", shown.GetProperty("body").GetString());
+        Assert.Equal($"/bildirim/21?b={id}", root.GetProperty("path").GetString());
+        Assert.Equal(id, root.GetProperty("id").GetGuid());
+        // iPhone'un kendi biçimi: sayı sabittir, adres tam olmalıdır.
+        Assert.Equal(8030, root.GetProperty("web_push").GetInt32());
+        Assert.Equal($"https://panel.example/bildirim/21?b={id}", shown.GetProperty("navigate").GetString());
+        // Vardiya hatırlatması telefon saatler sonra açılınca gelmesin.
+        Assert.Equal(2 * 60 * 60, sent[0].Options["TTL"]);
+        Assert.Equal("high", ((Dictionary<string, object>)sent[0].Options["headers"])["Urgency"]);
         using var check = sp.CreateScope();
         var left = await check.ServiceProvider.GetRequiredService<ShiftDbContext>().PushSubscriptions.IgnoreQueryFilters().ToListAsync();
         Assert.Single(left);
@@ -70,8 +83,52 @@ public class PushDispatcherTests
             await db.SaveChangesAsync();
         }
         d.Sender = (_, _, _, _) => throw new HttpRequestException("ağ yok");
-        await d.DispatchAsync(new PushJob(user, NotificationType.TaskAssigned, "x"), CancellationToken.None);
+        await d.DispatchAsync(new PushJob(user, NotificationType.TaskAssigned, "x", Guid.NewGuid()), CancellationToken.None);
         using var check = sp.CreateScope();
         Assert.Single(await check.ServiceProvider.GetRequiredService<ShiftDbContext>().PushSubscriptions.IgnoreQueryFilters().ToListAsync());
     }
+
+    // Cihaz, sunucunun ölü sayıp sildiği adresi buradan anlar ve yenisini alır.
+    [Fact]
+    public async Task Abonelik_Kaydi_Adresin_Yeni_Olup_Olmadigini_Soyler()
+    {
+        var (_, sp, tenant, user) = Build();
+        using var scope = sp.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<ShiftDbContext>();
+        var handler = new PushHandlers(db, new FakeCurrentUserProvider { CurrentUserId = user }, new FakeTenantProvider { CurrentTenantId = tenant });
+        var save = new SubscribePushCommand("https://push.example/1", "p", "a", null);
+
+        Assert.True(await handler.Handle(save, default));
+        Assert.False(await handler.Handle(save, default));
+        db.PushSubscriptions.RemoveRange(await db.PushSubscriptions.ToListAsync());
+        await db.SaveChangesAsync();
+        Assert.True(await handler.Handle(save, default));
+    }
+
+    [Theory]
+    [InlineData("2026-12-24", "2026-12-24", "24 Aralık")]
+    [InlineData("2026-12-24", "2026-12-26", "24–26 Aralık")]
+    [InlineData("2026-12-28", "2027-01-03", "28 Aralık – 3 Ocak")]
+    public void Gun_Araligi_Kisa_Yazilir(string from, string to, string expected)
+        => Assert.Equal(expected, DateText.Days(DateOnly.Parse(from), DateOnly.Parse(to)));
+
+    // Bildirim adresini kullanıcı seçer: iç ağa ve sunucunun kendisine bağlanılmaz.
+    [Theory]
+    [InlineData("8.8.8.8", true)]
+    [InlineData("198.20.0.1", true)]
+    [InlineData("2a00:1450:4017:80f::200a", true)]
+    [InlineData("127.0.0.1", false)]
+    [InlineData("10.1.2.3", false)]
+    [InlineData("172.20.0.5", false)]
+    [InlineData("192.168.1.10", false)]
+    [InlineData("169.254.169.254", false)]
+    [InlineData("100.64.0.1", false)]
+    [InlineData("198.18.0.1", false)]
+    [InlineData("::1", false)]
+    [InlineData("fd00::1", false)]
+    [InlineData("fe80::1", false)]
+    [InlineData("::ffff:10.0.0.1", false)]
+    [InlineData("64:ff9b::a00:1", false)]
+    public void Bildirim_Yalniz_Internetteki_Adrese_Gider(string ip, bool expected)
+        => Assert.Equal(expected, PublicHttp.IsPublic(System.Net.IPAddress.Parse(ip)));
 }

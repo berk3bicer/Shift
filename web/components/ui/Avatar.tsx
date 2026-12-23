@@ -35,9 +35,12 @@ function paletteFor(name: string): string {
 export function Avatar({
   name,
   size = "md",
+  toned = false,
   className,
 }: {
   name: string | null | undefined;
+  /** Renk isimden değil, saran öğenin `--tone` renginden gelir (pozisyona göre gruplu listeler). */
+  toned?: boolean;
   size?: keyof typeof SIZES;
   className?: string;
 }) {
@@ -48,7 +51,7 @@ export function Avatar({
       className={cn(
         "inline-flex shrink-0 select-none items-center justify-center rounded-full font-semibold tracking-normal",
         SIZES[size],
-        safe === "?" ? "bg-subtle text-faint" : paletteFor(safe),
+        toned ? "bg-tone-soft text-tone-ink" : safe === "?" ? "bg-subtle text-faint" : paletteFor(safe),
         className,
       )}
     >

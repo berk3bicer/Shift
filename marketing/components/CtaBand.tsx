@@ -17,12 +17,12 @@ export default function CtaBand({
   const text = lead ?? sub ?? "İlk şubeni ve ekibini ekle; çizelge, görevler ve giriş-çıkış hemen çalışsın.";
   return (
     <section className="px-2 pb-2 pt-10 sm:px-3 sm:pb-3">
-      <div data-rise className="relative overflow-clip rounded-[1.75rem] bg-crema py-20 sm:rounded-[2.5rem] sm:py-32">
+      <div data-rise className="relative overflow-clip rounded-[1.75rem] bg-crema py-14 sm:rounded-[2.5rem] sm:py-32">
         <span aria-hidden="true" className="cta-rings" />
         <Container className="relative">
           <h2 className="max-w-[14ch] break-words font-display text-mega text-espresso">{title}</h2>
           <p className="mt-6 max-w-[52ch] text-lead font-medium text-espresso">{text}</p>
-          <div className="mt-10 flex flex-col gap-3 sm:flex-row">
+          <div className="mt-8 flex flex-col gap-3 sm:mt-10 sm:flex-row">
             <ButtonLink href={REGISTER_URL} variant="primary" size="lg">
               Ücretsiz başla
               <ArrowRight aria-hidden="true" />

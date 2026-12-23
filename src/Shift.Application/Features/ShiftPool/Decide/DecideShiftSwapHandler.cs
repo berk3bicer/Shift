@@ -1,6 +1,7 @@
 using MediatR;
 using Microsoft.EntityFrameworkCore;
 using Shift.Application.Common.Interfaces;
+using Shift.Application.Common.Services;
 using Shift.Domain.Entities;
 
 namespace Shift.Application.Features.ShiftPool.Decide;
@@ -38,6 +39,8 @@ public class DecideShiftSwapHandler : IRequestHandler<DecideShiftSwapCommand, De
                 "Yalnızca beklemedeki talepler onaylanabilir veya reddedilebilir.");
 
         var shift = swap.Shift;
+        var when = DateText.Shift(shift.StartTime, shift.EndTime);
+        var ask = $"{when} vardiyasını {(swap.Type == SwapType.Give ? "bırakma" : "alma")} talebin";
 
         if (request.Decision == SwapDecision.Reject)
         {
@@ -48,7 +51,7 @@ public class DecideShiftSwapHandler : IRequestHandler<DecideShiftSwapCommand, De
             {
                 UserId = swap.RequestedByUserId,
                 Type = NotificationType.ShiftPoolRejected,
-                Message = "Vardiya havuzu talebiniz reddedildi.",
+                Message = $"{ask} reddedildi.",
                 RelatedEntityId = shift.Id,
                 IsRead = false
             });
@@ -72,7 +75,7 @@ public class DecideShiftSwapHandler : IRequestHandler<DecideShiftSwapCommand, De
 
             await ShiftPoolNotifications.NotifyEligibleStaffAsync(
                 _db, shift.BranchId, shift.PositionId, swap.RequestedByUserId,
-                NotificationType.ShiftUpForGrabs, "Havuzda yeni bir açık vardiya var.",
+                NotificationType.ShiftUpForGrabs, $"{when}. İstersen alabilirsin.",
                 shift.Id, ct);
         }
         else // SwapType.Take
@@ -102,7 +105,7 @@ public class DecideShiftSwapHandler : IRequestHandler<DecideShiftSwapCommand, De
         {
             UserId = swap.RequestedByUserId,
             Type = NotificationType.ShiftPoolApproved,
-            Message = "Vardiya havuzu talebiniz onaylandı.",
+            Message = $"{ask} onaylandı.",
             RelatedEntityId = shift.Id,
             IsRead = false
         });

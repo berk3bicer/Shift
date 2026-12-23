@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using Shift.Application.Common;
+using Shift.Application.Common.Services;
 using Shift.Application.Features.Auth.ForgotPassword;
 using Shift.Application.Features.Auth.ResetPassword;
 using Shift.Domain.Entities;
@@ -34,7 +35,41 @@ public class PasswordResetTests
     }
 
     private static ForgotPasswordHandler Forgot(ShiftDbContext db, FakeEmailSender email) =>
-        new(db, email, new AppUrlOptions("http://localhost:3000"));
+        new(db, email, new AppUrlOptions("http://localhost:3000"),
+            new InvitationService(db, email, new AppUrlOptions("http://localhost:3000")));
+
+    // Davetini kabul etmemiş kişi "şifremi unuttum" derse sıfırlama değil davet bağlantısı gider:
+    // KVKK onayı yalnız davet ekranında alınır.
+    [Fact]
+    public async Task Davet_Bekleyene_Sifirlama_Degil_Davet_Gider()
+    {
+        var (seed, user) = await SetupAsync();
+        user.IsActive = false;
+        user.PasswordHash = "";
+        await seed.SaveChangesAsync();
+        var email = new FakeEmailSender();
+
+        await Forgot(seed, email).Handle(new ForgotPasswordCommand("ayse@kafe.com"), CancellationToken.None);
+
+        CreateStaffTests.ExtractToken(Assert.Single(email.Sent).HtmlBody, "davet");
+        var token = await seed.OneTimeTokens.IgnoreQueryFilters().SingleAsync();
+        Assert.Equal((TokenPurpose.Invite, user.TenantId), (token.Purpose, token.TenantId));
+    }
+
+    [Fact]
+    public async Task Davet_Bekleyen_Eski_Sifirlama_Baglantisiyla_Sifre_Koyamaz()
+    {
+        var (db, user) = await SetupAsync();
+        var email = new FakeEmailSender();
+        await Forgot(db, email).Handle(new ForgotPasswordCommand("ayse@kafe.com"), CancellationToken.None);
+        var raw = CreateStaffTests.ExtractToken(email.Sent[0].HtmlBody, "sifre-sifirla");
+        user.PasswordHash = "";
+        await db.SaveChangesAsync();
+
+        await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            new ResetPasswordHandler(db).Handle(new ResetPasswordCommand(raw, "YepyeniSifre2"), CancellationToken.None));
+        Assert.Equal("", (await db.Users.SingleAsync()).PasswordHash);
+    }
 
     // ── 1) Uçtan uca: forgot → e-postadaki linkle reset → yeni şifre geçerli ──
     [Fact]

@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { ArrowRight, CircleCheck, Hourglass, MessageSquare } from "lucide-react";
-import { Avatar, Badge, Button, ButtonLink, Card, CardHeader, EmptyState, StatCard } from "@/components/ui";
+import { Avatar, Badge, Button, ButtonLink, Card, CardHeader, EmptyState, StatCard, StatGroup } from "@/components/ui";
 import { FEEDBACK_KIND, SETUP_STEPS, attentionText, needsAttention } from "@/lib/attention";
 import { cn } from "@/lib/cn";
 import { formatInstant, formatInstantDate } from "@/lib/date";
@@ -38,12 +38,12 @@ export function Overview({ greeting, today }: { greeting: string; today: string 
         </p>
       </header>
 
-      <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
+      <StatGroup className="grid-cols-2 xl:grid-cols-4">
         <StatCard label="Denemede" value={runningTrials(tenants).length} hint="Süresi devam eden" href="/yonetim/denemeler" />
         <StatCard label="Bu hafta bitiyor" value={week} hint="Son 7 günü" href="/yonetim/denemeler" attention={week > 0} />
         <StatCard label="Ödeyen" value={paying} hint={late > 0 ? `${late} ödeme gecikti` : "Geciken ödeme yok"} href="/yonetim/isletmeler" attention={late > 0} />
         <StatCard label="Kapalı" value={closed} hint="Bitti ya da askıda" href="/yonetim/isletmeler" />
-      </div>
+      </StatGroup>
 
       <div className="mt-6 grid items-start gap-6 xl:grid-cols-[minmax(0,1.55fr)_minmax(0,1fr)]">
         <div className="space-y-6">

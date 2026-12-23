@@ -27,5 +27,6 @@ public record TaskDto(
     Guid? AssignedPositionId,
     string? AssignedPositionName,   // kişi atamasında/havuzda null
     DateTime? StartedAt,
-    DateTime? CompletedAt
+    DateTime? CompletedAt,
+    string? PhotoUrl                // son yüklenen fotoğrafın süreli bağlantısı (yalnız pano)
 );

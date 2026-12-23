@@ -6,7 +6,8 @@ import { cn } from "@/lib/cn";
 // sağa yaslı + tabular-nums. Dar ekranda yatay kaydırılır.
 export function Table({ className, children, ...props }: ComponentProps<"table">) {
   return (
-    <div className="w-full overflow-x-auto">
+    // relative: sr-only başlıklar kaydırılan alanın dışına taşıp sayfayı genişletmesin.
+    <div className="relative w-full overflow-x-auto">
       <table className={cn("w-full border-collapse text-left text-sm", className)} {...props}>
         {children}
       </table>
@@ -15,7 +16,7 @@ export function Table({ className, children, ...props }: ComponentProps<"table">
 }
 
 export function THead({ className, ...props }: ComponentProps<"thead">) {
-  return <thead className={cn("border-b border-line bg-subtle/70", className)} {...props} />;
+  return <thead className={cn("border-b border-line bg-subtle/50", className)} {...props} />;
 }
 
 export function TBody({ className, ...props }: ComponentProps<"tbody">) {
@@ -23,7 +24,7 @@ export function TBody({ className, ...props }: ComponentProps<"tbody">) {
 }
 
 export function TR({ className, ...props }: ComponentProps<"tr">) {
-  return <tr className={cn("transition-colors hover:bg-subtle/50", className)} {...props} />;
+  return <tr className={cn("group/row transition-colors hover:bg-subtle/50", className)} {...props} />;
 }
 
 type Align = "left" | "right" | "center";
@@ -34,7 +35,7 @@ export function TH({ className, align = "left", ...props }: ComponentProps<"th">
     <th
       scope="col"
       className={cn(
-        "h-10 whitespace-nowrap px-4 text-xs font-medium text-muted first:pl-5 last:pr-5",
+        "h-9 whitespace-nowrap px-4 text-xs font-medium text-muted first:pl-5 last:pr-5",
         ALIGN[align],
         className,
       )}

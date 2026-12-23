@@ -15,7 +15,7 @@ function NavLink({ item, active, onNavigate }: { item: NavItem; active: boolean;
       onClick={onNavigate}
       aria-current={active ? "page" : undefined}
       className={cn(
-        "group flex h-9 [@media(max-height:1010px)]:h-8 items-center gap-2.5 rounded-lg px-2.5 text-sm font-medium transition-colors",
+        "group flex h-9 [@media(max-height:1010px)]:h-8 items-center gap-2.5 rounded-lg px-2.5 text-[13.5px] font-medium transition-colors",
         active
           ? "bg-surface text-ink shadow-xs ring-1 ring-ink/[0.07]"
           : "text-ink-soft hover:bg-ink/[0.045] hover:text-ink",
@@ -23,8 +23,8 @@ function NavLink({ item, active, onNavigate }: { item: NavItem; active: boolean;
     >
       <Icon
         aria-hidden="true"
-        strokeWidth={1.85}
-        className={cn("size-[18px] shrink-0", active ? "text-ink" : "text-muted group-hover:text-ink-soft")}
+        strokeWidth={1.75}
+        className={cn("size-[17px] shrink-0 transition-colors", active ? "text-ink" : "text-faint group-hover:text-ink-soft")}
       />
       <span className="truncate">{item.label}</span>
     </Link>
@@ -39,7 +39,7 @@ export function SidebarNav({ roles, onNavigate }: { roles: string[]; onNavigate?
         {navFor(roles).map((group, i) => (
           <div key={group.label ?? i}>
             {group.label && (
-              <p className="mb-1.5 px-2.5 text-label uppercase text-muted">{group.label}</p>
+              <p className="mb-1 px-2.5 text-xs text-muted">{group.label}</p>
             )}
             <ul className="space-y-0.5">
               {group.items.map((item) => (

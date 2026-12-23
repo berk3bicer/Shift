@@ -60,6 +60,7 @@ public class ShiftDbContext : DbContext, IShiftDbContext
     public DbSet<ShiftSwap> ShiftSwaps => Set<ShiftSwap>();
     public DbSet<ShiftPoolSettings> ShiftPoolSettings => Set<ShiftPoolSettings>();
     public DbSet<OneTimeToken> OneTimeTokens => Set<OneTimeToken>();
+    public DbSet<ConsentRecord> ConsentRecords => Set<ConsentRecord>();
     public DbSet<SubscriptionEvent> SubscriptionEvents => Set<SubscriptionEvent>();
     public DbSet<TenantNote> TenantNotes => Set<TenantNote>();
     public DbSet<Feedback> Feedbacks => Set<Feedback>();
@@ -681,6 +682,9 @@ public class ShiftDbContext : DbContext, IShiftDbContext
         modelBuilder.Entity<User>()
             .HasIndex(u => new { u.TenantId, u.Email })
             .IsUnique();
+        // Giriş yalnız e-postayla yapılır: aynı adres iki işletmede olursa kişi hangisine gireceğini
+        // seçemez. Handler'lar bakıyor; aynı anda gelen iki kaydı yalnız bu engeller.
+        modelBuilder.Entity<User>().HasIndex(u => u.Email).IsUnique();
 
         // Tenant -> Users ilişkisi
         modelBuilder.Entity<User>()
@@ -811,6 +815,16 @@ public class ShiftDbContext : DbContext, IShiftDbContext
 
         modelBuilder.Entity<OneTimeToken>().HasQueryFilter(
             t => t.TenantId == _tenantProvider.GetTenantId());
+
+        // ConsentRecord: KVKK onayının kanıtı. Kanıt kişiyle birlikte sessizce silinmesin → Restrict.
+        modelBuilder.Entity<ConsentRecord>(e =>
+        {
+            e.HasOne(c => c.User).WithMany().HasForeignKey(c => c.UserId).OnDelete(DeleteBehavior.Restrict);
+            e.Property(c => c.TextVersion).HasMaxLength(40);
+            e.Property(c => c.IpAddress).HasMaxLength(64);
+            e.HasIndex(c => new { c.TenantId, c.UserId });
+            e.HasQueryFilter(c => c.TenantId == _tenantProvider.GetTenantId());
+        });
 
         // SubscriptionEvent: yönetim ekranının işlem geçmişi (süre, ödeme, askı).
         modelBuilder.Entity<SubscriptionEvent>()

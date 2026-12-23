@@ -67,7 +67,7 @@ export function SegmentedControl<T extends string | number>({
       ref={groupRef}
       role="radiogroup"
       aria-label={label}
-      className={cn("relative inline-flex max-w-full items-center gap-0.5 overflow-x-auto rounded-lg bg-ink/[0.05] p-0.5", className)}
+      className={cn("relative inline-flex max-w-full items-center gap-0.5 overflow-x-auto rounded-lg bg-ink/[0.05] p-0.5 [scrollbar-width:none]", className)}
     >
       {pill && (
         <span

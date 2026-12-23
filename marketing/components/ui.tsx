@@ -18,7 +18,7 @@ export function Section({
   ...props
 }: ComponentProps<"section"> & { bleed?: boolean }) {
   return (
-    <section className={clsx("py-20 sm:py-28", className)} {...props}>
+    <section className={clsx("py-14 sm:py-28", className)} {...props}>
       {bleed ? children : <Container>{children}</Container>}
     </section>
   );
@@ -52,7 +52,7 @@ export function SectionHeading({
         {title}
       </Tag>
       {lead && (
-        <p className={clsx("mt-5 max-w-[62ch] text-lead", tone === "dark" ? "text-foam-ink" : "text-muted")}>
+        <p className={clsx("mt-4 max-w-[62ch] text-lead sm:mt-5", tone === "dark" ? "text-foam-ink" : "text-muted")}>
           {lead}
         </p>
       )}

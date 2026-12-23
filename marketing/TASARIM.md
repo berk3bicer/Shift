@@ -27,7 +27,7 @@ orkestre hareket. Geri kalan her şey sakin: güçlü tipografi, beyaz alan, sol
 | `line` | #E6E1DA | çizgiler, çerçeveler |
 | `muted` | #554D46 | ikincil metin (milk 8.3:1, foam 7.4:1) |
 | `crema` | #F59E0B | aksan: logo noktası, "bugün". **Metin ve odak rengi değil** (beyazda 2.1:1). |
-| `pos-barista` / `pos-kasiyer` / `pos-komi` / `pos-mudur` | #3B6FD8 / #2F9E5A / #E08A1E / #7C5CE0 | vardiya şeritleri — bilgi taşır (pozisyon), süs değil |
+| `pos-barista` / `pos-garson` / `pos-kasiyer` / `pos-komi` / `pos-mudur` | #0F4C81 / #A43555 / #227450 / #D69C2F / #5F4B8B | vardiya kutuları, panelle aynı; bilgi taşır (pozisyon), süs değil. Komi üstünde koyu, ötekilerde beyaz yazı. `toneStyle(pos)` + `bg-tone` ile verilir. |
 
 Koyu bantta metin: `text-milk` başlık, `text-foam-ink` (#CFC6BC) ikincil.
 
@@ -112,3 +112,31 @@ Görsel kontrol: Browser paneli ekran dışı bölümleri basmayabilir → böl�
 - Ana sayfa bölümleri `Thread` (çizilen ip + soru) ile bağlanır; alt sayfalar `NextUp` ile zincirlenir.
 - Bölüm başlıkları yalnız `SectionHeading` ölçeğinde.
 - Footer alışılmış düzendedir: marka, üç sütun, alt satır. Dev yazı veya dev satır konmaz.
+
+## Ürün örnekleri ve küçük işler (v5.3)
+
+- **Örnek ekranlar panelin bugünkü hâlidir.** Ortak kişiler ve hafta `product/parts.tsx` (`PEOPLE`) ile
+  `planner.ts` (`INITIAL`) içinde; bir ekranda "Mert cumartesi 16:00" ise hepsinde öyledir. Panel değişince önce bunlar güncellenir.
+  Ekranlar kendi genişliğine göre düzen alır (`@container`), ekran genişliğine göre değil. Ad ve saat kısaltılmaz.
+- **Sahne içi hareket: `.act`.** Ekran parçaları olay sırasıyla yerine gelir (`at(ms)`); türleri `act-left`, `act-pop`,
+  `act-grow-x/y`, `act-sheet`, `act-now`, `act-out`. Sahnede (`.story-screen`) sıra o adıma gelince, başka yerde kapsayıcı
+  `data-play` ile ekrana girince bir kez oynar. JS yoksa ve azaltılmış harekette bitmiş hâli görünür.
+- **Kahraman gösterimi:** panel ekrana gelince imleç bir kez açık vardiyayı sürükler ve haftayı yayınlar. Ziyaretçi dokunduğu an durur.
+- **Küçük işler (`cine/DetailBoard`):** ana modüllerin dışındaki yedi iş, her karo üründen tek anı büyütür.
+  Masaüstünde 4+2 / 2+4 / 2+2+2, telefonda yana kayan şerit. Yeni özellik eklenince yeni bölüm değil, buraya karo.
+- **Yeni modül eklemek:** `lib/modules.ts` kaydı + `ModuleIcon` + `ModuleOpening` THEME + `ModuleScene` sahnesi + `MiniVisual`
+  + `[slug]/page.tsx` `Visual` ve `CLOSING`. Metindeki her iddia önce kodda doğrulanır.
+
+## Telefon (v5.4)
+
+- **Alt alta yığma.** Sıralı adımlar ve karolar telefonda `cine/Strip` ile yana kayar: parmakla, altındaki/üstündeki
+  dilim çubuğuyla veya iki okla. Modül kartları ve footer iki sütundur. Uzun örnek ekran `product/Peek` ile üstten gösterilir, altı yumuşak biter.
+- **İlk ekran:** başlık, cümle, birincil düğme ve örnek panelin başı kaydırmadan görünür. İkincil düğme telefonda çerçevesizdir.
+  Yan tutulan telefon için `short:` (yükseklik ≤ 30rem) boşlukları kısar.
+- **Dokunma:** her hedef en az 44 px; form alanı yazısı en az 16 px (yoksa iOS yakınlaştırır). Sürüklenen alan (`BeforeAfter`)
+  yatay harekete yanıt verir, dikey hareket sayfayı kaydırır.
+- **Örnek ekranların yazısı** dar kapta büyür (`@container panel`, `globals.css`). Sığmayan sütun çıkarılır; ad ve saat kısaltılmaz, üstünden çizgi geçmez.
+- **Karşılaştırma tablosu** telefonda özellik adı üstte, üç değer altta; sütun adları yukarıda sabit kalır. Yana kaydırma yok.
+- **Yazı tipleri:** Inter yalnız ağırlık ekseniyle, Bricolage ağırlık + `opsz` ile iner (toplam 237 KB). Yeni eksen ekleme;
+  Inter'in büyük boy harf aralığı `--text-*--letter-spacing` ile ayarlıdır.
+- **Bitti demeden:** 320, 390, 430, 844×390 ve masaüstü 1440'ta taşma ve kesik yazı yok; masaüstü değişmemiş.

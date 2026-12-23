@@ -87,7 +87,7 @@ export default function WhyShiftPage() {
       <Section>
         <SectionHeading
           title="Kapsam, yan yana"
-          lead="İsimlere gerek yok, kategoriler yeter. Tablo, tipik bir vardiya aracının ve tipik bir POS/adisyon sisteminin kapsamıyla Shiftle'nin kapsamını yan yana koyar."
+          lead="İsimlere gerek yok, kategoriler yeter. Tablo, tipik bir vardiya aracının ve tipik bir POS/adisyon sisteminin kapsamıyla Shiftle'ın kapsamını yan yana koyar."
         />
         <div className="mt-10">
           <ComparisonTable data={COMPARISON_FULL} />

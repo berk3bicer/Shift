@@ -58,6 +58,18 @@ export function Modal({
   const titleId = useId();
   const descId = useId();
 
+  // Koşullu render edilen modal unmount olurken top-layer'da asılı kalmasın. Öğe o anda DOM'dan
+  // çıkmış olur, tarayıcı odağı geri veremez: pencereyi açan öğeye biz döneriz.
+  // (Açan öğe showModal'dan önce okunmalı, bu yüzden ilk effect.)
+  useEffect(() => {
+    const dialog = ref.current;
+    const opener = document.activeElement;
+    return () => {
+      if (dialog?.open) dialog.close();
+      if (opener instanceof HTMLElement && opener.isConnected && document.activeElement === document.body) opener.focus({ preventScroll: true });
+    };
+  }, []);
+
   useEffect(() => {
     const dialog = ref.current;
     if (!dialog) return;
@@ -67,14 +79,6 @@ export function Modal({
       dialog.querySelector<HTMLElement>("[data-autofocus]")?.focus();
     } else if (!open && dialog.open) dialog.close();
   }, [open]);
-
-  // Koşullu render edilen modal unmount olurken top-layer'da asılı kalmasın.
-  useEffect(() => {
-    const dialog = ref.current;
-    return () => {
-      if (dialog?.open) dialog.close();
-    };
-  }, []);
 
   return (
     <dialog
@@ -99,7 +103,7 @@ export function Modal({
       <div className="ui-modal-panel">
         <div className="flex shrink-0 items-start gap-3 px-5 pb-1 pt-5 sm:px-6">
           {icon && (
-            <span className="flex size-9 shrink-0 items-center justify-center rounded-lg border border-line bg-subtle text-ink-soft [&_svg]:size-[18px]">
+            <span className="flex h-[1.625rem] shrink-0 items-end text-muted [&_svg]:mb-0.5 [&_svg]:size-[18px]">
               {icon}
             </span>
           )}
@@ -128,7 +132,7 @@ export function Modal({
 /** Kaydırılabilir gövde. Alanlar arası boşluk: space-y-4. */
 export function ModalBody({ className, children }: { className?: string; children?: ReactNode }) {
   return (
-    <div className={cn("min-h-0 flex-1 space-y-4 overflow-y-auto px-5 pb-6 pt-4 sm:px-6", className)}>
+    <div className={cn("min-h-0 flex-1 space-y-4 overflow-y-auto overscroll-contain px-5 pb-6 pt-4 sm:px-6", className)}>
       {children}
     </div>
   );

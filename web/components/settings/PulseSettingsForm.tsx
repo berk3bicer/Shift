@@ -1,11 +1,11 @@
 "use client";
 
 import { useState } from "react";
-import { HeartHandshake } from "lucide-react";
+import SaveButton from "./SaveButton";
 import { useRouter } from "next/navigation";
 import { updatePulseSettings } from "@/lib/api-client";
 import type { PulseSettingsDto } from "@/lib/types";
-import { Alert, Button, Card, CardBody, CardFooter, CardHeader, Checkbox } from "@/components/ui";
+import { Alert, Card, CardBody, CardFooter, Checkbox, FormSection } from "@/components/ui";
 
 const OPTIONS: { key: keyof PulseSettingsDto; title: string; text: string }[] = [
   { key: "pulseEnabled", title: "Vardiya sonunda “nasıl geçti?” diye sor", text: "Çıkıştan sonra beş yüz ve isteğe bağlı yorum. Kimse cevap vermek zorunda değil." },
@@ -35,27 +35,28 @@ export default function PulseSettingsForm({ initial, canEdit }: { initial: Pulse
 
   return (
     <form onSubmit={onSubmit}>
-      <Card>
-        <CardHeader icon={<HeartHandshake />} title="Nabız ve takdir" description="Vardiyaların nasıl geçtiğini duy, emeği gör." divider />
-        <CardBody className="space-y-4">
-          {result && <Alert tone={result.ok ? "success" : "danger"} onDismiss={() => setResult(null)}>{result.text}</Alert>}
-          {OPTIONS.map((o) => (
-            <label key={o.key} className="flex items-start gap-3">
-              <Checkbox className="mt-0.5" disabled={!canEdit} checked={value[o.key]} onChange={(e) => setValue({ ...value, [o.key]: e.target.checked })} />
-              <span>
-                <span className="block text-sm font-medium text-ink">{o.title}</span>
-                <span className="block text-[13px] text-muted">{o.text}</span>
-              </span>
-            </label>
-          ))}
-          {!canEdit && <p className="text-[13px] text-muted">Yalnız işletme sahibi değiştirir.</p>}
-        </CardBody>
-        {canEdit && (
-          <CardFooter>
-            <Button type="submit" loading={saving}>Kaydet</Button>
-          </CardFooter>
-        )}
-      </Card>
+      <FormSection title="Nabız ve takdir" description="Vardiyaların nasıl geçtiğini duy, emeği gör.">
+        <Card>
+          <CardBody className="space-y-4">
+            {result && <Alert tone={result.ok ? "success" : "danger"} onDismiss={() => setResult(null)}>{result.text}</Alert>}
+            {OPTIONS.map((o) => (
+              <label key={o.key} className="flex items-start gap-3">
+                <Checkbox className="mt-0.5" disabled={!canEdit} checked={value[o.key]} onChange={(e) => setValue({ ...value, [o.key]: e.target.checked })} />
+                <span>
+                  <span className="block text-sm font-medium text-ink">{o.title}</span>
+                  <span className="block text-[13px] text-muted">{o.text}</span>
+                </span>
+              </label>
+            ))}
+            {!canEdit && <p className="text-[13px] text-muted">Yalnız işletme sahibi değiştirir.</p>}
+          </CardBody>
+          {canEdit && (
+            <CardFooter>
+              <SaveButton loading={saving} />
+            </CardFooter>
+          )}
+        </Card>
+      </FormSection>
     </form>
   );
 }

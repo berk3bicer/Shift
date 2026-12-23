@@ -1,5 +1,5 @@
 import { cookies } from "next/headers";
-import { ArrowLeftRight, CalendarPlus, CalendarX2, ChevronRight, ClipboardCheck, Clock, FileCheck, HandCoins, GraduationCap, HeartHandshake, ListChecks, Megaphone, NotebookPen, Repeat } from "lucide-react";
+import { ArrowLeftRight, CalendarPlus, CalendarX2, ChevronRight, ClipboardCheck, Clock, FileCheck, HandCoins, GraduationCap, HeartHandshake, Hourglass, ListChecks, Megaphone, NotebookPen, Repeat } from "lucide-react";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { getMe, getMyChecklists, getMyDocuments, getMyCoverOffers, getMyTips, getMyPulse, getMyShifts, getShiftNotes } from "@/lib/api-server";
@@ -7,18 +7,20 @@ import { addDaysIso, formatDayLong, formatDayShort, formatTime, greeting, nowWal
 import { isLate } from "@/lib/checklist";
 import { workingBranch } from "@/lib/staff-branch";
 import { SHIFT_STATUS } from "@/lib/status";
+import { positionTone } from "@/lib/position-color";
 import { PULSE_SKIP_COOKIE } from "@/lib/pulse";
 import PulseCard from "@/components/pulse/PulseCard";
 import { Badge, ButtonLink, Card, CardBody, CardHeader } from "@/components/ui";
 import StaffCover from "@/components/staff/StaffCover";
 import StaffHandover from "@/components/staff/StaffHandover";
-import InstallHint from "@/components/staff/InstallHint";
+import InstallCard from "@/components/shell/InstallCard";
 
 export const metadata = { title: "Bugün | Shiftle" };
 
 // Personel ana ekranı: selamlama + bugünün vardiyası + hızlı erişim.
 // Pencere: bu haftanın Pazartesi'sinden +4 hafta (Vardiyalarım ile aynı).
 const QUICK: { href: string; title: string; icon: ReactNode }[] = [
+  { href: "/today/hours", title: "Saatlerim", icon: <Hourglass /> },
   { href: "/today/pool", title: "Vardiya havuzu", icon: <Repeat /> },
   { href: "/today/trades", title: "Vardiya takası", icon: <ArrowLeftRight /> },
   { href: "/today/timeoff", title: "İzin talebi", icon: <CalendarPlus /> },
@@ -73,21 +75,23 @@ export default async function StaffTodayPage() {
         <p className="mt-1 text-sm text-muted">{formatDayLong(today)}</p>
       </header>
 
+      <InstallCard />
+
       <StaffCover offers={offers} now={now} />
 
       <Card>
-        <CardBody className="space-y-4 p-5">
-          <p className="text-label uppercase text-faint">Bugünkü vardiyan</p>
+        <CardBody className="space-y-4">
+          <p className="text-[13px] text-muted">Bugünkü vardiyan</p>
           {todayShift ? (
             <div>
-              <p className="text-2xl font-semibold tabular-nums text-ink">
+              <p className="text-[28px] font-semibold leading-9 tracking-tight tabular-nums text-ink">
                 {formatTime(todayShift.startTime)} – {formatTime(todayShift.endTime)}
               </p>
-              <p className="mt-1.5 flex items-center gap-2 text-sm text-muted">
+              <p className="mt-1 flex items-center gap-2 text-sm text-muted">
                 <span
                   aria-hidden="true"
-                  className="size-2 rounded-full bg-faint"
-                  style={{ backgroundColor: todayShift.positionColor ?? undefined }}
+                  className="size-2 rounded-full"
+                  style={{ backgroundColor: positionTone(todayShift.positionColor) }}
                 />
                 {todayShift.positionName}
               </p>
@@ -144,21 +148,21 @@ export default async function StaffTodayPage() {
         </Card>
       )}
 
-      <ul className="grid grid-cols-2 gap-3">
+      {/* Tek kart, ince çizgili hücreler. Tek sayıda bağlantı kalırsa sonuncusu satırı doldurur. */}
+      <ul className="grid grid-cols-2 gap-px overflow-hidden rounded-xl border border-line bg-line shadow-card [&>li:last-child:nth-child(odd)]:col-span-2">
         {[...QUICK, ...(tips.length > 0 ? [TIPS] : []), ...(documents.length > 0 ? [DOCUMENTS] : [])].map((q) => (
           <li key={q.href}>
             <Link
               href={q.href}
-              className="flex h-full min-h-16 items-center gap-3 rounded-xl border border-line bg-surface px-3.5 py-3 shadow-card transition-colors hover:bg-subtle"
+              className="flex h-full min-h-14 items-center gap-3 bg-surface px-4 py-3 transition-colors hover:bg-subtle active:bg-subtle focus-visible:-outline-offset-2!"
             >
-              <span className="shrink-0 text-muted [&_svg]:size-5">{q.icon}</span>
+              <span className="shrink-0 text-muted [&_svg]:size-[18px]">{q.icon}</span>
               <span className="min-w-0 text-sm font-medium leading-5 text-ink">{q.title}</span>
             </Link>
           </li>
         ))}
       </ul>
 
-      <InstallHint />
     </div>
   );
 }

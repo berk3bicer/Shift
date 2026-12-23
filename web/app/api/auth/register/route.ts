@@ -23,6 +23,7 @@ export async function POST(req: Request) {
       fullName: body.fullName,
       email: body.email,
       password: body.password,
+      kvkkVersion: body.kvkkVersion,
       phone: body.phone || null,
     }),
     cache: "no-store",

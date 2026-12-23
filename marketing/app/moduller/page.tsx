@@ -14,7 +14,7 @@ import { ArrowRight } from "lucide-react";
 export const metadata: Metadata = {
   title: "Modüller — Shiftle",
   description:
-    "Vardiya, görev, giriş-çıkış, vardiya havuzu, hijyen defteri bugün; stok ve tedarik yol haritasında. Shiftle'nin tüm modülleri tek sayfada.",
+    "Vardiya, görev, giriş-çıkış, vardiya havuzu, hijyen defteri, eğitim, belge takibi, nabız ve raporlar bugün; stok ve tedarik yol haritasında.",
 };
 
 const JOURNEY = [
@@ -42,16 +42,16 @@ export default function ModulesIndexPage() {
 
       <Section>
         <SectionHeading title="Bir vardiyanın yolculuğu" lead="Modüller ayrı ayrı durmaz; bir günün sırasıyla birbirine bağlanır." />
-        <ol className="mt-12">
+        <ol className="mt-8 sm:mt-12">
           {JOURNEY.map((j) => (
             <li key={j.title} data-rise className="border-t-2 border-espresso">
-              <Link href={j.href} className="journey group grid gap-2 py-7 md:grid-cols-[14rem_minmax(0,1fr)_auto] md:items-center md:gap-8">
+              <Link href={j.href} className="journey group grid grid-cols-[minmax(0,1fr)_auto] gap-x-4 gap-y-1.5 py-5 md:gap-y-2 md:py-7 md:grid-cols-[14rem_minmax(0,1fr)_auto] md:items-center md:gap-8">
                 <span className="font-display text-3xl font-extrabold tracking-tight">{j.when}</span>
-                <span>
+                <span className="max-md:col-span-2 max-md:row-start-2">
                   <span className="block font-display text-h3">{j.title}</span>
                   <span className="mt-1 block max-w-[60ch] text-base">{j.text}</span>
                 </span>
-                <ArrowRight aria-hidden="true" className="size-9 transition-transform duration-300 group-hover:translate-x-2" />
+                <ArrowRight aria-hidden="true" className="size-7 transition-transform md:size-9 duration-300 group-hover:translate-x-2" />
               </Link>
             </li>
           ))}
@@ -60,20 +60,20 @@ export default function ModulesIndexPage() {
 
       <Section className="pt-0 sm:pt-0">
         <SectionHeading title="Her birinin içi" />
-        <ul className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <ul className="mt-8 grid grid-cols-2 gap-2 sm:mt-10 sm:gap-4 lg:grid-cols-3">
           {MODULE_PAGES.map((m) => (
             <li key={m.slug} data-rise>
-              <Link href={`/moduller/${m.slug}`} className="card-tap group flex h-full flex-col rounded-3xl p-3">
+              <Link href={`/moduller/${m.slug}`} className="card-tap group flex h-full flex-col rounded-3xl p-2 sm:p-3">
                 <MiniVisual slug={m.slug} />
-                <div className="flex flex-1 items-end justify-between gap-3 px-2 pb-2 pt-4">
+                <div className="flex flex-1 items-start justify-between gap-3 px-1.5 pb-2 pt-3 sm:items-end sm:px-2 sm:pt-4">
                   <span>
-                    <span className="block font-display text-h3 text-espresso">{m.name}</span>
-                    <span className="mt-1 block text-base text-muted">{m.short}</span>
-                    <span className="mt-2 block">
+                    <span className="block font-display text-lg font-bold leading-tight text-espresso sm:text-h3">{m.name}</span>
+                    <span className="mt-1 block text-sm text-muted sm:text-base">{m.short}</span>
+                    <span className={m.phase ? "mt-2 block" : "mt-2 hidden sm:block"}>
                       <Status live={!m.phase} label={m.phase ? "Yakında" : "Yayında"} />
                     </span>
                   </span>
-                  <ArrowRight size={18} aria-hidden="true" className="card-arrow shrink-0 text-espresso" />
+                  <ArrowRight size={18} aria-hidden="true" className="card-arrow hidden shrink-0 text-espresso sm:block" />
                 </div>
               </Link>
             </li>

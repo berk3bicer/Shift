@@ -2,28 +2,37 @@
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
 
-/** Masaüstü ürün ekranını dar sütuna sığdırır: sabit genişlikte çizip orantılı küçültür. */
-export default function Fit({ width = 900, children }: { width?: number; children: ReactNode }) {
+/**
+ * Masaüstü ürün ekranını sütuna oturtur: sabit genişlikte çizip orantılı ölçekler.
+ * `reserve` verilirse ekran yüksekliğinden o kadar pay bırakır (sabit sahnede taşmasın), `max` üst ölçektir.
+ */
+export default function Fit({ width = 900, max = 1, reserve, children }: { width?: number; max?: number; reserve?: number; children: ReactNode }) {
   const outer = useRef<HTMLDivElement>(null);
   const inner = useRef<HTMLDivElement>(null);
-  const [box, setBox] = useState<{ s: number; h: number } | null>(null);
+  const [box, setBox] = useState<{ s: number; h: number; x: number } | null>(null);
 
   useEffect(() => {
     const o = outer.current;
     const i = inner.current;
     if (!o || !i) return;
-    const ro = new ResizeObserver(() => {
-      const s = Math.min(1, o.clientWidth / width);
-      setBox({ s, h: i.offsetHeight * s });
-    });
+    const measure = () => {
+      const room = reserve === undefined ? Infinity : (window.innerHeight - reserve) / i.offsetHeight;
+      const s = Math.min(max, o.clientWidth / width, room);
+      setBox({ s, h: i.offsetHeight * s, x: Math.max(0, (o.clientWidth - width * s) / 2) });
+    };
+    const ro = new ResizeObserver(measure);
     ro.observe(o);
     ro.observe(i);
-    return () => ro.disconnect();
-  }, [width]);
+    window.addEventListener("resize", measure);
+    return () => {
+      ro.disconnect();
+      window.removeEventListener("resize", measure);
+    };
+  }, [width, max, reserve]);
 
   return (
     <div ref={outer} className="relative w-full overflow-clip" style={{ height: box?.h }}>
-      <div ref={inner} className="absolute left-0 top-0 origin-top-left" style={{ width, transform: `scale(${box?.s ?? 0.6})` }}>
+      <div ref={inner} className="absolute left-0 top-0 origin-top-left" style={{ width, transform: `translateX(${box?.x ?? 0}px) scale(${box?.s ?? 0.6})` }}>
         {children}
       </div>
     </div>

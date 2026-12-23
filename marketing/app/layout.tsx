@@ -11,14 +11,13 @@ import "./globals.css";
 const bricolage = Bricolage_Grotesque({
   variable: "--ff-bricolage",
   subsets: ["latin", "latin-ext"], // latin-ext = Türkçe ş/ğ/ı/İ
-  axes: ["opsz", "wdth"],
+  axes: ["opsz"], // wdth kullanılmıyor; her eksen telefonda inen dosyayı büyütür
   display: "swap",
 });
 
 const inter = Inter({
   variable: "--ff-inter",
   subsets: ["latin", "latin-ext"],
-  axes: ["opsz"],
   display: "swap",
 });
 

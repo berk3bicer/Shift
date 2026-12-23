@@ -9,8 +9,11 @@ import ShiftleMark from "@/components/brand/ShiftleMark";
 import Wordmark from "@/components/brand/Wordmark";
 import { SidebarNav } from "@/components/shell/SidebarNav";
 import { MobileNav } from "@/components/shell/MobileNav";
+import { NavScroll } from "@/components/shell/NavScroll";
 import { CommandMenu } from "@/components/shell/CommandMenu";
 import { UserCard } from "@/components/shell/UserCard";
+import OfflineBar from "@/components/shell/OfflineBar";
+import RefreshOnReturn from "@/components/shell/RefreshOnReturn";
 import { roleLabel } from "@/components/shell/nav";
 import { AccountNotices, TrialLink } from "@/components/shell/AccountNotices";
 import type { BranchDto, MeResponse, NotificationDto } from "@/lib/types";
@@ -67,7 +70,8 @@ export default async function AppLayout({ children }: { children: React.ReactNod
 
   return (
     <div className="min-h-dvh bg-canvas">
-      <header className="print:hidden fixed inset-x-0 top-0 z-40 flex h-14 items-center gap-1 border-b border-line bg-surface/90 px-2 backdrop-blur-md [--bell-bg:var(--color-surface)] lg:right-auto lg:w-64 lg:border-r lg:bg-sidebar lg:px-3 lg:backdrop-blur-none lg:[--bell-bg:var(--color-sidebar)]">
+      <RefreshOnReturn />
+      <header className="print:hidden fixed inset-x-0 top-0 z-40 flex h-(--shell-top) items-center gap-1 border-b border-line bg-surface/90 px-2 pt-[env(safe-area-inset-top)] backdrop-blur-md [--bell-bg:var(--color-surface)] lg:right-auto lg:w-64 lg:border-r lg:bg-sidebar lg:px-3 lg:backdrop-blur-none lg:[--bell-bg:var(--color-sidebar)]">
         <MobileNav
           roles={roles}
           branchSwitcher={<BranchSwitcher branches={branches} currentId={currentBranchId} />}
@@ -86,21 +90,22 @@ export default async function AppLayout({ children }: { children: React.ReactNod
         </div>
       </header>
 
-      <aside className="print:hidden fixed bottom-0 left-0 top-14 z-30 hidden w-64 flex-col border-r border-line bg-sidebar lg:flex">
+      <aside className="print:hidden fixed bottom-0 left-0 top-(--shell-top) z-30 hidden w-64 flex-col border-r border-line bg-sidebar lg:flex">
         <div className="shrink-0 px-3 pt-3">
           <BranchSwitcher branches={branches} currentId={currentBranchId} />
           <CommandMenu roles={roles} />
         </div>
-        <div className="min-h-0 flex-1 overflow-y-auto px-3 pb-3 pt-5">
+        <NavScroll className="px-3 pb-3 pt-5">
           <SidebarNav roles={roles} />
-        </div>
+        </NavScroll>
         <div className="shrink-0 border-t border-line p-2">
           {userCard}
         </div>
       </aside>
 
-      <div className="pt-14 lg:pl-64 lg:pt-0 print:p-0">
+      <div className="pt-(--shell-top) lg:pl-64 lg:pt-0 print:p-0">
         <main className="mx-auto w-full max-w-[1240px] px-4 pb-16 pt-6 sm:px-6 lg:px-10 lg:pt-9 print:max-w-none print:p-px">
+          <OfflineBar />
           <div className="print:hidden">{account && <AccountNotices me={account} />}</div>
           {children}
         </main>

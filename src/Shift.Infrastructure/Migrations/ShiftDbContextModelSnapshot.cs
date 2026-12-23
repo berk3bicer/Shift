@@ -465,6 +465,45 @@ namespace Shift.Infrastructure.Migrations
                     b.ToTable("ChecklistRunItem", (string)null);
                 });
 
+            modelBuilder.Entity("Shift.Domain.Entities.ConsentRecord", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("IpAddress")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<int>("Source")
+                        .HasColumnType("integer");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("TextVersion")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("UserId");
+
+                    b.HasIndex("TenantId", "UserId");
+
+                    b.ToTable("ConsentRecords");
+                });
+
             modelBuilder.Entity("Shift.Domain.Entities.CoverOffer", b =>
                 {
                     b.Property<Guid>("Id")
@@ -945,6 +984,9 @@ namespace Shift.Infrastructure.Migrations
                     b.Property<bool>("RequireQrClock")
                         .HasColumnType("boolean");
 
+                    b.Property<bool>("ShowPayToStaff")
+                        .HasColumnType("boolean");
+
                     b.Property<Guid>("TenantId")
                         .HasColumnType("uuid");
 
@@ -1066,6 +1108,9 @@ namespace Shift.Infrastructure.Migrations
 
                     b.Property<DateTime>("ExpiresAt")
                         .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("FamilyId")
+                        .HasColumnType("uuid");
 
                     b.Property<bool>("IsRevoked")
                         .HasColumnType("boolean");
@@ -2172,6 +2217,9 @@ namespace Shift.Infrastructure.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("Email")
+                        .IsUnique();
+
                     b.HasIndex("PositionId");
 
                     b.HasIndex("TenantId", "Email")
@@ -2386,6 +2434,17 @@ namespace Shift.Infrastructure.Migrations
                     b.Navigation("CheckedByUser");
 
                     b.Navigation("ChecklistRun");
+                });
+
+            modelBuilder.Entity("Shift.Domain.Entities.ConsentRecord", b =>
+                {
+                    b.HasOne("Shift.Domain.Entities.User", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("User");
                 });
 
             modelBuilder.Entity("Shift.Domain.Entities.CoverOffer", b =>

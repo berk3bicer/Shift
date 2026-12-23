@@ -1,6 +1,7 @@
 using MediatR;
 using Microsoft.EntityFrameworkCore;
 using Shift.Application.Common.Interfaces;
+using Shift.Domain.Entities;
 
 namespace Shift.Application.Features.Tasks.List;
 
@@ -8,8 +9,11 @@ public class ListTasksHandler : IRequestHandler<ListTasksQuery, IReadOnlyList<Ta
 {
     private readonly IShiftDbContext _db;
 
-    public ListTasksHandler(IShiftDbContext db)
+    private readonly IFileStorage _storage;
+
+    public ListTasksHandler(IShiftDbContext db, IFileStorage storage)
     {
+        _storage = storage;
         _db = db;
     }
 
@@ -26,7 +30,7 @@ public class ListTasksHandler : IRequestHandler<ListTasksQuery, IReadOnlyList<Ta
 
         // Sıralama: öncelik (Acil önce, yüksek değer önce), sonra son tarih (yakın önce).
         // Tarihsiz görevler (null) sona düşer.
-        return await query
+        var tasks = await query
             .OrderByDescending(t => t.Priority)
             .ThenBy(t => t.DueDate ?? DateTime.MaxValue)
             .Select(t => new TaskDto(
@@ -43,7 +47,21 @@ public class ListTasksHandler : IRequestHandler<ListTasksQuery, IReadOnlyList<Ta
                 t.AssignedPositionId,
                 t.AssignedPosition != null ? t.AssignedPosition.Name : null,
                 t.StartedAt,
-                t.CompletedAt))
+                t.CompletedAt,
+                null))
             .ToListAsync(ct);
+
+        // Karta en son yüklenen fotoğraf düşer; bağlantı her okumada yeniden imzalanır.
+        var ids = tasks.Select(t => t.Id).ToList();
+        var photos = (await _db.Attachments
+            .Where(a => a.OwnerType == AttachmentOwnerType.Task && ids.Contains(a.OwnerId))
+            .OrderBy(a => a.CreatedAt)
+            .Select(a => new { a.OwnerId, a.StorageKey })
+            .ToListAsync(ct))
+            .GroupBy(a => a.OwnerId).ToDictionary(g => g.Key, g => g.Last().StorageKey);
+        for (var i = 0; i < tasks.Count; i++)
+            if (photos.TryGetValue(tasks[i].Id, out var key))
+                tasks[i] = tasks[i] with { PhotoUrl = await _storage.CreateDownloadUrlAsync(key, ct) };
+        return tasks;
     }
 }

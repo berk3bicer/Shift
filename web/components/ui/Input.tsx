@@ -15,7 +15,7 @@ const CONTROL =
 export type ControlSize = "md" | "lg";
 
 const HEIGHT: Record<ControlSize, string> = {
-  md: "h-9",
+  md: "h-10 sm:h-9",
   lg: "h-11",
 };
 

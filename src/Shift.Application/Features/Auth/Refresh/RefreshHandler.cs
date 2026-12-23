@@ -35,7 +35,19 @@ public class RefreshHandler : IRequestHandler<RefreshCommand, RefreshResult>
         var justRotated = stored is { RotatedAt: { } rotatedAt }
             && now - rotatedAt <= RotationGrace && stored.ExpiresAt > now;
         if (stored is null || !(stored.IsActive || justRotated))
+        {
+            // Çoktan değiştirilmiş token yeniden geldi: birinin elinde kopyası olabilir.
+            // Hangisinin gerçek kişi olduğu bilinemez → o oturum kapanır, yeniden giriş istenir.
+            if (stored is { RotatedAt: not null, FamilyId: { } family })
+            {
+                foreach (var t in await _db.RefreshTokens.IgnoreQueryFilters()
+                             .Where(t => t.UserId == stored.UserId && t.FamilyId == family && (!t.IsRevoked || t.RotatedAt != null))
+                             .ToListAsync(ct))
+                    t.Revoke();
+                await _db.SaveChangesAsync(ct);
+            }
             throw new UnauthorizedAccessException("Geçersiz veya süresi dolmuş oturum.");
+        }
 
         // Pasifleştirilen personel oturumunu yenileyemez.
         if (!stored.User.IsActive)
@@ -44,6 +56,7 @@ public class RefreshHandler : IRequestHandler<RefreshCommand, RefreshResult>
         // Rotasyon: eskisini iptal et (ilk değişim anı korunur, tolerans uzamaz)
         stored.IsRevoked = true;
         stored.RotatedAt ??= now;
+        stored.FamilyId ??= stored.Id; // bu alan eklenmeden önce açılmış oturum
 
         // Kullanıcının rollerini çek (yeni access token için)
         var roles = await _db.UserRoles
@@ -60,8 +73,9 @@ public class RefreshHandler : IRequestHandler<RefreshCommand, RefreshResult>
         {
             TenantId = stored.TenantId,
             UserId = stored.UserId,
+            FamilyId = stored.FamilyId,
             TokenHash = TokenHasher.Hash(newRefreshToken),
-            ExpiresAt = DateTime.UtcNow.AddDays(7)
+            ExpiresAt = DateTime.UtcNow.Add(RefreshToken.Lifetime)
         });
 
         await _db.SaveChangesAsync(ct);

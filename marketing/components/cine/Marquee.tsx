@@ -6,8 +6,8 @@ import { Pause, Play } from "lucide-react";
 
 // Akan dev yazı şeridi. Sürekli hareket olduğu için durdurma düğmesi var (WCAG 2.2.2).
 const ROWS = [
-  ["Vardiya çizelgesi", "Açılış listesi", "Giriş-çıkış", "Fazla mesai"],
-  ["Vardiya havuzu", "Görev panosu", "Vardiya defteri", "Duyurular"],
+  ["Vardiya çizelgesi", "Açılış listesi", "Giriş-çıkış", "Fazla mesai", "Eğitim kartları"],
+  ["Vardiya havuzu", "Hijyen defteri", "Görev panosu", "Belge takibi", "Vardiya defteri"],
 ];
 
 export default function Marquee() {

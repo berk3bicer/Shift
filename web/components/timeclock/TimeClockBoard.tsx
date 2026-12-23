@@ -2,9 +2,10 @@
 
 import { useState } from "react";
 import type { OvertimeSettingsDto, TimeClockDto } from "@/lib/types";
-import { approveTimeClock, clockIn, clockOut, ApiClientError } from "@/lib/api-client";
-import { LogIn, LogOut, Clock, Pencil, QrCode, ShieldCheck } from "lucide-react";
+import { approveTimeClock, clockIn, clockOut, scanClock, ApiClientError } from "@/lib/api-client";
+import { ChevronLeft, ChevronRight, LogIn, LogOut, Clock, QrCode, ScanQrCode, ShieldCheck } from "lucide-react";
 import ClockQrModal from "./ClockQrModal";
+import ClockScanner from "./ClockScanner";
 import CorrectTimeClockModal from "./CorrectTimeClockModal";
 import { useRouter } from "next/navigation";
 import {
@@ -12,9 +13,12 @@ import {
   Avatar,
   Badge,
   Button,
+  ButtonLink,
   Card,
   EmptyState,
   PageHeader,
+  PeriodLabel,
+  PeriodNav,
   SegmentedControl,
   Table,
   TBody,
@@ -23,12 +27,16 @@ import {
   THead,
   TR,
 } from "@/components/ui";
-import { formatDayShort, formatTime, thisMondayIso, todayIso } from "@/lib/date";
+import { formatDayShort, formatMonthYear, formatTime, thisMondayIso, todayIso } from "@/lib/date";
+import { shiftMonth } from "@/lib/hours";
 import { formatDuration } from "@/lib/format";
+import type { ClockQrCode } from "@/lib/clock-qr";
 
-type Period = "today" | "week" | "month" | "all";
+const hrefFor = (month: string) => `/timeclock?month=${month}`;
 
-// Puantaj (yönetici görünümü). Listede şubenin TÜM kayıtları. Giriş/Çıkış butonu
+type Period = "today" | "week" | "month";
+
+// Puantaj (yönetici görünümü). Listede şubenin seçilen aydaki kayıtları. Giriş/Çıkış butonu
 // GİRİŞ YAPAN KULLANICIYI (token, meId) damgalar — backend clock-in token-user'dır.
 // Personel şubedeki dönen QR'ı (20 sn'de bir değişir) telefonuyla okutarak giriş-çıkış yapar;
 // "QR kodunu göster" bu ekranı açar. Ayarlarda "yalnız QR" açıksa panel düğmeleri kapanır.
@@ -41,8 +49,12 @@ export default function TimeClockBoard({
   meId,
   decidableIds,
   settings,
+  month,
+  isCurrent,
   openQr = false,
 }: {
+  month: string; // yyyy-MM, gösterilen ay
+  isCurrent: boolean;
   openQr?: boolean; // Başlangıç kartından gelince QR açık başlar
   initialClocks: TimeClockDto[];
   branchId: string;
@@ -54,11 +66,12 @@ export default function TimeClockBoard({
   const router = useRouter();
   const clocks = initialClocks;
   const [qrOpen, setQrOpen] = useState(openQr);
+  const [scanning, setScanning] = useState(false);
   const [correcting, setCorrecting] = useState<TimeClockDto | null>(null);
   const [approvingId, setApprovingId] = useState<string | null>(null);
-  const [loading, setLoading] = useState<"in" | "out" | null>(null);
+  const [loading, setLoading] = useState<"in" | "out" | "scan" | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [period, setPeriod] = useState<Period>("all");
+  const [period, setPeriod] = useState<Period>("month");
 
   // Dönem süzgeci: giriş saatinin günü (duvar saati) üzerinden.
   const today = todayIso();
@@ -67,8 +80,8 @@ export default function TimeClockBoard({
     const day = c.checkInTime.slice(0, 10);
     if (p === "today") return day === today;
     if (p === "week") return day >= monday && day <= today;
-    if (p === "month") return day.slice(0, 7) === today.slice(0, 7);
-    return true;
+    // Çıkışı unutulmuş eski kayıt düzeltilene kadar içinde bulunulan ayda da görünür.
+    return day.slice(0, 7) === month || (isCurrent && c.checkOutTime === null);
   };
   const visible = clocks.filter((c) => inPeriod(c, period));
   const totalMinutes = visible.reduce((sum, c) => sum + (c.workedMinutes ?? 0), 0);
@@ -108,6 +121,20 @@ export default function TimeClockBoard({
     }
   }
 
+  async function handleScan(code: ClockQrCode) {
+    setScanning(false);
+    setError(null);
+    setLoading("scan");
+    try {
+      await scanClock(code.branchId, code.token);
+      router.refresh();
+    } catch (err) {
+      setError(err instanceof ApiClientError ? err.message : "QR okutulamadı.");
+    } finally {
+      setLoading(null);
+    }
+  }
+
   async function handleClockOut() {
     setError(null);
     setLoading("out");
@@ -131,7 +158,12 @@ export default function TimeClockBoard({
             <Button type="button" variant="secondary" leftIcon={<QrCode />} onClick={() => setQrOpen(true)}>
               QR kodunu göster
             </Button>
-            {!settings.requireQrClock && (
+            {settings.requireQrClock ? (
+              // Yöneticinin kendi girişi: telefonla okutulur, bilgisayarda işe yaramaz.
+              <Button type="button" className="lg:hidden!" leftIcon={<ScanQrCode />} onClick={() => setScanning(true)} loading={loading === "scan"}>
+                QR okut
+              </Button>
+            ) : (
               <>
                 <Button
                   type="button"
@@ -158,21 +190,35 @@ export default function TimeClockBoard({
           </>
         }
       >
-        {clocks.length > 0 && (
-          <SegmentedControl<Period>
-            label="Dönem"
-            value={period}
-            onChange={setPeriod}
-            options={(
-              [
-                ["today", "Bugün"],
-                ["week", "Bu hafta"],
-                ["month", "Bu ay"],
-                ["all", "Tümü"],
-              ] as const
-            ).map(([value, label]) => ({ value, label, count: clocks.filter((c) => inPeriod(c, value)).length }))}
-          />
-        )}
+        <div className="flex flex-wrap items-center gap-3">
+          <PeriodNav label="Ay" className="max-sm:w-full max-sm:justify-between">
+            <ButtonLink href={hrefFor(shiftMonth(month, -1))} variant="ghost" iconOnly aria-label="Önceki ay" title="Önceki ay">
+              <ChevronLeft />
+            </ButtonLink>
+            <PeriodLabel>{formatMonthYear(`${month}-01`)}</PeriodLabel>
+            {isCurrent ? (
+              <span className="size-10 sm:size-9" />
+            ) : (
+              <ButtonLink href={hrefFor(shiftMonth(month, 1))} variant="ghost" iconOnly aria-label="Sonraki ay" title="Sonraki ay">
+                <ChevronRight />
+              </ButtonLink>
+            )}
+          </PeriodNav>
+          {isCurrent && clocks.length > 0 && (
+            <SegmentedControl<Period>
+              label="Dönem"
+              value={period}
+              onChange={setPeriod}
+              options={(
+                [
+                  ["today", "Bugün"],
+                  ["week", "Bu hafta"],
+                  ["month", "Bu ay"],
+                ] as const
+              ).map(([value, label]) => ({ value, label, count: clocks.filter((c) => inPeriod(c, value)).length }))}
+            />
+          )}
+        </div>
       </PageHeader>
 
       <div className="space-y-4">
@@ -186,24 +232,27 @@ export default function TimeClockBoard({
           <EmptyState
             bordered
             icon={<Clock />}
-            title="Henüz kayıt yok"
-            description="Giriş yapıldığında kayıtlar burada görünür."
+            title={`${formatMonthYear(`${month}-01`)} için kayıt yok`}
+            description="Ekip giriş ve çıkış yaptıkça kayıtlar burada toplanır."
+            action={<ButtonLink href={hrefFor(shiftMonth(month, -1))} variant="secondary">Önceki aya bak</ButtonLink>}
           />
         ) : visible.length === 0 ? (
           <EmptyState
             bordered
             icon={<Clock />}
             title="Bu dönemde kayıt yok"
-            description="Daha eski kayıtlar için dönemi genişlet."
+            description="Daha eski kayıtlar için ay okunu kullan."
             action={
-              <Button type="button" variant="secondary" onClick={() => setPeriod("all")}>
-                Tümünü göster
-              </Button>
+              period === "month" ? undefined : (
+                <Button type="button" variant="secondary" onClick={() => setPeriod("month")}>
+                  Ayın tamamını göster
+                </Button>
+              )
             }
           />
         ) : (
           <Card className="overflow-hidden">
-            <p className="flex flex-wrap gap-x-5 gap-y-1 border-b border-line px-5 py-3 text-sm text-muted">
+            <p className="flex flex-wrap gap-x-6 gap-y-1 border-b border-line px-5 py-3.5 text-[13px] text-muted">
               <span>
                 Toplam süre <strong className="font-semibold tabular-nums text-ink">{formatDuration(totalMinutes)}</strong>
               </span>
@@ -258,7 +307,7 @@ export default function TimeClockBoard({
                     <TD>
                       <div className="flex items-center gap-1.5">
                         {clock.checkOutTime ? (
-                          <Badge tone="neutral">Tamamlandı</Badge>
+                          <Badge quiet>Tamamlandı</Badge>
                         ) : (
                           <Badge tone="warning" dot>
                             İçeride
@@ -303,7 +352,13 @@ export default function TimeClockBoard({
                           );
                         })()}
                         {decidableIds.includes(clock.userId) && (
-                          <Button type="button" size="sm" variant="ghost" leftIcon={<Pencil />} onClick={() => setCorrecting(clock)}>
+                          <Button
+                            type="button"
+                            size="sm"
+                            variant="ghost"
+                            className="ml-auto text-faint! group-hover/row:text-muted! hover:text-ink! lg:-mr-2.5"
+                            onClick={() => setCorrecting(clock)}
+                          >
                             Saati düzelt
                           </Button>
                         )}
@@ -324,6 +379,7 @@ export default function TimeClockBoard({
         )}
       </div>
       {correcting && <CorrectTimeClockModal clock={correcting} onClose={() => setCorrecting(null)} />}
+      {scanning && <ClockScanner onScan={handleScan} onClose={() => setScanning(false)} />}
       {qrOpen && <ClockQrModal branchId={branchId} branchName={branchName} onClose={() => { setQrOpen(false); if (openQr) router.replace("/timeclock"); }} />}
     </>
   );

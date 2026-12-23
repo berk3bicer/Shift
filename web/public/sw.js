@@ -1,25 +1,48 @@
 // Shift service worker — offline kabuğu + web push (bildirim sesi/titreşimi, uygulama kapalıyken de).
-// NOT: yalnız PRODUCTION'da kayıt olur (PwaRegistrar) — dev'de SW, Turbopack'in
-// hash'siz CSS/JS chunk'larını cache-first sunup BAYAT tema/siyah ekran yaratıyordu
-// (Tur 9 fix). Cache adı bump'landı ki eski sürümün bayat kopyaları activate'te silinsin.
+// Bu dosya değişince CACHE adını da artır: eski sürümün kopyaları activate'te silinir.
 // Strateji:
 //  - Navigasyon (sayfa) istekleri: network-first → başarılıyı cache'le → offline'da
-//    son görülen sayfayı, o da yoksa /offline fallback'ini göster.
+//    saklanan kopyayı (alındığı saatle birlikte), o da yoksa /offline fallback'ini göster.
+//  - Uygulama içi geçiş verisi (_rsc): hiç saklanmaz. Bağlantı yokken istek düşer, Next tam sayfa
+//    geçişine döner ve üstteki kural çalışır.
 //  - /_next/static/*: cache-first — SADECE burası; prod'da içerik-hash'li ve immutable.
-//  - Diğer her şey (ikon, manifest, RSC payload'ı, /_next/image): network-first →
+//  - Diğer her şey (ikon, manifest, /_next/image): network-first →
 //    offline'da cache fallback. Cache-first OLMAZ: URL'leri içerik-hash'li değil,
 //    bayat veri/stil servis eder (F5 bayat-CSS kök nedeni buydu).
 //  - /api/* HİÇ cache'lenmez (auth'lu, taze veri; mutasyon asla cache'lenmemeli).
-const CACHE = "shift-v3";
-// Dev (localhost): önbellekleme YOK (bayat CSS/JS sorunu); SW yalnız push için çalışır.
-const DEV = ["localhost", "127.0.0.1"].includes(self.location.hostname);
+const CACHE = "shift-v5";
+// Dev (lib/pwa.ts "?dev=1" ile kaydeder): önbellekleme YOK (bayat CSS/JS sorunu); SW yalnız push için çalışır.
+const DEV = new URL(self.location.href).searchParams.has("dev");
 const OFFLINE_URL = "/offline";
 
-self.addEventListener("install", (event) => {
-  event.waitUntil(
-    caches.open(CACHE).then((c) => c.add(OFFLINE_URL)).catch(() => {})
+// Sayfayı dosyalarıyla (betik, stil, yazı tipi) birlikte saklar; dosyalar eksik kalırsa kopya
+// açılır ama düğmeleri çalışmaz. Yönlendirilmiş yanıt saklanmaz (oturum bitmişse giriş sayfasıdır).
+const STATIC_FILES = /\/_next\/static\/[\w./~@%()[\]-]+\.(?:js|css|woff2)/g;
+async function keepPage(path, freshMs = 0) {
+  const cache = await caches.open(CACHE);
+  const saved = await cache.match(path, { ignoreVary: true });
+  if (saved && Date.now() - Date.parse(saved.headers.get("date") || "") < freshMs) return;
+  const res = await fetch(path);
+  if (!res.ok || res.redirected) return;
+  const html = await res.clone().text();
+  await cache.put(path, res);
+  await Promise.all(
+    [...new Set(html.match(STATIC_FILES))].map(async (file) => {
+      if (!(await cache.match(file))) await cache.add(file).catch(() => {});
+    })
   );
+}
+
+self.addEventListener("install", (event) => {
+  if (!DEV) event.waitUntil(keepPage(OFFLINE_URL).catch(() => {}));
   self.skipWaiting();
+});
+
+// Bugün ve Vardiyalar hiç doğrudan açılmamış olsa da bağlantısız görünsün: uygulama içi geçişler
+// tam sayfa indirmez, bu yüzden açık sayfa bunları ayrıca ister (lib/pwa.ts keepOffline).
+self.addEventListener("message", (event) => {
+  if (DEV || !Array.isArray(event.data?.keep)) return;
+  event.waitUntil(Promise.all(event.data.keep.map((path) => keepPage(path, 60 * 60_000).catch(() => {}))));
 });
 
 self.addEventListener("activate", (event) => {
@@ -31,15 +54,38 @@ self.addEventListener("activate", (event) => {
   );
 });
 
-// Ağdan geleni cache'e kopyalayıp yanıtı döndürür (başarılıysa).
+// Ağdan geleni cache'e kopyalayıp yanıtı döndürür (başarılıysa). Yönlendirilmiş yanıt saklanmaz:
+// oturum bittiyse "Bugün" adresinin altına giriş sayfası yazılırdı.
 function fetchAndCache(req) {
   return fetch(req).then((res) => {
-    if (res.ok) {
+    if (res.ok && !res.redirected) {
       const copy = res.clone();
       caches.open(CACHE).then((c) => c.put(req, copy));
     }
     return res;
   });
+}
+
+// Yalnız yönlendiren adresler: bağlantı yokken gidecekleri ekranın saklanan kopyasına gidilir.
+const ALIASES = {
+  "/": ["/today", "/dashboard"],
+  "/kisayol/giris-cikis": ["/today/clock", "/timeclock"],
+  "/kisayol/vardiyalar": ["/today/shifts", "/schedule"],
+};
+
+// Saklanan sayfa, alındığı an başlığa yazılarak verilir; OfflineBar bunu okuyup ekranda söyler.
+async function savedPage({ pathname, search }) {
+  for (const path of ALIASES[pathname] || []) {
+    if (await caches.match(path, { ignoreVary: true })) return Response.redirect(path);
+  }
+  // Adres birebir aranır: başka haftanın kopyası istenen hafta sanılmasın.
+  const saved = await caches.match(pathname + search, { ignoreVary: true });
+  if (!saved) return caches.match(OFFLINE_URL);
+  const headers = new Headers(saved.headers);
+  headers.delete("content-encoding"); // gövde çözülmüş hâlde saklanır
+  headers.delete("content-length");
+  headers.set("Server-Timing", `saklanan;desc="${saved.headers.get("date") || ""}"`);
+  return new Response(saved.body, { status: 200, headers });
 }
 
 self.addEventListener("fetch", (event) => {
@@ -50,13 +96,12 @@ self.addEventListener("fetch", (event) => {
   if (url.origin !== self.location.origin) return; // yalnız kendi origin
   if (url.pathname.startsWith("/api/")) return; // auth/taze veri — cache'leme
   if (url.pathname.startsWith("/yonetim")) return; // kurucu ekranı cihazda iz bırakmasın
+  if (url.searchParams.has("_rsc")) return; // uygulama içi geçiş verisi
 
   // Sayfa gezinmeleri: network-first, offline'da cache → /offline fallback.
   if (req.mode === "navigate") {
     event.respondWith(
-      fetchAndCache(req).catch(() =>
-        caches.match(req).then((cached) => cached || caches.match(OFFLINE_URL))
-      )
+      fetchAndCache(req).catch(() => savedPage(url))
     );
     return;
   }
@@ -76,26 +121,28 @@ self.addEventListener("fetch", (event) => {
 });
 
 // ── Web push ──
-// Sunucu her yeni bildirimde {title, body, url} yollar. Uygulama ekranda açık ve odaktaysa
-// bildirimi göstermeyiz (sayfa kendi zil sesini çalar, çift ses olmasın).
+// Yük PushPipeline.cs'te kurulur: { notification: { title, body }, path, id }.
+// Bildirim HER ZAMAN gösterilir: iPhone, gelen bir push'u göstermeyen uygulamanın aboneliğini iptal
+// eder. Uygulama o an kullanılıyorsa sessiz gösterilir, sesi sayfadaki zil çalar.
 self.addEventListener("push", (event) => {
   let data = {};
   try {
-    data = event.data ? event.data.json() : {};
+    data = event.data?.json() ?? {};
   } catch {
-    data = { title: "Yeni bildirim", body: event.data ? event.data.text() : "" };
+    // Okunamayan yük: yine de bir bildirim gösterilir.
   }
   event.waitUntil(
     self.clients.matchAll({ type: "window", includeUncontrolled: true }).then((clients) => {
-      if (clients.some((c) => c.visibilityState === "visible" && c.focused)) return;
-      return self.registration.showNotification(data.title || "Yeni bildirim", {
-        body: data.body || "",
+      const inUse = clients.some((c) => c.visibilityState === "visible" && c.focused);
+      clients.forEach((c) => c.postMessage({ type: "bildirim" })); // zil beklemeden tazelensin
+      return self.registration.showNotification(data.notification?.title || "Yeni bildirim", {
+        body: data.notification?.body || "",
+        lang: "tr",
         icon: "/icon-192x192.png",
-        badge: "/icon-192x192.png",
-        tag: "shiftle-notification",
-        renotify: true, // aynı etiketli ikinci bildirimde de ses/titreşim olsun
-        vibrate: [120, 60, 120],
-        data: { url: data.url || "/" },
+        badge: "/icon-badge-96x96.png", // Android durum çubuğu: yalnız saydamlık kullanılır
+        tag: data.id, // her bildirim ayrı durur, yenisi öncekini silmez
+        ...(inUse ? { silent: true } : { vibrate: [120, 60, 120] }),
+        data: { url: data.path || "/" },
       });
     })
   );
@@ -103,16 +150,13 @@ self.addEventListener("push", (event) => {
 
 self.addEventListener("notificationclick", (event) => {
   event.notification.close();
-  const url = (event.notification.data && event.notification.data.url) || "/";
+  const url = event.notification.data?.url || "/";
   event.waitUntil(
-    self.clients.matchAll({ type: "window", includeUncontrolled: true }).then((clients) => {
-      for (const c of clients) {
-        if ("focus" in c) {
-          c.navigate(url).catch(() => {});
-          return c.focus();
-        }
-      }
-      return self.clients.openWindow(url);
+    self.clients.matchAll({ type: "window" }).then(async ([open]) => {
+      if (!open) return self.clients.openWindow(url);
+      const moving = open.navigate(url);
+      await open.focus().catch(() => {});
+      return moving.catch(() => self.clients.openWindow(url));
     })
   );
 });

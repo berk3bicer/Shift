@@ -44,6 +44,7 @@ using Shift.Application.Features.Notifications.List;
 using Shift.Application.Features.Notifications.MarkRead;
 using Shift.Application.Features.Overtime.Approvals;
 using Shift.Application.Features.Overtime.Close;
+using Shift.Application.Features.Overtime.Mine;
 using Shift.Application.Features.Overtime.Records.Export;
 using Shift.Application.Features.Overtime.Records.Get;
 using Shift.Application.Features.Overtime.Records.List;
@@ -108,6 +109,8 @@ using Shift.Application.Features.TimeClocks.Correct;
 using Shift.Application.Features.TimeClocks.List;
 using Shift.Application.Features.TimeClocks.Qr;
 using Shift.Application.Features.TimeClocks.Scan;
+using Shift.Application.Features.TimeOff.Approved;
+using Shift.Application.Features.TimeOff.Cancel;
 using Shift.Application.Features.TimeOff.Create;
 using Shift.Application.Features.TimeOff.Decide;
 using Shift.Application.Features.TimeOff.List;
@@ -162,6 +165,7 @@ public class AccessPolicy
             case UpdateLaborCheckSettingsCommand:
             case UpdatePublishReminderCommand:
             case UpdatePulseSettingsCommand:
+            case UpdatePayVisibilityCommand:
             case UpdateShiftPoolSettingsCommand:
             case GetSubscriptionQuery:
             case SendFeedbackCommand:
@@ -180,6 +184,7 @@ public class AccessPolicy
             case MyAnnouncementsQuery:
             case MyTimeOffQuery:
             case CreateTimeOffCommand:
+            case WithdrawTimeOffCommand:
             case MyAvailabilitiesQuery:
             case RequestAvailabilityCommand:
             case WithdrawAvailabilityCommand:
@@ -202,6 +207,7 @@ public class AccessPolicy
             case SavePulseCommand:
             case DeletePulseCommand:
             case MyThanksQuery:
+            case MyHoursQuery:
             case MyTrainingQuery:
                 Need(me, Staff);
                 break;
@@ -214,10 +220,12 @@ public class AccessPolicy
             case GetLaborCheckSettingsQuery:
             case GetPublishReminderQuery:
             case GetPulseSettingsQuery:
+            case GetPayVisibilityQuery:
             case GetShiftPoolSettingsQuery:
                 Need(me, Assistant);
                 break;
             case PendingTimeOffQuery:
+            case ApprovedTimeOffQuery:
             case PendingAvailabilitiesQuery:
             case PendingShiftSwapsQuery:
             case PendingShiftTradesQuery:
@@ -337,12 +345,11 @@ public class AccessPolicy
 
             // ── İzin ve müsaitlik ──
             case DecideTimeOffCommand c:
-            {
-                Need(me, Manager);
-                var user = await _db.TimeOffRequests.Where(x => x.Id == c.Id).Select(x => (Guid?)x.UserId).FirstOrDefaultAsync(ct);
-                if (user is { } u) await SubordinateAsync(me, u, ct);
+                Need(me, Manager); await TimeOffOwnerAsync(me, c.Id, ct);
                 break;
-            }
+            case CancelTimeOffCommand c:
+                Need(me, Manager); await TimeOffOwnerAsync(me, c.Id, ct);
+                break;
             case ListTimeOffQuery q:
                 Need(me, Manager); await PersonAsync(me, q.UserId, ct);
                 break;
@@ -482,6 +489,7 @@ public class AccessPolicy
             case GetClockQrQuery q:
                 Need(me, Assistant); Branch(me, q.BranchId);
                 break;
+            case ClockRuleQuery:
             case ListTimeClocksQuery { Mine: true }:
                 Need(me, Staff);
                 break;
@@ -647,6 +655,13 @@ public class AccessPolicy
     {
         if (!me.IsOwner && !await me.VisibleUserIds(_db).AnyAsync(id => id == userId, ct))
             throw new ForbiddenAccessException("Bu kişi senin şubende değil.");
+    }
+
+    // İzin kararı ve iptali: yalnız kişinin üstü.
+    private async Task TimeOffOwnerAsync(AccessScope me, Guid requestId, CancellationToken ct)
+    {
+        var user = await _db.TimeOffRequests.Where(x => x.Id == requestId).Select(x => (Guid?)x.UserId).FirstOrDefaultAsync(ct);
+        if (user is { } u) await SubordinateAsync(me, u, ct);
     }
 
     private async Task SubordinateAsync(AccessScope me, Guid userId, CancellationToken ct)

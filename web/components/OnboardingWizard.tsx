@@ -7,6 +7,7 @@ import ShiftleMark from "@/components/brand/ShiftleMark";
 import Wordmark from "@/components/brand/Wordmark";
 import { Alert, Button, Card, CardBody, Field, Input } from "@/components/ui";
 import { Check, ChevronLeft, Plus } from "lucide-react";
+import { positionTone } from "@/lib/position-color";
 import type { BranchDto, PositionDto } from "@/lib/types";
 
 // Kafe için hazır pozisyon önerileri (tek tıkla ekle). Renkler backend #RRGGBB kuralına uyar.
@@ -193,7 +194,7 @@ export default function OnboardingWizard({
                             <span
                               aria-hidden="true"
                               className="size-2.5 rounded-full"
-                              style={{ backgroundColor: s.colorCode }}
+                              style={{ backgroundColor: positionTone(s.colorCode) }}
                             />
                           }
                           rightIcon={added ? <Check /> : <Plus />}
@@ -243,7 +244,7 @@ export default function OnboardingWizard({
                           <span
                             aria-hidden="true"
                             className="size-2.5 rounded-full"
-                            style={{ backgroundColor: p.colorCode }}
+                            style={{ backgroundColor: positionTone(p.colorCode) }}
                           />
                           {p.name}
                         </li>

@@ -13,7 +13,8 @@ export type Feedback = { type: "error" | "warning" | "success"; text: string } |
 // Sözleşme: doğrudan-manipülasyon aksiyonu (sürükle/taşı) için:
 //   snapshot al → optimistic uygula → API çağır →
 //     • başarı + warnings[] (engellemeyen kural) → tut + uyarı göster
-//     • hata (çakışma 4xx / ağ) → ESKİ state'e GERİ AL + neden göster
+//     • hata (çakışma 4xx / ağ) → yalnız BU öğeyi eski haline al + neden göster
+//       (art arda taşımada birinin hatası ötekini geri almasın)
 // Pessimistic aksiyonlar (oluştur/sil) setItems/setFeedback ile doğrudan yönetilir.
 export function useOptimisticList<T extends { id: string }>(initial: T[]) {
   const [items, setItems] = useState<T[]>(initial);
@@ -24,9 +25,10 @@ export function useOptimisticList<T extends { id: string }>(initial: T[]) {
     id: string; // hangi öğe değişiyor (pulse/disabled için)
     optimistic: (items: T[]) => T[]; // anlık dönüşüm
     run: () => Promise<{ warnings?: string[] } | void>; // API çağrısı
-  }) {
-    const prev = items; // rollback snapshot'ı
-    setItems(opts.optimistic(prev));
+  }): Promise<boolean> {
+    const index = items.findIndex((i) => i.id === opts.id);
+    const before = items[index]; // geri alma için bu öğenin eski hali
+    setItems((cur) => opts.optimistic(cur));
     setFeedback(null);
     setPendingId(opts.id);
     try {
@@ -35,14 +37,19 @@ export function useOptimisticList<T extends { id: string }>(initial: T[]) {
       if (warnings && warnings.length > 0) {
         setFeedback({ type: "warning", text: warnings.join("  •  ") });
       }
+      return true;
     } catch (e) {
-      setItems(prev); // GERİ AL
+      if (before)
+        setItems((cur) =>
+          cur.some((i) => i.id === opts.id) ? cur.map((i) => (i.id === opts.id ? before : i)) : cur.toSpliced(index, 0, before),
+        );
       setFeedback({
         type: "error",
         text: e instanceof ApiClientError ? e.message : "İşlem başarısız.",
       });
+      return false;
     } finally {
-      setPendingId(null);
+      setPendingId((cur) => (cur === opts.id ? null : cur));
     }
   }
 

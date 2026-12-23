@@ -1,5 +1,6 @@
 import { requireManager } from "@/lib/require-manager";
-import { getTimeOffRequests, getMyTimeOffRequests } from "@/lib/api-server";
+import { getDecidedTimeOff, getTimeOffRequests, getMyTimeOffRequests } from "@/lib/api-server";
+import { addDaysIso, todayIso } from "@/lib/date";
 import { isOwner } from "@/lib/roles";
 import TimeOffBoard from "@/components/timeoff/TimeOffBoard";
 import { Metadata } from "next";
@@ -14,9 +15,15 @@ export const metadata: Metadata = {
 // giriş yaptıysa talep onun adına düşer (gerçeğe uygun optimistic görünüm için ad).
 export default async function TimeOffPage() {
   const me = await requireManager();
-  const [decidable, mine] = await Promise.all([getTimeOffRequests(), getMyTimeOffRequests()]);
+  const today = todayIso();
+  const [pending, decided, mine] = await Promise.all([
+    getTimeOffRequests(),
+    getDecidedTimeOff(addDaysIso(today, -90), addDaysIso(today, 365)), // son üç ay ve gelecek
+    getMyTimeOffRequests(),
+  ]);
   // Kendi taleplerim de listede durur; yöneticininkine işletme sahibi karar verir.
-  const requests = [...decidable, ...mine.filter((m) => !decidable.some((d) => d.id === m.id))];
+  const team = [...pending, ...decided];
+  const requests = [...team, ...mine.filter((m) => !team.some((d) => d.id === m.id))];
 
   return (
     <TimeOffBoard

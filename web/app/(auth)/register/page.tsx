@@ -3,11 +3,12 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { MARKETING_URL } from "@/lib/config";
+import { KVKK_MISSING, KVKK_VERSION } from "@/lib/kvkk";
 import { isPhone } from "@/lib/phone";
 import { afterLogin } from "@/lib/device-cleanup";
+import { KvkkCheck } from "@/components/shell/KvkkCheck";
 import { AuthShell, authLinkClass } from "@/components/shell/AuthShell";
-import { Alert, Button, Checkbox, Field, Input, Select } from "@/components/ui";
+import { Alert, Button, Field, Input, Select } from "@/components/ui";
 
 // İşletme tipleri backend BusinessType enum'una birebir (Cafe=0..FastFood=3).
 // Register kafe odaklı MVP → Kafe varsayılan seçili.
@@ -30,8 +31,7 @@ export default function RegisterPage() {
   const [email, setEmail] = useState("");
   const [phone, setPhone] = useState("");
   const [password, setPassword] = useState("");
-  // KVKK açık rızası: kutu işaretlenmeden submit backend'e gitmez (client-side gate).
-  // Onayın kendisi henüz DB'ye yazılmıyor — kalıcı rıza kanıtı gap #kvkk-kalici-riza-kaniti.
+  // Zorunlu; onaylanan metin sürümü sunucuda tarihiyle kaydedilir.
   const [consent, setConsent] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
@@ -43,7 +43,7 @@ export default function RegisterPage() {
     if (!EMAIL_RE.test(email)) return "Geçerli bir e-posta girin.";
     if (!isPhone(phone)) return "Telefon numarası geçersiz. Örnek: 0532 123 45 67";
     if (password.length < 8) return "Şifre en az 8 karakter olmalı.";
-    if (!consent) return "Devam etmek için KVKK aydınlatma metnini onaylamalısınız.";
+    if (!consent) return KVKK_MISSING;
     return null;
   }
 
@@ -61,7 +61,7 @@ export default function RegisterPage() {
       const res = await fetch("/api/auth/register", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ businessName, businessType, fullName, email, password, phone }),
+        body: JSON.stringify({ businessName, businessType, fullName, email, password, phone, kvkkVersion: KVKK_VERSION }),
       });
       if (!res.ok) {
         const body = await res.json().catch(() => null);
@@ -177,21 +177,7 @@ export default function RegisterPage() {
           />
         </Field>
 
-        {/* KVKK rızası — metin marketing sitesinde (/kvkk), ayrı origin olduğu için env-driven URL. */}
-        <label className="flex items-start gap-2.5 text-[13px] text-muted">
-          <Checkbox className="mt-0.5" checked={consent} onChange={(e) => setConsent(e.target.checked)} />
-          <span>
-            <a
-              href={`${MARKETING_URL}/kvkk`}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="font-medium text-ink underline-offset-4 hover:underline"
-            >
-              KVKK Aydınlatma Metni
-            </a>
-            &rsquo;ni okudum, kişisel verilerimin işlenmesini kabul ediyorum.
-          </span>
-        </label>
+        <KvkkCheck checked={consent} onChange={setConsent} />
 
         <Button type="submit" size="lg" fullWidth loading={loading}>
           Kayıt ol

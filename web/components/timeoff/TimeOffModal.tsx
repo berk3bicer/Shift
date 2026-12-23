@@ -91,6 +91,7 @@ export default function TimeOffModal({
           <Field label="İzin türü" htmlFor="timeoff-type">
             <Select id="timeoff-type" value={type} onChange={(e) => setType(Number(e.target.value))}>
               <option value={TimeOffType.Annual}>Yıllık izin</option>
+              <option value={TimeOffType.Unpaid}>Ücretsiz izin</option>
               <option value={TimeOffType.Sick}>Hastalık izni</option>
               <option value={TimeOffType.Excuse}>Mazeret izni</option>
             </Select>

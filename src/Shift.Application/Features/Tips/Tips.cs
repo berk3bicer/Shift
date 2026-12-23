@@ -1,4 +1,3 @@
-using System.Globalization;
 using FluentValidation;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
@@ -94,7 +93,6 @@ public class TipHandlers :
     IRequestHandler<MarkTipsPaidCommand>, IRequestHandler<DeleteTipsCommand>, IRequestHandler<SetTipPointsCommand>,
     IRequestHandler<MyTipsQuery, IReadOnlyList<MyTipDto>>
 {
-    private static readonly CultureInfo Turkish = CultureInfo.GetCultureInfo("tr-TR");
 
     private readonly IShiftDbContext _db;
     private readonly ICurrentUserProvider _currentUser;
@@ -171,7 +169,7 @@ public class TipHandlers :
             pool.Shares.Add(new TipShare { UserId = rows[i].Now.UserId, Hours = rows[i].Now.Hours, Points = rows[i].Now.Points, Amount = amounts[i], IsAdjusted = rows[i].Adjusted });
         _db.TipPools.Add(pool);
         // Tutar bildirimde yazmaz: telefonun kilit ekranında görünür.
-        var period = r.From == r.To ? r.From.ToString("d MMMM", Turkish) : $"{r.From.ToString("d MMMM", Turkish)} – {r.To.ToString("d MMMM", Turkish)}";
+        var period = DateText.Days(r.From, r.To);
         foreach (var s in pool.Shares.Where(s => s.Amount > 0 && s.UserId != me))
             Notifier.Add(_db, s.UserId, NotificationType.TipShared, $"{period} bahşişinden payın belli oldu.", pool.Id);
         await _db.SaveChangesAsync(ct);

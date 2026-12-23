@@ -57,6 +57,8 @@ export interface AdminTenantDto {
   status: SubscriptionStatus;
   setup: { emailVerified: boolean; branch: boolean; team: boolean; schedule: boolean; clockIn: boolean; done: boolean };
   callBackOn: string | null; // yyyy-mm-dd
+  kvkkAcceptedAt: string | null; // sahibin KVKK onayı
+  kvkkVersion: string | null;
   attention: number[]; // AttentionReason, öncelik sırasıyla; metinleri lib/attention.ts
 }
 
@@ -177,6 +179,7 @@ export interface StaffDto {
   isActive: boolean;
   hourlyRateOverride: number | null; // kişiye özel saat ücreti (null = pozisyon ücreti)
   branchIds: string[]; // çalıştığı/yönettiği şubeler (sahipte boş = hepsi)
+  kvkkAcceptedAt: string | null; // KVKK metnini en son onayladığı an
   inviteAccepted: boolean; // pasif + true = ayrılmış (yeniden açılır); pasif + false = davet bekliyor
 }
 
@@ -234,12 +237,15 @@ export enum TimeOffStatus {
   Pending = 0,
   Approved = 1,
   Rejected = 2,
+  Cancelled = 3, // kişi geri çekti ya da yönetici onaylı izni iptal etti
 }
 
 export enum TimeOffType {
+  // Numaralar sunucudaki TimeOffType ile aynı (tests/rules.test.ts denetler)
   Annual = 0, // Yıllık izin
-  Sick = 1,   // Hastalık
-  Excuse = 2, // Mazeret
+  Unpaid = 1, // Ücretsiz izin
+  Sick = 2,   // Hastalık
+  Excuse = 3, // Mazeret
 }
 
 export interface TimeOffRequestDto {
@@ -313,6 +319,35 @@ export interface OvertimeSummaryDto {
   weekendPremium: number | null;
   holidayPremium: number | null;
   grossAmount: number | null;
+}
+
+// Personelin kendi ayı ("Saatlerim"). Kapanan ayda donmuş bordro rakamı, yoksa canlı hesap.
+export interface MyHoursDto {
+  from: string;
+  to: string;
+  totalHours: number;
+  normalHours: number;
+  overtimeHours: number;
+  weeks: { weekStart: string; totalHours: number; overtimeHours: number }[];
+  isClosed: boolean;
+  hasEarlier: boolean;
+  payVisible: boolean; // işletme kazancı gösteriyor mu
+  pay: MyPayDto | null; // gizliyse ya da saat ücreti girilmemişse null
+}
+
+export interface MyPayDto {
+  hourlyRate: number;
+  overtimeMultiplier: number;
+  normal: number;
+  overtime: number;
+  night: number;
+  weekend: number;
+  holiday: number;
+  total: number;
+}
+
+export interface PayVisibilityDto {
+  showPayToStaff: boolean;
 }
 
 export interface OvertimeWeekSnapshotDto {

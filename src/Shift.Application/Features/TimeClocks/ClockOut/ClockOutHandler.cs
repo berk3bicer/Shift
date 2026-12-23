@@ -34,7 +34,7 @@ public class ClockOutHandler : IRequestHandler<ClockOutCommand, ClockOutResult>
 
         if (openRecord is null)
             throw new InvalidOperationException(
-                "Açık bir giriş kaydınız yok. Önce giriş yapmalısınız.");
+                "Açık bir giriş kaydın yok. Önce giriş yapmalısın.");
 
         // ── QR / yöntem kuralı ──
         // Token verildiyse geçerli olmalı. QR zorunluysa (ayar) token'sız çıkış yapılamaz.
@@ -42,11 +42,11 @@ public class ClockOutHandler : IRequestHandler<ClockOutCommand, ClockOutResult>
         if (!string.IsNullOrEmpty(request.QrToken))
         {
             if (!_qr.Validate(openRecord.BranchId, request.QrToken))
-                throw new InvalidOperationException("QR kodunun süresi doldu. Ekrandaki güncel kodu okutun.");
+                throw new InvalidOperationException("QR kodunun süresi doldu. Ekrandaki güncel kodu okut.");
         }
         else if (settings?.RequireQrClock == true)
         {
-            throw new InvalidOperationException("Çıkış için şubedeki QR kodu okutmalısınız.");
+            throw new InvalidOperationException("Çıkış için şubedeki QR kodu okutmalısın.");
         }
 
         var now = BusinessTime.Now(); // duvar saati: vardiyalarla aynı eksen

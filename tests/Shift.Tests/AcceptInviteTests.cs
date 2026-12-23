@@ -44,7 +44,7 @@ public class AcceptInviteTests
         var (db, rawToken, userId) = await SetupInvitedAsync();
 
         var result = await new AcceptInviteHandler(db).Handle(
-            new AcceptInviteCommand(rawToken, "YeniSifre1"), CancellationToken.None);
+            new AcceptInviteCommand(rawToken, "YeniSifre1", KvkkText.Version), CancellationToken.None);
 
         Assert.Equal("ali@kafe.com", result.Email); // FE login formunu doldurabilsin
         var user = await db.Users.IgnoreQueryFilters().FirstAsync(u => u.Id == userId);
@@ -59,11 +59,11 @@ public class AcceptInviteTests
     {
         var (db, rawToken, _) = await SetupInvitedAsync();
         await new AcceptInviteHandler(db).Handle(
-            new AcceptInviteCommand(rawToken, "YeniSifre1"), CancellationToken.None);
+            new AcceptInviteCommand(rawToken, "YeniSifre1", KvkkText.Version), CancellationToken.None);
 
         await Assert.ThrowsAsync<InvalidOperationException>(() =>
             new AcceptInviteHandler(db).Handle(
-                new AcceptInviteCommand(rawToken, "BaskaSifre2"), CancellationToken.None));
+                new AcceptInviteCommand(rawToken, "BaskaSifre2", KvkkText.Version), CancellationToken.None));
     }
 
     // ── 3) Süresi dolmuş token → reddedilir ──
@@ -77,7 +77,7 @@ public class AcceptInviteTests
 
         await Assert.ThrowsAsync<InvalidOperationException>(() =>
             new AcceptInviteHandler(db).Handle(
-                new AcceptInviteCommand(rawToken, "YeniSifre1"), CancellationToken.None));
+                new AcceptInviteCommand(rawToken, "YeniSifre1", KvkkText.Version), CancellationToken.None));
     }
 
     // ── 4) Uydurma token → reddedilir ──
@@ -88,7 +88,7 @@ public class AcceptInviteTests
 
         await Assert.ThrowsAsync<InvalidOperationException>(() =>
             new AcceptInviteHandler(db).Handle(
-                new AcceptInviteCommand(new string('a', 64), "YeniSifre1"), CancellationToken.None));
+                new AcceptInviteCommand(new string('a', 64), "YeniSifre1", KvkkText.Version), CancellationToken.None));
     }
 
     // ── 5) Login regresyonu: davet bekleyen giremez → kabul edince girer ──
@@ -103,10 +103,17 @@ public class AcceptInviteTests
             login.Handle(new LoginCommand("ali@kafe.com", ""), CancellationToken.None));
 
         await new AcceptInviteHandler(db).Handle(
-            new AcceptInviteCommand(rawToken, "YeniSifre1"), CancellationToken.None);
+            new AcceptInviteCommand(rawToken, "YeniSifre1", KvkkText.Version), CancellationToken.None);
 
         var result = await login.Handle(
             new LoginCommand("ali@kafe.com", "YeniSifre1"), CancellationToken.None);
         Assert.NotNull(result.Token); // artık giriş açık
+
+        // Oturum 30 gün açık kalır, her kullanımda yeniden 30 güne uzar (web/lib/session.ts ile aynı).
+        var refreshed = await new Shift.Application.Features.Auth.Refresh.RefreshHandler(db, new FakeJwtTokenGenerator())
+            .Handle(new(result.RefreshToken), CancellationToken.None);
+        Assert.NotEqual(result.RefreshToken, refreshed.RefreshToken);
+        Assert.All(await db.RefreshTokens.ToListAsync(), t =>
+            Assert.Equal(30, (t.ExpiresAt - DateTime.UtcNow).TotalDays, 0.01));
     }
 }

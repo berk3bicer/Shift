@@ -26,7 +26,7 @@ public class TimeOffRequest : BaseEntity, ITenantEntity
 
     // ── ONAY DURUMU (state machine) ──
     // Talep her zaman Pending doğar. Yönetici Approved/Rejected yapar.
-    // Approved/Rejected = terminal durum; tekrar değiştirilemez.
+    // Kişi bekleyen talebini geri çekebilir, yönetici onayladığı izni iptal edebilir (Cancelled).
     public TimeOffStatus Status { get; set; } = TimeOffStatus.Pending;
 
     // Onaylayan/reddeden yönetici (karar verilince dolar). Karar öncesi null.
@@ -50,6 +50,7 @@ public enum TimeOffType
 public enum TimeOffStatus
 {
     Pending = 0,      // Beklemede — yönetici kararı bekliyor
-    Approved = 1,     // Onaylandı (terminal)
-    Rejected = 2      // Reddedildi (terminal)
+    Approved = 1,     // Onaylandı
+    Rejected = 2,     // Reddedildi
+    Cancelled = 3     // Kişi geri çekti ya da yönetici onaylı izni iptal etti
 }

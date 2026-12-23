@@ -31,9 +31,8 @@ public class CreateTimeOffHandler
 
         // FK güvenliği: kullanıcı bu tenant'ta gerçekten var mı? (global filter altında)
         // Token geçerli olsa bile, kullanıcı silinmiş/başka tenant olabilir.
-        var userExists = await _db.Users.AnyAsync(u => u.Id == userId.Value, ct);
-        if (!userExists)
-            throw new InvalidOperationException("Personel bulunamadı.");
+        var name = await _db.Users.Where(u => u.Id == userId.Value).Select(u => u.FullName).FirstOrDefaultAsync(ct)
+            ?? throw new InvalidOperationException("Personel bulunamadı.");
 
         var timeOff = new TimeOffRequest
         {
@@ -55,7 +54,7 @@ public class CreateTimeOffHandler
         var branchIds = await _db.UserBranches.Where(ub => ub.UserId == userId.Value)
             .Select(ub => ub.BranchId).ToListAsync(ct);
         await Notifier.AddToApproversAsync(_db, branchIds, [userId.Value], NotificationType.TimeOffRequested,
-            "Bir personel izin talebi oluşturdu.", timeOff.Id, ct);
+            $"{name}, {DateText.Days(request.StartDate, request.EndDate)} için izin istiyor.", timeOff.Id, ct);
 
         await _db.SaveChangesAsync(ct);
 

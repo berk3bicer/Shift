@@ -1,5 +1,7 @@
 using MediatR;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
 using Shift.Application.Common;
 using Shift.Application.Common.Interfaces;
 using Shift.Application.Common.Security;
@@ -18,9 +20,14 @@ public class ForgotPasswordHandler : IRequestHandler<ForgotPasswordCommand>
     private readonly IShiftDbContext _db;
     private readonly IEmailSender _email;
     private readonly AppUrlOptions _appUrl;
+    private readonly IInvitationService _invitations;
+    private readonly ILogger<ForgotPasswordHandler> _log;
 
-    public ForgotPasswordHandler(IShiftDbContext db, IEmailSender email, AppUrlOptions appUrl)
+    public ForgotPasswordHandler(IShiftDbContext db, IEmailSender email, AppUrlOptions appUrl,
+        IInvitationService invitations, ILogger<ForgotPasswordHandler>? log = null)
     {
+        _invitations = invitations;
+        _log = log ?? NullLogger<ForgotPasswordHandler>.Instance;
         _db = db;
         _email = email;
         _appUrl = appUrl;
@@ -37,6 +44,24 @@ public class ForgotPasswordHandler : IRequestHandler<ForgotPasswordCommand>
         if (user is null)
             return; // sessiz: cevap "varsa gönderildi"den farklılaşmaz
 
+        try
+        {
+            // Daveti hiç kabul etmemiş kişi şifresini davet ekranında belirler: KVKK onayı orada alınır.
+            // Sıfırlama bağlantısı o onayı atlatırdı; bu yüzden daveti yeniden gönderilir.
+            if (!user.IsActive && user.PasswordHash == "")
+                await _invitations.SendInviteAsync(user, ct);
+            else
+                await SendResetAsync(user, ct);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            // Hata dışarı verilirse "bu e-posta kayıtlı" bilgisi sızar; kayda yazılır.
+            _log.LogError(ex, "Şifre sıfırlama e-postası gönderilemedi ({UserId})", user.Id);
+        }
+    }
+
+    private async Task SendResetAsync(User user, CancellationToken ct)
+    {
         // Eski aktif reset token'larını iptal et: iptal edilmezse her forgot çağrısı bir
         // çalışan reset linki daha bırakır (InvitationService'teki resend deseni). Anonim uç
         // olduğundan sorgu da IgnoreQueryFilters ister — tenant filtresi altında token'lar

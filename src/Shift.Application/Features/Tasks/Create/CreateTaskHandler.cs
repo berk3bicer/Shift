@@ -74,7 +74,7 @@ public class CreateTaskHandler : IRequestHandler<CreateTaskCommand, CreateTaskRe
             {
                 UserId = assignedTo,
                 Type = NotificationType.TaskAssigned,
-                Message = "Sana bir görev atandı.",
+                Message = $"\"{task.Title}\" görevi sana verildi.",
                 RelatedEntityId = task.Id,
                 IsRead = false
             });
@@ -97,7 +97,7 @@ public class CreateTaskHandler : IRequestHandler<CreateTaskCommand, CreateTaskRe
                 {
                     UserId = targetId,
                     Type = NotificationType.TaskAssigned,
-                    Message = "Pozisyonuna bir görev atandı.",
+                    Message = $"\"{task.Title}\" görevi pozisyonuna verildi.",
                     RelatedEntityId = task.Id,
                     IsRead = false
                 });

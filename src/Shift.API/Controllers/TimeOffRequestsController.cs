@@ -1,6 +1,8 @@
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Shift.Application.Features.TimeOff.Approved;
+using Shift.Application.Features.TimeOff.Cancel;
 using Shift.Application.Features.TimeOff.Create;
 using Shift.Application.Features.TimeOff.Decide;
 using Shift.Application.Features.TimeOff.List;
@@ -47,6 +49,12 @@ public class TimeOffRequestsController : ControllerBase
         return Ok(result);
     }
 
+    // Bu günlere denk gelen onaylı izinler: kim yok. Sadece yönetici/sahip.
+    [Authorize(Roles = Roles.Managers)]
+    [HttpGet("approved")]
+    public async Task<IActionResult> Approved([FromQuery] DateOnly from, [FromQuery] DateOnly to, [FromQuery] bool withClosed = false)
+        => Ok(await _mediator.Send(new ApprovedTimeOffQuery(from, to, withClosed)));
+
     // Belirli bir personelin talepleri: yönetici akışı.
     [Authorize(Roles = Roles.Managers)]
     [HttpGet]
@@ -74,6 +82,23 @@ public class TimeOffRequestsController : ControllerBase
         var command = new DecideTimeOffCommand(id, TimeOffDecision.Reject, body?.DecisionNote);
         var result = await _mediator.Send(command);
         return Ok(result);
+    }
+
+    // Kişi bekleyen talebini geri çeker (kendisininki olduğunu handler doğrular).
+    [HttpPost("mine/{id:guid}/withdraw")]
+    public async Task<IActionResult> Withdraw(Guid id)
+    {
+        await _mediator.Send(new WithdrawTimeOffCommand(id));
+        return NoContent();
+    }
+
+    // Onaylanmış izni iptal etme: yalnızca yönetici/sahip.
+    [Authorize(Roles = Roles.Managers)]
+    [HttpPost("{id:guid}/cancel")]
+    public async Task<IActionResult> Cancel(Guid id)
+    {
+        await _mediator.Send(new CancelTimeOffCommand(id));
+        return NoContent();
     }
 }
 

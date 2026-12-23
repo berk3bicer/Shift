@@ -10,7 +10,8 @@ public record ListTimeClocksQuery(
     bool Mine,
     Guid? BranchId,
     DateTime? From,
-    DateTime? To
+    DateTime? To,
+    bool WithOpen = false // aralıktan önce açılıp çıkışı unutulmuş kayıtlar da gelsin
 ) : IRequest<IReadOnlyList<TimeClockDto>>;
 
 // Listede dönen kayıt. Kullanıcı adını da içerir (yönetici görünümünde

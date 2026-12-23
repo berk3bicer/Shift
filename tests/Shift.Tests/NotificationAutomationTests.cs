@@ -52,6 +52,44 @@ public class NotificationAutomationTests
         await ReminderSweep.RunAsync(c.Db, Now, CancellationToken.None);
         await ReminderSweep.RunAsync(c.Db, Now.AddMinutes(1), CancellationToken.None);
         Assert.Equal(1, await CountAsync(c, NotificationType.ShiftReminder, c.Staff));
+        Assert.Equal($"{Now.AddMinutes(45):HH:mm}–{Now.AddHours(8):HH:mm} arası çalışıyorsun.",
+            (await c.Db.Notifications.IgnoreQueryFilters().SingleAsync(n => n.Type == NotificationType.ShiftReminder)).Message);
+    }
+
+    [Fact]
+    public async Task Tasinan_Ya_Da_Devredilen_Vardiya_Icin_Yeniden_Haber_Gider()
+    {
+        var c = await SetupAsync();
+        var s = MakeShift(c, Now.AddMinutes(45), Now.AddHours(8));
+        c.Db.Shifts.Add(s);
+        await c.Db.SaveChangesAsync();
+        await ReminderSweep.RunAsync(c.Db, Now, CancellationToken.None);
+
+        // Yalnız bitişi değişen vardiya yeniden hatırlatılmaz.
+        s.EndTime = s.EndTime.AddHours(1);
+        await c.Db.SaveChangesAsync();
+        await ReminderSweep.RunAsync(c.Db, Now, CancellationToken.None);
+        Assert.Equal(1, await CountAsync(c, NotificationType.ShiftReminder, c.Staff));
+
+        // Ertesi güne taşındı: günü gelince yeniden, yine bir kez.
+        s.StartTime = s.StartTime.AddDays(1);
+        s.EndTime = s.EndTime.AddDays(1);
+        await c.Db.SaveChangesAsync();
+        await ReminderSweep.RunAsync(c.Db, Now.AddDays(1), CancellationToken.None);
+        await ReminderSweep.RunAsync(c.Db, Now.AddDays(1).AddMinutes(1), CancellationToken.None);
+        Assert.Equal(2, await CountAsync(c, NotificationType.ShiftReminder, c.Staff));
+
+        // Son anda başkasına verildi: yeni kişi de hatırlatmasını alır, gelmezse o da bildirilir.
+        await ReminderSweep.RunAsync(c.Db, s.StartTime.AddMinutes(20), CancellationToken.None);
+        Assert.Equal(1, await CountAsync(c, NotificationType.NoShow, c.Manager));
+        var other = new User { TenantId = c.Tenant, FullName = "Yeni", Email = "y@x.com", PasswordHash = "x" };
+        c.Db.Users.Add(other);
+        s.UserId = other.Id;
+        await c.Db.SaveChangesAsync();
+        await ReminderSweep.RunAsync(c.Db, Now.AddDays(1).AddMinutes(2), CancellationToken.None);
+        await ReminderSweep.RunAsync(c.Db, s.StartTime.AddMinutes(20), CancellationToken.None);
+        Assert.Equal(1, await CountAsync(c, NotificationType.ShiftReminder, other.Id));
+        Assert.Equal(2, await CountAsync(c, NotificationType.NoShow, c.Manager));
     }
 
     [Fact]

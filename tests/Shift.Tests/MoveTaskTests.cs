@@ -83,9 +83,20 @@ public class MoveTaskTests
         Assert.Equal(TaskItemStatus.Done, saved.Status);
         Assert.NotNull(saved.CompletedAt);
         Assert.Equal(staffId, saved.CompletedByUserId);          // tamamlayan = hareketi yapan
-        // Oluşturana (yönetici) "tamamlandı" bildirimi.
-        Assert.Equal(1, await db.Notifications.CountAsync(
-            n => n.UserId == creatorId && n.Type == NotificationType.TaskCompleted));
+        // Oluşturana (yönetici) "tamamlandı" bildirimi: kim, hangi görevi.
+        var note = await db.Notifications.SingleAsync(n => n.UserId == creatorId && n.Type == NotificationType.TaskCompleted);
+        Assert.Equal("Personel \"Masalari sil\" görevini tamamladı.", note.Message);
+    }
+
+    [Fact]
+    public async Task Kendi_Gorevini_Bitirene_Bildirim_Gitmez()
+    {
+        var (db, branchId, creatorId, _) = await SetupAsync();
+        var taskId = await AddTaskAsync(db, branchId, creatorId, TaskItemStatus.InProgress);
+
+        await HandlerAs(db, creatorId).Handle(new MoveTaskCommand(taskId, TaskItemStatus.Done), CancellationToken.None);
+
+        Assert.Empty(await db.Notifications.ToListAsync());
     }
 
     // ── 3) ToDo → Done (atlama serbest): hızlı bitir, yine tamamlanma + bildirim ──

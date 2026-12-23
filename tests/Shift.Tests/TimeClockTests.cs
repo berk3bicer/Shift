@@ -132,7 +132,21 @@ public class TimeClockTests
 
         Assert.True(result.IsLate);   // 1 saat geç (5 dk tolerans aşıldı)
         // Manager'a geç giriş bildirimi gitti
-        Assert.Equal(1, await db.Notifications.CountAsync(
-            n => n.UserId == manager.Id && n.Type == NotificationType.LateClockIn));
+        var note = await db.Notifications.SingleAsync(n => n.UserId == manager.Id && n.Type == NotificationType.LateClockIn);
+        var name = (await db.Users.FirstAsync(u => u.Id == staffId)).FullName;
+        Assert.Equal($"{name} {shiftStart:HH:mm} vardiyasına 60 dakika geç girdi.", note.Message);
+    }
+
+    // Personelin ekranı düğmeleri buna göre seçer; ayar hiç kaydedilmemişse serbesttir.
+    [Fact]
+    public async Task Giris_Kurali_Ayardan_Okunur()
+    {
+        var (db, _, tenantId, _, _, _) = await SetupAsync();
+        var handler = new Shift.Application.Features.TimeClocks.Qr.ClockRuleHandler(db);
+        Assert.False((await handler.Handle(new(), default)).RequireQr);
+
+        db.OvertimeSettings.Add(new OvertimeSettings { TenantId = tenantId, RequireQrClock = true });
+        await db.SaveChangesAsync();
+        Assert.True((await handler.Handle(new(), default)).RequireQr);
     }
 }

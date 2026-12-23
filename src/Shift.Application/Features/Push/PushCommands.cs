@@ -7,7 +7,9 @@ using Shift.Domain.Entities;
 namespace Shift.Application.Features.Push;
 
 // Cihaz aboneliği: aynı endpoint tekrar gelirse güncellenir (kullanıcı/anahtar değişmiş olabilir).
-public record SubscribePushCommand(string Endpoint, string P256dh, string Auth, string? UserAgent) : IRequest;
+// Sonuç: adres sunucuda yeni mi. Cihaz "ben bunu kaydetmiştim" diyorsa sunucu ölü sayıp silmiştir
+// (404/410) ve cihaz yeni adres alır (web/lib/push-client.ts syncPush).
+public record SubscribePushCommand(string Endpoint, string P256dh, string Auth, string? UserAgent) : IRequest<bool>;
 public record UnsubscribePushCommand(string Endpoint) : IRequest;
 
 public class SubscribePushValidator : AbstractValidator<SubscribePushCommand>
@@ -21,7 +23,7 @@ public class SubscribePushValidator : AbstractValidator<SubscribePushCommand>
     }
 }
 
-public class PushHandlers : IRequestHandler<SubscribePushCommand>, IRequestHandler<UnsubscribePushCommand>
+public class PushHandlers : IRequestHandler<SubscribePushCommand, bool>, IRequestHandler<UnsubscribePushCommand>
 {
     private readonly IShiftDbContext _db;
     private readonly ICurrentUserProvider _currentUser;
@@ -34,7 +36,7 @@ public class PushHandlers : IRequestHandler<SubscribePushCommand>, IRequestHandl
         _tenant = tenant;
     }
 
-    public async Task Handle(SubscribePushCommand request, CancellationToken ct)
+    public async Task<bool> Handle(SubscribePushCommand request, CancellationToken ct)
     {
         var userId = _currentUser.GetUserId() ?? throw new UnauthorizedAccessException("Oturum bulunamadı.");
         // Adres CİHAZA aittir. Cihazda artık bu kişi oturum açtıysa abonelik ona geçer; önceki kişi
@@ -57,6 +59,7 @@ public class PushHandlers : IRequestHandler<SubscribePushCommand>, IRequestHandl
             existing.Auth = request.Auth;
         }
         await _db.SaveChangesAsync(ct);
+        return existing is null;
     }
 
     public async Task Handle(UnsubscribePushCommand request, CancellationToken ct)

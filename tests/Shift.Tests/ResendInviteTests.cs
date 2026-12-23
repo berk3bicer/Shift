@@ -73,12 +73,12 @@ public class ResendInviteTests
         var accept = new AcceptInviteHandler(db);
 
         await Assert.ThrowsAsync<InvalidOperationException>(() =>
-            accept.Handle(new AcceptInviteCommand(raw[0], "YeniSifre1"), CancellationToken.None));
+            accept.Handle(new AcceptInviteCommand(raw[0], "YeniSifre1", KvkkText.Version), CancellationToken.None));
         await Assert.ThrowsAsync<InvalidOperationException>(() =>
-            accept.Handle(new AcceptInviteCommand(raw[1], "YeniSifre1"), CancellationToken.None));
+            accept.Handle(new AcceptInviteCommand(raw[1], "YeniSifre1", KvkkText.Version), CancellationToken.None));
 
         var result = await accept.Handle(
-            new AcceptInviteCommand(raw[2], "YeniSifre1"), CancellationToken.None);
+            new AcceptInviteCommand(raw[2], "YeniSifre1", KvkkText.Version), CancellationToken.None);
         Assert.Equal("ali@kafe.com", result.Email);
         Assert.True((await db.Users.FirstAsync(u => u.Id == userId)).IsActive);
     }

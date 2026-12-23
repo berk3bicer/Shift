@@ -1,6 +1,7 @@
 using MediatR;
 using Microsoft.EntityFrameworkCore;
 using Shift.Application.Common.Interfaces;
+using Shift.Application.Common.Services;
 using Shift.Domain.Entities;
 
 namespace Shift.Application.Features.TimeOff.Decide;
@@ -35,12 +36,9 @@ public class DecideTimeOffHandler
             throw new InvalidOperationException("İzin talebi bulunamadı.");
 
         // ── STATE MACHINE KONTROLÜ ──
-        // Yalnızca Pending bir talep karara açıktır. Zaten karara bağlanmış
-        // (Approved/Rejected) bir talep yeniden karara alınamaz — terminal durum.
+        // Yalnızca Pending bir talep karara açıktır; onaylı izin için CancelTimeOffCommand var.
         if (timeOff.Status != TimeOffStatus.Pending)
-            throw new InvalidOperationException(
-                $"Bu talep zaten sonuçlanmış (durum: {timeOff.Status}). " +
-                "Yalnızca beklemedeki talepler onaylanabilir veya reddedilebilir.");
+            throw new InvalidOperationException("Bu talep zaten sonuçlanmış.");
 
         // Karara göre hedef durumu belirle.
         var newStatus = request.Decision == TimeOffDecision.Approve
@@ -59,7 +57,8 @@ public class DecideTimeOffHandler
         // Geçiş + bildirim tek SaveChanges → atomik.
         // Spec §5.2: kanal Push + E-posta; şimdilik yalnız in-app Notification (FCM/SMTP yok).
         var approved = newStatus == TimeOffStatus.Approved;
-        var message = approved ? "İzin talebin onaylandı." : "İzin talebin reddedildi.";
+        var days = DateText.Days(timeOff.StartDate, timeOff.EndDate);
+        var message = approved ? $"{days} iznin onaylandı." : $"{days} izin talebin reddedildi.";
         if (!string.IsNullOrWhiteSpace(request.DecisionNote))
             message += $" Not: {request.DecisionNote}";
 

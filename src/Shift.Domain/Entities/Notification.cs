@@ -74,5 +74,6 @@ public enum NotificationType
     TrainingReady = 41,           // Ekipten biri öğrendiği işi göstermeye hazır (yönetici ve kıdemliye)
     TrainingApproved = 42,        // Öğrendiğin iş onaylandı (personele)
     DocumentExpiring = 43,        // Belgenin süresi doluyor (sahibe ve belgenin sahibine, otomatik)
-    TipShared = 44                // Bahşiş payın hazır (personele)
+    TipShared = 44,               // Bahşiş payın hazır (personele)
+    TimeOffCancelled = 45         // Onaylı iznin iptal edildi (personele)
 }

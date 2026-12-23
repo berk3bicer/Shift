@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { MODULE_PAGES } from "@/lib/modules";
 import { LOGIN_URL, REGISTER_URL } from "@/lib/config";
+import { LEGAL, LEGAL_READY } from "@/lib/legal";
 import ShiftleMark from "@/components/ShiftleMark";
 import Wordmark from "@/components/Wordmark";
 
@@ -37,12 +38,21 @@ export default function Footer() {
                   ["Giriş yap", LOGIN_URL],
                   ["Ücretsiz başla", REGISTER_URL],
                   ["KVKK aydınlatma metni", "/kvkk"],
+                  ["Kullanım koşulları", "/kosullar"],
                 ]}
               />
             </nav>
           </div>
           <div className="mt-8 sm:mt-12 flex flex-col gap-2 border-t border-espresso-line pt-6 text-sm text-foam-ink sm:flex-row sm:justify-between">
             <p>© 2026 Shiftle</p>
+            {/* 5651 s. Kanun m.3 ve yönetmeliği: işletenin adı, yeri, iletişimi ve sunucu firması ana sayfadan görünür. */}
+            {LEGAL_READY && (
+              <address className="not-italic sm:text-right">
+                <strong className="font-semibold text-milk">İletişim:</strong> {LEGAL.name}, {LEGAL.place}.{" "}
+                <a href={`mailto:${LEGAL.email}`} className="link-draw">{LEGAL.email}</a>,{" "}
+                <a href={`tel:${LEGAL.phone.replace(/[^+\d]/g, "")}`} className="link-draw">{LEGAL.phone}</a>. Sunucu: {LEGAL.host}
+              </address>
+            )}
           </div>
         </div>
       </div>

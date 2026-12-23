@@ -71,7 +71,7 @@ public class RequestAvailabilityHandler : IRequestHandler<RequestAvailabilityCom
         var who = await _db.Users.Where(u => u.Id == userId).Select(u => u.FullName).FirstAsync(ct);
         var branchIds = await _db.UserBranches.Where(ub => ub.UserId == userId)
             .Select(ub => ub.BranchId).ToListAsync(ct);
-        await Notifier.AddToApproversAsync(_db, branchIds, [userId], NotificationType.AvailabilitySubmitted,
+        await Notifier.AddToApproversAsync(_db, branchIds, [userId], Permission.TimeOff, NotificationType.AvailabilitySubmitted,
             $"{who} müsait olmadığı saatleri bildirdi, onayın bekleniyor: {AvailabilityText.Slots(items)}.", userId, ct);
 
         await _db.SaveChangesAsync(ct);

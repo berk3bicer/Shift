@@ -25,7 +25,7 @@ public class ExportOvertimeRecordsHandler
         // Global query filter zaten tenant izolasyonunu sağlıyor (başka tenant'ın
         // kaydı hiç gelmez). Buradaki filtreler opsiyonel daraltma.
         var me = await AccessScope.LoadAsync(_db, _currentUser, ct);
-        var visible = me.VisibleUserIds(_db);
+        var visible = me.PayUserIds(_db);
         var query = _db.OvertimeRecords.Where(o => visible.Contains(o.UserId));
 
         // KİLİT SÜZGECİ — export'un liste ucundan tek farkı. Sadece donmuş kayıtlar.

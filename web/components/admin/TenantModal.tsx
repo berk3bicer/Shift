@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { FREE_DAYS, addDays, freeTimeConfirm, getTenantHistory, giveFreeTime, markPaid, setSuspended } from "@/lib/admin";
+import { FREE_DAYS, addDays, deleteTenant, freeTimeConfirm, getTenantHistory, giveFreeTime, markPaid, setSuspended } from "@/lib/admin";
 import { formatInstant, formatInstantDate } from "@/lib/date";
 import { formatMoney } from "@/lib/format";
 import { SUBSCRIPTION_BADGE } from "@/lib/subscription";
@@ -24,6 +24,7 @@ export function TenantModal({ tenant, onClose }: { tenant: AdminTenantDto; onClo
   const [amount, setAmount] = useState(String(tenant.monthly));
   const [days, setDays] = useState("7");
   const [note, setNote] = useState("");
+  const [typedName, setTypedName] = useState("");
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
 
@@ -85,6 +86,21 @@ export function TenantModal({ tenant, onClose }: { tenant: AdminTenantDto; onClo
     if (ok) await run(() => setSuspended(tenant.id, !suspended), suspended ? "İşletme yeniden açıldı." : "İşletme askıya alındı.");
   }
 
+  // Adı yazmak onayın kendisidir; ayrıca pencere açılmaz.
+  async function onDelete(e: React.FormEvent) {
+    e.preventDefault();
+    setBusy(true);
+    setMsg(null);
+    try {
+      await deleteTenant(tenant.id, typedName);
+      router.refresh();
+      onClose();
+    } catch (err) {
+      setMsg({ ok: false, text: err instanceof Error ? err.message : "İşletme silinemedi." });
+      setBusy(false);
+    }
+  }
+
   return (
     <>
       <Modal title={tenant.name} description={[tenant.ownerName, tenant.ownerEmail].filter(Boolean).join(", ")} size="lg" onClose={onClose} dismissible={!busy}>
@@ -95,8 +111,8 @@ export function TenantModal({ tenant, onClose }: { tenant: AdminTenantDto; onClo
             <span className="text-muted">Aylık {formatMoney(tenant.monthly)}</span>
             <span className="text-muted">
               {tenant.kvkkAcceptedAt
-                ? `KVKK onayı ${formatInstantDate(tenant.kvkkAcceptedAt)}, metin sürümü ${tenant.kvkkVersion}`
-                : "KVKK onay kaydı yok"}
+                ? `KVKK metni ve koşullar ${formatInstantDate(tenant.kvkkAcceptedAt)}, metin sürümü ${tenant.kvkkVersion}`
+                : "KVKK kaydı yok"}
             </span>
           </div>
           <SegmentedControl
@@ -194,7 +210,25 @@ export function TenantModal({ tenant, onClose }: { tenant: AdminTenantDto; onClo
                 <Button type="button" variant={suspended ? "secondary" : "danger-soft"} className="max-sm:h-10 max-sm:w-full" disabled={busy} onClick={toggleSuspend}>
                   {suspended ? "Yeniden aç" : "Askıya al"}
                 </Button>
+                {!suspended && <p className="mt-2 text-[13px] text-muted">Silmek için önce askıya al.</p>}
               </div>
+
+              {suspended && (
+                <form onSubmit={onDelete} className="space-y-3 rounded-xl border border-danger/30 p-4">
+                  <div>
+                    <h3 className="text-heading text-ink">İşletmeyi sil</h3>
+                    <p className="mt-1 text-[13px] text-muted">
+                      Bütün kayıtları, kullanıcıları ve fotoğrafları kalıcı silinir, geri alınamaz. Verilerinin kopyasını istediyse önce ver.
+                    </p>
+                  </div>
+                  <Field label={`Onaylamak için “${tenant.name}” yaz`} htmlFor="delete-name">
+                    <Input id="delete-name" autoComplete="off" className="max-sm:h-10" value={typedName} onChange={(e) => setTypedName(e.target.value)} />
+                  </Field>
+                  <Button type="submit" variant="danger" className="max-sm:h-10 max-sm:w-full" loading={busy} disabled={busy || typedName.trim() !== tenant.name.trim()}>
+                    Kalıcı sil
+                  </Button>
+                </form>
+              )}
             </>
           )}
         </ModalBody>

@@ -5,6 +5,7 @@ using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.EntityFrameworkCore;
 using Shift.API.RateLimiting;
 using System.Security.Claims;
+using Shift.Application.Common.Authorization;
 using Shift.Application.Common.Interfaces;
 using Shift.Application.Features.Auth.Register;
 using Shift.Application.Features.Auth.Login;
@@ -26,9 +27,11 @@ public class AuthController : ControllerBase
     private readonly IMediator _mediator;
     private readonly IShiftDbContext _db;
     private readonly IConfiguration _config;
+    private readonly ICurrentUserProvider _currentUser;
 
-    public AuthController(IMediator mediator, IShiftDbContext db, IConfiguration config)
+    public AuthController(IMediator mediator, IShiftDbContext db, IConfiguration config, ICurrentUserProvider currentUser)
     {
+        _currentUser = currentUser;
         _config = config;
         _mediator = mediator;
         _db = db;
@@ -83,10 +86,14 @@ public class AuthController : ControllerBase
         // Panel bandı ve salt okunur uyarısı: asıl engel SubscriptionBehavior'da.
         var account = await _db.Users.AsNoTracking().Include(u => u.Tenant).FirstOrDefaultAsync(u => u.Id == uid);
         if (account is null) return Unauthorized();
+        // Özel rolün izinleri DB'den okunur: sahip değiştirince menü de hemen değişir.
+        var me = await AccessScope.LoadAsync(_db, _currentUser, HttpContext.RequestAborted);
+        // Ortak kayıtları (pozisyon, bütün şubelerin kartı) değiştirebilir mi: sahip ya da her şubeye bakan kişi.
+        var coversAll = await me.CoversAllAsync(_db, HttpContext.RequestAborted);
         var emailVerified = account.EmailVerifiedAt is not null;
         var subscription = SubscriptionRules.Of(account.Tenant, DateTime.UtcNow);
 
-        return Ok(new { userId, tenantId, name, roles, branchId, branches, email = account.Email, emailVerified, subscription });
+        return Ok(new { userId, tenantId, name, roles, branchId, branches, coversAll, permissions = me.Permissions, roleName = me.CustomRoleName, email = account.Email, emailVerified, subscription });
     }
 
     [AllowAnonymous]

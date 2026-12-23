@@ -42,7 +42,8 @@ public class AcceptInviteHandler : IRequestHandler<AcceptInviteCommand, AcceptIn
         // TenantId'yi açıkça yaz.
         var tenantId = token.User.TenantId;
         var managerIds = await _db.UserRoles.IgnoreQueryFilters()
-            .Where(ur => ur.TenantId == tenantId && (ur.Role.Type == RoleType.Owner || ur.Role.Type == RoleType.Manager))
+            .Where(ur => ur.TenantId == tenantId && (ur.Role.Type == RoleType.Owner || ur.Role.Type == RoleType.Manager
+                || (ur.User.CustomRole != null && (ur.User.CustomRole.Permissions & Permission.Team) != 0)))
             .Select(ur => ur.UserId).Distinct().ToListAsync(ct);
         foreach (var id in managerIds.Where(id => id != token.User.Id))
             Notifier.Add(_db, id, NotificationType.StaffJoined,

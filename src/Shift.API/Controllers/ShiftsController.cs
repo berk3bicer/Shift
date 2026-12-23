@@ -34,7 +34,7 @@ public class ShiftsController : ControllerBase
     }
 
     // Takvim için vardiya listesi: sahip, yönetici
-    [Authorize(Roles = Roles.Leads)]
+    [Authorize(Roles = Roles.Panel)]
     [HttpGet]
     public async Task<IActionResult> List(
         [FromQuery] Guid branchId,

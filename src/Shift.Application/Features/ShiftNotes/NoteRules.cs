@@ -20,7 +20,7 @@ public static class NoteRules
     // Yalnız yöneticilere yazılan notu yazan kişi ve yöneticiler görür; defterin geri kalanı ekibe açıktır.
     public static IQueryable<ShiftNote> VisibleTo(this IQueryable<ShiftNote> notes, AccessScope me)
     {
-        if (me.AtLeast(RoleType.Manager)) return notes;
+        if (me.Can(Permission.ManagerNotes)) return notes;
         var id = me.UserId;
         return notes.Where(n => !n.ManagersOnly || n.CreatedByUserId == id);
     }

@@ -208,7 +208,6 @@ public class ShiftCoverHandlers :
     }
 
     private async Task<List<Guid>> ManagerIdsAsync(Guid branchId, CancellationToken ct)
-        => await _db.UserRoles.Where(ur => ur.Role.Type == RoleType.Owner
-                || (ur.Role.Type == RoleType.Manager && _db.UserBranches.Any(ub => ub.UserId == ur.UserId && ub.BranchId == branchId)))
-            .Select(ur => ur.UserId).ToListAsync(ct);
+        => [.. await _db.UserRoles.Where(ur => ur.Role.Type == RoleType.Owner).Select(ur => ur.UserId).ToListAsync(ct),
+            .. await Notifier.Holders(_db, [branchId], Permission.Schedule).ToListAsync(ct)];
 }

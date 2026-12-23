@@ -1,14 +1,16 @@
 import { Building2 } from "lucide-react";
-import { getBranches, getMe, getPositions, getTrainingBoard } from "@/lib/api-server";
+import { getBranches, getPositions, getTrainingBoard } from "@/lib/api-server";
 import { selectBranch } from "@/lib/branch";
-import { isManager, isOwner } from "@/lib/roles";
+import { Permission } from "@/lib/permissions";
+import { requireAccess } from "@/lib/require-access";
+import { can } from "@/lib/roles";
 import { EmptyState } from "@/components/ui";
 import TrainingBoard from "@/components/training/TrainingBoard";
 
 export const metadata = { title: "Eğitim ve Beceri | Shiftle" };
 
 export default async function TrainingPage() {
-  const [branches, me, positions] = await Promise.all([getBranches(), getMe(), getPositions()]);
+  const [branches, me, positions] = await Promise.all([getBranches(), requireAccess(Permission.Training), getPositions()]);
   const branch = await selectBranch(branches);
   if (!branch)
     return <EmptyState bordered icon={<Building2 />} title="Önce bir şube ekle" description="Bu ekranı kullanmak için en az bir şubeye ihtiyacın var." />;
@@ -20,8 +22,8 @@ export default async function TrainingPage() {
       branch={branch}
       branches={branches}
       positions={positions}
-      canEdit={isManager(me.roles)}
-      allBranches={isOwner(me.roles)}
+      canEdit={can(me, Permission.TrainingCards)}
+      allBranches={me.coversAll}
     />
   );
 }

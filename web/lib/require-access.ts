@@ -1,13 +1,13 @@
 import "server-only";
 import { redirect } from "next/navigation";
 import { getMe } from "./api-server";
-import { isManager, isOwner } from "./roles";
+import { can, isOwner } from "./roles";
 import type { MeResponse } from "./types";
 
-// Yalnız sahip/yöneticinin açabildiği sayfalar: kıdemli adresi elle yazarsa ana sayfaya döner.
-export async function requireManager(): Promise<MeResponse> {
+// Sayfanın işi rolünde kapalıysa (adresi elle yazan) ana sayfaya döner.
+export async function requireAccess(any: number): Promise<MeResponse> {
   const me = await getMe();
-  if (!isManager(me.roles)) redirect("/dashboard");
+  if (!can(me, any)) redirect("/dashboard");
   return me;
 }
 

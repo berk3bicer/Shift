@@ -22,6 +22,9 @@ export const markPaid = (id: string, months: number, amount: number, note: strin
 export const setSuspended = (id: string, suspended: boolean) =>
   call(`tenants/${id}/${suspended ? "suspend" : "resume"}`, { note: null });
 
+/** Geri alınamaz. API de adı ve işletmenin askıda olduğunu denetler. */
+export const deleteTenant = (id: string, name: string) => call(`tenants/${id}/delete`, { name });
+
 export const FREE_DAYS = 30; // tek tıkla verilen ücretsiz süre
 export const giveFreeTime = (id: string) => addDays(id, FREE_DAYS, "Ücretsiz süre");
 export const freeTimeConfirm = (t: AdminTenantDto) => ({

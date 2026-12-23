@@ -6,17 +6,18 @@ import { Menu, X } from "lucide-react";
 import { IconButton } from "@/components/ui/Button";
 import ShiftleMark from "@/components/brand/ShiftleMark";
 import Wordmark from "@/components/brand/Wordmark";
+import type { Access } from "@/lib/roles";
 import { SidebarNav } from "./SidebarNav";
 import { NavScroll } from "./NavScroll";
 
 // Mobil/tablet menüsü: hamburger + soldan açılan çekmece (native <dialog> — odak tuzağı,
 // Esc, arka plan etkisiz). İçerik masaüstü kenar menüyle AYNI (SidebarNav).
 export function MobileNav({
-  roles,
+  me,
   branchSwitcher,
   userCard,
 }: {
-  roles: string[];
+  me: Access;
   branchSwitcher: ReactNode;
   userCard: ReactNode;
 }) {
@@ -76,7 +77,7 @@ export function MobileNav({
           </div>
           <div className="shrink-0 px-3 pt-3">{branchSwitcher}</div>
           <NavScroll className="px-3 pb-3 pt-5">
-            <SidebarNav roles={roles} onNavigate={() => setOpen(false)} />
+            <SidebarNav me={me} onNavigate={() => setOpen(false)} />
           </NavScroll>
           <div className="shrink-0 border-t border-line p-2 pb-[max(0.5rem,env(safe-area-inset-bottom))]">
             {userCard}

@@ -106,13 +106,13 @@ export default function TimeOffModal({
             </Field>
           </div>
 
-          <Field label="Not" htmlFor="timeoff-note" optional>
+          <Field label="Not" htmlFor="timeoff-note" optional hint={type === TimeOffType.Sick ? "Hastalığının ne olduğunu yazmana gerek yok." : undefined}>
             <Textarea
               id="timeoff-note"
               value={note}
               onChange={(e) => setNote(e.target.value)}
               rows={2}
-              placeholder="Örn: Hastane randevusu"
+              placeholder="Örn: Taşınıyorum"
             />
           </Field>
         </ModalBody>

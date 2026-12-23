@@ -1,7 +1,8 @@
 import { getBranches, getDaySummary, getMe, getNoteSubjects, getOpenNotes, getPositions, getShiftNotes, getStaff, searchNotes } from "@/lib/api-server";
 import { todayIso } from "@/lib/date";
 import { NOTE_CATEGORY } from "@/lib/notes";
-import { assignableStaff, hasLeft, isManager } from "@/lib/roles";
+import { Permission } from "@/lib/permissions";
+import { assignableStaff, hasLeft, can } from "@/lib/roles";
 import { NoteCategory } from "@/lib/types";
 import { selectBranch } from "@/lib/branch";
 import { Building2 } from "lucide-react";
@@ -83,7 +84,8 @@ export default async function ShiftNotesPage({
       branch={branch}
       noteDate={noteDate}
       userId={me.userId}
-      canDeleteAny={isManager(me.roles)}
+      canDeleteAny={can(me, Permission.ManagerNotes)}
+      canOpenTask={can(me, Permission.Tasks)}
       staff={assignableStaff(me, staff, branch.id).filter((s) => !hasLeft(s))}
       positions={positions}
     />

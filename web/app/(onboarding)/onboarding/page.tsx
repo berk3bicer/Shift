@@ -14,7 +14,7 @@ export default async function OnboardingPage() {
   try {
     const me = await getMe();
     // Staff buraya düşmez (davetle gelir, şubesi vardır) → kendi ana ekranına yolla.
-    if (!isOwner(me.roles)) redirect(homePathFor(me.roles));
+    if (!isOwner(me.roles)) redirect(homePathFor(me));
     branches = await getBranches();
     positions = await getPositions();
   } catch (e) {

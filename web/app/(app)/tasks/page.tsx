@@ -1,7 +1,9 @@
-import { getTasks, getBranches, getMe, getPositions, getStaff } from "@/lib/api-server";
+import { getTasks, getBranches, getPositions, getStaff } from "@/lib/api-server";
 import { selectBranch } from "@/lib/branch";
 import { Building2 } from "lucide-react";
 import { EmptyState } from "@/components/ui";
+import { Permission } from "@/lib/permissions";
+import { requireAccess } from "@/lib/require-access";
 import { assignableStaff } from "@/lib/roles";
 import TasksBoard from "@/components/tasks/TasksBoard";
 
@@ -10,8 +12,7 @@ export const metadata = {
 };
 
 export default async function TasksPage({ searchParams }: { searchParams: Promise<{ yeni?: string }> }) {
-  // Demo amaçlı ilk şubeyi alıyoruz
-  const branches = await getBranches();
+  const [me, branches] = await Promise.all([requireAccess(Permission.Tasks), getBranches()]);
   if (branches.length === 0) {
     return (
       <EmptyState
@@ -26,11 +27,10 @@ export default async function TasksPage({ searchParams }: { searchParams: Promis
   const branch = (await selectBranch(branches))!;
 
   // Verileri paralel çek
-  const [tasks, positions, staff, me] = await Promise.all([
+  const [tasks, positions, staff] = await Promise.all([
     getTasks(branch.id),
     getPositions(),
     getStaff(),
-    getMe(),
   ]);
 
   return (
@@ -39,7 +39,7 @@ export default async function TasksPage({ searchParams }: { searchParams: Promis
       initialTasks={tasks} 
       branch={branch} 
       positions={positions} 
-      staff={assignableStaff(me, staff, branch.id)}
+      staff={assignableStaff(me, staff, branch.id).filter((s) => !s.erasedAt)}
     />
   );
 }

@@ -17,9 +17,10 @@ public static class PulseRules
     public static bool Counts(DateTime checkIn, DateTime? checkOut)
         => checkOut is { } o && (o - checkIn).TotalHours is >= MinHours and <= MaxHours;
 
-    // Sahip hepsini görür. Şube yöneticisi "yalnız sahip" işaretlileri ve başka yöneticilerin cevaplarını görmez.
+    // Sahip hepsini görür. Şubede nabza bakanlar "yalnız sahip" işaretlileri ve sahibe bağlı olanların cevaplarını görmez.
     public static IQueryable<ShiftPulse> VisibleTo(this IQueryable<ShiftPulse> pulses, IShiftDbContext db, AccessScope me)
         => me.IsOwner ? pulses : pulses.Where(p => !p.OwnerOnly && p.UserId != me.UserId
+            && (p.User.CustomRole == null || p.User.CustomRole.UnderManager)
             && !db.UserRoles.Any(r => r.UserId == p.UserId && r.Role.Type <= RoleType.Manager));
 
     public static async Task<bool> EnabledAsync(IShiftDbContext db, CancellationToken ct)

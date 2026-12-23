@@ -170,7 +170,7 @@ public class PostgresConcurrencyTests : IClassFixture<PostgresFixture>
         var mail = $"{Guid.NewGuid():N}@x.com";
         await using var anonymous = _pg.Services.CreateAsyncScope();
         var reg = await anonymous.ServiceProvider.GetRequiredService<IMediator>()
-            .Send(new RegisterCommand("Yeni Kafe", 0, "Sahip", mail, "uzun-sifre", KvkkText.Version));
+            .Send(new RegisterCommand("Yeni Kafe", 0, "Sahip", mail, "uzun-sifre", KvkkText.Version, TermsAccepted: true));
         Task<T> Send<T>(IRequest<T> r) => AsAsync(reg.TenantId, reg.UserId, sp => sp.GetRequiredService<IMediator>().Send(r));
         // Yönetim isteği ve arka plan işi: işletme bağlamı yok.
         async Task<T> NoTenant<T>(Func<IServiceProvider, Task<T>> f)
@@ -381,13 +381,14 @@ public class PostgresConcurrencyTests : IClassFixture<PostgresFixture>
         Assert.All(others, id => Assert.Contains(list.Candidates, c => c.UserId == id && c.CanAsk));
         Assert.Equal(others.Count, await Send(w.Owner, new AskCoverCommand(shiftId, others, "Acil")));
 
-        var results = await Task.WhenAll(others.Select(async id =>
+        // Teklifler yarıştan önce okunur: biri vardiyayı alınca ötekilerin listesi boşalır.
+        var offers = await Task.WhenAll(others.Select(async id => (User: id, Offer: (await Send(id, new MyCoverOffersQuery())).Single())));
+        Assert.All(offers, o => Assert.Equal("Acil", o.Offer.Note));
+        var results = await Task.WhenAll(offers.Select(async o =>
         {
-            var offer = (await Send(id, new MyCoverOffersQuery())).Single();
-            Assert.Equal("Acil", offer.Note);
             try
             {
-                await AsAsync(w.Tenant, id, async sp => { await sp.GetRequiredService<IMediator>().Send(new RespondCoverCommand(offer.Id, true)); return 0; });
+                await AsAsync(w.Tenant, o.User, async sp => { await sp.GetRequiredService<IMediator>().Send(new RespondCoverCommand(o.Offer.Id, true)); return 0; });
                 return true;
             }
             catch (InvalidOperationException) { return false; }
@@ -486,6 +487,28 @@ public class PostgresConcurrencyTests : IClassFixture<PostgresFixture>
         await Send(w.Owner, new DaySummaryQuery(w.Branch, DateOnly.FromDateTime(BusinessTime.Now())));
         await Send(w.Staff[0], new DeleteShiftNoteCommand(id, false));
         Assert.Equal(0, await AsAsync(w.Tenant, null, sp => sp.GetRequiredService<ShiftDbContext>().ShiftNoteReads.CountAsync()));
+    }
+
+    // İzinler tek sayıda tutulur: "bu işe kim bakıyor" sorgusu gerçek SQL'e çevrilebilmeli.
+    [PostgresFact]
+    public async Task Ozel_Rol_Gercek_Veritabaninda_Calisir_Ve_Bildirim_Alir()
+    {
+        var w = await SeedAsync();
+        Task<T> Send<T>(Guid user, IRequest<T> r) => AsAsync(w.Tenant, user, sp => sp.GetRequiredService<IMediator>().Send(r));
+        var (chief, worker) = (w.Staff[0], w.Staff[1]);
+        var role = await Send(w.Owner, new Shift.Application.Features.Roles.SaveRoleCommand(null, "Şef", Permission.TimeOff));
+        await AsAsync(w.Tenant, w.Owner, async sp =>
+        {
+            await sp.GetRequiredService<IMediator>().Send(new Shift.Application.Features.Staff.UpdateAccess.UpdateStaffAccessCommand(chief, RoleType.Custom, [w.Branch], CustomRoleId: role));
+            return 0;
+        });
+        await Send(worker, new Shift.Application.Features.TimeOff.Create.CreateTimeOffCommand(new(2027, 5, 3), new(2027, 5, 4), default, null));
+        Assert.Equal(1, await AsAsync(w.Tenant, null, sp => sp.GetRequiredService<ShiftDbContext>().Notifications
+            .CountAsync(n => n.UserId == chief && n.Type == NotificationType.TimeOffRequested)));
+        Assert.Equal(worker, (await Send(chief, new Shift.Application.Features.TimeOff.Pending.PendingTimeOffQuery())).Single().UserId);
+        var team = await Send(chief, new Shift.Application.Features.Staff.List.ListStaffQuery());
+        Assert.Equal((true, "Şef"), (team.Single(s => s.Id == worker).CanDecide, team.Single(s => s.Id == chief).CustomRoleName));
+        await Assert.ThrowsAsync<ForbiddenAccessException>(() => Send(chief, new Shift.Application.Features.Roles.ListRolesQuery()));
     }
 
     [PostgresFact]

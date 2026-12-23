@@ -24,6 +24,7 @@ export async function POST(req: Request) {
       email: body.email,
       password: body.password,
       kvkkVersion: body.kvkkVersion,
+      termsAccepted: body.termsAccepted === true,
       phone: body.phone || null,
     }),
     cache: "no-store",

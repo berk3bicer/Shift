@@ -68,8 +68,10 @@ export default function PricingPage() {
       </Section>
 
       <Section className="pt-0 sm:pt-0">
-        <SectionHeading title="Sık sorulanlar" />
-        <div className="mt-6 sm:mt-10 max-w-[48rem] divide-y divide-line border-y border-line">
+        {/* Geniş ekranda başlık solda sabit kalır, sorular sağda akar. */}
+        <div className="grid gap-6 sm:gap-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,2fr)] lg:gap-16">
+        <SectionHeading title="Sık sorulanlar" className="lg:sticky lg:top-28 lg:self-start" />
+        <div className="divide-y divide-line border-y border-line">
           {FAQ.map((f) => (
             <details key={f.q} className="faq group [&_summary::-webkit-details-marker]:hidden">
               <summary className="flex min-h-14 cursor-pointer list-none items-center justify-between gap-4 py-4 font-display text-lg font-bold leading-snug text-espresso sm:py-5">
@@ -83,6 +85,7 @@ export default function PricingPage() {
               <p className="max-w-[62ch] pb-5 text-base text-muted">{f.a}</p>
             </details>
           ))}
+        </div>
         </div>
       </Section>
 

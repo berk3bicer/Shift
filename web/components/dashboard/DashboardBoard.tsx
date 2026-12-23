@@ -195,10 +195,10 @@ export default function DashboardBoard({
         />
       )}
 
-      {/* Geniş ekranda solda bugün olan (gün, notlar), sağda senden beklenen. Dar ekranda beklenenler üstte. */}
-      <div className={cn("space-y-6", waiting && "xl:grid xl:grid-cols-[minmax(0,1fr)_20.5rem] xl:grid-rows-[auto_1fr] xl:items-start xl:gap-6 xl:space-y-0")}>
+      {/* Geniş ekranda solda bugün (gün, işler), sağda senden beklenen ve notlar. Dar ekranda beklenenler üstte. */}
+      <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-6 md:grid-cols-2 xl:grid-cols-[minmax(0,1fr)_20.5rem] xl:grid-rows-[auto_1fr]">
         {waiting && (
-          <div className="space-y-6 xl:col-start-2 xl:row-span-2">
+          <div className="space-y-6 md:col-span-2 xl:col-span-1 xl:col-start-2 xl:row-start-1">
             {todo.length > 0 && (
               <Card className="overflow-hidden pb-2">
                 <h2 className="px-5 pb-1.5 pt-4 text-heading text-ink">Dikkat isteyenler</h2>
@@ -212,12 +212,14 @@ export default function DashboardBoard({
           </div>
         )}
 
-        <div className="xl:col-start-1 xl:row-start-1">
+        <div className="contents xl:col-start-1 xl:row-span-2 xl:row-start-1 xl:block xl:space-y-6">
+          <div className="md:col-span-2">
           <DayTimeline shifts={todayShifts} staff={staffList} positions={positions} today={todayStr} initialNow={now} tomorrow={tomorrow} canPlan={canOpen(access, "/schedule")} />
+          </div>
+          {work.length > 0 && <DayWorkCard work={work} />}
         </div>
 
-        <div className={cn("grid items-start gap-6 xl:col-start-1", work.length > 0 && "md:grid-cols-2")}>
-          {work.length > 0 && <DayWorkCard work={work} />}
+        <div className={cn("xl:col-span-1 xl:col-start-2", work.length === 0 && "md:col-span-2")}>
           <Card className="overflow-hidden pb-2">
             <div className="flex items-center justify-between gap-3 px-5 pb-1 pt-3">
               <h2 className="text-heading text-ink">Vardiya notları</h2>

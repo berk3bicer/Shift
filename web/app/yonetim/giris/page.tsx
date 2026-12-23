@@ -38,7 +38,7 @@ export default function AdminLoginPage() {
   }
 
   return (
-    <AuthShell title="Yönetim girişi" description="Bu ekran yalnız Shiftle yönetimi içindir.">
+    <AuthShell plain title="Yönetim girişi" description="Bu ekran yalnız Shiftle yönetimi içindir.">
       <form onSubmit={onSubmit} className="space-y-4">
         {error && <Alert tone="danger">{error}</Alert>}
         <Field label="E-posta" htmlFor="email">

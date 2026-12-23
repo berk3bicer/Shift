@@ -102,14 +102,24 @@ durur; önce `select "Email", count(*) from "Users" group by 1 having count(*) >
 
 ## 7. Karar bekleyenler (yayından önce)
 
-- KVKK sayfasındaki şirket unvanı ve adresi boş; metin avukat onayı bekliyor.
-- KVKK metni ya da onay cümlesi değişince sürüm üç yerde artırılır: `KvkkText.cs`, `web/lib/kvkk.ts`,
-  `marketing/app/kvkk/page.tsx`; `web/tests/rules.test.ts` dosyasına yeni sürümün satırı eklenir. Unutulursa
-  panelin `kvkk:` testleri düşer. Onaylar `ConsentRecords` tablosunda (kim, ne zaman, sürüm, IP) durur.
-  Metin değişince eski kullanıcılardan yeniden onay isteyen ekran **yoktur**; metin ilk müşteriden önce kesinleşmeli.
-- Onay kutusu "okudum" ile "kabul ediyorum"u tek cümlede birleştiriyor. Ayrılması gerekip gerekmediği avukata sorulmalı.
-- KVKK sayfasında `[BARINDIRMA KONUMU]` boş. Barındırma seçilince doldurulmalı; veri konumu iddiası
-  siteden kaldırıldı, istenirse o zaman doğrusuyla geri eklenebilir.
+- `marketing/lib/legal.ts` boş: ad soyad, ilçe ve il, e-posta, telefon, sunucu firması. Şirket şart değil, veri sorumlusu
+  gerçek kişi olabilir (KVKK m.3). Hepsi dolunca KVKK metni ve kullanım koşullarındaki "taslak" notu kalkar, sayfa
+  altında İletişim bölümü görünür (5651 sayılı Kanun m.3).
+- Metin sunucunun **ve** e-posta firmasının Türkiye'de olduğunu söylüyor. Biri yurt dışından seçilirse metin değişmeli.
+- Metin hesabın 30 gün içinde silineceğini söylüyor. Silme talebi gelince:
+  - **İşletme:** `/yonetim` → İşletmeler → işletmeyi aç → **Süre ve ödeme** → Askıya al → adını yazıp **Kalıcı sil**. Bütün
+    kayıtlar ve fotoğraflar gider. Kopya isteyen işletmeye kopyayı silmeden önce verin; dışa aktarma düğmesi yalnız
+    bordroda (CSV) vardır, tam kopya veritabanından elle alınır.
+  - **Ayrılan kişi:** işletme sahibi panelde Ekip → pasif kişi → **Bilgilerini sil**. Saat ve bordro satırları "Silinen kişi"
+    adıyla kalır; başkalarının yazdığı not, görev ve duyurulardaki ad elle silinir.
+  - Her silme `DeletionRecords` tablosuna düşer (kimlik numarası ve zaman, ad yok), en az üç yıl durmalı. Yedekten
+    dönülürse yedekten sonraki silmeler **yeniden yapılmalı**: dönmeden önce bu tablonun kopyasını alın.
+- Metinler ya da kutuların cümlesi değişince sürüm üç yerde artırılır: `KvkkText.cs`, `web/lib/kvkk.ts`,
+  `marketing/lib/legal.ts`; `web/tests/rules.test.ts` dosyasına yeni sürümün satırı eklenir. Unutulursa panelin `kvkk:`
+  testleri düşer. Kayıtlar `ConsentRecords` tablosunda (kim, ne zaman, sürüm, IP) durur. Metin değişince eski
+  kullanıcılara yeni metni gösteren ekran **yoktur**; metin ilk müşteriden önce kesinleşmeli.
+- Aydınlatma metni için onay istenmez, yalnız okunduğu sorulur (Kurul'un 18.02.2026 tarihli 2026/347 sayılı ilke kararı).
+  Kullanım koşulları ayrı kutudur. Telefon bildiriminin açık rızası bildirimi açarken alınır.
 
 ## 8. Her yıl
 

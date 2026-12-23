@@ -1,9 +1,11 @@
 import { Building2 } from "lucide-react";
-import { getBranches, getChecklists, getLogbook, getMe } from "@/lib/api-server";
+import { getBranches, getChecklists, getLogbook } from "@/lib/api-server";
 import { selectBranch } from "@/lib/branch";
 import { listsFor } from "@/lib/checklist";
 import { todayIso } from "@/lib/date";
-import { isManager } from "@/lib/roles";
+import { Permission } from "@/lib/permissions";
+import { requireAccess } from "@/lib/require-access";
+import { can } from "@/lib/roles";
 import { EmptyState } from "@/components/ui";
 import LogbookBoard from "@/components/hygiene/LogbookBoard";
 
@@ -11,7 +13,7 @@ export const metadata = { title: "Hijyen Defteri | Shiftle" };
 
 // Deftere yazılan listelerin aylık dökümü; ekranda okunur, denetim için yazdırılır.
 export default async function HygienePage({ searchParams }: { searchParams: Promise<{ month?: string }> }) {
-  const branches = await getBranches();
+  const [me, branches] = await Promise.all([requireAccess(Permission.Hygiene), getBranches()]);
   if (branches.length === 0) {
     return (
       <EmptyState
@@ -30,10 +32,9 @@ export default async function HygienePage({ searchParams }: { searchParams: Prom
   const [y, m] = month.split("-").map(Number);
   const last = new Date(Date.UTC(y, m, 0)).getUTCDate();
 
-  const [book, checklists, me] = await Promise.all([
+  const [book, checklists] = await Promise.all([
     getLogbook(branch.id, `${month}-01`, `${month}-${last}`),
     getChecklists(),
-    getMe(),
   ]);
 
   return (
@@ -43,7 +44,7 @@ export default async function HygienePage({ searchParams }: { searchParams: Prom
       month={month}
       today={today}
       hasList={listsFor(checklists, branch.id).some((c) => c.inLogbook)}
-      canEdit={isManager(me.roles)}
+      canEdit={can(me, Permission.Checklists)}
     />
   );
 }

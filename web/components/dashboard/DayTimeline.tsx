@@ -15,12 +15,13 @@ const hoursOf = (b: TimelineBar) => `${formatTime(b.shift.startTime)}–${format
 
 // Günün kartı: başta şu an kim var ve sırada ne var, altında saat çizgisi. Çizginin geçen kısmı soluk,
 // kalanı dolu; açık vardiya çerçeveli. Görev adı bir kez yazılır, saatler sağdadır. Dar kartta çizgi ismin altına iner.
-export default function DayTimeline({ shifts, staff, positions, today, initialNow, tomorrow }: {
+export default function DayTimeline({ shifts, staff, positions, today, initialNow, tomorrow, canPlan }: {
   shifts: ShiftDto[];
   staff: StaffDto[];
   positions: PositionDto[];
   today: string;
   tomorrow: { text: string; href: string };
+  canPlan: boolean; // eğitmen çizelgeyi açamaz, bağlantılar düz yazı olur
   /** Sunucunun okuduğu saat: ilk çizim iki tarafta aynı olsun. */
   initialNow: string;
 }) {
@@ -39,9 +40,11 @@ export default function DayTimeline({ shifts, staff, positions, today, initialNo
       <div className="px-5 pb-5 pt-[1.125rem]">
         <div className="flex items-start justify-between gap-4">
           <h2 className="min-w-0 text-title text-ink @max-[24rem]:text-lg">{title}</h2>
-          <ButtonLink href="/schedule" variant="ghost" size="sm" className="-mr-2.5 shrink-0" rightIcon={<ArrowRight />}>
-            Çizelge
-          </ButtonLink>
+          {canPlan && (
+            <ButtonLink href="/schedule" variant="ghost" size="sm" className="-mr-2.5 shrink-0" rightIcon={<ArrowRight />}>
+              Çizelge
+            </ButtonLink>
+          )}
         </div>
         {next && (
           <p className="mt-0.5 text-sm text-muted">
@@ -51,10 +54,14 @@ export default function DayTimeline({ shifts, staff, positions, today, initialNo
         )}
       </div>
       {day && <Lines {...day} now={now} />}
+      {!canPlan ? (
+        <p className="border-t border-line px-5 py-3 text-[13px] text-muted"><span className="mr-1.5 font-medium text-ink">Yarın</span>{tomorrow.text}</p>
+      ) : (
       <Link href={tomorrow.href} className="flex items-center justify-between gap-4 rounded-b-xl border-t border-line px-5 py-3 text-[13px] text-muted transition-colors hover:bg-subtle">
         <span><span className="mr-1.5 font-medium text-ink">Yarın</span>{tomorrow.text}</span>
         <ChevronRight aria-hidden="true" className="size-4 shrink-0 text-faint" />
       </Link>
+      )}
     </Card>
   );
 }

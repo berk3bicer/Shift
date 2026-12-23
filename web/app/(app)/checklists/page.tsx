@@ -4,7 +4,8 @@ import { selectBranch } from "@/lib/branch";
 import { listsFor } from "@/lib/checklist";
 import { Building2 } from "lucide-react";
 import { EmptyState } from "@/components/ui";
-import { isManager, isOwner } from "@/lib/roles";
+import { Permission } from "@/lib/permissions";
+import { can } from "@/lib/roles";
 import ChecklistsBoard from "@/components/checklists/ChecklistsBoard";
 
 export const metadata = {
@@ -53,8 +54,8 @@ export default async function ChecklistsPage({ searchParams }: { searchParams: P
       date={date}
       today={today}
       now={now}
-      canEditTemplates={isManager(me.roles)}
-      allBranches={isOwner(me.roles)}
+      canEditTemplates={can(me, Permission.Checklists)}
+      allBranches={me.coversAll}
     />
   );
 }

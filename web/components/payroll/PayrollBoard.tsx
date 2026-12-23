@@ -94,7 +94,8 @@ export default function PayrollBoard({
       staff: s,
       record: record || null
     };
-  });
+  // Bilgileri silinen kişi yalnız kaydı olan ya da silindiği dönemden önceki aylarda görünür.
+  }).filter(({ staff: s, record }) => record || !s.erasedAt || s.erasedAt.slice(0, 10) >= periodStart);
 
   // Calculate totals for the summary footer
   const totalNormal = gridData.reduce((acc, row) => acc + (row.record?.normalHours || 0), 0);

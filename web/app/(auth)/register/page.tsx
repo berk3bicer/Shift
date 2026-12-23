@@ -3,10 +3,10 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { KVKK_MISSING, KVKK_VERSION } from "@/lib/kvkk";
+import { KVKK_MISSING, KVKK_VERSION, TERMS_MISSING } from "@/lib/kvkk";
 import { isPhone } from "@/lib/phone";
 import { afterLogin } from "@/lib/device-cleanup";
-import { KvkkCheck } from "@/components/shell/KvkkCheck";
+import { KvkkCheck, TermsCheck } from "@/components/shell/KvkkCheck";
 import { AuthShell, authLinkClass } from "@/components/shell/AuthShell";
 import { Alert, Button, Field, Input, Select } from "@/components/ui";
 
@@ -31,8 +31,9 @@ export default function RegisterPage() {
   const [email, setEmail] = useState("");
   const [phone, setPhone] = useState("");
   const [password, setPassword] = useState("");
-  // Zorunlu; onaylanan metin sürümü sunucuda tarihiyle kaydedilir.
-  const [consent, setConsent] = useState(false);
+  // İkisi de zorunlu ve ayrı; gösterilen metin sürümü sunucuda tarihiyle kaydedilir.
+  const [kvkkRead, setKvkkRead] = useState(false);
+  const [termsAccepted, setTermsAccepted] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
 
@@ -43,7 +44,8 @@ export default function RegisterPage() {
     if (!EMAIL_RE.test(email)) return "Geçerli bir e-posta girin.";
     if (!isPhone(phone)) return "Telefon numarası geçersiz. Örnek: 0532 123 45 67";
     if (password.length < 8) return "Şifre en az 8 karakter olmalı.";
-    if (!consent) return KVKK_MISSING;
+    if (!kvkkRead) return KVKK_MISSING;
+    if (!termsAccepted) return TERMS_MISSING;
     return null;
   }
 
@@ -61,7 +63,7 @@ export default function RegisterPage() {
       const res = await fetch("/api/auth/register", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ businessName, businessType, fullName, email, password, phone, kvkkVersion: KVKK_VERSION }),
+        body: JSON.stringify({ businessName, businessType, fullName, email, password, phone, kvkkVersion: KVKK_VERSION, termsAccepted }),
       });
       if (!res.ok) {
         const body = await res.json().catch(() => null);
@@ -177,7 +179,10 @@ export default function RegisterPage() {
           />
         </Field>
 
-        <KvkkCheck checked={consent} onChange={setConsent} />
+        <div className="space-y-2.5">
+          <KvkkCheck checked={kvkkRead} onChange={setKvkkRead} />
+          <TermsCheck checked={termsAccepted} onChange={setTermsAccepted} />
+        </div>
 
         <Button type="submit" size="lg" fullWidth loading={loading}>
           Kayıt ol

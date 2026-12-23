@@ -15,6 +15,9 @@ export interface MeResponse {
   roles: string[]; // ["Owner"] | ["Manager"] ...
   branchId: string | null; // birincil şube (Staff clock-in için); Owner'da null
   branches: { id: string; name: string }[]; // çalıştığı şubeler; Owner'da boş
+  permissions: number; // açabildiği işler (bkz. lib/permissions); personelde 0
+  roleName: string | null; // işletmenin kendi rolündeyse sahibin verdiği ad
+  coversAll: boolean; // her şubeye bakıyor: pozisyon ve ortak kart/liste gibi kayıtları değiştirebilir
   email: string;
   emailVerified: boolean;
   subscription: SubscriptionStatus;
@@ -57,7 +60,7 @@ export interface AdminTenantDto {
   status: SubscriptionStatus;
   setup: { emailVerified: boolean; branch: boolean; team: boolean; schedule: boolean; clockIn: boolean; done: boolean };
   callBackOn: string | null; // yyyy-mm-dd
-  kvkkAcceptedAt: string | null; // sahibin KVKK onayı
+  kvkkAcceptedAt: string | null; // sahibin KVKK metnini okuyup koşulları kabul ettiği an
   kvkkVersion: string | null;
   attention: number[]; // AttentionReason, öncelik sırasıyla; metinleri lib/attention.ts
 }
@@ -139,6 +142,8 @@ export enum RoleType {
   AssistantManager = 2,
   Staff = 3,
   Supplier = 4,
+  Trainer = 5, // eğitmen: şube şube gezer, eğitir ve kontrol eder
+  Custom = 6, // işletmenin kendi rolü: adı ve izinleri RoleDto'da
 }
 
 // int rol → KISA TR etiket (listede rozet). Bilinmeyen değer için "—".
@@ -149,16 +154,30 @@ export const ROLE_LABELS: Record<number, string> = {
   [RoleType.AssistantManager]: "Kıdemli",
   [RoleType.Staff]: "Personel",
   [RoleType.Supplier]: "Tedarikçi",
+  [RoleType.Trainer]: "Eğitmen",
+  [RoleType.Custom]: "Özel rol",
 };
 
+export const roleNameOf = (m: Pick<StaffDto, "roles" | "customRoleName">): string =>
+  m.customRoleName ?? ROLE_LABELS[m.roles.length ? Math.min(...m.roles) : RoleType.Staff];
+
+// İşletmenin kendi rolü (GET /api/roles, yalnız sahip).
+export interface RoleDto {
+  id: string;
+  name: string;
+  permissions: number;
+  underManager: boolean; // iznine ve puantajına şube yöneticisi de karar verir
+}
+
 // Personel ekle formunda seçilebilir roller (Owner/Supplier backend'de reddedilir).
-// value (int) DEĞİŞMEZ — backend yetki kovası (Manager=1, AsstMgr=2, Staff=3). Sadece
+// value (int) DEĞİŞMEZ — backend yetki kovası (Manager=1, AsstMgr=2, Staff=3, Trainer=5). Sadece
 // görünen metin insani: label kısa ad, description "ne yapabilir" cümlesi.
 // Sıra en yaygından (Personel) en yetkiliye (Yönetici); form varsayılanı yine Staff.
 export const ASSIGNABLE_ROLES: { value: RoleType; label: string; description: string }[] = [
   { value: RoleType.Staff, label: "Personel", description: "Sadece kendi vardiyası, görevleri, giriş-çıkışı" },
   { value: RoleType.AssistantManager, label: "Kıdemli", description: "Vardiya ve görev yönetir, izin onaylayamaz" },
-  { value: RoleType.Manager, label: "Yönetici", description: "İzin onaylar, personel ekler, rapor görür" },
+  { value: RoleType.Trainer, label: "Eğitmen", description: "Şubelerde eğitim verir, listeleri ve defteri kontrol eder, görev açar. Çizelge, izin ve ücrete karışmaz" },
+  { value: RoleType.Manager, label: "Yönetici", description: "Seçtiğin şubede çizelgeyi, izinleri ve ekibi yönetir" },
 ];
 
 // Şubenin dönen QR kodu (GET /api/timeclocks/qr?branchId=). ~20 sn'de yenilenir.
@@ -179,7 +198,13 @@ export interface StaffDto {
   isActive: boolean;
   hourlyRateOverride: number | null; // kişiye özel saat ücreti (null = pozisyon ücreti)
   branchIds: string[]; // çalıştığı/yönettiği şubeler (sahipte boş = hepsi)
-  kvkkAcceptedAt: string | null; // KVKK metnini en son onayladığı an
+  allBranches: boolean; // bütün şubelere bakar, sonradan açılanlar dahil
+  payHidden: boolean; // yöneticiye ücret ve bordro kapalı (yalnız sahibe gelir)
+  kvkkAcceptedAt: string | null; // KVKK metnini en son okuduğunu belirttiği an
+  erasedAt: string | null; // bilgileri silindi: yalnız eski vardiya ve saatlerin sahibi olarak listede
+  customRoleId: string | null; // işletmenin kendi rolü (roles: [6])
+  customRoleName: string | null;
+  canDecide: boolean; // bu kişi için karar verebilir miyim (onay, düzeltme, pasifleştirme); kuralı sunucuda
   inviteAccepted: boolean; // pasif + true = ayrılmış (yeniden açılır); pasif + false = davet bekliyor
 }
 

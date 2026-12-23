@@ -2,14 +2,17 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { ASSIGNABLE_ROLES, ROLE_LABELS, RoleType, type BranchDto, type MeResponse, type PositionDto, type StaffDto } from "@/lib/types";
+import { roleNameOf, RoleType, type BranchDto, type MeResponse, type PositionDto, type RoleDto, type StaffDto } from "@/lib/types";
 import { changeStaffPosition, setStaffRate, updateStaffAccess, ApiClientError } from "@/lib/api-client";
 import { formatInstantDate } from "@/lib/date";
 import { formatMoney } from "@/lib/format";
-import { canDecideFor, hasLeft, isOwner } from "@/lib/roles";
-import { Alert, Button, Checkbox, Field, Input, Modal, ModalBody, ModalFooter, Select } from "@/components/ui";
+import { hasLeft, isOwner } from "@/lib/roles";
+import BranchAccess, { type BranchAccessValue } from "./BranchAccess";
+import PayAccess from "./PayAccess";
+import RoleSelect, { type RoleValue } from "./RoleSelect";
+import { Alert, Button, Field, Input, Modal, ModalBody, ModalFooter, Select } from "@/components/ui";
 
-export type MemberAction = "resend" | "deactivate" | "reactivate";
+export type MemberAction = "resend" | "deactivate" | "reactivate" | "erase";
 
 const sameSet = (a: string[], b: string[]) => a.length === b.length && a.every((x) => b.includes(x));
 
@@ -21,6 +24,7 @@ export default function MemberModal({
   me,
   branches,
   positions,
+  roles,
   busy,
   onAction,
   onClose,
@@ -30,6 +34,7 @@ export default function MemberModal({
   me: MeResponse;
   branches: BranchDto[];
   positions: PositionDto[];
+  roles: RoleDto[];
   busy: MemberAction | null;
   onAction: (action: MemberAction) => void;
   onClose: () => void;
@@ -37,14 +42,17 @@ export default function MemberModal({
 }) {
   const router = useRouter();
   const canSetRate = isOwner(me.roles);
-  const canEdit = canDecideFor(me, member);
+  const canEdit = member.canDecide;
+  // Başka şubede de çalışan kişinin hesabını sahip kapatıp açar (yönetici yalnız kendi şubelerini görür).
+  const canClose = canSetRate || (!member.allBranches && member.branchIds.every((id) => branches.some((b) => b.id === id)));
   const canSetAccess = canSetRate && !member.roles.includes(RoleType.Owner);
   const currentRole = member.roles.length ? Math.min(...member.roles) : RoleType.Staff;
 
   const [positionId, setPositionId] = useState(member.positionId ?? "");
   const [rate, setRate] = useState(member.hourlyRateOverride != null ? String(member.hourlyRateOverride) : "");
-  const [role, setRole] = useState<number>(currentRole);
-  const [branchIds, setBranchIds] = useState<string[]>(member.branchIds);
+  const [role, setRole] = useState<RoleValue>({ type: currentRole, customId: member.customRoleId });
+  const [access, setAccess] = useState<BranchAccessValue>({ all: member.allBranches, ids: member.branchIds });
+  const [payHidden, setPayHidden] = useState(member.payHidden);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const locked = saving || busy !== null;
@@ -55,8 +63,8 @@ export default function MemberModal({
     const trimmed = rate.trim();
     const newRate = trimmed === "" ? null : Number(trimmed.replace(",", "."));
     if (newRate != null && (!Number.isFinite(newRate) || newRate < 0)) return setError("Saat ücreti geçerli bir tutar olmalı.");
-    const accessChanged = canSetAccess && (role !== currentRole || !sameSet(branchIds, member.branchIds));
-    if (accessChanged && branchIds.length === 0) return setError("En az bir şube seç.");
+    const accessChanged = canSetAccess && (role.type !== currentRole || role.customId !== member.customRoleId || (role.type === RoleType.Manager && payHidden !== member.payHidden) || access.all !== member.allBranches || (!access.all && !sameSet(access.ids, member.branchIds)));
+    if (accessChanged && !access.all && access.ids.length === 0) return setError("En az bir şube seç.");
 
     setSaving(true);
     let partlySaved = false;
@@ -69,7 +77,9 @@ export default function MemberModal({
         await setStaffRate(member.id, newRate);
         partlySaved = true;
       }
-      if (accessChanged) await updateStaffAccess(member.id, role, branchIds);
+      if (accessChanged) await updateStaffAccess(member.id, {
+        role: role.type, customRoleId: role.customId, branchIds: access.ids, allBranches: access.all, payHidden: role.type === RoleType.Manager && payHidden,
+      });
       onSaved();
     } catch (err) {
       // Bir kısmı kaydedildiyse liste eski kalmasın; tekrar Kaydet yalnız kalanı gönderir.
@@ -106,7 +116,7 @@ export default function MemberModal({
           {status && (
             <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 rounded-lg bg-warning-soft py-2 pl-3.5 pr-2 text-sm text-warning-ink">
               {status.text}
-              {canEdit && (
+              {canEdit && (canClose || status.action !== "reactivate") && (
                 <Button type="button" variant="secondary" size="sm" loading={busy === status.action} disabled={locked} onClick={() => onAction(status.action)}>
                   {status.label}
                 </Button>
@@ -135,41 +145,31 @@ export default function MemberModal({
 
           {canSetAccess ? (
             <>
-              <Field label="Rol" htmlFor="member-role" hint={ASSIGNABLE_ROLES.find((r) => r.value === role)?.description}>
-                <Select id="member-role" value={role} onChange={(e) => setRole(Number(e.target.value))}>
-                  {ASSIGNABLE_ROLES.map((r) => <option key={r.value} value={r.value}>{r.label}</option>)}
-                </Select>
-              </Field>
+              <RoleSelect id="member-role" me={me} roles={roles} value={role} onChange={setRole} />
               {/* Tek şubede seçecek bir şey yok; yalnız kişi hiçbir şubede değilse gösterilir. */}
               {(branches.length > 1 || member.branchIds.length === 0) && (
-                <fieldset>
-                  <legend className="text-[13px] font-medium text-ink-soft">Şubeler</legend>
-                  <div className="mt-1.5 space-y-1">
-                    {branches.map((b) => (
-                      <label key={b.id} className="flex min-h-10 cursor-pointer items-center gap-2.5 text-sm text-ink">
-                        <Checkbox
-                          checked={branchIds.includes(b.id)}
-                          onChange={(e) => setBranchIds((cur) => (e.target.checked ? [...cur, b.id] : cur.filter((id) => id !== b.id)))}
-                        />
-                        {b.name}
-                      </label>
-                    ))}
-                  </div>
-                </fieldset>
+                <BranchAccess branches={branches} value={access} canGrantAll={branches.length > 1} onChange={setAccess} />
               )}
+              {role.type === RoleType.Manager && <PayAccess hidden={payHidden} onChange={setPayHidden} />}
             </>
           ) : (
-            <Info label="Rol" value={ROLE_LABELS[currentRole] ?? "Personel"} />
+            <Info label="Rol" value={roleNameOf(member)} />
           )}
 
-          {member.kvkkAcceptedAt && <p className="text-xs text-muted">KVKK metnini onayladı: {formatInstantDate(member.kvkkAcceptedAt)}</p>}
+          {canEdit && !canClose && <p className="text-[13px] text-muted">Başka bir şubede de çalışıyor. Hesabını yalnız işletme sahibi kapatıp açabilir.</p>}
+          {member.kvkkAcceptedAt && <p className="text-xs text-muted">KVKK metnini okudu: {formatInstantDate(member.kvkkAcceptedAt)}</p>}
         </ModalBody>
 
         {canEdit && (
           <ModalFooter>
-            {member.isActive && member.id !== me.userId && (
+            {member.isActive && canClose && member.id !== me.userId && (
               <Button type="button" variant="ghost" className="text-danger! hover:bg-danger-soft! sm:-ml-2 sm:mr-auto" loading={busy === "deactivate"} disabled={locked} onClick={() => onAction("deactivate")}>
                 Pasifleştir
+              </Button>
+            )}
+            {!member.isActive && canSetRate && (
+              <Button type="button" variant="ghost" className="text-danger! hover:bg-danger-soft! sm:-ml-2 sm:mr-auto" loading={busy === "erase"} disabled={locked} onClick={() => onAction("erase")}>
+                {hasLeft(member) ? "Bilgilerini sil" : "Daveti sil"}
               </Button>
             )}
             <Button type="button" variant="secondary" onClick={onClose} disabled={locked}>Vazgeç</Button>

@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { cn } from "@/lib/cn";
+import type { Access } from "@/lib/roles";
 import { footerNavFor, isActivePath, navFor, type NavItem } from "./nav";
 
 // Kenar menü listesi. Aktif sayfa: beyaz "kabarık" hap (yüzey + ince halka) — kenar
@@ -31,12 +32,12 @@ function NavLink({ item, active, onNavigate }: { item: NavItem; active: boolean;
   );
 }
 
-export function SidebarNav({ roles, onNavigate }: { roles: string[]; onNavigate?: () => void }) {
+export function SidebarNav({ me, onNavigate }: { me: Access; onNavigate?: () => void }) {
   const pathname = usePathname();
   return (
     <div className="flex min-h-full flex-col">
       <nav aria-label="Ana menü" className="space-y-5 [@media(max-height:1010px)]:space-y-3">
-        {navFor(roles).map((group, i) => (
+        {navFor(me).map((group, i) => (
           <div key={group.label ?? i}>
             {group.label && (
               <p className="mb-1 px-2.5 text-xs text-muted">{group.label}</p>
@@ -52,7 +53,7 @@ export function SidebarNav({ roles, onNavigate }: { roles: string[]; onNavigate?
         ))}
       </nav>
       <div className="mt-auto space-y-0.5 pt-6 [@media(max-height:1010px)]:pt-3">
-        {footerNavFor(roles).map((item) => (
+        {footerNavFor(me).map((item) => (
           <NavLink key={item.href} item={item} active={isActivePath(pathname, item.href)} onNavigate={onNavigate} />
         ))}
       </div>

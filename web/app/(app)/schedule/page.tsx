@@ -2,9 +2,11 @@ import { Building2 } from "lucide-react";
 import { EmptyState } from "@/components/ui";
 import { redirect } from "next/navigation";
 import { getBranches, getMe, getLaborCheckSettings, getScheduleDocuments, getSkillGaps, getOpenCovers, getScheduleIssues, getScheduleTemplates, getShifts, getStaff, getPositions, getAvailabilities, getTimeOffOf, getOvertimeSettings, ApiError } from "@/lib/api-server";
+import { Permission } from "@/lib/permissions";
+import { requireAccess } from "@/lib/require-access";
 import { selectBranch } from "@/lib/branch";
 import { mondayOf, addDaysIso, rangeForWeek, todayIso } from "@/lib/date";
-import { assignableStaff, isManager } from "@/lib/roles";
+import { assignableStaff, can } from "@/lib/roles";
 import ScheduleBoard from "@/components/schedule/ScheduleBoard";
 
 export const metadata = { title: "Çizelge | Shiftle" };
@@ -17,6 +19,7 @@ export default async function SchedulePage({
 }: {
   searchParams: Promise<SearchParams>;
 }) {
+  await requireAccess(Permission.Schedule);
   const sp = await searchParams;
 
   let branches;
@@ -77,10 +80,10 @@ export default async function SchedulePage({
 
   // Müsaitlik ucu kişi başına çalışır (userId zorunlu); uyarıda notu gösterebilmek için hepsi çekilir.
   staff = assignableStaff(me, staff, branchId);
-  // İzinler hücrede "İzinli" diye görünür; kıdemli izinleri okuyamaz, alınamazsa tablo yine açılır.
+  // İzinler hücrede "İzinli" diye görünür; izin işi kapalı olan okuyamaz, alınamazsa tablo yine açılır.
   const [availabilities, timeOff] = await Promise.all([
     Promise.all(staff.map((s) => getAvailabilities(s.id))).then((r) => r.flat()),
-    isManager(me.roles) ? Promise.all(staff.map((s) => getTimeOffOf(s.id))).then((r) => r.flat()).catch(() => []) : [],
+    can(me, Permission.TimeOff) ? Promise.all(staff.map((s) => getTimeOffOf(s.id))).then((r) => r.flat()).catch(() => []) : [],
   ]);
 
   // Fazla mesai eşiği/çarpanı maliyet tahmini için; okuma yetkisi yoksa (asistan) yasal varsayılan.
@@ -125,7 +128,7 @@ export default async function SchedulePage({
       availabilities={availabilities}
       timeOff={timeOff}
       overtime={overtime}
-      showCost={isManager(me.roles)}
+      showCost={can(me, Permission.Pay)}
       showBreakHint={check.mode !== 0}
     />
   );

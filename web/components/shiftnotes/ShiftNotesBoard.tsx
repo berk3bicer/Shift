@@ -23,6 +23,7 @@ export default function ShiftNotesBoard({
   noteDate,
   userId,
   canDeleteAny,
+  canOpenTask,
   staff,
   positions,
 }: {
@@ -34,6 +35,7 @@ export default function ShiftNotesBoard({
   noteDate: string;
   userId: string;
   canDeleteAny: boolean;
+  canOpenTask: boolean;
   staff: StaffDto[];
   positions: PositionDto[];
 }) {
@@ -65,7 +67,7 @@ export default function ShiftNotesBoard({
       markNew={!showDay}
       busy={busyId === n.id}
       onResolve={(done) => resolve(n.id, done)}
-      onTask={() => setTaskNote(n)}
+      onTask={canOpenTask ? () => setTaskNote(n) : undefined}
       onDelete={canDeleteAny || n.createdByUserId === userId ? () => askDelete(n) : undefined}
     />
   );

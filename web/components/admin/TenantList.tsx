@@ -42,7 +42,7 @@ export function TenantList() {
           type="search"
           aria-label="İşletme ara"
           placeholder="İşletme ya da sahip ara"
-          className="max-sm:h-10 sm:ml-auto sm:w-64!"
+          className="touch:h-10 sm:ml-auto sm:w-64!"
           value={query}
           onChange={(e) => setQuery(e.target.value)}
         />

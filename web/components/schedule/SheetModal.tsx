@@ -116,7 +116,7 @@ export default function SheetModal({ shifts, staff, positions, days, branchId, b
           download={sheet?.file.name}
           aria-disabled={!sheet}
           className={cn(
-            "inline-flex h-10 items-center justify-center gap-2 rounded-lg px-3.5 text-sm font-medium text-ink-soft transition-colors hover:bg-subtle hover:text-ink sm:h-9",
+            "inline-flex h-10 items-center justify-center gap-2 rounded-lg px-3.5 text-sm font-medium text-ink-soft transition-colors hover:bg-subtle hover:text-ink desk:h-9",
             !sheet && "pointer-events-none opacity-50",
           )}
         >

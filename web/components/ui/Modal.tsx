@@ -54,6 +54,7 @@ export function Modal({
   children?: ReactNode;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
+  const titleRef = useRef<HTMLHeadingElement>(null);
   const pressedOnBackdrop = useRef(false);
   const titleId = useId();
   const descId = useId();
@@ -76,7 +77,11 @@ export function Modal({
     if (open && !dialog.open) {
       dialog.showModal();
       // showModal ilk odaklanabilir öğeye (çoğu zaman kapat ×) gider; işaretli öğe varsa ona geç.
-      dialog.querySelector<HTMLElement>("[data-autofocus]")?.focus();
+      // İşaretli öğe yoksa odak başlığa verilir: Safari dokunuşla açılan pencerede de × düğmesine
+      // odak halkası çiziyordu. Tab yine × ile başlar, ekran okuyucu başlığı okur.
+      const marked = dialog.querySelector<HTMLElement>("[data-autofocus]");
+      if (marked) marked.focus();
+      else if (document.activeElement?.hasAttribute("data-modal-close")) titleRef.current?.focus();
     } else if (!open && dialog.open) dialog.close();
   }, [open]);
 
@@ -108,7 +113,7 @@ export function Modal({
             </span>
           )}
           <div className="min-w-0 flex-1 pt-0.5">
-            <h2 id={titleId} className="text-heading text-ink">
+            <h2 id={titleId} ref={titleRef} tabIndex={-1} className="text-heading text-ink outline-none!">
               {title}
             </h2>
             {description && (
@@ -118,7 +123,7 @@ export function Modal({
             )}
           </div>
           {dismissible && (
-            <IconButton label="Kapat" size="sm" type="button" onClick={onClose} className="-mr-1.5 -mt-1">
+            <IconButton label="Kapat" data-modal-close size="sm" type="button" onClick={onClose} className="-mr-1.5 -mt-1">
               <X />
             </IconButton>
           )}

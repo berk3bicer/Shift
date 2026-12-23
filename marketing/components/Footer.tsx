@@ -66,11 +66,11 @@ function Col({ title, links, wide = false }: { title: string; links: string[][];
   return (
     <div>
       <h3 className="text-[0.9375rem] font-semibold text-milk">{title}</h3>
-      <ul className={clsx("mt-2 sm:mt-4", wide ? "sm:columns-2 sm:gap-8 sm:[&>li]:break-inside-avoid sm:[&>li]:pb-2.5" : "sm:space-y-2.5")}>
+      <ul className={clsx("mt-2 sm:mt-4", wide ? "sm:columns-2 sm:gap-8 sm:[&>li]:break-inside-avoid sm:pointer-fine:[&>li]:pb-2.5" : "sm:pointer-fine:space-y-2.5")}>
         {links.map(([label, href]) => (
           <li key={href}>
             {/* Telefonda 44px dokunma alanı. */}
-            <Link href={href} className="inline-flex min-h-11 items-center text-[0.9375rem] leading-snug text-foam-ink transition-colors hover:text-milk sm:min-h-0">
+            <Link href={href} className="inline-flex min-h-11 items-center text-[0.9375rem] leading-snug text-foam-ink transition-colors hover:text-milk sm:pointer-fine:min-h-0">
               <span className="link-draw">{label}</span>
             </Link>
           </li>

@@ -331,12 +331,12 @@ export default function TasksBoard({
 
                           <div className="-mr-1.5 flex shrink-0 items-center [&_button]:text-faint [&_label]:text-faint group-hover:[&_button]:text-muted group-hover:[&_label]:text-muted">
                             {uploadingTaskId === task.id ? (
-                              <span className="flex size-8 max-sm:size-10 items-center justify-center">
+                              <span className="flex size-8 touch:size-10 items-center justify-center">
                                 <Spinner />
                               </span>
                             ) : (
                               <label
-                                className="focus-within:ring-2 focus-within:ring-accent/60 flex size-8 max-sm:size-10 cursor-pointer items-center justify-center rounded-lg transition-colors hover:bg-ink/[0.05]"
+                                className="focus-within:ring-2 focus-within:ring-accent/60 flex size-8 touch:size-10 cursor-pointer items-center justify-center rounded-lg transition-colors hover:bg-ink/[0.05]"
                                 title="Kanıt fotoğrafı yükle"
                               >
                                 <Camera className="size-4" />

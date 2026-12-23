@@ -21,7 +21,7 @@ export default function Shortcuts({ access }: { access: Access }) {
           key={href}
           href={href}
           aria-label={label}
-          className="flex items-center justify-center rounded-lg border border-line-strong bg-surface font-medium text-ink-soft transition-colors hover:bg-subtle hover:text-ink max-sm:min-w-0 max-sm:flex-1 max-sm:flex-col max-sm:gap-1 max-sm:py-2.5 max-sm:text-xs sm:h-9 sm:gap-1.5 sm:px-3 sm:text-[13px]"
+          className="flex items-center justify-center rounded-lg border border-line-strong bg-surface font-medium text-ink-soft transition-colors hover:bg-subtle hover:text-ink max-sm:min-w-0 max-sm:flex-1 max-sm:flex-col max-sm:gap-1 max-sm:py-2.5 max-sm:text-xs sm:h-10 desk:h-9 sm:gap-1.5 sm:px-3 sm:text-[13px]"
         >
           <Icon aria-hidden="true" className="size-[18px] shrink-0 text-muted sm:size-4" />
           <span className="sm:hidden">{short}</span>

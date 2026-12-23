@@ -72,7 +72,7 @@ export function AdminShell({ tenants, messages, children }: { tenants: AdminTena
 
   return (
     <AdminContext.Provider value={{ tenants, messages, openTenant: setOpenId }}>
-      <div className="min-h-dvh bg-canvas">
+      <div className="min-h-dvh bg-canvas pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)]">
         <header className="flex h-14 items-center justify-between bg-espresso pl-4 pr-1.5 lg:hidden">
           {brand}
           {logoutButton}

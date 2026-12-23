@@ -26,7 +26,7 @@ export default function DayWorkCard({ work }: { work: DayWork[] }) {
   };
   return (
     <Card className="overflow-hidden pb-2 pt-3">
-      <h2 className="flex h-10 items-center px-5 text-heading text-ink sm:h-8">Bugünün işleri</h2>
+      <h2 className="flex h-10 items-center px-5 text-heading text-ink desk:h-8">Bugünün işleri</h2>
       <ul className="pt-1">{work.slice(0, shown).map(row)}</ul>
       {work.length > shown && <MoreRows label={`${work.length - shown} iş daha`}>{work.slice(shown).map(row)}</MoreRows>}
     </Card>

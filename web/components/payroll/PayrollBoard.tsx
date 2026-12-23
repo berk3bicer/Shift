@@ -252,7 +252,7 @@ export default function PayrollBoard({
                 startMonth(() => router.replace(`/payroll?month=${v}`));
               }}
               aria-busy={monthPending}
-              className="w-40!"
+              className="w-40! max-sm:w-auto! max-sm:min-w-40 max-sm:flex-1"
             />
             <Button
               type="button"
@@ -269,6 +269,7 @@ export default function PayrollBoard({
               <Button
                 type="button"
                 variant="success"
+                className="max-sm:w-full"
                 leftIcon={<Check />}
                 onClick={handleBulkClose}
                 loading={loading === "bulk-close"}
@@ -291,9 +292,9 @@ export default function PayrollBoard({
           </Alert>
         )}
 
-        <StatGroup className="sm:grid-cols-3">
+        <StatGroup className="grid-cols-2 sm:grid-cols-3">
           <StatCard label="Toplam saat" value={formatHours(totalGrand)} hint={`${formatHours(totalOvertime)} fazla mesai`} />
-          <StatCard label="Toplam tutar" value={formatMoney(totalGross)} hint="Brüt, ücreti tanımlı personel" />
+          <StatCard label="Toplam tutar" value={formatMoney(totalGross)} hint="Brüt, ücreti tanımlı personel" className="max-sm:order-first max-sm:col-span-2" />
           <StatCard label="Onaylanan" value={`${lockedCount} / ${gridData.length}`} hint="Personel" attention={lockedCount < gridData.length} />
         </StatGroup>
 
@@ -305,25 +306,48 @@ export default function PayrollBoard({
               <THead>
                 <TR className="hover:bg-transparent">
                   <TH>Personel</TH>
-                  <TH>Durum</TH>
-                  <TH align="right">Normal</TH>
-                  <TH align="right">Fazla mesai</TH>
-                  <TH align="right">Toplam</TH>
-                  <TH align="right">Brüt tutar</TH>
-                  {hasActions && <TH align="right"><span className="sr-only">Eylemler</span></TH>}
+                  <TH className="max-sm:hidden">Durum</TH>
+                  <TH align="right" className="max-sm:hidden">Normal</TH>
+                  <TH align="right" className="max-sm:hidden">Fazla mesai</TH>
+                  <TH align="right" className="max-sm:px-2 max-[359px]:hidden">Toplam</TH>
+                  <TH align="right" className="max-sm:pl-2 max-sm:pr-4!">Brüt tutar</TH>
+                  {hasActions && <TH align="right" className="max-sm:hidden"><span className="sr-only">Eylemler</span></TH>}
                 </TR>
               </THead>
               <TBody>
                 {gridData.map((row) => {
                   const otWeeks = overtimeWeeksOf(row.staff.id);
                   const pending = otWeeks.some((w) => w.approved === false);
+                  const status = !row.record ? (
+                    <Badge quiet>Hesaplanmadı</Badge>
+                  ) : row.record.isLocked ? (
+                    <Badge tone="success" quiet>Onaylandı</Badge>
+                  ) : (
+                    <Badge quiet>Taslak</Badge>
+                  );
+                  const unlock = canClose && row.record?.isLocked && (
+                        <Button
+                          type="button"
+                          variant="secondary"
+                          size="sm"
+                          leftIcon={<LockOpen />}
+                          onClick={() => handleUnlock(row.record!.id)}
+                          loading={loading === `unlock-${row.record.id}`}
+                          disabled={loading !== null}
+                        >
+                          Kilidi aç
+                        </Button>
+                  );
                   return (
                   <TR key={row.staff.id}>
                     <TD>
                       <div className="flex items-center gap-3">
-                        <Avatar name={row.staff.fullName} />
+                        <Avatar name={row.staff.fullName} className="max-sm:hidden" />
                         <div className="min-w-0">
                           <span className="font-medium text-ink">{row.staff.fullName}</span>
+                          {/* Telefonda durum ve kilit adın altında, saatlerin dökümü toplamın altında durur. */}
+                          <div className="mt-0.5 sm:hidden">{status}</div>
+                          {unlock && <div className="mt-1.5 sm:hidden">{unlock}</div>}
                           {otWeeks.length > 0 && (
                             <ul className="mt-1.5 space-y-1">
                               {otWeeks.map((w) => {
@@ -354,29 +378,27 @@ export default function PayrollBoard({
                         </div>
                       </div>
                     </TD>
-                    <TD>
-                      {!row.record ? (
-                        <Badge quiet>Hesaplanmadı</Badge>
-                      ) : row.record.isLocked ? (
-                        <Badge tone="success" quiet>Onaylandı</Badge>
-                      ) : (
-                        <Badge quiet>Taslak</Badge>
-                      )}
+                    <TD className="max-sm:hidden">
+                      {status}
                     </TD>
-                    <TD align="right" className="text-ink-soft">
+                    <TD align="right" className="text-ink-soft max-sm:hidden whitespace-nowrap max-sm:px-2">
                       {row.record ? formatHours(row.record.normalHours) : <span className="text-faint">—</span>}
                     </TD>
-                    <TD align="right" className="text-ink-soft">
+                    <TD align="right" className="text-ink-soft max-sm:hidden whitespace-nowrap max-sm:px-2">
                       {row.record ? formatHours(row.record.overtimeHours) : <span className="text-faint">—</span>}
                     </TD>
-                    <TD align="right" className="font-medium text-ink">
+                    <TD align="right" className="font-medium text-ink whitespace-nowrap max-sm:px-2 max-[359px]:hidden">
                       {row.record ? formatHours(row.record.totalHours) : <span className="text-faint">—</span>}
+                      {!!row.record?.overtimeHours && (
+                        <span className="block text-xs font-normal text-muted sm:hidden">{formatHours(row.record.overtimeHours)} mesai</span>
+                      )}
                     </TD>
-                    <TD align="right" className="text-ink">
+                    <TD align="right" className="text-ink whitespace-nowrap max-sm:pl-2 max-sm:pr-4!">
                       {row.record ? (
                         row.record.grossAmount !== null ? (
                           <>
                             {formatMoney(row.record.grossAmount)}
+                            <span className="block text-xs text-muted min-[360px]:hidden">{formatHours(row.record.totalHours)}</span>
                             <PremiumNote record={row.record} />
                           </>
                         ) : (
@@ -388,23 +410,11 @@ export default function PayrollBoard({
                         <span className="text-faint">—</span>
                       )}
                     </TD>
-                    {hasActions && <TD align="right">
+                    {hasActions && <TD align="right" className="max-sm:hidden">
                       {!row.record?.isLocked && pending && (
                         <span className="text-xs text-muted">Fazla mesai onay bekliyor</span>
                       )}
-                      {canClose && row.record?.isLocked && (
-                        <Button
-                          type="button"
-                          variant="secondary"
-                          size="sm"
-                          leftIcon={<LockOpen />}
-                          onClick={() => handleUnlock(row.record!.id)}
-                          loading={loading === `unlock-${row.record.id}`}
-                          disabled={loading !== null}
-                        >
-                          Kilidi aç
-                        </Button>
-                      )}
+                      {unlock}
                     </TD>}
                   </TR>
                   );
@@ -413,12 +423,12 @@ export default function PayrollBoard({
               <tfoot className="border-t border-line bg-subtle/50">
                 <tr>
                   <TD className="font-medium text-ink">Aylık toplam</TD>
-                  <TD />
-                  <TD align="right" className="font-medium text-ink-soft">{formatHours(totalNormal)}</TD>
-                  <TD align="right" className="font-medium text-ink-soft">{formatHours(totalOvertime)}</TD>
-                  <TD align="right" className="font-semibold text-ink">{formatHours(totalGrand)}</TD>
-                  <TD align="right" className="font-semibold text-ink">{formatMoney(totalGross)}</TD>
-                  {hasActions && <TD />}
+                  <TD className="max-sm:hidden" />
+                  <TD align="right" className="font-medium text-ink-soft max-sm:hidden whitespace-nowrap max-sm:px-2">{formatHours(totalNormal)}</TD>
+                  <TD align="right" className="font-medium text-ink-soft max-sm:hidden whitespace-nowrap max-sm:px-2">{formatHours(totalOvertime)}</TD>
+                  <TD align="right" className="font-semibold text-ink whitespace-nowrap max-sm:px-2 max-[359px]:hidden">{formatHours(totalGrand)}</TD>
+                  <TD align="right" className="font-semibold text-ink whitespace-nowrap max-sm:pl-2 max-sm:pr-4!">{formatMoney(totalGross)}</TD>
+                  {hasActions && <TD className="max-sm:hidden" />}
                 </tr>
               </tfoot>
             </Table>

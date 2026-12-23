@@ -1,5 +1,6 @@
 import { ArrowRight, Camera } from "lucide-react";
 import clsx from "clsx";
+import Hand from "./Hand";
 import { Avatar, Card, PageHead, Pill, PrimaryBtn, at } from "./parts";
 
 // web TaskBoard minyatürü. "Espresso makinesi temizliği" sahne görününce Tamamlandı'ya geçer.
@@ -46,8 +47,9 @@ export default function TasksScreen() {
               {c.tasks.map((t, ti) => {
                 const moved = ci === 2 && ti === 0;
                 return (
-                  <Card key={t.title} className={clsx("space-y-1.5 p-2.5", moved && "act act-left")} style={moved ? at(700) : undefined}>
+                  <Card key={t.title} className={clsx("space-y-1.5 p-2.5", moved && "act act-left relative")} style={moved ? at(700) : undefined}>
                     <p className="text-[12px] font-medium leading-snug text-[#1c1713]">{t.title}</p>
+                    {moved && <Hand at={700} carry />}
                     <Pill tone={t.tone}>{t.prio}</Pill>
                     <p className="flex items-center gap-1.5 text-[11px] text-muted">
                       <Avatar name={t.who} className="size-5 text-[8px]" />

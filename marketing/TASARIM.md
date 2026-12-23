@@ -121,9 +121,12 @@ Görsel kontrol: Browser paneli ekran dışı bölümleri basmayabilir → böl�
 - **Sahne içi hareket: `.act`.** Ekran parçaları olay sırasıyla yerine gelir (`at(ms)`); türleri `act-left`, `act-pop`,
   `act-grow-x/y`, `act-sheet`, `act-now`, `act-out`. Sahnede (`.story-screen`) sıra o adıma gelince, başka yerde kapsayıcı
   `data-play` ile ekrana girince bir kez oynar. JS yoksa ve azaltılmış harekette bitmiş hâli görünür.
-- **Kahraman gösterimi:** panel ekrana gelince imleç bir kez açık vardiyayı sürükler ve haftayı yayınlar. Ziyaretçi dokunduğu an durur.
+- **Kahraman hikâyesi (v5.6):** imleç dört bölüm oynar: açık vardiyayı ver → fazla saati gör → haftayı yayınla → gelemeyenin yerine bul. Bölümler `hero/StoryRail`'den tek tek de oynatılır; çizelgeye dokunulunca durur, ekrandan çıkınca bekler. İmleç gerçek düğmelere basar, ziyaretçi aynı işleri kendisi yapabilir. Yapılanın karşılığı çalışanın telefonunda görünür (`hero/StaffPhone`; dar ekranda bildirim). Sıra ürüne uyar: taslak vardiya ekibe sorulmaz, önce yayın.
+- **Sahne imleci (`product/Hand`):** bir sonucun sebebi görünsün diye düğmeye gelir ve basar; basış `at + 1100 ms`, sonuç ondan sonra gelir. Sahnede tek imleç olur.
 - **Küçük işler (`cine/DetailBoard`):** ana modüllerin dışındaki yedi iş, her karo üründen tek anı büyütür.
   Masaüstünde 4+2 / 2+4 / 2+2+2, telefonda yana kayan şerit. Yeni özellik eklenince yeni bölüm değil, buraya karo.
+- **Denetime hazırlık (`cine/AuditReady`, v5.7):** kendi listen → bulunan eksik → imzalı döküm; altında denetçinin dört sorusu ve gösterilecek kayıt.
+  Denetimin sonucu için söz verilmez ("sorun çıkmaz", "garanti" yazılmaz); mevzuat maddesi veya hazır denetim listesi varmış gibi anlatılmaz.
 - **Yeni modül eklemek:** `lib/modules.ts` kaydı + `ModuleIcon` + `ModuleOpening` THEME + `ModuleScene` sahnesi + `MiniVisual`
   + `[slug]/page.tsx` `Visual` ve `CLOSING`. Metindeki her iddia önce kodda doğrulanır.
 

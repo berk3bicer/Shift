@@ -381,13 +381,14 @@ public class PostgresConcurrencyTests : IClassFixture<PostgresFixture>
         Assert.All(others, id => Assert.Contains(list.Candidates, c => c.UserId == id && c.CanAsk));
         Assert.Equal(others.Count, await Send(w.Owner, new AskCoverCommand(shiftId, others, "Acil")));
 
-        var results = await Task.WhenAll(others.Select(async id =>
+        // Teklifler yarıştan önce okunur: biri vardiyayı alınca ötekilerin listesi boşalır.
+        var offers = await Task.WhenAll(others.Select(async id => (User: id, Offer: (await Send(id, new MyCoverOffersQuery())).Single())));
+        Assert.All(offers, o => Assert.Equal("Acil", o.Offer.Note));
+        var results = await Task.WhenAll(offers.Select(async o =>
         {
-            var offer = (await Send(id, new MyCoverOffersQuery())).Single();
-            Assert.Equal("Acil", offer.Note);
             try
             {
-                await AsAsync(w.Tenant, id, async sp => { await sp.GetRequiredService<IMediator>().Send(new RespondCoverCommand(offer.Id, true)); return 0; });
+                await AsAsync(w.Tenant, o.User, async sp => { await sp.GetRequiredService<IMediator>().Send(new RespondCoverCommand(o.Offer.Id, true)); return 0; });
                 return true;
             }
             catch (InvalidOperationException) { return false; }

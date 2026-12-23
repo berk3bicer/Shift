@@ -131,8 +131,7 @@ desteklemiyorsa önce bileşene prop ekle (Müdür onayıyla), sayfada kopya ür
 - Üst çubuğun yüksekliği `--shell-top` (56px + telefonun çentik payı). Altına yapışan her şey `top-(--shell-top)` kullanır, `top-14` yazılmaz.
 
 ### Giriş ekranları
-- `AuthShell`: form solda, 1024px ve üstünde sağda `AuthAside` (espresso zeminde örnek hafta; süs, hareketsiz, ekran okuyucudan gizli).
-  Telefonda yalnız form. Yönetim girişi `plain`. Örnek adlar uydurmadır, gerçek kişi adı yazılmaz.
+- `AuthShell`: her ekran boyunda ortada yalnız form; yanına görsel ya da tanıtım konmaz.
 
 ### Ana sayfa yerleşimi
 - 1280px ve üstünde solda gün ve işler, sağda dikkat isteyenler ve notlar. Telefonda sıra: dikkat isteyenler, gün, işler, notlar.

@@ -183,7 +183,7 @@ export const MODULE_PAGES: ModulePage[] = [
       { title: "Sınır aşılınca haber", desc: "Ölçüm sınırın dışına çıkarsa yöneticiye bildirim gider. Personelin işi durmaz, liste tamamlanır.", tag: "MVP" },
       { title: "Ne yaptın, yeniden ölç", desc: "“Kapı aralıktı, kapattım.” Düzeltme notu ve ikinci ölçüm ilk değerin yanında durur.", tag: "MVP" },
       { title: "Silinmeyen ölçüm", desc: "Yazılan her değer saati ve adıyla kalır. Dünden eski güne kayıt eklenemez, geçmiş kayıt değiştirilemez.", tag: "MVP" },
-      { title: "Fotoğraflı doğrulama", desc: "İstediğin maddeyi fotoğrafsız kapanmayacak şekilde ayarla.", tag: "MVP" },
+      { title: "Kendi denetim listen", desc: "Denetçinin baktığı maddeleri bir kez yaz, seçtiğin günlerde ekibe düşsün. İstediğin madde fotoğrafsız kapanmaz.", tag: "MVP" },
       { title: "Yazdırılabilir aylık döküm", desc: "Ayı seç, yazdır ya da PDF olarak kaydet. Sınır dışı ölçümler ve yapılanlar ayrı listede.", tag: "MVP" },
     ],
     how: [

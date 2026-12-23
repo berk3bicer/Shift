@@ -204,12 +204,12 @@ function ItemRow({
               )
             )}
             {uploading ? (
-              <span className="flex size-8 items-center justify-center max-sm:size-10">
+              <span className="flex size-8 items-center justify-center touch:size-10">
                 <Spinner />
               </span>
             ) : (
               <label
-                className="flex size-8 max-sm:size-10 shrink-0 cursor-pointer items-center justify-center rounded-lg text-muted transition-colors focus-within:ring-2 focus-within:ring-accent/60 hover:bg-ink/[0.05] hover:text-ink"
+                className="flex size-8 touch:size-10 shrink-0 cursor-pointer items-center justify-center rounded-lg text-muted transition-colors focus-within:ring-2 focus-within:ring-accent/60 hover:bg-ink/[0.05] hover:text-ink"
                 title="Fotoğraf ekle"
               >
                 <Camera className="size-4" />

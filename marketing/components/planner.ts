@@ -35,6 +35,11 @@ export const INITIAL: Shift[] = RAW.map(([who, day, from, to], id) => ({ id, who
 /** Gösterimde Selin'e verilen açık vardiya. */
 export const OPEN_ID = INITIAL.find((s) => !s.who)!.id;
 
+const idOf = (who: string, day: number) => INITIAL.find((s) => s.who === who && s.day === day)!.id;
+/** Gösterimde Elif'e fazla gelen vardiya (Emre, perşembe) ve sahibi gelemeyen vardiya (Hakan, cumartesi). */
+export const EXTRA_ID = idOf(R, 3);
+export const COVER_ID = idOf(H, 5);
+
 export const clock = (h: number) => `${String(Math.floor(h)).padStart(2, "0")}:${h % 1 ? "30" : "00"}`;
 export const hours = (n: number) => String(Math.round(n * 10) / 10).replace(".", ",");
 export const weekHours = (list: Shift[], who: string) =>
@@ -66,4 +71,25 @@ export function check(list: Shift[], next: Shift): Check {
     warnings.push(`Yetersiz dinlenme: sonraki vardiyayla arada ${hours(start(after) - end(next))} saat var (en az 11).`);
 
   return { warnings };
+}
+
+export type Candidate = { name: string; group: 0 | 1 | 2; note?: string; now: number; after: number };
+
+/** "Yerine kişi bul" listesi: uygun, olabilir, gelemez (src/Shift.Application/Features/ShiftCover ile aynı sıra). */
+export function candidates(list: Shift[], shift: Shift): Candidate[] {
+  const all = Object.keys(PEOPLE)
+    .filter((name) => name !== shift.who)
+    .map((name): Candidate => {
+      const result = check(list, { ...shift, who: name });
+      const now = weekHours(list, name);
+      const note = result.block
+        ? "O saatte vardiyası var"
+        : PEOPLE[name] !== shift.pos
+          ? `Pozisyonu ${PEOPLE[name]}`
+          : result.warnings[0]?.split(":")[0];
+      return { name, group: result.block ? 2 : note ? 1 : 0, note, now, after: now + shift.to - shift.from };
+    })
+    .sort((a, b) => a.group - b.group || a.now - b.now);
+  const free = all.filter((c) => c.group < 2).slice(0, 3);
+  return [...free, ...all.filter((c) => c.group === 2).slice(0, 4 - free.length)];
 }

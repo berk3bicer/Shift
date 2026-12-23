@@ -45,7 +45,7 @@ export function FeedbackForm({ email }: { email: string }) {
           <Field label="Mesajın" htmlFor="message" hint={`Gerekirse ${email} adresinden ya da kayıtlı telefonundan sana ulaşırız.`}>
             <Textarea id="message" required maxLength={2000} rows={6} value={text} onChange={(e) => setText(e.target.value)} />
           </Field>
-          <Button type="submit" loading={busy} className="max-sm:h-10 max-sm:w-full">
+          <Button type="submit" loading={busy} className="touch:h-10 max-sm:w-full">
             Gönder
           </Button>
         </form>

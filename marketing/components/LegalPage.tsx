@@ -35,7 +35,7 @@ export default function LegalPage({ title, lead, sections }: { title: string; le
           <ol className="mt-4 text-base sm:space-y-1.5">
             {sections.map((s) => (
               <li key={s.id}>
-                <a href={`#${s.id}`} className="inline-flex min-h-11 items-center text-muted underline decoration-line-strong underline-offset-4 hover:text-espresso sm:min-h-0">
+                <a href={`#${s.id}`} className="inline-flex min-h-11 items-center text-muted underline decoration-line-strong underline-offset-4 hover:text-espresso sm:pointer-fine:min-h-0">
                   {s.title}
                 </a>
               </li>

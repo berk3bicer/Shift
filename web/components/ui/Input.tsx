@@ -6,7 +6,7 @@ import { cn } from "@/lib/cn";
 // Punto: mobilde 16px (iOS odakta sayfayı yakınlaştırmasın), sm+ ekranda 14px.
 // Hata hali: aria-invalid="true" ver → kırmızı kenar (Field'ın error metniyle birlikte).
 const CONTROL =
-  "w-full rounded-lg border border-line-strong bg-surface text-base text-ink shadow-xs sm:text-sm " +
+  "w-full rounded-lg border border-line-strong bg-surface text-base text-ink shadow-xs desk:text-sm " +
   "transition-[border-color,box-shadow] duration-150 placeholder:text-faint " +
   "hover:border-line-hover focus:border-accent focus:outline-none focus:ring-[3px] focus:ring-accent/20 " +
   "disabled:cursor-not-allowed disabled:bg-subtle disabled:text-muted disabled:shadow-none " +
@@ -15,7 +15,7 @@ const CONTROL =
 export type ControlSize = "md" | "lg";
 
 const HEIGHT: Record<ControlSize, string> = {
-  md: "h-10 sm:h-9",
+  md: "h-10 desk:h-9",
   lg: "h-11",
 };
 

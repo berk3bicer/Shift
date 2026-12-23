@@ -88,11 +88,11 @@ export default function PositionModal({
           )}
           <fieldset>
             <legend className="text-sm font-medium text-ink">Renk</legend>
-            <div className="mt-2.5 grid grid-cols-[repeat(5,auto)] justify-between gap-y-2.5 sm:grid-cols-[repeat(10,auto)]">
+            <div className="mt-2.5 grid grid-cols-[repeat(5,auto)] justify-between gap-y-2.5 desk:grid-cols-[repeat(10,auto)]">
               {POSITION_COLORS.map((c) => {
                 const owners = usedBy(c.hex);
                 return (
-                  <label key={c.hex} title={owners.length ? `${c.name} (${owners.join(", ")})` : c.name} className="relative flex size-11 cursor-pointer items-center justify-center sm:size-9">
+                  <label key={c.hex} title={owners.length ? `${c.name} (${owners.join(", ")})` : c.name} className="relative flex size-11 cursor-pointer items-center justify-center desk:size-9">
                     <input
                       type="radio"
                       name="pos-color"
@@ -104,7 +104,7 @@ export default function PositionModal({
                     />
                     <span
                       aria-hidden="true"
-                      className="flex size-9 items-center justify-center rounded-full text-white ring-offset-2 ring-offset-surface peer-checked:ring-2 peer-checked:ring-ink peer-focus-visible:outline-2 peer-focus-visible:outline-offset-4 sm:size-7"
+                      className="flex size-9 items-center justify-center rounded-full text-white ring-offset-2 ring-offset-surface peer-checked:ring-2 peer-checked:ring-ink peer-focus-visible:outline-2 peer-focus-visible:outline-offset-4 desk:size-7"
                       style={{ backgroundColor: c.hex }}
                     >
                       {color === c.hex ? <Check className="size-4" strokeWidth={2.5} /> : owners.length > 0 && <span className="size-1.5 rounded-full bg-white" />}

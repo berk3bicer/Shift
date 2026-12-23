@@ -67,8 +67,10 @@ const amount = (text: string, unit: string): ChecklistItemInput => ({ text, kind
 // Sınırlar boş gelir: doğru değeri işletme ya da gıda danışmanı bilir.
 const FRIDGES = [amount("Süt dolabı", "°C"), amount("Tatlı vitrini", "°C"), amount("Derin dondurucu", "°C")];
 
-// Hazır başlangıç listeleri: kısa tutulur, işletme kendine göre düzeltir.
-export const PRESETS: { label: string; type: number; name: string; logbook?: true; items: ChecklistItemInput[] }[] = [
+const photo = (text: string): ChecklistItemInput => ({ text, kind: 2, unit: null, min: null, max: null });
+
+// Hazır başlangıç listeleri: kısa tutulur, işletme kendine göre düzeltir. `days` boşsa her gün.
+export const PRESETS: { label: string; type: number; name: string; logbook?: true; days?: number; items: ChecklistItemInput[] }[] = [
   {
     label: "Kafe açılışı",
     type: 0,
@@ -102,5 +104,25 @@ export const PRESETS: { label: string; type: number; name: string; logbook?: tru
     type: 2,
     name: "Tuvalet kontrolü",
     items: [check("Sabun ve kâğıdı tamamla"), check("Lavabo ve zemini temizle"), check("Çöpü boşalt")],
+  },
+  {
+    // Resmî bir form değildir; işletme denetçinin baktığı maddeleri kendi ekler.
+    label: "Ön denetim",
+    type: 2,
+    name: "Ön denetim",
+    logbook: true,
+    days: 16, // cuma
+    items: [
+      check("Son kullanma tarihlerini kontrol et"),
+      check("Açılmış ürünlerin etiketini kontrol et"),
+      amount("Süt dolabı", "°C"),
+      amount("Derin dondurucu", "°C"),
+      check("Çiğ ve hazır ürünlerin ayrı durduğunu kontrol et"),
+      photo("Tezgâh ve kesim yüzeyleri temiz"),
+      check("El yıkama lavabosunda sabun ve havluyu tamamla"),
+      check("Çöp kovalarının temiz ve kapalı olduğunu kontrol et"),
+      check("Ekibin hijyen eğitimi belgelerini kontrol et"),
+      check("Yangın tüpünün kontrol tarihine bak"),
+    ],
   },
 ];

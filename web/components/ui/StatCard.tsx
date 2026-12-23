@@ -41,12 +41,12 @@ export function StatCard({
           />
         )}
       </p>
-      <p className="mt-1.5 text-2xl font-semibold leading-8 tracking-tight text-ink tabular-nums">{value}</p>
+      <p className="mt-1.5 text-2xl font-semibold leading-8 tracking-tight max-[359px]:text-xl max-[359px]:leading-8 text-ink tabular-nums">{value}</p>
       {hint && <p className="mt-0.5 truncate text-xs text-muted">{hint}</p>}
     </>
   );
 
-  const box = cn("block bg-surface px-5 py-4", className);
+  const box = cn("block bg-surface px-5 py-4 max-[359px]:px-4", className);
 
   return href ? (
     <Link href={href} className={cn("group transition-colors hover:bg-[color-mix(in_oklab,var(--color-subtle)_50%,var(--color-surface))] focus-visible:-outline-offset-2!", box)}>

@@ -166,7 +166,8 @@ desteklemiyorsa önce bileşene prop ekle (Müdür onayıyla), sayfada kopya ür
 - `window.confirm` / `window.alert` yok → `useConfirm` / `Alert`.
 - Hata bandı `Alert tone="danger"` (role=alert). İşlem sonucu `Alert tone="success"` + `onDismiss`.
 - Yüklenirken butonda `loading`; liste yenilenirken satırı silme, `opacity-60` ile soldur.
-- Dokunma hedefi mobilde ≥ 40px: `Button`, `IconButton`, `Input` telefonda kendiliğinden 40px olur; personel ekranında `size="lg"`.
+- Dokunma hedefi mobilde ≥ 40px: `Button`, `IconButton`, `Input` telefonda kendiliğinden 40px olur. Yan çevrilmiş telefon da telefondur: yükseklik ve girdi puntosu `sm:` ile değil `desk:` / `touch:` ile yazılır (`globals.css`); personel ekranında `size="lg"`.
+- Yan çevrilmiş telefonda kenara yapışan her düzen `env(safe-area-inset-left/right)` payı bırakır (kamera altında kalmasın). Tarih ve saat kutularının Safari görünümü `globals.css`'te tek yerde; bu kutuları iPhone'da da dene, Chrome taşmayı göstermez.
 - Kapalı buton soluk renk değil, düz gri (bileşen verir). `loading` butonun rengini ve genişliğini korur.
 - Hareket: yalnız bileşenlerin kendi geçişleri. `animate-in`, `zoom-in-*`, `animate-ping` yok.
   Eğriler `--ease-out` / `--ease-in-out` (globals.css), bounce yok, sık eylem ≤200ms. Mevcut dil:

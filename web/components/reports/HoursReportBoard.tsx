@@ -43,7 +43,7 @@ export default function HoursReportBoard({ report, month, isCurrent, thresholdHo
             </ButtonLink>
             <PeriodLabel>{monthName}</PeriodLabel>
             {isCurrent ? (
-              <span className="size-10 sm:size-9" />
+              <span className="size-10 desk:size-9" />
             ) : (
               <ButtonLink href={hrefFor(shiftMonth(month, 1))} variant="ghost" iconOnly aria-label="Sonraki ay" title="Sonraki ay">
                 <ChevronRight />
@@ -62,7 +62,7 @@ export default function HoursReportBoard({ report, month, isCurrent, thresholdHo
           action={<ButtonLink href={hrefFor(shiftMonth(month, -1))} variant="secondary">Önceki aya bak</ButtonLink>}
         />
       ) : (
-        <div className="grid items-start gap-6 lg:grid-cols-[20rem_minmax(0,1fr)]">
+        <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-6 lg:grid-cols-[20rem_minmax(0,1fr)]">
           <Card className="px-5 py-4">
             <p className="text-[13px] text-muted">Toplam</p>
             <p className="mt-0.5 text-title text-ink">{asTime(report.total)}</p>

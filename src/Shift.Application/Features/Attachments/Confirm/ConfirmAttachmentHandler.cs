@@ -28,9 +28,10 @@ public class ConfirmAttachmentHandler
         if (!AttachmentOwner.OwnsKey(request.OwnerType, request.OwnerId, request.StorageKey))
             throw new InvalidOperationException("Object key bu kayda ait değil.");
 
-        if (request.OwnerType == AttachmentOwnerType.TrainingCard && await _db.Attachments.CountAsync(
-                a => a.OwnerType == request.OwnerType && a.OwnerId == request.OwnerId, ct) >= Training.TrainingRules.MaxPhotos)
-            throw new InvalidOperationException($"Bir karta en çok {Training.TrainingRules.MaxPhotos} fotoğraf eklenir.");
+        var (max, where) = request.OwnerType == AttachmentOwnerType.TrainingCard
+            ? (Training.TrainingRules.MaxPhotos, "karta") : (PhotoRules.MaxPerRecord, "kayda");
+        if (await _db.Attachments.CountAsync(a => a.OwnerType == request.OwnerType && a.OwnerId == request.OwnerId, ct) >= max)
+            throw new InvalidOperationException($"Bir {where} en çok {max} fotoğraf eklenir.");
 
         var attachment = new Attachment
         {

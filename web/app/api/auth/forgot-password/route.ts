@@ -1,9 +1,10 @@
 import { NextResponse } from "next/server";
 import { API_BASE_URL, clientHeaders } from "@/lib/backend";
+import { ownPagesOnly } from "@/lib/own-pages";
 
 // Anonim BFF ucu: şifremi unuttum. Backend e-posta kayıtlı olsa da olmasa da
 // aynı 200'ü döner (enumeration koruması) — biz de aynen yansıtırız.
-export async function POST(req: Request) {
+export const POST = ownPagesOnly(async (req) => {
   const body = await req.json().catch(() => null);
   if (!body?.email) {
     return NextResponse.json({ title: "E-posta gerekli." }, { status: 400 });
@@ -17,4 +18,4 @@ export async function POST(req: Request) {
   });
 
   return NextResponse.json(await res.json().catch(() => ({})), { status: res.status });
-}
+});

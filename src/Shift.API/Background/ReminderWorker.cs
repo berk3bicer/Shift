@@ -8,14 +8,16 @@ using Shift.Infrastructure.Persistence;
 namespace Shift.API.Background;
 
 // Dakikada bir ReminderSweep'i (vardiya hatırlatma, gelmeyen, unutulan çıkış), saatte bir
-// SubscriptionReminders'ı (abonelik bitiyor e-postası) çalıştırır.
+// SubscriptionReminders'ı (abonelik bitiyor e-postası), günde bir PhotoCleanup'ı (kaydı olmayan fotoğraflar) çalıştırır.
 public class ReminderWorker : BackgroundService
 {
     private readonly IServiceScopeFactory _scopes;
     private readonly ILogger<ReminderWorker> _log;
+    private readonly IHostEnvironment _env;
 
-    public ReminderWorker(IServiceScopeFactory scopes, ILogger<ReminderWorker> log)
+    public ReminderWorker(IServiceScopeFactory scopes, ILogger<ReminderWorker> log, IHostEnvironment env)
     {
+        _env = env;
         _scopes = scopes;
         _log = log;
     }
@@ -24,6 +26,8 @@ public class ReminderWorker : BackgroundService
     {
         await Task.Delay(TimeSpan.FromSeconds(15), stoppingToken);
         var nextSubscription = DateTime.MinValue;
+        // Geliştirmede kapalı: aynı klasörü birden çok yerel veritabanı kullanabilir.
+        var nextCleanup = _env.IsDevelopment() ? DateTime.MaxValue : DateTime.MinValue;
         using var timer = new PeriodicTimer(TimeSpan.FromMinutes(1));
         do
         {
@@ -39,6 +43,14 @@ public class ReminderWorker : BackgroundService
                     nextSubscription = DateTime.UtcNow.AddHours(1);
                     using var mailScope = _scopes.CreateScope();
                     await mailScope.ServiceProvider.GetRequiredService<SubscriptionReminders>().RunAsync(DateTime.UtcNow, stoppingToken);
+                }
+
+                if (DateTime.UtcNow >= nextCleanup)
+                {
+                    nextCleanup = DateTime.UtcNow.AddDays(1);
+                    using var photoScope = _scopes.CreateScope();
+                    var removed = await photoScope.ServiceProvider.GetRequiredService<PhotoCleanup>().RunAsync(DateTime.UtcNow, stoppingToken);
+                    if (removed > 0) _log.LogInformation("Kaydı olmayan fotoğraf silindi: {Count}", removed);
                 }
             }
             catch (OperationCanceledException) { }

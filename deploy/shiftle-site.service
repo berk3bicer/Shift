@@ -4,16 +4,35 @@ After=network-online.target
 Wants=network-online.target
 
 [Service]
-User=shiftle
+DynamicUser=true
 WorkingDirectory=/opt/shiftle/guncel/marketing
 Environment=NODE_ENV=production NEXT_TELEMETRY_DISABLED=1
 ExecStart=/usr/local/bin/node node_modules/next/dist/bin/next start -H 127.0.0.1 -p 3001
 Restart=on-failure
 RestartSec=5
+# Kalıcı kullanıcısı yok, hiçbir dosyaya yazamaz. İnternete de çıkamaz: yalnız bu makineyle konuşur.
+IPAddressDeny=any
+IPAddressAllow=localhost
+MemoryMax=800M
 NoNewPrivileges=true
-PrivateTmp=true
-ProtectSystem=full
+CapabilityBoundingSet=
+ProtectSystem=strict
 ProtectHome=true
+PrivateTmp=true
+PrivateDevices=true
+ProtectProc=invisible
+ProtectClock=true
+ProtectHostname=true
+ProtectKernelLogs=true
+ProtectKernelModules=true
+ProtectKernelTunables=true
+ProtectControlGroups=true
+RestrictNamespaces=true
+RestrictRealtime=true
+RestrictSUIDSGID=true
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6 AF_NETLINK
+LockPersonality=true
+SystemCallArchitectures=native
 
 [Install]
 WantedBy=multi-user.target

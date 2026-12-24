@@ -17,7 +17,7 @@ public class EmailLayoutTests
         Assert.Contains("<html lang=\"tr\">", html);
         Assert.Contains("src=\"https://app.example/icon-192x192.png\"", html);
         Assert.Equal(2, html.Split("href=\"https://app.example/davet/abc123\"").Length - 1); // düğme + yedek
-        Assert.True(html.IndexOf("Birinci.", StringComparison.Ordinal) < html.IndexOf("Merhaba", StringComparison.Ordinal)); // gelen kutusu özeti
+        Assert.DoesNotContain("display:none", html); // gizli metin spam işaretidir
     }
 
     [Fact]

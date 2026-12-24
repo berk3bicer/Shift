@@ -31,6 +31,7 @@ public class InvitationService : IInvitationService
 
     public async Task SendInviteAsync(User user, CancellationToken ct)
     {
+        await LinkMailLimit.EnsureInvitesAsync(_db, user, 1, ct);
         var token = await AddTokenAsync(user, ct);
         await _db.SaveChangesAsync(ct);
         // E-posta kayıttan SONRA: gönderim patlarsa kayıt durur, davet yeniden gönderilebilir.
@@ -39,6 +40,7 @@ public class InvitationService : IInvitationService
 
     public async Task<IReadOnlySet<Guid>> SendInvitesAsync(IReadOnlyList<User> users, CancellationToken ct)
     {
+        if (users.Count > 0) await LinkMailLimit.EnsureInvitesAsync(_db, users[0], users.Count, ct);
         var tokens = new List<string>();
         foreach (var user in users) tokens.Add(await AddTokenAsync(user, ct));
         await _db.SaveChangesAsync(ct);
@@ -86,8 +88,9 @@ public class InvitationService : IInvitationService
     }
 
     // Tenant tablosunda global filtre YOK → işletme açıkça kişinin TenantId'siyle bulunur.
-    private Task<string?> TenantNameAsync(User user, CancellationToken ct)
-        => _db.Tenants.Where(t => t.Id == user.TenantId).Select(t => t.Name).FirstOrDefaultAsync(ct);
+    private async Task<string?> TenantNameAsync(User user, CancellationToken ct)
+        => await _db.Tenants.Where(t => t.Id == user.TenantId).Select(t => t.Name).FirstOrDefaultAsync(ct) is { } name
+            ? EmailText.Name(name) : null;
 
     private Task MailAsync(User user, string rawToken, string? tenantName, CancellationToken ct)
     {

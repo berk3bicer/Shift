@@ -20,12 +20,12 @@ public static class EmailLayout
         AppUrlOptions app, string title, string name, IReadOnlyList<string> paragraphs,
         string button, string link, string note)
     {
-        var lines = new List<string> { $"Merhaba {name}," };
+        var lines = new List<string> { $"Merhaba {EmailText.Name(name)}," };
         lines.AddRange(paragraphs);
         var body = string.Concat(lines.Select(p =>
             $"""<p style="margin:0 0 16px;{Font};font-size:16px;line-height:25px;color:{InkSoft}">{T(p)}</p>"""));
 
-        // Gizli ilk satır: gelen kutusunda konunun yanında görünen özet.
+        // Gizli özet satırı YOK: görünmeyen metin spam süzgeçlerinde eksi puandır.
         var html = $"""
             <!DOCTYPE html>
             <html lang="tr">
@@ -37,7 +37,6 @@ public static class EmailLayout
             <title>{E(title)}</title>
             </head>
             <body style="margin:0;padding:0;background-color:{Canvas}">
-            <div style="display:none;max-height:0;overflow:hidden">{E(paragraphs[0])}</div>
             <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="{Canvas}">
             <tr><td align="center" style="padding:32px 16px">
             <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:520px">

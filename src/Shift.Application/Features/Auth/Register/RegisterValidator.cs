@@ -10,8 +10,9 @@ public class RegisterValidator : AbstractValidator<RegisterCommand>
         RuleFor(x => x.BusinessName).NotEmpty().MaximumLength(150);
         RuleFor(x => x.BusinessType).InclusiveBetween(0, 3); // Cafe..FastFood
         RuleFor(x => x.FullName).NotEmpty().MaximumLength(150);
-        RuleFor(x => x.Email).NotEmpty().EmailAddress();
+        RuleFor(x => x.Email).NotEmpty().Must(EmailText.IsValid).WithMessage("E-posta geçersiz.");
         RuleFor(x => x.Password).NotEmpty().MinimumLength(PasswordRules.MinLength);
+        RuleFor(x => x.Password).MaximumLength(PasswordRules.MaxLength).WithMessage(PasswordRules.TooLong);
         RuleFor(x => x.KvkkVersion).Must(KvkkText.IsCurrent).WithMessage(KvkkText.Error);
         RuleFor(x => x.TermsAccepted).Equal(true).WithMessage(KvkkText.TermsError);
         RuleFor(x => x.Phone).Must(PhoneNumbers.IsValid).WithMessage(PhoneNumbers.Error);

@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Mvc;
 using Shift.Application.Features.Attachments.UploadUrl;
 using Shift.Application.Features.Attachments.Confirm;
 using Shift.Application.Features.Attachments.List;
+using Shift.API.RateLimiting;
 using Shift.Domain.Entities;
 
 namespace Shift.API.Controllers;
@@ -24,6 +25,7 @@ public class AttachmentsController : ControllerBase
     }
 
     // 1) Presigned yükleme URL'i al (DB'ye yazmaz).
+    [ServiceFilter<UploadLimitFilter>]
     [HttpPost("upload-url")]
     public async Task<IActionResult> UploadUrl([FromBody] CreateUploadUrlCommand command)
     {

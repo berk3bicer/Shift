@@ -1,5 +1,4 @@
 using System.Globalization;
-using System.Text.RegularExpressions;
 using FluentValidation;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
@@ -45,8 +44,6 @@ public class InviteStaffListHandler : IRequestHandler<InviteStaffListCommand, IR
 
     private static readonly CompareInfo Turkish = CultureInfo.GetCultureInfo("tr-TR").CompareInfo;
     private static readonly string[] Colors = ["#22C55E", "#3B82F6", "#F59E0B", "#EF4444", "#8B5CF6", "#EC4899", "#14B8A6", "#F97316"];
-    // Türkçe harf ve boşluk elle yazımda sık kaçar; böyle bir adrese e-posta gitmez.
-    private static readonly Regex EmailRule = new(@"^[!-?A-~]+@[a-z0-9.-]+\.[a-z0-9-]{2,}$");
 
     private readonly IShiftDbContext _db;
     private readonly IInvitationService _invites;
@@ -84,7 +81,7 @@ public class InviteStaffListHandler : IRequestHandler<InviteStaffListCommand, IR
                 name.Length == 0 ? "Ad soyad eksik."
                 : name.Length > 200 ? "Ad soyad çok uzun."
                 : email.Length == 0 ? "E-posta eksik."
-                : email.Length > 200 || !EmailRule.IsMatch(email) ? "E-posta geçersiz."
+                : !EmailText.IsValid(email) ? "E-posta geçersiz."
                 : !seen.Add(email) ? "Bu e-posta listede iki kez var."
                 : team.Contains(email) ? "Zaten ekipte."
                 : taken.Contains(email) ? "Bu e-posta başka bir hesapta kullanılıyor."

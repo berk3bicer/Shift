@@ -1,6 +1,7 @@
 using MediatR;
 using Microsoft.EntityFrameworkCore;
 using Shift.Application.Common.Interfaces;
+using Shift.Application.Common.Services;
 
 namespace Shift.Application.Features.Staff.ResendInvite;
 
@@ -29,6 +30,7 @@ public class ResendInviteHandler : IRequestHandler<ResendInviteCommand>
         if (user.ErasedAt != null)
             throw new InvalidOperationException("Bu kişinin bilgileri silindi. Yeni bir davet gönder.");
 
+        await LinkMailLimit.EnsureAsync(_db, user.Id, ct);
         await _invites.SendInviteAsync(user, ct);
     }
 }

@@ -26,18 +26,6 @@ chmod o+r /usr/share/keyrings/caddy-stable-archive-keyring.gpg /etc/apt/sources.
 apt-get update
 apt-get install -y caddy
 
-echo "→ Node.js 24"
-case "$(dpkg --print-architecture)" in amd64) arch=x64 ;; arm64) arch=arm64 ;; *) echo "Desteklenmeyen işlemci."; exit 1 ;; esac
-tmp="$(mktemp -d)"
-trap 'rm -rf "$tmp"' EXIT
-curl -fsSL https://nodejs.org/dist/latest-v24.x/SHASUMS256.txt | grep "linux-$arch.tar.xz\$" > "$tmp/sums"
-file="$(awk '{print $2}' "$tmp/sums")"
-if [ "$(node -v 2>/dev/null || true)" != "$(cut -d- -f2 <<<"$file")" ]; then
-  curl -fsSL "https://nodejs.org/dist/latest-v24.x/$file" -o "$tmp/$file"
-  (cd "$tmp" && sha256sum -c sums)
-  tar -xJf "$tmp/$file" -C /usr/local --strip-components=1 --no-same-owner
-fi
-
 echo "→ Takas alanı (derleme sırasında bellek yetsin)"
 if [ -z "$(swapon --show)" ]; then
   fallocate -l 2G /swapfile
@@ -47,15 +35,34 @@ if [ -z "$(swapon --show)" ]; then
   grep -q '^/swapfile ' /etc/fstab || echo '/swapfile none swap sw 0 0' >> /etc/fstab
 fi
 
-echo "→ Kullanıcı, klasörler, kod"
+echo "→ Kullanıcılar, klasörler, kod"
+# Üç ayrı kullanıcı, biri ele geçirilirse ötekilere ulaşamasın:
+#   shiftle        API; veritabanına ve fotoğraflara yalnız o erişir
+#   shiftle-derle  derleme; internetten inen paketler bununla çalışır, veritabanına ve sırlara ulaşamaz
+#   panel ve site  kalıcı kullanıcısı yok (DynamicUser, servis dosyalarında)
+# Yayındaki dosyalar ve kod root'undur: çalışan program kendi kodunu değiştiremez.
 id shiftle >/dev/null 2>&1 || useradd --system --create-home --home-dir /var/lib/shiftle --shell /usr/sbin/nologin shiftle
-install -d -o shiftle -g shiftle /opt/shiftle /opt/shiftle/surumler
+id shiftle-derle >/dev/null 2>&1 || useradd --system --create-home --home-dir /var/lib/shiftle-derle --shell /usr/sbin/nologin shiftle-derle
+chmod 750 /var/lib/shiftle /var/lib/shiftle-derle
+install -d -o root -g root /opt/shiftle /opt/shiftle/surumler
 install -d -o shiftle -g shiftle -m 700 /var/lib/shiftle/fotograflar
 install -d -m 700 /etc/shiftle
 # Yayın öncesi alınan veritabanı kopyaları 14 gün sonra kendiliğinden silinir.
 echo 'd /var/backups/shiftle 0700 postgres postgres 14d' > /etc/tmpfiles.d/shiftle.conf
 systemd-tmpfiles --create /etc/tmpfiles.d/shiftle.conf
-[ -d /opt/shiftle/kod/.git ] || runuser -u shiftle -- git clone "$REPO" /opt/shiftle/kod
+if [ -d /opt/shiftle/kod/.git ]; then chown -R root:root /opt/shiftle/kod; else git clone "$REPO" /opt/shiftle/kod; fi
+
+echo "→ Node.js 24"
+bash /opt/shiftle/kod/deploy/node-kur.sh
+
+echo "→ Kendiliğinden güvenlik güncellemesi"
+# Ubuntu yalnız kendi paketlerini günceller; veritabanı ve HTTPS sunucusu başka kaynaktan gelir.
+# Çekirdek güncellemesi yeniden başlatma ister: gerekirse gece 04.30'da, yaklaşık bir dakika.
+cat > /etc/apt/apt.conf.d/52shiftle <<'EOF'
+Unattended-Upgrade::Origins-Pattern { "origin=apt.postgresql.org"; "origin=cloudsmith/caddy/stable"; };
+Unattended-Upgrade::Automatic-Reboot "true";
+Unattended-Upgrade::Automatic-Reboot-Time "04:30";
+EOF
 
 echo "→ Veritabanı"
 # Parola yok: API aynı makineden, aynı adlı kullanıcıyla bağlanır.
@@ -112,7 +119,15 @@ ufw allow 443
 ufw --force enable
 # Anahtarla giriş kurulmuşsa şifreyle giriş kapanır; kurulmamışsa dokunulmaz, dışarıda kalmayasın.
 if [ -s /root/.ssh/authorized_keys ]; then
-  echo 'PasswordAuthentication no' > /etc/ssh/sshd_config.d/00-shiftle.conf
+  cat > /etc/ssh/sshd_config.d/00-shiftle.conf <<'EOF'
+PasswordAuthentication no
+KbdInteractiveAuthentication no
+PermitRootLogin prohibit-password
+LoginGraceTime 30
+X11Forwarding no
+AllowAgentForwarding no
+AllowTcpForwarding no
+EOF
   chmod 644 /etc/ssh/sshd_config.d/00-shiftle.conf
   sshd -t && systemctl reload ssh
 else

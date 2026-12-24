@@ -19,6 +19,9 @@ public class FileStorageOptions
     // Presigned URL imzalama sırrı (mock; R2'de gerçek SDK imzalar). Dev varsayılanı.
     public string SigningSecret { get; set; } = "dev-local-storage-signing-secret-change-me";
 
+    // Diskte bundan az yer kalınca fotoğraf alınmaz: aynı diskteki veritabanı durmasın.
+    public int MinFreeGb { get; set; } = 3;
+
     // URL geçerlilik süresi (dakika).
     public int UrlExpiryMinutes { get; set; } = 15;
 }

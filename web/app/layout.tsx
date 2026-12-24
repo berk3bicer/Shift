@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { Inter } from "next/font/google";
+import { connection } from "next/server";
 import "./globals.css";
 import PwaRegistrar from "@/components/PwaRegistrar";
 
@@ -32,11 +33,12 @@ export const viewport: Viewport = {
   viewportFit: "cover",
 };
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
+  await connection(); // sayfalar istek anında üretilir: betik anahtarı istekten gelir (lib/csp.ts)
   return (
     <html lang="tr" className={`${inter.variable} h-full`}>
       <body className="min-h-full flex flex-col">

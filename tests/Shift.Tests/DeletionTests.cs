@@ -85,7 +85,7 @@ public class DeletionTests : IClassFixture<PostgresFixture>
         photo.StorageKey = $"task/{Guid.NewGuid():N}/a.jpg";
         ((TimeClock)made[typeof(TimeClock)]).RejectedAt = DateTime.UtcNow;
         await db.SaveChangesAsync();
-        await sp.GetRequiredService<LocalFileStorage>().SaveAsync(photo.StorageKey, new MemoryStream([1]), default);
+        await sp.GetRequiredService<LocalFileStorage>().SaveAsync(photo.StorageKey, AttachmentTests.Jpeg(1), default);
         return new Kafe(tenant.Id, owner.Id, person.Id, photo.StorageKey);
     });
 

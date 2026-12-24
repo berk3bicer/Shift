@@ -1,4 +1,5 @@
 using FluentValidation;
+using Shift.Application.Common.Services;
 using Shift.Domain.Entities;
 
 namespace Shift.Application.Features.Staff.Create;
@@ -9,7 +10,7 @@ public class CreateStaffValidator : AbstractValidator<CreateStaffCommand>
     {
         RuleFor(x => x.FullName).NotEmpty().MaximumLength(200);
 
-        RuleFor(x => x.Email).NotEmpty().EmailAddress();
+        RuleFor(x => x.Email).NotEmpty().Must(EmailText.IsValid).WithMessage("E-posta geçersiz.");
 
         // Şifre kuralı YOK: davet modelinde şifreyi personel kendisi belirler (accept-invite).
 

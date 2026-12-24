@@ -25,6 +25,9 @@ var builder = WebApplication.CreateBuilder(args);
 if (!builder.Environment.IsDevelopment())
     Shift.API.ProductionConfigGuard.EnsureReady(builder.Configuration);
 
+// Varsayılan sınır 30 MB. Uçların en büyük gövdesi birkaç yüz KB'tır; fotoğraf ucu kendi sınırını koyar (PhotoRules).
+builder.WebHost.ConfigureKestrel(k => k.Limits.MaxRequestBodySize = 1024 * 1024);
+
 // Add services to the container.
 // Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
 builder.Services.AddOpenApi();
@@ -77,9 +80,11 @@ builder.Services.AddProblemDetails();
 var bffSecret = builder.Configuration["Bff:SharedSecret"];
 builder.Services.AddSingleton(new FailedLoginLimiter(TimeProvider.System));
 builder.Services.AddSingleton<FailedLoginLimitFilter>();
+builder.Services.AddSingleton<UploadLimitFilter>();
 builder.Services.AddRateLimiter(options =>
 {
     options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+    options.GlobalLimiter = ApiFlood.Create(bffSecret);
     options.AddPolicy(AuthRateLimitPolicies.AuthStrict, httpContext =>
         RateLimitPartition.GetFixedWindowLimiter(
             ClientIpResolver.Resolve(httpContext, bffSecret),

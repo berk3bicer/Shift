@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { requestRefresh } from "@/lib/backend";
+import { contentSecurityPolicy } from "@/lib/csp";
 import { SCREEN_COOKIE_NAME } from "@/lib/screen-cookie";
 import {
   REFRESH_COOKIE_NAME,
@@ -19,10 +20,10 @@ export async function proxy(req: NextRequest) {
   const isAuthPage = pathname === "/login" || pathname === "/register";
 
   // Kurucunun yönetim ekranı: işletme oturumuyla ilgisi yok, kendi girişini sayfası denetler.
-  if (pathname === "/yonetim" || pathname.startsWith("/yonetim/")) return NextResponse.next();
+  if (pathname === "/yonetim" || pathname.startsWith("/yonetim/")) return page(req);
 
   // Şube ekranı: dükkândaki cihaz oturumsuz çalışır, kimliği cihazdaki anahtardır (app/api/ekran).
-  if (pathname === "/ekran") return NextResponse.next();
+  if (pathname === "/ekran") return page(req);
 
   // Davet kabulü + şifre sıfırlama: e-postadaki linkten gelinir, davetlinin oturumu
   // OLAMAZ (IsActive=false) → guard dışı. Oturumlu birinin açması da zararsız —
@@ -32,7 +33,7 @@ export async function proxy(req: NextRequest) {
     pathname.startsWith("/davet/") ||
     pathname.startsWith("/eposta-dogrula/") ||
     pathname.startsWith("/sifre-sifirla/");
-  if (isTokenPage) return NextResponse.next();
+  if (isTokenPage) return page(req);
 
   // /login?oturum=bitti: API token'ı reddetti (ör. imza anahtarı değişti). Eldeki erişim
   // token'ı yok sayılır; yoksa /login ↔ / arasında sonsuz yönlendirme olurdu.
@@ -73,7 +74,18 @@ export async function proxy(req: NextRequest) {
   // Kök role göre yönlendirir (Staff'ı /schedule'a düşürme).
   if (hasSession && isAuthPage) return apply(redirectTo(req, "/"));
 
-  return apply(NextResponse.next({ request: { headers: req.headers } }));
+  return apply(page(req));
+}
+
+// Sayfa yanıtı: betik anahtarı her istekte yenidir. Next onu istek başlığından okuyup kendi
+// betiklerine yazar, tarayıcı da yanıt başlığından öğrenir.
+function page(req: NextRequest) {
+  const csp = contentSecurityPolicy(Buffer.from(crypto.randomUUID()).toString("base64"));
+  const headers = new Headers(req.headers);
+  headers.set("Content-Security-Policy", csp);
+  const res = NextResponse.next({ request: { headers } });
+  res.headers.set("Content-Security-Policy", csp);
+  return res;
 }
 
 function redirectTo(req: NextRequest, pathname: string) {

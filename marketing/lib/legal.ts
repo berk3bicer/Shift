@@ -2,10 +2,10 @@
 // Veri sorumlusu gerçek kişi olabilir (KVKK m.3/1-ı): şirket kurulana kadar burada kişinin adı durur.
 // Boş alan sayfada köşeli parantezle görünür ve "taslak" notu kalkmaz. Uydurma değer yazma.
 export const LEGAL = {
-  name: "", // ad soyad; şirket kurulunca unvan
-  place: "", // ilçe ve il
+  name: "Berke Biçer", // ad soyad; şirket kurulunca unvan
+  place: "Maltepe, İstanbul", // ilçe ve il
   email: "merhaba@shiftle.com.tr", // posta kutusu Turhost'ta
-  phone: "",
+  phone: "0538 447 20 12",
   host: "sunucu.com.tr", // sunucu firmasının adı. Metin sunucunun ve e-posta firmasının Türkiye'de olduğunu söyler; değilse metin de değişmeli.
 };
 

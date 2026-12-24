@@ -30,4 +30,13 @@ public class EmailLayoutTests
         Assert.Contains("\nhttps://app.example/davet/abc123\n", mail.Text);
         Assert.DoesNotContain("<p", mail.Text);
     }
+
+    [Fact]
+    public void Posta_Kimligi_Gonderen_Alan_Adini_Tasir()
+    {
+        var m = Shift.Infrastructure.Email.SmtpEmailSender.Build(
+            new Shift.Infrastructure.Email.EmailOptions { FromAddress = "bilgi@ornek.test" }, "kisi@ornek.test", "Konu", Build());
+        Assert.EndsWith("@ornek.test", m.MessageId);
+        Assert.Equal("auto-generated", m.Headers[MimeKit.HeaderId.AutoSubmitted]);
+    }
 }

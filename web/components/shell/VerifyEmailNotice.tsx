@@ -27,7 +27,7 @@ export function VerifyEmailNotice({ email }: { email: string }) {
       <p className="break-words">
         {error ??
           (state === "sent"
-            ? `Yeni bağlantıyı ${email} adresine gönderdik. Gelmediyse istenmeyen kutusuna bak.`
+            ? `Yeni bağlantıyı ${email} adresine gönderdik. Gelmediyse spam (istenmeyen) klasörüne de bak.`
             : `${email} adresine bir bağlantı gönderdik. Doğrulayana kadar ekibini davet edemezsin.`)}
       </p>
       {state !== "sent" && (

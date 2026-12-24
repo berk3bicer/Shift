@@ -37,7 +37,7 @@ export default async function StaffPoolPage() {
         leftIcon={<ChevronLeft />}
         className="-ml-2 mb-2"
       >
-        Vardiyalarım
+        Vardiyalar
       </ButtonLink>
       <PageHeader title="Vardiya havuzu" description="Bırakmak istediğin vardiyayı sun, açık vardiyaları al." />
       <StaffPool offers={offers.filter(upcoming)} offerable={offerable} pool={upcomingPool} />

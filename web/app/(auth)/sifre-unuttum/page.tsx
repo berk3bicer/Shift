@@ -51,7 +51,7 @@ export default function ForgotPasswordPage() {
 
         {sent ? (
           <Alert tone="success">
-            E-posta adresin kayıtlıysa sıfırlama bağlantısı gönderildi. Gelen kutunu kontrol et.
+            E-posta adresin kayıtlıysa sıfırlama bağlantısı gönderildi. Birkaç dakikada gelmezse spam (istenmeyen) klasörüne de bak.
           </Alert>
         ) : (
           <>

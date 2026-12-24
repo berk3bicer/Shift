@@ -12,6 +12,7 @@ export default async function StaffTrainingPage() {
   return (
     <div>
       <PageHeader
+        keepDescription
         title="İş kartları"
         description={training.dayNo <= PLAN_DAYS && training.cards.length > 0 ? `${training.dayNo}. günün. ${progress}` : progress || "İşin nasıl yapıldığını anlatan kartlar."}
       />

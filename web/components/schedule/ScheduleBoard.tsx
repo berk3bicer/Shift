@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useRouter } from "next/navigation";
-import { ChevronLeft, ChevronRight, Copy, LayoutTemplate, Printer, Send, Undo2, Users } from "lucide-react";
+import { CalendarDays, ChevronLeft, ChevronRight, Copy, LayoutTemplate, Printer, Send, Undo2, Users } from "lucide-react";
 import type { AvailabilityDto, PositionDto, CopyWeekResultDto, OpenCoverDto, ScheduleIssueDto, ScheduleTemplateDto, ScheduleDocumentDto, ShiftDto, SkillGapDto, StaffDto, TimeOffRequestDto } from "@/lib/types";
 import { ShiftStatus } from "@/lib/types";
 import {
@@ -16,8 +16,9 @@ import {
   formatDayRange,
 } from "@/lib/date";
 import { cn } from "@/lib/cn";
-import { Alert, Button, ButtonLink, Card, EmptyState, IconButton, PageHeader, PeriodNav, useConfirm } from "@/components/ui";
+import { ActionMenu, Alert, Button, ButtonLink, Card, EmptyState, IconButton, PageHeader, PeriodNav, useConfirm } from "@/components/ui";
 import ShiftCard, { shiftNotes } from "./ShiftCard";
+import ShiftBlock from "./ShiftBlock";
 import WeekGrid from "./WeekGrid";
 import DayAgenda from "./DayAgenda";
 import { useShiftDrag, type DropTarget } from "./useShiftDrag";
@@ -31,7 +32,7 @@ import CoverModal from "./CoverModal";
 import TeamReadinessPanel from "./TeamReadinessPanel";
 import CompliancePanel, { ReasonModal } from "./CompliancePanel";
 import { needsReason } from "@/lib/labor-rules";
-import { buildScheduleGrid, checkPlacement, dayOffLabel, type GridRow } from "@/lib/schedule-grid";
+import { buildScheduleGrid, checkPlacement, dayOffLabel, gridPeople, type GridRow } from "@/lib/schedule-grid";
 import {
   copyWeek,
   createShift,
@@ -150,7 +151,7 @@ export default function ScheduleBoard({
   for (const s of shifts) if (s.status === ShiftStatus.Draft) drafts.set(shiftDay(s.startTime), (drafts.get(shiftDay(s.startTime)) ?? 0) + 1);
   const draftCount = [...drafts.values()].reduce((a, b) => a + b, 0);
 
-  const grid = buildScheduleGrid({ shifts, staff, positions, days: days.map((d) => d.iso), branchId, hours: paidHours(shifts, overtime) });
+  const grid = buildScheduleGrid({ shifts, people: gridPeople(staff, branchId), positions, days: days.map((d) => d.iso), hours: paidHours(shifts, overtime) });
 
   // Taşıma sonrası "Geri al" kısa süre durur; uyarı ve hata elle kapanır.
   useEffect(() => {
@@ -443,8 +444,9 @@ export default function ScheduleBoard({
   }
 
   // Kart, tablo ve telefonda ortak. row null ise kart açık vardiyalar satırındadır.
-  const renderCard = (movable: boolean) =>
-    function ShiftButton(s: ShiftDto, row: GridRow | null) {
+  const renderCard = (movable: boolean) => {
+    const Face = movable ? ShiftCard : ShiftBlock;
+    return function ShiftButton(s: ShiftDto, row: GridRow | null) {
       const law = issuesByShift.get(s.id);
       const off = s.userId && dayOffLabel(timeOff, availabilities, s.userId, shiftDay(s.startTime), s);
       const messages = off || law ? [...(off ? [off.full] : []), ...(law ?? [])] : undefined;
@@ -475,9 +477,9 @@ export default function ScheduleBoard({
             landedId === s.id && "animate-pop-in",
           )}
         >
-          <ShiftCard
+          <Face
             shift={s}
-            title={row ? (movable ? undefined : row.name) : s.positionName}
+            title={row ? (movable ? "" : row.name) : s.positionName}
             position={elsewhere}
             issues={messages}
             strict={strictCheck && law !== undefined}
@@ -486,6 +488,7 @@ export default function ScheduleBoard({
         </button>
       );
     };
+  };
   const offLabel = (userId: string, dayIso: string) => dayOffLabel(timeOff, availabilities, userId, dayIso);
 
   const canUndo = undoIds.length > 0;
@@ -499,12 +502,39 @@ export default function ScheduleBoard({
 
   return (
     <>
+      {/* Telefon: hafta ve ana eylem tek satır, gerisi üç noktada. Sayfanın adı alt çubukta zaten seçili. */}
+      <header className="-mx-4 -mt-5 flex items-center justify-between gap-2 bg-surface px-4 pb-1 pt-2.5 sm:-mt-7 md:hidden">
+        <h1 className="sr-only">Çizelge</h1>
+        <div role="group" aria-label="Hafta" className="-ml-2.5 flex items-center">
+          <ButtonLink href={hrefs.prev} variant="ghost" iconOnly aria-label="Önceki hafta"><ChevronLeft /></ButtonLink>
+          <WeekPicker weekStartIso={weekStartIso} todayIso={todayStr} label={weekLabel} plain />
+          <ButtonLink href={hrefs.next} variant="ghost" iconOnly aria-label="Sonraki hafta"><ChevronRight /></ButtonLink>
+        </div>
+        <div className="flex items-center gap-2">
+          {draftCount > 0 && (
+            <Button type="button" onClick={onPublishWeek} loading={publishing} aria-label={`Haftayı yayınla, ${draftCount} taslak`}>
+              Yayınla
+            </Button>
+          )}
+          <ActionMenu
+            label="Çizelge işlemleri"
+            items={[
+              ...(days.some((d) => d.iso === todayStr) ? [] : [{ label: "Bu haftaya git", icon: <CalendarDays />, onSelect: () => router.push(hrefs.current) }]),
+              ...(shifts.length > 0 ? [{ label: "Sonraki haftaya aktar", icon: <Copy />, onSelect: onCopyToNext }] : []),
+              { label: "Şablonlar", icon: <LayoutTemplate />, onSelect: () => setTemplatesOpen(true) },
+              ...(shifts.length > 0 ? [{ label: "Yazdır ya da paylaş", icon: <Printer />, onSelect: () => setSheetOpen(true) }] : []),
+            ]}
+          />
+        </div>
+      </header>
+
       <PageHeader
+        className="max-md:hidden"
         title="Çizelge"
-        description={<span className="lg:hidden">{branchName}</span>}
+        description={<span className="hidden rail:inline">{branchName}</span>}
         actions={
           <>
-            <PeriodNav label="Hafta" className="max-sm:flex-1 max-sm:justify-between">
+            <PeriodNav label="Hafta">
               <ButtonLink href={hrefs.prev} variant="ghost" iconOnly aria-label="Önceki hafta" title="Önceki hafta">
                 <ChevronLeft />
               </ButtonLink>
@@ -519,17 +549,16 @@ export default function ScheduleBoard({
                 <Printer />
               </IconButton>
             )}
-            <Button type="button" variant="secondary" className="max-sm:flex-1" leftIcon={<LayoutTemplate />} onClick={() => setTemplatesOpen(true)}>
+            <Button type="button" variant="secondary" leftIcon={<LayoutTemplate />} onClick={() => setTemplatesOpen(true)}>
               Şablonlar
             </Button>
             {shifts.length > 0 && (
-              <Button type="button" variant="secondary" className="max-sm:flex-1" leftIcon={<Copy />} loading={copyingNext} onClick={onCopyToNext}>
+              <Button type="button" variant="secondary" leftIcon={<Copy />} loading={copyingNext} onClick={onCopyToNext}>
                 Sonraki haftaya aktar
               </Button>
             )}
             <Button
               type="button"
-              className="max-sm:w-full"
               onClick={onPublishWeek}
               disabled={draftCount === 0}
               loading={publishing}
@@ -541,15 +570,15 @@ export default function ScheduleBoard({
         }
       />
 
-      <div className="space-y-4">
+      <div className="space-y-4 max-md:pb-16">
         {shifts.length === 0 && (
-          <Card className="flex flex-col gap-3 px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
+          <Card className="flex max-md:mt-4 flex-col gap-3 px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
             <div>
               <h2 className="text-heading text-ink">Bu hafta henüz boş</h2>
               <p className="mt-0.5 text-sm text-muted">
                 {previousShifts.length
                   ? `Geçen haftada ${previousShifts.length} vardiya var. Kopyalayıp üzerinde oynayabilirsin.`
-                  : "Tabloda bir kutuya tıkla, o kişinin o günkü vardiyasını ekle."}
+                  : "Bir gün seçip ilk vardiyayı ekle."}
               </p>
             </div>
             <div className="flex flex-wrap gap-2">
@@ -592,7 +621,15 @@ export default function ScheduleBoard({
             renderCard={renderCard(true)}
             onAdd={openAdd}
           />
-          <DayAgenda grid={grid} days={days} todayStr={todayStr} renderCard={renderCard(false)} onAdd={(dayIso, positionId) => setAdding({ userId: null, dayIso, positionId })} />
+          <DayAgenda
+            className="md:hidden"
+            grid={grid}
+            days={days}
+            todayStr={todayStr}
+            offLabel={offLabel}
+            renderShift={renderCard(false)}
+            onAdd={(dayIso, preset) => setAdding({ userId: null, ...preset, dayIso })}
+          />
         </div>
 
         <div className="space-y-2 empty:hidden">
@@ -604,7 +641,7 @@ export default function ScheduleBoard({
 
       {(feedback || undo) && (
         // Yüzer: tablo aşağı kaymaz, sayfanın neresinde bırakılırsa bırakılsın görünür.
-        <div className="fixed inset-x-4 bottom-4 z-40 mx-auto max-h-[45dvh] max-w-lg overflow-y-auto rounded-lg shadow-float lg:left-[17rem]">
+        <div className="fixed bottom-[calc(var(--bar)+0.75rem)] max-md:bottom-[calc(var(--bar)+5.25rem)] left-[calc(var(--side)+1rem)] right-4 z-40 mx-auto max-h-[45dvh] max-w-lg overflow-y-auto rounded-lg shadow-float">
         {feedback && (
             <Alert
               tone={feedback.type === "error" ? "danger" : feedback.type}

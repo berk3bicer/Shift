@@ -54,6 +54,8 @@ const TARGETS: Record<number, Target> = {
   43: { audience: "self", panel: "/documents", staff: "/today/documents" },
   44: { audience: "self", panel: "/tips", staff: "/today/tips" },
   45: { audience: "self", panel: "/timeoff", staff: "/today/timeoff" },
+  46: { audience: Permission.ClockFix, panel: "/timeclock", staff: "/today/clock" },
+  47: { audience: "self", panel: "/timeclock", staff: "/today/clock" },
 };
 
 export function notificationTarget(type: number, me: Access): string {

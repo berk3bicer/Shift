@@ -1,11 +1,13 @@
 import { CalendarDays } from "lucide-react";
 import { getMyShifts, getMyTimeOffRequests } from "@/lib/api-server";
 import { addDaysIso, nowWallClock, thisMondayIso, todayIso } from "@/lib/date";
+import { weekAxis } from "@/lib/day-board";
 import { myWeeks } from "@/lib/my-weeks";
-import { ButtonLink, EmptyState } from "@/components/ui";
+import { EmptyState } from "@/components/ui";
 import MyWeekCard from "@/components/staff/MyWeekCard";
+import ShiftsHeader from "@/components/staff/ShiftsHeader";
 
-export const metadata = { title: "Vardiyalarım | Shiftle" };
+export const metadata = { title: "Vardiyalar | Shiftle" };
 
 const WEEK_TITLES = ["Bu hafta", "Gelecek hafta"];
 
@@ -19,20 +21,11 @@ export default async function StaffShiftsPage() {
   ]);
   const today = todayIso();
   const now = nowWallClock();
+  const axis = weekAxis(shifts); // bütün haftalar aynı ölçekte
 
   return (
     <div>
-      <header className="mb-5 flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
-        <h1 className="text-title text-ink">Vardiyalarım</h1>
-        <div className="flex gap-2">
-          <ButtonLink href="/today/trades" variant="secondary" size="sm">
-            Takas
-          </ButtonLink>
-          <ButtonLink href="/today/pool" variant="secondary" size="sm" aria-label="Vardiya havuzu">
-            Havuz
-          </ButtonLink>
-        </div>
-      </header>
+      <ShiftsHeader view="/today/shifts" />
 
       {shifts.length === 0 ? (
         <EmptyState
@@ -47,6 +40,7 @@ export default async function StaffShiftsPage() {
             <MyWeekCard
               key={week.start}
               week={week}
+              axis={axis}
               title={WEEK_TITLES.find((_, i) => addDaysIso(monday, i * 7) === week.start) ?? null}
               today={today}
               now={now}

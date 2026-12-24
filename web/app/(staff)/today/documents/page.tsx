@@ -9,7 +9,7 @@ export default async function StaffDocumentsPage() {
   const documents = await getMyDocuments();
   return (
     <div>
-      <PageHeader title="Belgelerim" description="İşletmenin senden istediği belgeler. Teslim ettiğinde işletme sahibi işaretler, dosya yüklenmez." />
+      <PageHeader keepDescription title="Belgelerim" description="İşletmenin senden istediği belgeler. Teslim ettiğinde işletme sahibi işaretler, dosya yüklenmez." />
       {documents.length === 0 ? (
         <EmptyState bordered icon={<FileCheck />} title="Senden istenen belge yok" />
       ) : (

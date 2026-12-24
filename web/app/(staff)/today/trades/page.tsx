@@ -34,9 +34,10 @@ export default async function StaffTradesPage() {
         leftIcon={<ChevronLeft />}
         className="-ml-2 mb-2"
       >
-        Vardiyalarım
+        Vardiyalar
       </ButtonLink>
       <PageHeader
+        keepDescription
         title="Vardiya takası"
         description="Vardiyanı ya da tüm haftanı bir arkadaşınla değiş. Karşı taraf kabul edince yönetici onaylar."
       />

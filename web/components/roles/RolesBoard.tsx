@@ -20,6 +20,7 @@ export default function RolesBoard({ roles, staff }: { roles: RoleDto[]; staff: 
   return (
     <>
       <PageHeader
+        keepDescription
         title="Roller"
         description="Kendi rolünü kur, neleri yapabileceğini seç. Kişiye rolünü Ekip sayfasında verirsin."
         actions={roles.length > 0 ? addButton : undefined}

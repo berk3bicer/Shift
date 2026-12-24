@@ -45,11 +45,13 @@ export function CommandMenu({ me }: { me: Access }) {
           setIndex(0);
           setOpen(true);
         }}
-        className="mt-2 flex h-9 w-full items-center gap-2.5 rounded-lg border border-line bg-surface px-2.5 text-sm text-muted transition-colors hover:border-line-strong hover:text-ink"
+        aria-label="Sayfaya git"
+        title="Sayfaya git"
+        className="mt-2 flex h-9 w-full items-center gap-2.5 rounded-lg border border-line bg-surface px-2.5 text-sm text-muted transition-colors hover:border-line-strong hover:text-ink touch:h-10 rail:justify-center rail:px-0"
       >
-        <Search aria-hidden="true" className="size-4" />
-        Sayfaya git
-        <kbd className="ml-auto rounded-md border border-line px-1.5 font-sans text-xs">⌘K</kbd>
+        <Search aria-hidden="true" className="size-4 shrink-0" />
+        <span className="rail:hidden">Sayfaya git</span>
+        <kbd className="ml-auto rail:hidden touch:hidden rounded-md border border-line px-1.5 font-sans text-xs">⌘K</kbd>
       </button>
       {open && (
         <Modal title="Sayfaya git" onClose={() => setOpen(false)}>

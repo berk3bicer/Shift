@@ -31,7 +31,7 @@ export default function StaffCover({
     setMsg(null);
     try {
       await respondCover(o.id, accept, accept ? arrive[o.id] ?? options[0]?.minutes ?? 0 : 0);
-      setMsg({ ok: true, text: accept ? "Vardiya senin. Vardiyalarım sayfasında görebilirsin." : "Tamam, yöneticine iletildi." });
+      setMsg({ ok: true, text: accept ? "Vardiya senin. Vardiyalar sayfasında görebilirsin." : "Tamam, yöneticine iletildi." });
     } catch (e) {
       setMsg({ ok: false, text: e instanceof ApiClientError ? e.message : "Yanıt gönderilemedi. Tekrar dene." });
     } finally {

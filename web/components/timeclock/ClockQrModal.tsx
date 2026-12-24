@@ -1,61 +1,30 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
-import QRCode from "qrcode";
+import { useCallback } from "react";
+import Link from "next/link";
+import { ChevronRight, MonitorSmartphone } from "lucide-react";
 import { fetchClockQr, ApiClientError } from "@/lib/api-client";
-import { clockQrUrl } from "@/lib/clock-qr";
-import { Alert, Button, Modal, ModalBody, ModalFooter } from "@/components/ui";
+import { useClockQr } from "@/lib/use-clock-qr";
+import { Alert, Modal, ModalBody, Spinner } from "@/components/ui";
+import ClockCode from "./ClockCode";
 
-// Şubenin dönen giriş-çıkış QR'ı. Kod her ~20 sn'de değişir; ekran görüntüsüyle uzaktan giriş
-// yapılamaz. Bu pencere şubedeki tablette/ekranda açık bırakılır. İçerik: panelin /qr adresi +
-// şube + imzalı kod → personel uygulamadan (ClockScanner) ya da telefon kamerasıyla okutur.
+// Şubenin dönen giriş-çıkış QR'ı, yöneticinin kendi cihazında. Kod her ~20 sn'de değişir; ekran
+// görüntüsüyle uzaktan giriş yapılamaz. İçerik: panelin /qr adresi + şube + imzalı kod → personel
+// uygulamadan (ClockScanner) ya da telefon kamerasıyla okutur. Sürekli açık duracak cihaz Şube Ekranı
+// sayfasından kurulur (canSetUp: puantaj düzeltebilen).
 export default function ClockQrModal({
   branchId,
   branchName,
+  canSetUp,
   onClose,
 }: {
   branchId: string;
   branchName: string;
+  canSetUp: boolean;
   onClose: () => void;
 }) {
-  const [dataUrl, setDataUrl] = useState<string | null>(null);
-  const [secondsLeft, setSecondsLeft] = useState(0);
-  const [error, setError] = useState<string | null>(null);
-  const expiresAt = useRef(0);
-
-  useEffect(() => {
-    let cancelled = false;
-    let timer: ReturnType<typeof setTimeout> | undefined;
-
-    async function refresh() {
-      try {
-        const qr = await fetchClockQr(branchId);
-        const url = clockQrUrl(window.location.origin, { branchId, token: qr.token });
-        const img = await QRCode.toDataURL(url, { margin: 2, width: 560, errorCorrectionLevel: "M" });
-        if (cancelled) return;
-        setDataUrl(img);
-        setError(null);
-        expiresAt.current = Date.now() + qr.secondsLeft * 1000;
-        // Süre dolmadan 1 sn önce yenile: ekranda her zaman geçerli kod dursun.
-        timer = setTimeout(refresh, Math.max(1000, qr.secondsLeft * 1000 - 1000));
-      } catch (err) {
-        if (cancelled) return;
-        setError(err instanceof ApiClientError ? err.message : "QR kodu yenilenemedi.");
-        timer = setTimeout(refresh, 4000);
-      }
-    }
-    refresh();
-
-    const tick = setInterval(() => {
-      setSecondsLeft(Math.max(0, Math.ceil((expiresAt.current - Date.now()) / 1000)));
-    }, 250);
-
-    return () => {
-      cancelled = true;
-      if (timer) clearTimeout(timer);
-      clearInterval(tick);
-    };
-  }, [branchId]);
+  const load = useCallback(async () => ({ ...(await fetchClockQr(branchId)), branchId }), [branchId]);
+  const { code, image, error } = useClockQr(load);
 
   return (
     <Modal
@@ -65,30 +34,36 @@ export default function ClockQrModal({
       size="md"
     >
       <ModalBody>
-        {error && <Alert tone="danger">{error}</Alert>}
-        <div className="mx-auto flex aspect-square w-full max-w-xs items-center justify-center rounded-lg border border-line bg-white p-2">
-          {dataUrl ? (
-            // eslint-disable-next-line @next/next/no-img-element -- data URL, optimizasyon gereksiz
-            <img src={dataUrl} alt="Giriş-çıkış QR kodu" className="size-full" />
-          ) : (
-            <p className="text-sm text-muted">Kod hazırlanıyor</p>
-          )}
+        {!!error && <Alert tone="danger">{error instanceof ApiClientError ? error.message : "QR kodu yenilenemedi."}</Alert>}
+        <div className="overflow-hidden rounded-xl border border-line bg-canvas">
+          <div className="mx-auto max-w-[22rem] p-7">
+            <ClockCode image={image} className="bg-canvas">
+              <Spinner />
+            </ClockCode>
+          </div>
+          {/* Kodun kalan ömrü: dolunca yeni kod iner. */}
+          <div aria-hidden="true" className="h-1.5 bg-line">
+            {code && image && (
+              <span key={image} className="ui-block-fill block h-full bg-accent" style={{ animationDelay: `${(code.secondsLeft - code.stepSeconds) * 1000}ms` }} />
+            )}
+          </div>
         </div>
-        <div className="mx-auto h-1 w-full max-w-xs overflow-hidden rounded-full bg-subtle" aria-hidden="true">
-          <div
-            className="h-full origin-left rounded-full bg-primary transition-transform duration-300 ease-linear"
-            style={{ transform: `scaleX(${Math.min(1, secondsLeft / 20)})` }}
-          />
-        </div>
-        <p className="text-center text-xs text-muted" aria-live="off">
-          Yenilenmesine {secondsLeft} sn
-        </p>
+        {canSetUp && (
+          <Link
+            href="/sube-ekrani"
+            className="group flex w-full items-center gap-3.5 rounded-xl border border-line-strong p-3 text-left transition-[background-color,border-color,scale] duration-150 ease-out hover:border-line-hover hover:bg-subtle active:scale-[0.99] motion-reduce:active:scale-100"
+          >
+            <span className="grid size-11 shrink-0 place-items-center rounded-lg bg-espresso text-foam">
+              <MonitorSmartphone aria-hidden="true" className="size-5" />
+            </span>
+            <span className="min-w-0 flex-1">
+              <span className="block text-sm font-semibold text-ink">Şube Ekranı</span>
+              <span className="block text-[13px] leading-[1.125rem] text-muted">Bu kodu şubedeki bir cihazda hep açık tut, senin telefonun gerekmesin.</span>
+            </span>
+            <ChevronRight aria-hidden="true" className="size-4 shrink-0 text-muted transition-transform duration-150 ease-out group-hover:translate-x-0.5" />
+          </Link>
+        )}
       </ModalBody>
-      <ModalFooter>
-        <Button type="button" variant="secondary" onClick={onClose}>
-          Kapat
-        </Button>
-      </ModalFooter>
     </Modal>
   );
 }

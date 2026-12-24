@@ -86,6 +86,7 @@ export default function DocumentsBoard({ board, positions }: { board: DocumentBo
         />
       )}
       <PageHeader
+        keepDescription
         title="Belgeler"
         description="Kimin hangi belgesi eksik. Bu sayfayı yalnız sen görürsün."
         actions={types.length > 0 && <Button type="button" leftIcon={<Plus />} onClick={() => setForm("new")}>Belge ekle</Button>}

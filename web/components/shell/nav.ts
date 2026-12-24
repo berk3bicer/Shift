@@ -10,6 +10,7 @@ import {
   ListTodo,
   Megaphone,
   MessageSquare,
+  MonitorSmartphone,
   NotebookPen,
   Palmtree,
   Settings,
@@ -28,7 +29,7 @@ import { Permission } from "@/lib/permissions";
 import { can, isOwner, type Access } from "@/lib/roles";
 import type { MeResponse } from "@/lib/types";
 
-// Yönetici menüsü — TEK kaynak (masaüstü kenar menü + mobil çekmece aynı listeyi çizer).
+// Yönetici menüsü — TEK kaynak (soldaki menü ile telefondaki alt çubuk aynı listeyi çizer).
 // Eski üst menü 13 sayfanın 10'unu açılır grupların içine saklıyordu; artık hepsi görünür,
 // gruplar yalnız başlık olarak duruyor.
 // needs: sayfa, bu işlerden biri rolünde açık olana görünür (boşsa panele giren herkese). ownerOnly: yalnız sahip.
@@ -49,6 +50,7 @@ const MANAGER_NAV: NavGroup[] = [
       { href: "/subeler", label: "Şubeler", icon: Store, ownerOnly: true },
       { href: "/roller", label: "Roller", icon: KeyRound, ownerOnly: true },
       { href: "/timeclock", label: "Puantaj", icon: Clock, needs: Permission.TimeClock },
+      { href: "/sube-ekrani", label: "Şube Ekranı", icon: MonitorSmartphone, needs: Permission.ClockFix },
       { href: "/timeoff", label: "İzinler", icon: Palmtree, needs: Permission.TimeOff },
       { href: "/availability", label: "Müsaitlik", icon: CalendarClock, needs: Permission.TimeOff },
       { href: "/documents", label: "Belgeler", icon: FileCheck, ownerOnly: true },
@@ -99,6 +101,19 @@ const FOOTER_NAV: NavItem[] = [
 ];
 
 export const footerNavFor = (me: Access): NavItem[] => FOOTER_NAV.filter(visible(me));
+
+// Telefonda altta duran yerler: açabildiklerinin ilk dördü. Kalanı Menü'de gruplarıyla durur.
+const PHONE_TABS = ["/dashboard", "/schedule", "/timeclock", "/tasks", "/checklists", "/shift-notes", "/training"];
+
+export function phoneNavFor(me: Access): { tabs: NavItem[]; rest: NavGroup[] } {
+  const groups = navFor(me);
+  const all = groups.flatMap((g) => g.items);
+  const tabs = PHONE_TABS.flatMap((href) => all.find((i) => i.href === href) ?? []).slice(0, 4);
+  const rest = [...groups, { label: "Hesap", items: footerNavFor(me) }]
+    .map((g) => ({ ...g, items: g.items.filter((i) => !tabs.includes(i)) }))
+    .filter((g) => g.items.length > 0);
+  return { tabs, rest };
+}
 
 export function isActivePath(pathname: string, href: string): boolean {
   return pathname === href || pathname.startsWith(`${href}/`);

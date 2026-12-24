@@ -125,6 +125,14 @@ export interface ShiftDto {
   notes: string | null;
 }
 
+// Personelin gördüğü ekip çizelgesi (GET /api/shifts/team): kendi şubesinin yayınlanmış haftası.
+// Taslak, ücret, izin ve başkasının notu gelmez.
+export interface TeamScheduleDto {
+  shifts: ShiftDto[];
+  people: { id: string; fullName: string; positionId: string | null; resident: boolean }[];
+  positions: { id: string; name: string; colorCode: string | null }[];
+}
+
 // Pozisyon (GET /api/positions). Oluştur modal'ının dropdown'u + renk/ad lookup.
 export interface PositionDto {
   id: string;
@@ -185,6 +193,23 @@ export interface ClockQrDto {
   token: string;
   stepSeconds: number;
   secondsLeft: number;
+}
+
+// Şube ekranının kodu (GET /api/ekran). now: işletme duvar saati; release değişince ekran yenilenir.
+export interface ClockScreenCodeDto extends ClockQrDto {
+  branchId: string;
+  branchName: string;
+  now: string;
+  release: string;
+}
+
+// Kurulu şube ekranı (GET /api/clock-screens?branchId=).
+export interface ClockScreenDto {
+  id: string;
+  name: string;
+  createdAt: string;
+  createdByName: string | null;
+  lastSeenAt: string | null;
 }
 
 // Ekip üyesi (GET /api/staff). Atama dropdown'unu besler.
@@ -295,7 +320,7 @@ export interface TimeClockDto {
   branchId: string;
   checkInTime: string; // ISO
   checkOutTime: string | null; // ISO (null = halen içeride/açık kayıt)
-  method: string; // "QR" | "PIN" | "Manual" (backend ClockMethod)
+  method: string; // backend ClockMethod; ekrandaki adı lib/clock-source.ts
   isLate: boolean;
   workedMinutes: number | null; // checkOutTime doluysa hesaplanır
   scheduledStart: string | null; // eşleşen planlı vardiya (plansız girişte null)
@@ -308,6 +333,16 @@ export interface TimeClockDto {
   correctionNote: string | null;
   originalCheckInTime: string | null;
   originalCheckOutTime: string | null;
+  checkOutMethod: string | null;
+  codeUserId: string | null; // okutulan kodu panelden açan kişi (şube ekranında null)
+  codeUserName: string | null;
+  checkOutCodeUserId: string | null;
+  checkOutCodeUserName: string | null;
+  checkInPending: boolean; // kod okutulmadan yapıldı, karar bekliyor
+  checkOutPending: boolean;
+  requestNote: string | null;
+  rejected: boolean; // saatlere sayılmaz, yalnız Puantaj'da görünür
+  rejectNote: string | null;
 }
 
 // ── Mesai Hesaplama (Overtime) ──

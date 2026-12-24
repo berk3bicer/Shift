@@ -1,4 +1,4 @@
-# Shiftle Panel — Tasarım Şartnamesi (v2.1)
+# Shiftle Panel — Tasarım Şartnamesi (v2.2)
 
 > Panelde (`web/`) arayüz kodu yazan herkes (insan ya da ajan) bu dosyaya uyar.
 > Token'lar `app/globals.css`, bileşenler `components/ui/`, durum eşlemeleri `lib/status.ts`.
@@ -80,7 +80,9 @@ Tek aile: **Inter** (opsz ekseni açık). Gövde 14px, satır 20px. Tek istisna 
 | Durum rozeti | `Badge tone dot` — ton `lib/status.ts`'ten. Beklenen, olağan durum (Aktif, Tamamlandı, Hesaplanmadı) `quiet`: nokta + düz yazı. Renkli kutu dikkat isteyene kalır |
 | Modal | `Modal` + `ModalBody` + `ModalFooter` (koşullu render; form'u Modal'ın içine koy) |
 | Onay sorusu | `useConfirm()` → `await confirm({ title, description, confirmLabel, tone: "danger" })` |
-| Sayfa başı | `PageHeader title description actions` |
+| Sayfa başı | `PageHeader title description actions`. Telefonda başlık ve eylem aynı satırda, açıklama yalnız ekran okuyucuda; açıklama bir kural söylüyorsa `keepDescription` |
+| Üç nokta menüsü | `ActionMenu label items`: telefonda ana düğmenin yanında, seyrek işler |
+| Simge karesi | `IconTile`: telefonda menü ve kısayol karoları |
 | Boş durum | `EmptyState icon title description action` (sayfada tek başınaysa `bordered`) |
 | Geri bildirim bandı | `Alert tone title onDismiss`. Düğme bandın çok altındaysa `ref={useReveal(sonuç)}`: telefonda sonuç ekrana kayar |
 | Kişi | `Avatar name size` |
@@ -89,7 +91,7 @@ Tek aile: **Inter** (opsz ekseni açık). Gövde 14px, satır 20px. Tek istisna 
 | Ayar bölümü | `FormSection title description` — solda ad ve açıklama, sağda kart. Kaydet için `settings/SaveButton` (form değişince koyulaşır) |
 | Hafta/gün/ay gezgini | `PeriodNav label` + `PeriodLabel`, okları ghost |
 | Kayan menü | `shell/NavScroll` — kenarlar solar, açık sayfa görünür alana gelir |
-| Filtre/sekme | `SegmentedControl options value onChange label` |
+| Filtre/sekme | `SegmentedControl options value onChange label` (telefonda satırı doldurur) |
 | Yükleniyor | `Spinner`, `Skeleton` |
 
 **Kural:** buton/input/modal/rozeti ham sınıf dizisiyle yeniden yazma. Bileşen bir şeyi
@@ -102,12 +104,15 @@ desteklemiyorsa önce bileşene prop ekle (Müdür onayıyla), sayfada kopya ür
 <div className="space-y-6"> …kartlar… </div>
 ```
 
-- Kabuk (`app/(app)/layout.tsx`) kenar menüyü, zemini ve dış boşluğu verir. Sayfa kendi `max-w` / `p-*` sarmalayıcısını eklemez.
+- Kabuk (`app/(app)/layout.tsx` + `shell/Shell.tsx`) menüyü, zemini ve dış boşluğu verir. Sayfa kendi `max-w` / `p-*` sarmalayıcısını eklemez.
+- **Menü hiçbir şeyin üstünü örtmez.** 640px ve üstünde solda durur, açılınca içerik daralır; kapalıyken 68px'lik simge şerididir, adlar ipucunda yazar. Dışarı tıklamak ya da sayfa değiştirmek kapatmaz, yalnız düğmesi kapatır; seçim `shift_menu` çerezinde kalır. Hiç dokunulmadıysa 1024px altında şerit, üstünde açık gelir. Menü durumuna göre stil `wide:` / `rail:` ile yazılır.
+- Telefonda (<640px) altta beş sekme: dört ana yer + "Menü" (`PhoneBar`, `phoneNavFor`). Menü alt çubuğun üstüne yaslı bir panel olarak açılır, perde yoktur, arkadaki sayfa kaydırılır; sayfa seçilince, "Kapat"a ya da Esc'ye basınca kapanır.
+- Kenara yapışan her şey `--side` (menü), `--bar` (alt çubuk) ve `--shell-top` (üst şerit) değişkenlerini kullanır, sabit sayı yazılmaz.
 - Bölümler arası `space-y-6`; ızgara aralığı `gap-4` (kartlar) / `gap-6` (ana sütunlar).
 - Ana Sayfa iki soruya cevap verir. Solda "bugün ne oluyor": `DayTimeline` (başta şu an kaç kişi var, sırada kim geliyor ve çıkıyor; altında saat çizgisi, en altta yarının özeti), "Bugünün işleri" ve vardiya notları. Sağda "benden ne bekleniyor": "Dikkat isteyenler", izinler, havuz ve takas onayları. Bir şey beklemiyorsa sağ sütun hiç çıkmaz. Dar ekranda beklenenler üstte.
   - Saat çizgisi ince kalır: siyah çizgi şu an, geçen kısım soluk (`bg-tone-past`), kalan dolu, açık vardiya çerçeveli. Görev adı grupta bir kez, saat sağda yazar; çubuğun üstüne yazı konmaz.
   - "Dikkat isteyenler" önem sırasındadır: şu an olan (giriş yapmayan, sınır dışı ölçüm), birinin beklediği (talepler), sonra plan. Yeni satır eklerken yerini düşün. İlk beşi görünür, kalanı "konu daha" ile açılır.
-  - Başlığın yanında beş kısayol (`Shortcuts`): sık yapılan iş, tek dokunuş. `?yeni=1` ile gidilen ekranda pencere açık gelir. Altıncısını ekleyeceksen birini çıkar.
+  - Başlığın yanında beş kısayol (`Shortcuts`; telefonda yan yana beş simge karosu): sık yapılan iş, tek dokunuş. `?yeni=1` ile gidilen ekranda pencere açık gelir. Altıncısını ekleyeceksen birini çıkar.
   - Yerinde sonuçlanan talep (izin, havuz, takas) kendi kartında durur, "Dikkat isteyenler"de bir daha yazmaz. "Bugünün işleri" de öyle: geciken görev ve liste yalnız orada, "Gecikti" etiketiyle.
   - Vardiya notları kartı hep görünür; son yedi günün en yeni üç notu, okunmayanda turuncu nokta.
   - Sayı kutusu ve "bekleyen yok" diyen boş kart koyma; bir bilgi tek yerde dursun.
@@ -118,17 +123,22 @@ desteklemiyorsa önce bileşene prop ekle (Müdür onayıyla), sayfada kopya ür
 - Sayfanın birincil butonu boş durumdayken bir kez görünür: `EmptyState`'te varsa `PageHeader`'a koyma.
 - İç içe köşede iç yarıçap = dış yarıçap − aradaki boşluk. Kart içine gölgeli kart koyma.
 - Süs olarak renkli sol/üst şerit yok. Vardiya kartı (`ShiftCard`): kartın tamamı pozisyonun dolu renginde (`bg-tone-solid`, yazı beyaz; `isLightTone` ise renk aynen kalır, yazı koyu). Kişi satırında kart yalnız saati taşır ("08:00–16:00"), isim satır başındadır; satırı olmayan yerde (açık vardiyalar, telefon) `title` verilir. Çerçeveli beyaz kart = açık vardiya. İsim ve saat hiçbir genişlikte kısaltılmaz, sığmayan alt satıra iner. Kartta ikinci satır yalnız sıra dışı durumda çıkar (başka görev, havuzda, yerine kişi aranıyor). Taslak karta yazılmaz, kesikli kenar da olmaz: sayısı gün başlığında ve "Haftayı yayınla" düğmesinde durur, açılan pencere söyler. Amaç görevleri okumadan sayabilmek; renk alanla güçlenir, parlaklıkla değil.
-- Çizelge (`WeekGrid`, md ve üstü): satır = kişi, sütun = gün. Üstte açık vardiyalar satırı, altında görev bantları (`bg-tone-soft`, yalnız görev adı) ve bandın altında o görevin kişileri. Her bilgi tek yerde: kişi satırında ad ve haftalık saat, gün başlığında yalnız gün ve varsa taslak sayısı; toplamlar, kanun denetimi ve maliyet tablonun altında kapalı `FoldCard` satırlarında. Baş harf dairesi, bantta kişi sayısı, "+1 açık", "45 saatin kaçı" gibi tekrarları geri ekleme. Gün başlığı ve kişi sütunu kaydırınca yerinde kalır; sayfa değil tablo yana kayar. Telefonda aynı veri tek gün olarak `DayAgenda` ile çizilir. İkisi de `lib/schedule-grid.ts` okur; sayma ve yerleştirme kuralı bileşene yazılmaz.
+- Çizelge (`WeekGrid`, md ve üstü): satır = kişi, sütun = gün. Üstte açık vardiyalar satırı, altında görev bantları (`bg-tone-soft`, yalnız görev adı) ve bandın altında o görevin kişileri. Her bilgi tek yerde: kişi satırında ad ve haftalık saat, gün başlığında yalnız gün ve varsa taslak sayısı; toplamlar, kanun denetimi ve maliyet tablonun altında kapalı `FoldCard` satırlarında. Baş harf dairesi, bantta kişi sayısı, "+1 açık", "45 saatin kaçı" gibi tekrarları geri ekleme. Gün başlığı ve kişi sütunu kaydırınca yerinde kalır; sayfa değil tablo yana kayar. Telefonda aynı veri gün gün `DayAgenda` ile çizilir. İkisi de `lib/schedule-grid.ts` okur; sayma ve yerleştirme kuralı bileşene yazılmaz.
+- Çizelge, telefon (`DayAgenda`, `lib/day-board.ts`): üstte yapışık gün şeridi (seçili gün dolu daire, altında o gün çalışan görevlerin renk noktaları, açık vardiya varsa boş halka; en çok dört) ve saat ekseni; altında vardiyalar kendi saatine oturan renkli bloklar (`ShiftBlock`), görev görev. Eksen haftanın en erken ve en geç saatinden çıkar, günden güne değişmez. Şu an siyah çizgi. Sağa sola kaydırınca gün değişir. Vardiya ekleme sağ alttaki "+", diğer işler üç noktada; "Yayınla" yalnız taslak varken görünür. Vardiyası olmayanlar altta ad olarak durur, dokununca o kişiye vardiya açılır.
 - Ekip (`TeamBoard`, `lib/team-groups.ts`): çizelgeyle aynı mantık; pozisyon bandı (ad, saat ücreti) ve altında kişileri yan yana. Bant da kişi de tıklanır, düzenleme penceresi açılır (`PositionModal`, `MemberModal`). Kişide yalnız sıra dışı olan yazar: rol Personel değilse, davet bekliyorsa, menüde seçili şubeden başka yerdeyse. E-posta, özel ücret ve KVKK tarihi pencerededir; satıra düğme, "Aktif" rozeti ya da kişi sayısı ekleme.
 - Raporlar (`HoursReportBoard`, `lib/hours-report.ts`): solda ayın haftaları (sütun), sağda pozisyon bantlarının altında kişiler (çubuk). Haftaya tıklayınca kişiler o haftanın saatiyle görünür. Kişi çubuğu pozisyon renginde, fazla mesai her iki grafikte `bg-espresso`. Saatler "8 sa 29 dk" yazılır ve bordronun hesabından gelir; ücret burada yazmaz (Bordro'da). Kaydı olmayanlar satır almaz, altta adları yazılır.
-- Personelin "Vardiyalarım" ekranı (`MyWeekCard`, `lib/my-weeks.ts`): hafta = tek kart, gün = tek satır (40px), kartta saat ve görev. Biten vardiya `bg-tone-soft`, bugün `bg-accent-soft` satır; boş gün "Boş", onaylı izin "İzinli".
+- Personelin "Vardiyalarım" ekranı (`MyWeekCard`, `lib/my-weeks.ts`): hafta = tek kart, yedi sütun; vardiya saatine göre yerleşen dikey blok, içinde başlangıç ve bitiş. Biten vardiya soluk, bugünün sayısı dolu dairede. Bütün haftalar aynı ekseni (`weekAxis`) kullanır ki erken ve geç vardiya bakınca ayrılsın.
+- Personelin Bugün ekranı: bugünkü vardiya görevinin renginde tek kart (`TodayShift`: büyük saat, ilerleme çizgisi, giriş düğmesi), altında sıradaki vardiya. Alt çubukta olan yerler karolarda yinelenmez.
+- Personelin gördüğü ekip çizelgesi (`staff/TeamSchedule`, `/today/shifts/team`): yöneticinin çizelgesinin aynısı, salt okunur. Dik telefonda `DayAgenda` (`onAdd` verilmez: "+" ve boş satır yok), kendi vardiyası "Sen" yazar ve koyu halkalıdır (`ShiftBlock mine`). Haftanın tamamı `TeamWeekTable`: kartlar sıkı (`ShiftCard dense`), kendi satırının adı koyu zeminde. Telefon yan çevrilince kendiliğinden, düğmeyle de açılır; telefon dikse içerik 90 derece çevrilir (`.ui-sideways`), böylece ekran dönmesi kilitli telefonda da okunur. Sığmayan saat kısaltılmaz, tireden sonra alt satıra iner. Taslak, ücret, haftalık saat, izin ve başkasının notu personele hiç gönderilmez (`TeamScheduleQuery`), yalnız ekranda gizlenmez.
 - Yazdır ve paylaş (`SheetModal`, `lib/schedule-sheet.ts`): çizelge tuvale tek görsel olarak çizilir; önizleme, kâğıt ve paylaşım aynı görseldir. Herkesin önünde durduğu için ücret, haftalık saat, müsaitlik ve izin yazılmaz. Çizelge kartının rengi değişirse burası da değişir.
 - Çizelgede ücret yazmaz (ekran personelin yanında açık durur); satırda yalnız saat görünür.
 - Pozisyon renkleri tek yerden gelir: `lib/position-color.ts`, 20 Pantone TCX rengi. Ekranda her zaman `positionTone()` ile gösterilir.
 - Kart başlığındaki ikon kutusuz durur; ikon anlam katmıyorsa hiç koyma.
 - Köşe: kart `rounded-xl`, buton/input `rounded-lg`, rozet `rounded-md`, modal `rounded-2xl` (bileşenler verir).
-- Mobil (<640px): ızgaralar tek sütun, tablo yatay kaydırılır, birincil eylem görünür kalır.
-- Üst çubuğun yüksekliği `--shell-top` (56px + telefonun çentik payı). Altına yapışan her şey `top-(--shell-top)` kullanır, `top-14` yazılmaz.
+- Mobil (<640px): ızgaralar tek sütun, birincil eylem başlığın yanında görünür kalır, ikinci sıradaki işler `ActionMenu`'ye girer; düğmeler alt alta dizilmez.
+- Görevler 1024px altında tek sütundur: hangi durumun görüneceği `SegmentedControl` ile seçilir, kart "Başlat" / "Tamamla" ile ilerler.
+- Liste telefonda düz yazıya dönmesin: kişi satırında `Avatar`, onay bekleyen işte dolu iki düğme yan yana, sayı satırında rakam büyük etiket küçük. Süs için simge ya da renk eklenmez.
+- Üst şerit yalnız telefonda vardır, yüksekliği `--shell-top` (56px + çentik payı); 640px ve üstünde bu değer çentik payına iner. Altına yapışan her şey `top-(--shell-top)` kullanır, `top-14` yazılmaz.
 
 ### Giriş ekranları
 - `AuthShell`: her ekran boyunda ortada yalnız form; yanına görsel ya da tanıtım konmaz.
@@ -148,7 +158,16 @@ desteklemiyorsa önce bileşene prop ekle (Müdür onayıyla), sayfada kopya ür
 ### QR okutma
 
 - Okuyucu tek yerde: `timeclock/ClockScanner` (personelin Giriş / Çıkış ekranı; "yalnız QR" ayarı açıksa telefonda Puantaj da). Kodu telefonun kendi kamerası da açabilir (`/qr`), ama iPhone onu uygulamada değil Safari'de açar.
-- "Yalnız QR" kapalıyken ana düğme "Giriş yap", altında sade "QR okut". Açıkken tek düğme kalır: "QR okutup giriş yap".
+- "Yalnız QR" kapalıyken ana düğme "Giriş yap", altında sade "QR okut". Açıkken ana düğme "QR okutup giriş yap", altında sade "Kodu okutamıyorum" (`NoCodeModal`): saat o an yazılır, kişi değiştiremez, onaya düşer. Yöneticinin isteği sahibe gider.
+- Kodu iki yer gösterir, ikisi de `lib/use-clock-qr.ts` kullanır: yöneticinin `ClockQrModal` penceresi ve dükkânda sürekli açık duran şube ekranı (`/ekran`, `ClockScreen`). Süresi dolan kod ekranda durmaz (sunucunun tanıdığı pay içinde 5 sn bekler, yenisi gelmezse kalkar).
+- Kodu `lib/qr-image.ts` çizer, `timeclock/ClockCode` gösterir. Köşe işaretleri kare kalır: yuvarlatılınca yandan geç okunuyor (denendi). Çevresinde en az dört noktalık boşluk bırakılır, ortasına logo konmaz.
+- Şube ekranı iki yüzlüdür: açık yüzde yalnız kod, koyu yüzde (`bg-espresso`) saat. **Bir dakika tam üç kod eder:** saatin altındaki üç bloktan her biri bir kodun ömrü kadar dolar; dolunca yeni kod tarama çizgisiyle iner, üçüncüde dakika döner ve bloklar boşalır. Bu üçü aynı saniyeye bağlıdır, biri değişirse hepsi değişir.
+- Saat her yerde `timeclock/RollingClock`: şube ekranı, personelin Giriş / Çıkış kartı, "Kodu okutamıyorum" ve `/qr` sonucu. Kayda yazılacak ya da yazılmış saati gösterir, süs olarak kullanılmaz.
+- Şube ekranı oturumsuzdur; kimliği cihazdaki `shift_screen` çerezidir (`app/api/ekran`). Personel cihaza dokunmaz. Bu sayfaya kişi adı, çizelge ya da ücret konmaz. Kurulumu, kapatması ve kurulu ekranların listesi menüdeki Şube Ekranı sayfasındadır (`/sube-ekrani`, `ClockScreensBoard`); QR penceresi oraya yalnız bağlantı verir.
+- Hesaptan çıkma kutuyla değil "Bu cihaz nerede duracak?" sorusuyla seçilir: dükkânda (hesaptan çıkılır) ya da yanımda (hesap açık kalır). Düğme ne olacağını söyler: "Hesabımdan çık ve ekranı aç".
+- Ekranın kendisinde üç düğme vardır ve üzerine gelmeden de düğme oldukları bellidir (kenar + dolgu, `ON_DARK`): "Yönetici girişi" ya da oturum açıksa "Panele dön", "Ekranı kapat", "Tam ekran". Kapatmayı yalnız yönetici yapar; oturum yoksa önce giriş istenir, sonra onay aynı ekranda çıkar. Giriş sayfasında "Şube ekranına dön" bulunur, yanlış basan orada kalmaz.
+- Karar bekleyenler Puantaj'ın üstünde tek kartta durur (`ClockRequests`: Onayla, Saati düzelt, Reddet); tabloda yalnız "Onay bekliyor" yazar. Reddedilen giriş üstü çizili saatle listede kalır, hiçbir sayıya girmez.
+- Kaydın nasıl yapıldığı `lib/clock-source.ts`'ten yazılır (Şube ekranı, Kodu açan, Uygulama, Kod okutulmadı, Elle eklendi).
 - Kodun içeriği `lib/clock-qr.ts`'te hem yazılır hem okunur. Okunan adrese gidilmez, geçerliliğe sunucu bakar. Görüntü telefondan çıkmaz.
 
 ### Telefon bildirimi
@@ -169,10 +188,12 @@ desteklemiyorsa önce bileşene prop ekle (Müdür onayıyla), sayfada kopya ür
 - Yan çevrilmiş telefonda kenara yapışan her düzen `env(safe-area-inset-left/right)` payı bırakır (kamera altında kalmasın). Tarih ve saat kutularının Safari görünümü `globals.css`'te tek yerde; bu kutuları iPhone'da da dene, Chrome taşmayı göstermez.
 - Kapalı buton soluk renk değil, düz gri (bileşen verir). `loading` butonun rengini ve genişliğini korur.
 - Hareket: yalnız bileşenlerin kendi geçişleri. `animate-in`, `zoom-in-*`, `animate-ping` yok.
-  Eğriler `--ease-out` / `--ease-in-out` (globals.css), bounce yok, sık eylem ≤200ms. Mevcut dil:
+  Eğriler `--ease-out` / `--ease-in-out`, menü ve panelde `--ease-drawer` (globals.css), bounce yok, sık eylem ≤200ms. Mevcut dil:
   Button basınca 0.97 + sağ ok hover'da 2px; SegmentedControl kayan seçim kutusu; Checkbox tik
   çizilerek gelir (`.ui-check`); tamamlanan metin `.ui-strike` + `data-on`; Alert `animate-rise-in`; sayfa geçişi `template.tsx` (220ms rise-in); kanban
-  sürüklemede kart soluklaşır, hedef sütun vurgulanır, bırakılan kart `animate-pop-in`.
+  sürüklemede kart soluklaşır, hedef sütun vurgulanır, bırakılan kart `animate-pop-in`;
+  sonuçlanan onay satırı ne olduğunu çizilen tikle söyler (`.ui-draw`), sonra kapanır (`.ui-collapse`);
+  saat silindiri `.ui-drum`, kod geçişi `.ui-code-in` + `.ui-code-line`. 300ms'yi yalnız şube ekranı aşar: oraya basılmaz, uzaktan bakılır.
   Hepsi `prefers-reduced-motion`'da kapalı.
 - Çizelgede sürükleme (`useShiftDrag`): fare hemen, parmak basılı tutunca başlar; Esc vazgeçer, Alt/Option kopyalar.
   Yalnız saat çakışması bırakmayı durdurur (hücre ve etiket kırmızı), diğer engeller etikette bilgi olarak yazılır; söyleyecek bir şey yoksa etiket çıkmaz.

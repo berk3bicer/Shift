@@ -7,7 +7,7 @@ import { Plus, Trash2, GripVertical, Camera, ArrowRight, ListTodo } from "lucide
 import { useRouter } from "next/navigation";
 import {
   Alert, Avatar, Badge, Button, IconButton, Input, Modal, ModalBody, ModalFooter,
-  EmptyState, PageHeader, Select, Spinner, Textarea, Field, useConfirm,
+  EmptyState, PageHeader, SegmentedControl, Select, Spinner, Textarea, Field, useConfirm,
 } from "@/components/ui";
 import { TASK_PRIORITY, TASK_STATUS, metaOr } from "@/lib/status";
 import { CATEGORY_LABEL } from "@/lib/taskMeta";
@@ -50,6 +50,7 @@ export default function TasksBoard({
   const [draggingId, setDraggingId] = useState<string | null>(null);
   const [overCol, setOverCol] = useState<number | null>(null);
   const [landedId, setLandedId] = useState<string | null>(null);
+  const [shownCol, setShownCol] = useState(0); // dar ekranda sütunlar yan yana sığmaz, biri görünür
 
   const handleDragStart = (e: React.DragEvent, taskId: string) => {
     e.dataTransfer.setData("text/plain", taskId);
@@ -249,14 +250,24 @@ export default function TasksBoard({
       )}
 
       {tasks.length > 0 && (
+        <SegmentedControl
+          label="Görev durumu"
+          className="mb-4 w-full lg:hidden"
+          value={shownCol}
+          onChange={setShownCol}
+          options={columns.map((c) => ({ value: c.id, label: c.label, count: tasks.filter((t) => t.status === c.id).length }))}
+        />
+      )}
+
+      {tasks.length > 0 && (
         <div className="grid gap-4 lg:grid-cols-3">
           {columns.map((col) => {
             const colTasks = tasks.filter((t) => t.status === col.id);
             return (
               <section
                 key={col.id}
-                className={`rounded-2xl p-2 ring-1 ring-inset transition-[background-color,box-shadow] duration-150 ${
-                  overCol === col.id && draggingId ? "bg-accent-soft/60 ring-accent/40" : "bg-ink/[0.035] ring-transparent"
+                className={`rounded-2xl ring-1 ring-inset transition-[background-color,box-shadow] duration-150 lg:p-2 ${shownCol === col.id ? "" : "max-lg:hidden"} ${
+                  overCol === col.id && draggingId ? "bg-accent-soft/60 ring-accent/40" : "ring-transparent lg:bg-ink/[0.035]"
                 }`}
                 onDragOver={(e) => handleDragOver(e, col.id)}
                 onDragLeave={(e) => {
@@ -264,7 +275,7 @@ export default function TasksBoard({
                 }}
                 onDrop={(e) => handleDrop(e, col.id)}
               >
-                <div className="flex items-center gap-2 px-2 pb-2.5 pt-1.5">
+                <div className="flex items-center gap-2 px-2 pb-2.5 pt-1.5 max-lg:sr-only">
                   <span aria-hidden="true" className={`size-2 rounded-full ${dotColor[col.tone] ?? "bg-faint"}`} />
                   <h2 className="text-sm font-semibold text-ink">{col.label}</h2>
                   <span className="text-[13px] tabular-nums text-muted">
@@ -272,7 +283,7 @@ export default function TasksBoard({
                   </span>
                 </div>
 
-                <div className="space-y-2">
+                <div className="space-y-2 max-lg:space-y-2.5">
                   {colTasks.map((task) => {
                     const prio = metaOr(TASK_PRIORITY, task.priority);
                     const isDone = task.status === 2;
@@ -282,16 +293,16 @@ export default function TasksBoard({
                         draggable
                         onDragStart={(e) => handleDragStart(e, task.id)}
                         onDragEnd={handleDragEnd}
-                        className={`group relative cursor-grab rounded-lg border border-line bg-surface px-3.5 pb-2 pt-3 shadow-xs transition-[border-color,opacity,scale,box-shadow] duration-150 hover:border-line-strong active:cursor-grabbing ${
+                        className={`group relative cursor-grab rounded-lg border border-line bg-surface px-3.5 pb-2 pt-3 shadow-xs max-lg:rounded-xl max-lg:px-4 max-lg:pb-2.5 max-lg:pt-3.5 transition-[border-color,opacity,scale,box-shadow] duration-150 hover:border-line-strong active:cursor-grabbing ${
                           draggingId === task.id ? "scale-[0.98] opacity-50" : ""
                         } ${landedId === task.id ? "animate-pop-in" : ""}`}
                       >
                         <GripVertical
                           aria-hidden="true"
-                          className="absolute right-2 top-3 size-4 text-faint opacity-0 transition-opacity group-hover:opacity-100"
+                          className="absolute right-2 top-3 hidden size-4 text-faint opacity-0 lg:block transition-opacity group-hover:opacity-100"
                         />
                         <h3
-                          className={`pr-6 text-sm font-medium ${isDone ? "text-muted" : "text-ink"}`}
+                          className={`text-sm font-medium max-lg:text-[15px] lg:pr-6 ${isDone ? "text-muted" : "text-ink"}`}
                         >
                           <span data-on={isDone} className="ui-strike">{task.title}</span>
                         </h3>
@@ -353,6 +364,7 @@ export default function TasksBoard({
                               <IconButton
                                 type="button"
                                 size="sm"
+                                className="max-lg:hidden!"
                                 label={`${metaOr(TASK_STATUS, task.status + 1).label} sütununa taşı`}
                                 onClick={() => moveTo(task.id, task.status + 1)}
                               >
@@ -367,6 +379,17 @@ export default function TasksBoard({
                             >
                               <Trash2 />
                             </IconButton>
+                            {task.status < 2 && (
+                              <Button
+                                type="button"
+                                size="sm"
+                                variant="secondary"
+                                className="ml-1.5 mr-1.5 text-ink! lg:hidden!"
+                                onClick={() => moveTo(task.id, task.status + 1)}
+                              >
+                                {task.status === 0 ? "Başlat" : "Tamamla"}
+                              </Button>
+                            )}
                           </div>
                         </div>
                       </div>
@@ -374,7 +397,7 @@ export default function TasksBoard({
                   })}
 
                   {colTasks.length === 0 && (
-                    <div className="px-3 py-6 text-center text-[13px] text-muted">
+                    <div className="px-3 py-6 text-center text-[13px] text-muted max-lg:rounded-xl max-lg:border max-lg:border-dashed max-lg:border-line-strong max-lg:py-10">
                       Görev yok
                     </div>
                   )}

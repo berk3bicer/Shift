@@ -8,7 +8,7 @@ export default async function StaffAvailabilityPage() {
   const items = await getMyAvailabilities();
   return (
     <div>
-      <PageHeader title="Müsaitliğim" description="Okul, kurs gibi her hafta çalışamayacağın saatler." />
+      <PageHeader keepDescription title="Müsaitliğim" description="Okul, kurs gibi her hafta çalışamayacağın saatler." />
       <StaffAvailability items={items} />
     </div>
   );

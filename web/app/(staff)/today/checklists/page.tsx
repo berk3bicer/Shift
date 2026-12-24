@@ -24,6 +24,7 @@ export default async function StaffChecklistsPage() {
 
   const header = (
     <PageHeader
+      keepDescription
       title="Kontrol listeleri"
       description={
         me.branches.length > 1 && branch

@@ -29,6 +29,7 @@ export default function ShiftCard({
   issues,
   strict = false,
   cover,
+  dense = false,
 }: {
   shift: Pick<ShiftDto, "userFullName" | "positionColor" | "startTime" | "endTime" | "status">;
   title?: string;
@@ -37,10 +38,27 @@ export default function ShiftCard({
   issues?: string[];
   strict?: boolean;
   cover?: OpenCoverDto; // yerine kişi aranıyor
+  /** Personelin telefonda yan çevirdiği tablo: basılmaz, dar sütunda saat ortalanır, gerekirse tireden bölünür. */
+  dense?: boolean;
 }) {
   const tone = positionTone(shift.positionColor);
   const notes = shiftNotes(shift, cover, position);
   const IssueIcon = strict ? TriangleAlert : Info;
+  const face = !shift.userFullName
+    ? "bg-surface text-tone-ink inset-ring-[1.5px] inset-ring-(--tone)"
+    : isLightTone(tone) ? "bg-(--tone) text-ink" : "bg-tone-solid text-white";
+
+  if (dense) {
+    return (
+      <span className={cn("@container block", cardFont)} style={{ "--tone": tone } as CSSProperties}>
+        <span className={cn("block rounded-md px-0.5 py-[5px] text-center text-[13px] font-semibold leading-4 tracking-[-0.012em] tabular-nums @max-[5.625rem]:text-xs", face)}>
+          {title && <span className="block wrap-anywhere">{title}</span>}
+          {formatTime(shift.startTime)}–<wbr />{formatTime(shift.endTime)}
+          {notes && <span className="block px-1 text-[11px] font-medium leading-[13px] wrap-anywhere">{notes}</span>}
+        </span>
+      </span>
+    );
+  }
 
   return (
     <span className={cn("@container block text-left", cardFont)} style={{ "--tone": tone } as CSSProperties}>
@@ -48,9 +66,7 @@ export default function ShiftCard({
         className={cn(
           "flex flex-wrap items-baseline gap-x-2 rounded-md px-2 py-[7px] touch:min-h-10 touch:content-center text-[13px] leading-4 tracking-[-0.012em] tabular-nums transition-shadow duration-150 hover:shadow-raised",
           "@min-[15rem]:px-3 @min-[15rem]:py-2.5 @min-[15rem]:text-[15px] @min-[15rem]:leading-5",
-          !shift.userFullName
-            ? "bg-surface text-tone-ink inset-ring-[1.5px] inset-ring-(--tone)"
-            : isLightTone(tone) ? "bg-(--tone) text-ink" : "bg-tone-solid text-white",
+          face,
         )}
       >
         {title && <span className="w-full font-semibold wrap-anywhere @min-[15rem]:w-auto @min-[15rem]:flex-1">{title}</span>}

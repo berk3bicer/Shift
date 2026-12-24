@@ -24,7 +24,7 @@ export default async function StaffHoursPage({ searchParams }: { searchParams: P
 
   return (
     <div className="space-y-5">
-      <PageHeader title="Saatlerim" description="Çalıştığın saatler giriş ve çıkışlarından hesaplanır." />
+      <PageHeader keepDescription title="Saatlerim" description="Çalıştığın saatler giriş ve çıkışlarından hesaplanır." />
 
       <nav aria-label="Ay seç" className="flex items-center justify-between">
         {hours.hasEarlier ? (

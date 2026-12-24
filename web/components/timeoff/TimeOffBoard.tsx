@@ -150,14 +150,14 @@ export default function TimeOffBoard({
                 return (
                   <li
                     key={req.id}
-                    className={`flex flex-col gap-3 px-5 py-3.5 sm:flex-row sm:items-center sm:gap-4 ${
+                    className={`relative flex flex-col gap-3 px-4 py-4 sm:flex-row sm:items-center sm:gap-4 sm:px-5 sm:py-3.5 ${
                       pendingId === req.id ? "pointer-events-none opacity-60" : ""
                     }`}
                   >
                     <div className="flex min-w-0 flex-1 items-start gap-3">
                       <Avatar name={req.userFullName} />
                       <div className="min-w-0">
-                        <p className="truncate text-sm font-medium text-ink">{req.userFullName ?? "—"}</p>
+                        <p className="truncate text-sm font-medium text-ink max-sm:pr-24">{req.userFullName ?? "—"}</p>
                         <p className="text-[13px] text-muted">
                           {TIME_OFF_TYPE[req.type] ?? "İzin"} · {formatDayRange(req.startDate, req.endDate)} ·{" "}
                           <span className="tabular-nums">{days} gün</span>
@@ -165,8 +165,8 @@ export default function TimeOffBoard({
                         {req.reason && <p className="mt-1 line-clamp-2 text-[13px] text-muted">{req.reason}</p>}
                       </div>
                     </div>
-                    <div className="flex shrink-0 flex-wrap items-center gap-2 pl-11 max-[379px]:gap-1.5 max-[379px]:pl-0 sm:pl-0">
-                      <span className="max-[359px]:w-full"><Badge tone={status.tone} dot>{status.label}</Badge></span>
+                    <div className="flex shrink-0 flex-wrap items-center gap-2 max-sm:*:[button]:flex-1">
+                      <span className="max-sm:absolute max-sm:right-4 max-sm:top-4"><Badge tone={status.tone} dot>{status.label}</Badge></span>
                       {req.status === TimeOffStatus.Pending && !canDecideOwn && req.userId === currentUserId && (
                         <>
                           <span className="text-xs text-muted">İşletme sahibi karar verecek</span>

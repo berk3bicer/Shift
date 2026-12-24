@@ -7,8 +7,11 @@ import { createTimeOffRequest, withdrawTimeOffRequest } from "@/lib/api-client";
 import { formatDayRange } from "@/lib/date";
 import { TIME_OFF_STATUS, TIME_OFF_TYPE, metaOr } from "@/lib/status";
 import { useReveal } from "@/lib/use-reveal";
-import { Alert, Badge, Button, Card, CardBody, CardHeader, EmptyState, Field, Input, Select, Textarea } from "@/components/ui";
+import { Alert, Badge, Button, Card, CardBody, CardHeader, EmptyState, Field, Input, SegmentedControl, Textarea } from "@/components/ui";
 import { TimeOffStatus, TimeOffType, type TimeOffRequestDto } from "@/lib/types";
+
+// Başlık zaten "izin" dediği için seçeneklerde kelime yinelenmez: Yıllık, Ücretsiz, Hastalık, Mazeret.
+const TYPES = Object.entries(TIME_OFF_TYPE).map(([value, label]) => ({ value: Number(value), label: label.split(" ")[0] }));
 
 // Personel izin ekranı — yeni talep + kendi geçmişi. Backend uçları HAZIR
 // (POST /timeoffrequests + GET /mine); bu tamamen FE-only bir bağlama.
@@ -77,21 +80,14 @@ export default function StaffTimeOff({
         <CardBody>
           <form onSubmit={onSubmit} className="space-y-4">
             {msg && <Alert ref={msgRef} tone={msg.ok ? "success" : "danger"} onDismiss={() => setMsg(null)}>{msg.text}</Alert>}
-            <Field label="Tür" htmlFor="to-type">
-              <Select
-                id="to-type"
-                controlSize="lg"
-                value={type}
-                onChange={(e) => setType(Number(e.target.value))}
-              >
-                {Object.entries(TIME_OFF_TYPE).map(([val, label]) => (
-                  <option key={val} value={val}>
-                    {label}
-                  </option>
-                ))}
-              </Select>
-            </Field>
-            <div className="grid grid-cols-2 gap-3">
+            <SegmentedControl<number>
+              label="İzin türü"
+              className="w-full"
+              value={type}
+              onChange={setType}
+              options={TYPES}
+            />
+            <div className="grid grid-cols-2 gap-3 max-[359px]:grid-cols-1">
               <Field label="Başlangıç" htmlFor="to-start">
                 <Input
                   id="to-start"

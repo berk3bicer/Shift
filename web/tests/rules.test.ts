@@ -24,7 +24,7 @@ import { ALL_PERMISSIONS, PERMISSION_GROUPS, Permission, permissionLabels, ROLE_
 import { canSeePay, hasLeft, homePathFor, type Access } from "@/lib/roles";
 import { branchViewers } from "@/lib/branch-access";
 import { isLightTone, POSITION_COLORS, positionTone } from "@/lib/position-color";
-import { buildScheduleGrid, checkPlacement, dayOffLabel, NO_POSITION } from "@/lib/schedule-grid";
+import { buildScheduleGrid, checkPlacement, dayOffLabel, gridPeople, NO_POSITION } from "@/lib/schedule-grid";
 import { workingBranch } from "@/lib/staff-branch";
 import { teamGroups } from "@/lib/team-groups";
 import { TRAINING_PRESETS, cardsFor, dayNo, newcomerProgress } from "@/lib/training";
@@ -39,9 +39,10 @@ import QRCode from "qrcode";
 import { decodeQR } from "qr/decode.js";
 import { clockQrUrl, parseClockQr } from "@/lib/clock-qr";
 import { NoteCategory, RoleType, SubscriptionState, TimeOffStatus, TimeOffType, type AdminTenantDto, type AvailabilityDto, type OvertimeSummaryDto, type PositionDto, type ShiftDto, type StaffDto, type TaskItemDto, type ChecklistRunSummaryDto, type TrainingCardDto, type TrainingPersonDto, type SubscriptionStatus, type TimeClockDto, type TimeOffRequestDto } from "@/lib/types";
+import { readScreen } from "@/lib/screen-cookie";
 import { canOpen, footerNavFor, navFor, roleLabel } from "@/components/shell/nav";
 
-const TYPES = Array.from({ length: 46 }, (_, i) => i);
+const TYPES = Array.from({ length: 48 }, (_, i) => i);
 // Sunucunun /me yanıtı: hazır rolün izinleri ya da özel rolde seçilenler.
 const as = (role: string, permissions?: number): Access => ({
   roles: [role],
@@ -126,7 +127,7 @@ test("özel rol: menüsü ve bildirimleri yalnız seçilen işleri açar", () =>
     [Permission.Tasks]: ["/tasks"], [Permission.Training]: ["/training"], [Permission.Hygiene]: ["/hygiene"],
     [Permission.Announcements]: ["/announcements"], [Permission.Pulse]: ["/pulse"],
   };
-  own[Permission.ClockFix] = own[Permission.TimeClock];
+  own[Permission.ClockFix] = [...own[Permission.TimeClock]!, "/sube-ekrani"];
   own[Permission.TrainingCards] = own[Permission.Training];
   for (const item of PERMISSION_GROUPS.flatMap((g) => g.items)) {
     const p = item.value;
@@ -141,6 +142,11 @@ test("özel rol: menüsü ve bildirimleri yalnız seçilen işleri açar", () =>
   }
   assert.equal(canOpen(as("Custom", Permission.Tasks), "/schedule?yeni=1"), false);
   assert.equal(roleLabel({ roles: ["Custom"], roleName: "Vardiya amiri" }), "Vardiya amiri");
+});
+
+test("şube ekranı çerezi: id ve anahtar ayrılır, bozuk değer ekran sayılmaz", () => {
+  assert.deepEqual(readScreen("a1.b2"), { id: "a1", token: "b2" });
+  for (const bad of [undefined, "", "a1", "a1.", ".b2"]) assert.equal(readScreen(bad), null);
 });
 
 test("rol penceresi: bağlı iş dayandığıyla birlikte açılır ve kapanır", () => {
@@ -599,7 +605,7 @@ const gridStaff = (id: string, positionId: string | null, extra: Partial<StaffDt
   ({ id, fullName: `Ad ${id}`, positionId, roles: [RoleType.Staff], isActive: true, inviteAccepted: true, branchIds: ["b"], ...extra }) as StaffDto;
 const GRID_POSITIONS = ["garson", "komi"].map((id) => ({ id, name: id, colorCode: null, hourlyRate: null, isActive: true })) as PositionDto[];
 const gridOf = (shifts: ShiftDto[], staff: StaffDto[]) =>
-  buildScheduleGrid({ shifts, staff, positions: GRID_POSITIONS, days: GRID_DAYS, branchId: "b", hours: new Map(shifts.map((s) => [s.id, 8])) });
+  buildScheduleGrid({ shifts, people: gridPeople(staff, "b"), positions: GRID_POSITIONS, days: GRID_DAYS, hours: new Map(shifts.map((s) => [s.id, 8])) });
 
 test("çizelge: başka görevde çalışan kişi kendi görevinin altında kalır", () => {
   const { groups } = gridOf(
@@ -765,7 +771,7 @@ test("rapor: hafta ayın içinde kırpılır, kişiler pozisyonunda çoktan aza;
 
 // ── Giriş-çıkış QR'ı ──
 
-const CLOCK_CODE = { branchId: "3f2c1a77-0f4e-4b52-9d0c-6f1f2a9b7c11", token: "89412345.Ab_-9xYz01Qw23Er" };
+const CLOCK_CODE = { branchId: "3f2c1a77-0f4e-4b52-9d0c-6f1f2a9b7c11", token: "89412345.dyxPPQ5PUkudDG8fKpt8EQ.Ab_-9xYz01Qw23Er" };
 
 test("qr: ekranda gösterdiğimiz kod uygulamanın okuyucusuyla okunur", () => {
   const { modules } = QRCode.create(clockQrUrl("https://panel.shiftle.example", CLOCK_CODE), { errorCorrectionLevel: "M" });

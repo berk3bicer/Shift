@@ -2,6 +2,8 @@
 // Kurallar ve token'lar: app/globals.css başlığı. Durum → rozet tonu: lib/status.ts.
 export { Button, ButtonLink, IconButton, buttonStyles } from "./Button";
 export type { ButtonProps, ButtonVariant, ButtonSize } from "./Button";
+export { ActionMenu } from "./ActionMenu";
+export type { MenuAction } from "./ActionMenu";
 export { Input, Textarea, Select, Checkbox } from "./Input";
 export { Field } from "./Field";
 export { Card, CardHeader, CardBody, CardFooter } from "./Card";
@@ -12,6 +14,7 @@ export { useConfirm } from "./useConfirm";
 export { PageHeader } from "./PageHeader";
 export { FormSection } from "./FormSection";
 export { PeriodNav, PeriodLabel } from "./PeriodNav";
+export { IconTile } from "./IconTile";
 export { EmptyState } from "./EmptyState";
 export { Alert } from "./Alert";
 export type { AlertTone } from "./Alert";

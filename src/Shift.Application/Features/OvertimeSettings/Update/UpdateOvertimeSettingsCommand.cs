@@ -21,5 +21,8 @@ public record UpdateOvertimeSettingsCommand(
     decimal AutoBreakAfterHours,
     int AutoBreakMinutes,
     bool RequireOvertimeApproval,
-    bool PremiumOnlyAffectedHours
+    bool PremiumOnlyAffectedHours,
+    // Varsayılanlı: telefonda eski sürümü açık kalan panel bu alanları göndermez, kural sessizce kapanmasın.
+    bool RequireLateLeaveApproval = true,
+    int LateLeaveGraceMinutes = 15
 ) : IRequest<OvertimeSettingsDto>;

@@ -8,6 +8,7 @@ import { cn } from "@/lib/cn";
 import type { Access } from "@/lib/roles";
 import { canOpen } from "@/components/shell/nav";
 import { addDaysIso, formatDayLong, formatDayRange, formatDayShort, formatInstantTime, formatTime, greeting, mondayOf } from "@/lib/date";
+import { formatDuration } from "@/lib/format";
 import DayTimeline from "./DayTimeline";
 import type { DayWork } from "@/lib/day-work";
 import DayWorkCard from "./DayWorkCard";
@@ -63,7 +64,7 @@ export default function DashboardBoard({
   covers: OpenCoverDto[];
   noShows: string[]; // vardiyası başladı, giriş yapmadı (yalnız puantaj kullanılan günde)
   noClockOut: string[]; // vardiyası bitti, çıkış yapmadı
-  clockRequests: string[]; // kod okutmadan giriş-çıkış yaptı, kararımı bekliyor (kayıt başına bir ad)
+  clockRequests: { name: string; late: number | null }[]; // kararımı bekleyen kayıtlar; late: kaç dakika geç çıktı, null: kod okutmadan giriş-çıkış
   documents: string[]; // süresi dolan ya da dolmak üzere olan belgeler, "Ad: belge"
   work: DayWork[];
   tomorrow: { text: string; href: string };
@@ -106,9 +107,13 @@ export default function DashboardBoard({
     },
     clockRequests.length > 0 && {
       href: "/timeclock",
-      icon: QrCode,
-      text: clockRequests.length === 1 ? `${clockRequests[0]} kod okutmadan kayıt yaptı` : `${clockRequests.length} giriş-çıkış onayını bekliyor`,
-      hint: clockRequests.length === 1 ? "Onayla, saatini düzelt ya da reddet" : firstThree(new Set(clockRequests)),
+      icon: clockRequests.every((r) => r.late === null) ? QrCode : Clock,
+      text: clockRequests.length > 1 ? `${clockRequests.length} giriş-çıkış onayını bekliyor`
+        : clockRequests[0].late === null ? `${clockRequests[0].name} kod okutmadan kayıt yaptı`
+        : `${clockRequests[0].name} ${formatDuration(clockRequests[0].late)} geç çıktı`,
+      hint: clockRequests.length > 1 ? firstThree(new Set(clockRequests.map((r) => r.name)))
+        : clockRequests[0].late === null ? "Onayla, saatini düzelt ya da reddet"
+        : "Bu süre onaylarsan ücrete girer",
     },
     outReadings > 0 && {
       href: "/checklists",

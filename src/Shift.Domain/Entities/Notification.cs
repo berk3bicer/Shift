@@ -77,5 +77,7 @@ public enum NotificationType
     TipShared = 44,               // Bahşiş payın hazır (personele)
     TimeOffCancelled = 45,        // Onaylı iznin iptal edildi (personele)
     ClockRequested = 46,          // Kod okutulmadan giriş/çıkış yapıldı (yöneticiye — aksiyon gerekir)
-    ClockRequestDecided = 47      // Kodsuz girişin/çıkışın onaylandı ya da reddedildi (personele)
+    ClockRequestDecided = 47,     // Kodsuz girişin/çıkışın onaylandı ya da reddedildi (personele)
+    LateLeft = 48,                // Vardiyasından geç çıktı, fazla süre karar bekliyor (yöneticiye — aksiyon gerekir)
+    LateLeaveDecided = 49         // Geç çıkışındaki fazla süre ücretine eklendi ya da eklenmedi (personele)
 }

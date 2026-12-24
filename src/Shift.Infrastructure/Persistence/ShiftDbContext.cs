@@ -374,6 +374,7 @@ public class ShiftDbContext : DbContext, IShiftDbContext
         {
             e.Property(tc => tc.RequestNote).HasMaxLength(200);
             e.Property(tc => tc.RejectNote).HasMaxLength(300);
+            e.Property(tc => tc.LateLeaveNote).HasMaxLength(300);
             // İşletme izolasyonu + reddedilen giriş yok sayılır. İkincisini yalnız Puantaj listesi ve
             // kişi silme kaldırır: IgnoreQueryFilters([TimeClock.RejectedFilter]).
             e.HasQueryFilter("Tenant", tc => tc.TenantId == _tenantProvider.GetTenantId());

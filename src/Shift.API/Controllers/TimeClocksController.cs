@@ -106,12 +106,12 @@ public class TimeClocksController : ControllerBase
         return NoContent();
     }
 
-    // Kod okutulmadan yapılan giriş/çıkışa karar (ret için neden zorunlu).
+    // Kod okutulmadan yapılan giriş/çıkışa ve geç çıkışa karar (ret için neden zorunlu).
     [Authorize(Roles = Roles.Managers)]
     [HttpPatch("{id:guid}/request")]
     public async Task<IActionResult> Decide(Guid id, [FromBody] DecideBody body)
     {
-        await _mediator.Send(new DecideClockRequestCommand(id, body.Approve, body.Note));
+        await _mediator.Send(new DecideClockRequestCommand(id, body.Approve, body.Note, body.Change));
         return NoContent();
     }
 
@@ -121,7 +121,7 @@ public class TimeClocksController : ControllerBase
     public async Task<IActionResult> Add([FromBody] AddTimeClockCommand command)
         => Ok(new { id = await _mediator.Send(command) });
 
-    public record DecideBody(bool Approve, string? Note);
+    public record DecideBody(bool Approve, string? Note, bool Change = false);
 
     public record CorrectBody(DateTime CheckInTime, DateTime? CheckOutTime, string Note);
 

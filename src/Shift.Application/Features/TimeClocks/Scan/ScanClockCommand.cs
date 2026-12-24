@@ -11,7 +11,7 @@ namespace Shift.Application.Features.TimeClocks.Scan;
 public record ScanClockCommand(Guid BranchId, string Token) : IRequest<ScanClockResult>;
 
 // Action: "in" | "out"
-public record ScanClockResult(string Action, DateTime At, bool IsLate);
+public record ScanClockResult(string Action, DateTime At, bool IsLate, int? LateLeaveMinutes = null);
 
 public class ScanClockHandler : IRequestHandler<ScanClockCommand, ScanClockResult>
 {
@@ -49,7 +49,7 @@ public class ScanClockHandler : IRequestHandler<ScanClockCommand, ScanClockResul
             if (open.BranchId != request.BranchId)
                 throw new InvalidOperationException("Açık girişin başka bir şubede. Oradaki kodu okut.");
             var o = await _mediator.Send(new ClockOutCommand(request.Token), ct);
-            return new ScanClockResult("out", o.CheckOutTime, false);
+            return new ScanClockResult("out", o.CheckOutTime, false, o.LateLeaveMinutes);
         }
 
         var i = await _mediator.Send(

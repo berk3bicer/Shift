@@ -92,6 +92,8 @@ const NOTIFICATION_META: Record<number, { label: string; icon: LucideIcon }> = {
   45: { label: "İzin iptal edildi", icon: Palmtree },
   46: { label: "Kod okutulmadan giriş-çıkış", icon: Clock },
   47: { label: "Giriş-çıkış isteğin", icon: Clock },
+  48: { label: "Geç çıkış onayı bekliyor", icon: Clock },
+  49: { label: "Geç çıkışın", icon: Clock },
 };
 
 function relativeTime(iso: string): string {

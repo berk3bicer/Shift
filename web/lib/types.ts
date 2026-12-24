@@ -343,6 +343,9 @@ export interface TimeClockDto {
   requestNote: string | null;
   rejected: boolean; // saatlere sayılmaz, yalnız Puantaj'da görünür
   rejectNote: string | null;
+  lateLeaveFrom: string | null; // geç çıkış: planın bittiği an (null = zamanında çıktı ya da kural işlemedi)
+  lateLeaveApproved: boolean | null; // null = karar bekliyor, false = vardiya sonrası süre ücrete girmez
+  lateLeaveNote: string | null;
 }
 
 // ── Mesai Hesaplama (Overtime) ──
@@ -362,6 +365,8 @@ export interface OvertimeSettingsDto {
   autoBreakMinutes: number;
   requireOvertimeApproval: boolean; // onaysız fazla mesaili haftası olan dönem kapatılamaz
   premiumOnlyAffectedHours: boolean; // gece/hafta sonu/tatil primi yalnız o saatlere
+  requireLateLeaveApproval: boolean; // vardiya bitiminden payı aşan süre onaylanana kadar ücrete girmez
+  lateLeaveGraceMinutes: number;
 }
 
 // Backend StaffOvertimeSummary ile birebir (tek personel, tek dönem; canlı hesap).

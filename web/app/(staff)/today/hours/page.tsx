@@ -1,5 +1,6 @@
 import { ChevronDown, ChevronLeft, ChevronRight, Hourglass } from "lucide-react";
 import { getMyHours, getMyTimeClocks } from "@/lib/api-server";
+import { lateLeaveText } from "@/lib/clock-source";
 import { addDaysIso, formatDayRange, formatDayShort, formatMonthYear, formatTime, formatWeekdayShort, todayIso } from "@/lib/date";
 import { formatDuration, formatMoney } from "@/lib/format";
 import { payLines, pickMonth, shiftMonth, weeksWithDays } from "@/lib/hours";
@@ -119,6 +120,7 @@ export default async function StaffHoursPage({ searchParams }: { searchParams: P
                             {formatTime(d.checkInTime)} – {formatTime(d.checkOutTime!)}
                             {d.breakMinutes > 0 && `, ${formatDuration(d.breakMinutes)} mola düşüldü`}
                           </p>
+                          {lateLeaveText(d) && <p className="text-[13px] text-muted wrap-anywhere">{lateLeaveText(d)}</p>}
                           {d.corrected && (
                             <Badge tone="neutral" className="mt-1">Yöneticin düzeltti</Badge>
                           )}

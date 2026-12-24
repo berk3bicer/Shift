@@ -18,6 +18,7 @@ public record ClockPayRules(
 // yalnızca BORDRO için sırayla: tolerans/onay → yuvarlama → otomatik mola.
 //   • geç giriş  ≤ tolerans VEYA yönetici onaylı → ücret vardiya başlangıcından
 //   • erken çıkış ≤ tolerans VEYA yönetici onaylı → ücret vardiya bitişine kadar
+//   • geç çıkış onaylanmadıysa (paidUntil) → ücret planın bittiği ana kadar
 //   • yuvarlama: giriş ve çıkış en yakın N dakikaya
 //   • mola: ücrete esas süre eşiği aşarsa N dakika düşülür
 // Vardiya yoksa (plansız giriş) tolerans/onay yok; yuvarlama ve mola yine uygulanır.
@@ -27,8 +28,11 @@ public static class PaidTime
         DateTime checkIn, DateTime checkOut,
         DateTime? shiftStart, DateTime? shiftEnd,
         int lateGraceMinutes, int earlyLeaveGraceMinutes,
-        bool lateApproved, bool earlyLeaveApproved)
+        bool lateApproved, bool earlyLeaveApproved, DateTime? paidUntil = null)
     {
+        if (paidUntil is { } until && until < checkOut)
+            checkOut = until > checkIn ? until : checkIn;
+
         var paidIn = checkIn;
         var paidOut = checkOut;
 
@@ -48,10 +52,10 @@ public static class PaidTime
     public static (DateTime In, DateTime Out, int BreakMinutes) Net(
         DateTime checkIn, DateTime checkOut,
         DateTime? shiftStart, DateTime? shiftEnd,
-        ClockPayRules rules, bool lateApproved, bool earlyLeaveApproved)
+        ClockPayRules rules, bool lateApproved, bool earlyLeaveApproved, DateTime? paidUntil = null)
     {
         var (pi, po) = Compute(checkIn, checkOut, shiftStart, shiftEnd,
-            rules.LateGraceMinutes, rules.EarlyLeaveGraceMinutes, lateApproved, earlyLeaveApproved);
+            rules.LateGraceMinutes, rules.EarlyLeaveGraceMinutes, lateApproved, earlyLeaveApproved, paidUntil);
 
         if (rules.RoundingMinutes > 0)
         {

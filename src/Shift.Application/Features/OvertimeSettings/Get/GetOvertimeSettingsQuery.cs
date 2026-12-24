@@ -24,5 +24,7 @@ public record OvertimeSettingsDto(
     decimal AutoBreakAfterHours,
     int AutoBreakMinutes,
     bool RequireOvertimeApproval,
-    bool PremiumOnlyAffectedHours
+    bool PremiumOnlyAffectedHours,
+    bool RequireLateLeaveApproval,
+    int LateLeaveGraceMinutes
 );

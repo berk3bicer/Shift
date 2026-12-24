@@ -835,11 +835,12 @@ export async function requestClock(branchId: string | null, note: string | null)
 }
 
 // Kod okutulmadan yapılan giriş/çıkışa karar; ret için neden zorunlu.
-export async function decideClockRequest(id: string, approve: boolean, note: string | null = null): Promise<void> {
+// change: geç çıkışa verilmiş karar sonradan çevriliyor.
+export async function decideClockRequest(id: string, approve: boolean, note: string | null = null, change = false): Promise<void> {
   const res = await fetch(`/api/proxy/api/timeclocks/${id}/request`, {
     method: "PATCH",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ approve, note }),
+    body: JSON.stringify({ approve, note, change }),
   });
   await ensureOk(res, "Karar kaydedilemedi");
 }
@@ -887,7 +888,7 @@ export async function removeClockScreen(id: string): Promise<void> {
 export async function scanClock(
   branchId: string,
   token: string,
-): Promise<{ action: "in" | "out"; at: string; isLate: boolean }> {
+): Promise<{ action: "in" | "out"; at: string; isLate: boolean; lateLeaveMinutes: number | null }> {
   const res = await fetch(`/api/proxy/api/timeclocks/scan`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
@@ -998,6 +999,8 @@ export async function updateOvertimeSettings(payload: {
   autoBreakMinutes: number;
   requireOvertimeApproval: boolean;
   premiumOnlyAffectedHours: boolean;
+  requireLateLeaveApproval: boolean;
+  lateLeaveGraceMinutes: number;
 }): Promise<void> {
   const res = await fetch(`/api/proxy/api/overtime-settings`, {
     method: "PUT",

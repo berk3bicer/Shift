@@ -2,6 +2,8 @@
 {
 	# Yönetim kapısı (2019) kapalı: aynı makinedeki başka bir program Caddy'nin ayarını değiştiremesin.
 	admin off
+	# Yeniden başlarken açık bağlantıları en çok bu kadar bekler.
+	grace_period 3s
 	servers {
 		# İsteği bilerek ağır ağır gönderip bağlantıları dolduranlar beklenmez. Gövde süresi, yavaş telefonda 15 MB fotoğrafa yeter.
 		timeouts {

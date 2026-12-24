@@ -41,6 +41,20 @@ SenderTR'de. Kurulumu `deploy/` altındaki iki betik yapar; 1–3. bölümler on
 uygulamadan biri cevap vermezse önceki sürüme döner. Veritabanı değişikliği geri alınmaz: gerekirse kopyası
 `/var/backups/shiftle` altındadır (14 gün durur).
 
+**Günlük kopya:** her gece 03.30'da aynı klasöre `gunluk-YILAYGÜN.dump` yazılır. Aynı diskte durur: yanlış silmeye karşı
+korur, disk bozulursa sunucu firmasının 50 GB'lık günlük yedeği gerekir. Alındı mı: `systemctl status shiftle-yedek`.
+Kopyaya dönmek o andan sonraki **bütün** kayıtları siler; önce 7. bölümdeki silme notunu oku. Sonra:
+
+```bash
+systemctl stop shiftle-api
+```
+```bash
+runuser -u postgres -- pg_restore --clean --if-exists --single-transaction -d shiftle /var/backups/shiftle/DOSYA.dump
+```
+```bash
+systemctl start shiftle-api
+```
+
 **Güvenlik güncellemeleri** kendiliğinden kurulur (Ubuntu, .NET, PostgreSQL, Caddy); gerekirse sunucu gece 04.30'da
 yeniden başlar. Node.js her yayında güncellenir. Uzun süre yayın yapılmazsa ayda bir:
 `bash /opt/shiftle/kod/deploy/kurulum.sh`.
@@ -143,11 +157,9 @@ durur; önce `select "Email", count(*) from "Users" group by 1 having count(*) >
   Yayın adresinde iki telefonda: simgeden aç, Giriş / Çıkış → "QR okut", izin ver, şubedeki ekranı okut.
 - `web/public/sw.js` değişince baştaki `CACHE` adı artırılmalı, yoksa telefonlar eski kayıtları kullanır.
 
-## 7. Karar bekleyenler (yayından önce)
+## 7. Metinler ve silme talepleri
 
-- `marketing/lib/legal.ts` boş: ad soyad, ilçe ve il, e-posta, telefon, sunucu firması. Şirket şart değil, veri sorumlusu
-  gerçek kişi olabilir (KVKK m.3). Hepsi dolunca KVKK metni ve kullanım koşullarındaki "taslak" notu kalkar, sayfa
-  altında İletişim bölümü görünür (5651 sayılı Kanun m.3).
+- KVKK metnindeki ad, iletişim ve sunucu firması `marketing/lib/legal.ts` dosyasındadır. Biri değişirse orada değiştir.
 - Metin sunucunun **ve** e-posta firmasının Türkiye'de olduğunu söylüyor. Biri yurt dışından seçilirse metin değişmeli.
 - Metin hesabın 30 gün içinde silineceğini söylüyor. Silme talebi gelince:
   - **İşletme:** `/yonetim` → İşletmeler → işletmeyi aç → **Süre ve ödeme** → Askıya al → adını yazıp **Kalıcı sil**. Bütün
@@ -160,7 +172,7 @@ durur; önce `select "Email", count(*) from "Users" group by 1 having count(*) >
 - Metinler ya da kutuların cümlesi değişince sürüm üç yerde artırılır: `KvkkText.cs`, `web/lib/kvkk.ts`,
   `marketing/lib/legal.ts`; `web/tests/rules.test.ts` dosyasına yeni sürümün satırı eklenir. Unutulursa panelin `kvkk:`
   testleri düşer. Kayıtlar `ConsentRecords` tablosunda (kim, ne zaman, sürüm, IP) durur. Metin değişince eski
-  kullanıcılara yeni metni gösteren ekran **yoktur**; metin ilk müşteriden önce kesinleşmeli.
+  kullanıcılara yeni metni gösteren ekran **yoktur**.
 - Aydınlatma metni için onay istenmez, yalnız okunduğu sorulur (Kurul'un 18.02.2026 tarihli 2026/347 sayılı ilke kararı).
   Kullanım koşulları ayrı kutudur. Telefon bildiriminin açık rızası bildirimi açarken alınır.
 

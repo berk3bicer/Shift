@@ -13,7 +13,7 @@ public record ListTimeClocksQuery(
     DateTime? To,
     bool WithOpen = false, // aralıktan önce açılıp çıkışı unutulmuş ya da karar bekleyen kayıtlar da gelsin
     bool WithRejected = false, // reddedilen girişler de gelsin (yalnız Puantaj ekranı)
-    bool PendingOnly = false // yalnız karar bekleyen kodsuz giriş-çıkışlar
+    bool PendingOnly = false // yalnız karar bekleyenler: kodsuz giriş-çıkış ve geç çıkış
 ) : IRequest<IReadOnlyList<TimeClockDto>>;
 
 // Listede dönen kayıt. Kullanıcı adını da içerir (yönetici görünümünde
@@ -51,5 +51,9 @@ public record TimeClockDto(
     bool CheckOutPending,
     string? RequestNote,
     bool Rejected,
-    string? RejectNote
+    string? RejectNote,
+    // Geç çıkış: planın bittiği an (null: kural işlemedi), karar (null: bekliyor) ve eklenmeme nedeni.
+    DateTime? LateLeaveFrom,
+    bool? LateLeaveApproved,
+    string? LateLeaveNote
 );

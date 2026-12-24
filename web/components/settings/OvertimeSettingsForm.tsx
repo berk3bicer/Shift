@@ -275,7 +275,7 @@ export default function OvertimeSettingsForm({
               </Card>
             </FormSection>
 
-            <FormSection title="Giriş-çıkış esnekliği" description="Geç kalma ve erken çıkma toleransı, QR ile giriş.">
+            <FormSection title="Giriş-çıkış esnekliği" description="Geç kalma, erken ve geç çıkma payı, QR ile giriş.">
               <Card>
                 <CardBody className="space-y-6">
                   <div className="grid gap-4 sm:grid-cols-2">
@@ -324,6 +324,52 @@ export default function OvertimeSettingsForm({
                     Tolerans aşılırsa gerçek giriş-çıkış saati esas alınır. Haberin olan bir gecikmeyi Puantaj sayfasından
                     tek tek onaylayıp kesintiyi kaldırabilirsin. Gerçek saat kayıtları hiçbir zaman değişmez.
                   </p>
+
+                  <div className="space-y-4 border-t border-line pt-6">
+                    <label className="flex cursor-pointer items-start gap-3">
+                      <Checkbox
+                        className="mt-0.5"
+                        checked={formData.requireLateLeaveApproval}
+                        onChange={(e) =>
+                          setFormData({
+                            ...formData,
+                            requireLateLeaveApproval: e.target.checked,
+                          })
+                        }
+                      />
+                      <span>
+                        <span className="block text-sm font-medium text-ink">Geç çıkış onaya düşsün</span>
+                        <span className="block text-[13px] text-muted">
+                          Vardiyası bittikten sonra kalan kişinin fazla süresi, yönetici onaylayana kadar ücrete girmez.
+                          Kapalıyken çıkış saatine kadar tamamı ödenir. İşletme sahibinin çıkışı onay beklemez.
+                        </span>
+                      </span>
+                    </label>
+                    {formData.requireLateLeaveApproval && (
+                      <div className="grid gap-4 pl-7 sm:grid-cols-2">
+                        <Field
+                          label="Geç çıkış payı"
+                          htmlFor="late-leave-grace"
+                          hint="Dakika. Vardiya bitiminden bu kadar geç çıkan kişi onaya düşmez, süresinin tamamı ödenir."
+                        >
+                          <Input
+                            id="late-leave-grace"
+                            type="number"
+                            min="0"
+                            max="120"
+                            step="1"
+                            value={formData.lateLeaveGraceMinutes}
+                            onChange={(e) =>
+                              setFormData({
+                                ...formData,
+                                lateLeaveGraceMinutes: num(e.target.value),
+                              })
+                            }
+                          />
+                        </Field>
+                      </div>
+                    )}
+                  </div>
 
                   <div className="grid gap-4 border-t border-line pt-6 sm:grid-cols-2">
                     <Field

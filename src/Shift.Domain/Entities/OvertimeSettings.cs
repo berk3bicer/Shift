@@ -63,6 +63,12 @@ public class OvertimeSettings : BaseEntity, ITenantEntity
     // 5 / 10 / 15). Tolerans uygulandıktan SONRA işler; gerçek saat kaydı değişmez.
     public int ClockRoundingMinutes { get; set; } = 0;
 
+    // ── Geç çıkış onayı ──
+    // Vardiya bitiminden bu kadar dakikadan fazla sonra yapılan çıkışta, vardiya sonrası süre
+    // yönetici onaylayana kadar ücrete girmez. Pay aşılmadıysa sürenin tamamı kendiliğinden sayılır.
+    public bool RequireLateLeaveApproval { get; set; } = true;
+    public int LateLeaveGraceMinutes { get; set; } = 15;
+
     // ── Otomatik mola düşme ──
     // Ücrete esas süre bu saati AŞARSA mola dakikası düşülür (İş Kanunu md. 68 ara dinlenme).
     // AutoBreakAfterHours = 0 → kapalı. Örn. 6 saat + 30 dk.

@@ -71,12 +71,18 @@ public class CorrectTimeClockHandler : IRequestHandler<CorrectTimeClockCommand>
             record.OriginalCheckOutTime = record.CheckOutTime;
         }
         // Giriş başka güne/vardiyaya taşındıysa vardiya eşleşmesi yenilenir.
+        var shiftId = record.ShiftId;
         await ClockTimes.MatchShiftAsync(_db, record, checkIn, ct);
+        // Çıkışı yönetici yazdıysa geç çıkış da karara bağlanmıştır. Çıkışa dokunmadıysa (form saniyeyi
+        // bilmez) karar yerinde kalır: girişi düzeltmek fazla süreyi onaylamak değildir.
+        var sameOut = record.CheckOutTime?.ToString("yyyy-MM-dd HH:mm") == checkOut?.ToString("yyyy-MM-dd HH:mm");
         // Unutulan çıkışı yönetici girdiyse kaynağı da odur.
         if (checkOut is null) record.CheckOutMethod = null;
         else if (record.CheckOutTime is null) record.CheckOutMethod = ClockMethod.Added;
         record.CheckInTime = checkIn;
         record.CheckOutTime = checkOut;
+        if (!sameOut) LateLeave.Clear(record);
+        else if (record.LateLeaveFrom is not null && record.ShiftId != shiftId) await LateLeave.CheckAsync(_db, record, ct);
         // Saati yönetici yazdı: kodsuz giriş ya da çıkış ayrıca onay beklemez.
         record.CheckInPending = record.CheckOutPending = false;
         record.CorrectedByUserId = _currentUser.GetUserId();

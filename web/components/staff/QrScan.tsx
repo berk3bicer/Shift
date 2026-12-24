@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { TriangleAlert } from "lucide-react";
 import { fetchMyPulse, scanClock } from "@/lib/api-client";
+import { waitingText } from "@/lib/clock-source";
 import { formatTime } from "@/lib/date";
 import type { MyPulseDto } from "@/lib/types";
 import { ButtonLink, Card, Spinner } from "@/components/ui";
@@ -12,7 +13,7 @@ import RollingClock from "@/components/timeclock/RollingClock";
 
 type State =
   | { kind: "working" }
-  | { kind: "done"; action: "in" | "out"; at: string; isLate: boolean }
+  | { kind: "done"; action: "in" | "out"; at: string; isLate: boolean; lateLeaveMinutes: number | null }
   | { kind: "error"; message: string };
 
 // Telefon kamerasıyla okutulan QR bu sayfayı açar: giriş/çıkışı tek adımda yapar.
@@ -29,7 +30,7 @@ export default function QrScan({ branchId, token }: { branchId: string | null; t
     started.current = true; // geliştirme modunda çift çalışmasın: ikinci istek "zaten açık kayıt" hatası verirdi
     scanClock(branchId, token)
       .then((r) => {
-        setState({ kind: "done", action: r.action, at: r.at, isLate: r.isLate });
+        setState({ kind: "done", action: r.action, at: r.at, isLate: r.isLate, lateLeaveMinutes: r.lateLeaveMinutes });
         if (r.action === "out") fetchMyPulse().then(setPulse).catch(() => {}); // soru gelmese de çıkış yapıldı
       })
       .catch((err) =>
@@ -50,6 +51,7 @@ export default function QrScan({ branchId, token }: { branchId: string | null; t
             <h1 className="mt-4 text-title">{state.action === "in" ? "Giriş yapıldı" : "Çıkış yapıldı"}</h1>
             <RollingClock time={formatTime(state.at)} className="text-[4.5rem]" />
             <p className="text-sm text-latte">{state.isLate ? "Geç giriş olarak kaydedildi." : state.action === "in" ? "İyi çalışmalar." : "Eline sağlık."}</p>
+            {state.lateLeaveMinutes != null && <p className="mt-1 text-balance text-sm text-accent-soft">{waitingText(state.lateLeaveMinutes)}.</p>}
           </div>
           <div className="p-4">
             <ButtonLink href="/" variant="secondary" size="lg" fullWidth>

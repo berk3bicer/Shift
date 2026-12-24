@@ -2,6 +2,7 @@ import { Building2 } from "lucide-react";
 import { EmptyState } from "@/components/ui";
 import { getBranches, getMe, getShifts, getTimeOffRequests, getOpenNotes, getShiftNotes, getStaff, getPositions, getPendingAvailabilities, getPendingShiftSwaps, getPendingShiftTrades, getOpenCovers, getChecklistRuns, getPublishReminder, getPulseWeek, getSetupGuide, getDaySummary, getTasks, getApprovedTimeOff, getClockRequests, getDocumentBoard } from "@/lib/api-server";
 import { selectBranch } from "@/lib/branch";
+import { lateLeaveMinutes } from "@/lib/clock-source";
 import { addDaysIso, mondayOf, nowWallClock, rangeForWeek, todayIso } from "@/lib/date";
 import { Permission } from "@/lib/permissions";
 import { can, isOwner } from "@/lib/roles";
@@ -93,7 +94,7 @@ export default async function DashboardPage() {
       covers={covers}
       noShows={summary?.notClockedIn ?? []}
       noClockOut={summary?.notClockedOut ?? []}
-      clockRequests={clockRequests.filter((c) => staff.some((s) => s.id === c.userId && s.canDecide)).map((c) => c.userFullName ?? "")}
+      clockRequests={clockRequests.filter((c) => staff.some((s) => s.id === c.userId && s.canDecide)).map((c) => ({ name: c.userFullName ?? "", late: c.checkInPending || c.checkOutPending ? null : lateLeaveMinutes(c) }))}
       documents={documents?.people.flatMap((p) => p.documents
         .filter((d) => d.state === DocumentState.Expired || d.state === DocumentState.Expiring)
         .map((d) => `${p.name}: ${documents.types.find((t) => t.id === d.typeId)?.name ?? "belge"}`)) ?? []}

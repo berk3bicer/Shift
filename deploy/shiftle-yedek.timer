@@ -1,0 +1,10 @@
+[Unit]
+Description=Her gece 03.30'da veritabanı kopyası
+
+[Timer]
+OnCalendar=*-*-* 03:30
+# O saatte sunucu kapalıysa açılınca alınır.
+Persistent=true
+
+[Install]
+WantedBy=timers.target

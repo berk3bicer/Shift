@@ -73,7 +73,8 @@ public class OvertimeCalculator : IOvertimeCalculator
                 CheckOut = tc.CheckOutTime!.Value,
                 tc.ShiftId,
                 tc.LateApproved,
-                tc.EarlyLeaveApproved
+                tc.EarlyLeaveApproved,
+                PaidUntil = tc.LateLeaveApproved == true ? null : tc.LateLeaveFrom
             })
             .ToListAsync(ct);
 
@@ -95,7 +96,7 @@ public class OvertimeCalculator : IOvertimeCalculator
                 (shiftStart, shiftEnd) = (t.Item1, t.Item2);
             var (paidIn, paidOut, _) = PaidTime.Net(
                 r.CheckInTime, r.CheckOut, shiftStart, shiftEnd,
-                noBreakRules, r.LateApproved, r.EarlyLeaveApproved);
+                noBreakRules, r.LateApproved, r.EarlyLeaveApproved, r.PaidUntil);
             return (In: paidIn, Out: paidOut);
         }).ToList();
         var breaks = PaidTime.DailyBreaks(paidRaw.Select(x => (userId, x.In, x.Out)).ToList(), rules);

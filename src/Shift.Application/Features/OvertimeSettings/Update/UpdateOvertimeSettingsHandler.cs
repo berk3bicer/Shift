@@ -48,6 +48,8 @@ public class UpdateOvertimeSettingsHandler
         settings.AutoBreakMinutes = request.AutoBreakMinutes;
         settings.RequireOvertimeApproval = request.RequireOvertimeApproval;
         settings.PremiumOnlyAffectedHours = request.PremiumOnlyAffectedHours;
+        settings.RequireLateLeaveApproval = request.RequireLateLeaveApproval;
+        settings.LateLeaveGraceMinutes = request.LateLeaveGraceMinutes;
 
         if (!isNew)
             settings.UpdatedAt = DateTime.UtcNow;
@@ -69,6 +71,8 @@ public class UpdateOvertimeSettingsHandler
             settings.AutoBreakAfterHours,
             settings.AutoBreakMinutes,
             settings.RequireOvertimeApproval,
-            settings.PremiumOnlyAffectedHours);
+            settings.PremiumOnlyAffectedHours,
+            settings.RequireLateLeaveApproval,
+            settings.LateLeaveGraceMinutes);
     }
 }

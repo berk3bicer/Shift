@@ -4,30 +4,46 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Check, Hourglass, LogIn, LogOut, Pencil } from "lucide-react";
 import { ApiClientError, decideClockRequest } from "@/lib/api-client";
-import { againstShift } from "@/lib/clock-source";
+import { againstShift, isLateLeavePending, lateLeaveMinutes } from "@/lib/clock-source";
 import { cn } from "@/lib/cn";
 import { formatDayShort, formatTime, todayIso } from "@/lib/date";
+import { formatDuration } from "@/lib/format";
 import type { TimeClockDto } from "@/lib/types";
 import { Alert, Avatar, Badge, Button, Card, CardHeader, Field, Modal, ModalBody, ModalFooter, Textarea } from "@/components/ui";
 
-type Side = { leaving: boolean; at: string; planned: string | null };
+type Side = { leaving: boolean; at: string; planned: string | null; noCode: boolean };
+
+const isCodeless = (c: TimeClockDto) => c.checkInPending || c.checkOutPending;
 
 // Karar bekleyen saatler: giriş, çıkış ya da ikisi birden.
 function sides(c: TimeClockDto): Side[] {
   const list: Side[] = [];
-  if (c.checkInPending) list.push({ leaving: false, at: c.checkInTime, planned: c.scheduledStart });
-  if (c.checkOutPending && c.checkOutTime) list.push({ leaving: true, at: c.checkOutTime, planned: c.scheduledEnd });
+  if (c.checkInPending) list.push({ leaving: false, at: c.checkInTime, planned: c.scheduledStart, noCode: true });
+  if ((c.checkOutPending || isLateLeavePending(c)) && c.checkOutTime) list.push({ leaving: true, at: c.checkOutTime, planned: c.lateLeaveFrom ?? c.scheduledEnd, noCode: c.checkOutPending });
   return list;
 }
 
 const what = (c: TimeClockDto) => sides(c).map((s) => `${formatTime(s.at)} ${s.leaving ? "çıkışı" : "girişi"}`).join(" ve ");
 // Girişi onaylanan kaydın sonradan çıkışı da onaya düşebilir: o yeni bir istektir.
-const keyOf = (c: TimeClockDto) => `${c.id}-${c.checkInPending}-${c.checkOutPending}`;
+const keyOf = (c: TimeClockDto) => `${c.id}-${c.checkInPending}-${c.checkOutPending}-${isLateLeavePending(c)}`;
+
+// Kodsuz girişin reddi kaydı saydırmaz; geç çıkışın reddi yalnız vardiya sonrası süreyi ücretin dışında bırakır.
+function outcome(c: TimeClockDto, rejected: boolean): string {
+  if (rejected && c.checkInPending) return `${what(c)} reddedildi`;
+  const extra = isLateLeavePending(c) ? `${formatDuration(lateLeaveMinutes(c)!)} ${rejected ? "ücrete eklenmedi" : "ücrete eklendi"}` : null;
+  return [isCodeless(c) && `${what(c)} onaylandı`, extra].filter(Boolean).join(", ");
+}
+
+function describe(requests: TimeClockDto[]): string {
+  const late = requests.some(isLateLeavePending);
+  if (!late) return "Kod okutulmadan yapılan giriş ve çıkışlar. Karar verene kadar dönem kapanmaz.";
+  return `${requests.some(isCodeless) ? "Kod okutulmadan yapılan giriş-çıkışlar ve geç çıkışlar." : "Vardiyasından geç çıkanlar."} Vardiya sonrası süre onaylayana kadar ücrete girmez, dönem de kapanmaz.`;
+}
 
 type Settled = { clock: TimeClockDto; rejected: boolean; step: "told" | "closing" | "gone" };
 
-// Kod okutulmadan yapılan giriş ve çıkışlar: onayla, saati düzelt ya da (giriş için) reddet.
-// Karar verilene kadar saatler sayılır ama bordro dönemi kapanmaz. Sonuçlanan satır ne olduğunu
+// Kod okutulmadan yapılan giriş-çıkışlar ve geç çıkışlar: onayla, saati düzelt ya da reddet.
+// Karar verilene kadar bordro dönemi kapanmaz; kodsuz kaydın saati sayılır, geç çıkışın fazlası sayılmaz. Sonuçlanan satır ne olduğunu
 // söyler, sonra kapanır; son satır da kapanınca kart kalkar.
 export default function ClockRequests({ requests, onCorrect }: { requests: TimeClockDto[]; onCorrect: (c: TimeClockDto) => void }) {
   const router = useRouter();
@@ -74,7 +90,7 @@ export default function ClockRequests({ requests, onCorrect }: { requests: TimeC
             {waiting.length > 0 && <Badge tone="warning" className="tabular-nums">{waiting.length}</Badge>}
           </span>
         }
-        description="Kod okutulmadan yapılan giriş ve çıkışlar. Karar verene kadar dönem kapanmaz."
+        description={describe(rows)}
       />
       {error && <Alert tone="danger" className="mx-5 mt-4" onDismiss={() => setError(null)}>{error}</Alert>}
       <ul className="divide-y divide-line">
@@ -102,7 +118,7 @@ function Told({ clock, rejected }: { clock: TimeClockDto; rejected: boolean }) {
       <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.25" strokeLinecap="round" strokeLinejoin="round" className="size-5 shrink-0">
         <path pathLength="1" className="ui-draw" d={rejected ? "M7 7l10 10M17 7L7 17" : "M5 12.5l4.5 4.5L19 7.5"} />
       </svg>
-      {clock.userFullName}, {what(clock)} {rejected ? "reddedildi" : "onaylandı"}
+      {clock.userFullName}, {outcome(clock, rejected)}
     </p>
   );
 }
@@ -143,7 +159,7 @@ function Request({ clock, busy, locked, onApprove, onCorrect, onReject }: {
               <p className="text-title leading-6 tabular-nums text-ink">
                 {formatTime(s.at)} <span className="text-sm font-medium text-ink-soft">{s.leaving ? "çıkış" : "giriş"}</span>
               </p>
-              <p className="text-[13px] tabular-nums text-muted">{againstShift(s.at, s.planned, s.leaving)}</p>
+              <p className="text-balance text-[13px] tabular-nums text-muted">{s.noCode && "Kod okutulmadı, "}{againstShift(s.at, s.planned, s.leaving)}</p>
             </div>
           </div>
         ))}
@@ -155,7 +171,7 @@ function Request({ clock, busy, locked, onApprove, onCorrect, onReject }: {
         <Button type="button" variant="secondary" leftIcon={<Pencil />} disabled={locked} onClick={onCorrect}>
           Saati düzelt
         </Button>
-        {clock.checkInPending && (
+        {(clock.checkInPending || isLateLeavePending(clock)) && (
           <Button type="button" variant="ghost" disabled={locked} onClick={onReject}>
             Reddet
           </Button>
@@ -165,7 +181,8 @@ function Request({ clock, busy, locked, onApprove, onCorrect, onReject }: {
   );
 }
 
-function RejectModal({ clock, onClose, onRejected }: { clock: TimeClockDto; onClose: () => void; onRejected: () => void }) {
+// change: karar verilmiş geç çıkış tablodan çevriliyor.
+export function RejectModal({ clock, change = false, onClose, onRejected }: { clock: TimeClockDto; change?: boolean; onClose: () => void; onRejected: () => void }) {
   const [note, setNote] = useState("");
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -179,7 +196,7 @@ function RejectModal({ clock, onClose, onRejected }: { clock: TimeClockDto; onCl
     setError(null);
     setSaving(true);
     try {
-      await decideClockRequest(clock.id, false, note.trim());
+      await decideClockRequest(clock.id, false, note.trim(), change);
       onClose();
       onRejected();
     } catch (err) {
@@ -188,10 +205,13 @@ function RejectModal({ clock, onClose, onRejected }: { clock: TimeClockDto; onCl
     }
   }
 
+  const extra = clock.checkInPending ? null : lateLeaveMinutes(clock);
   return (
     <Modal
-      title="Giriş reddedilsin mi?"
-      description={`${clock.userFullName}, ${formatDayShort(clock.checkInTime)} ${formatTime(clock.checkInTime)}. Bu kayıt saatlerine sayılmaz. Geldi ama saat yanlışsa reddetme, saati düzelt.`}
+      title={extra === null ? "Giriş reddedilsin mi?" : `${formatDuration(extra)} ücrete eklenmesin mi?`}
+      description={extra === null
+        ? `${clock.userFullName}, ${formatDayShort(clock.checkInTime)} ${formatTime(clock.checkInTime)}. Bu kayıt saatlerine sayılmaz. Geldi ama saat yanlışsa reddetme, saati düzelt.`
+        : `${clock.userFullName}, ${formatDayShort(clock.checkInTime)}. Ücreti vardiya bitimine kadar hesaplanır, gerçek çıkış saati Puantaj'da kalır. Bu sürede çalıştıysa reddetme, onayla.`}
       onClose={onClose}
       dismissible={!saving}
     >
@@ -199,7 +219,7 @@ function RejectModal({ clock, onClose, onRejected }: { clock: TimeClockDto; onCl
         <ModalBody>
           {error && <Alert tone="danger" onDismiss={() => setError(null)}>{error}</Alert>}
           <Field label="Neden" htmlFor="reject-note" hint="Kişiye bildirimle gider.">
-            <Textarea id="reject-note" value={note} onChange={(e) => setNote(e.target.value)} maxLength={300} placeholder="Örn. o saatte şubede değildi" required data-autofocus />
+            <Textarea id="reject-note" value={note} onChange={(e) => setNote(e.target.value)} maxLength={300} placeholder={extra === null ? "Örn. o saatte şubede değildi" : "Örn. vardiyası bitti, arkadaşını bekledi"} required data-autofocus />
           </Field>
         </ModalBody>
         <ModalFooter>

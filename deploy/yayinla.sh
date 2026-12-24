@@ -96,7 +96,7 @@ main() {
     exit 1
   fi
 
-  # Caddy'nin yönetim kapısı kapalı olduğu için ayar yeniden başlatarak alınır (bir saniyeden kısa).
+  # Caddy'nin yönetim kapısı kapalı olduğu için ayar yeniden başlatarak alınır (birkaç saniye).
   if ! cmp -s "$release/deploy/Caddyfile" /etc/caddy/Caddyfile; then
     caddy validate --adapter caddyfile --config "$release/deploy/Caddyfile"
     cp /etc/caddy/Caddyfile /etc/caddy/Caddyfile.onceki
@@ -108,6 +108,11 @@ main() {
       exit 1
     fi
   fi
+
+  # Veritabanının günlük kopyası (servis dosyası switch_to ile kuruldu).
+  install -m 644 "$release/deploy/shiftle-yedek.timer" /etc/systemd/system/
+  systemctl daemon-reload
+  systemctl enable --quiet --now shiftle-yedek.timer
 
   # Yalnız çalışan ve bir önceki sürüm kalır.
   find /opt/shiftle/surumler -mindepth 1 -maxdepth 1 ! -path "$release" ! -path "${previous:-$release}" -exec rm -rf {} +

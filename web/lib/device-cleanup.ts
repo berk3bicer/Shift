@@ -1,4 +1,4 @@
-import { disablePush, syncPush } from "./push-client";
+import { disablePush, setBadge, syncPush } from "./push-client";
 
 // Ortak cihaz (kafedeki tablet, ödünç telefon): önceki kişinin sayfaları ve bildirimleri kalmasın.
 
@@ -21,7 +21,10 @@ function atMost(ms: number, work: Promise<unknown>): Promise<unknown> {
 
 // Çıkıştan ÖNCE: aboneliği silmek oturum ister.
 export const beforeLogout = () => atMost(3000, disablePush());
-export const afterLogout = () => atMost(3000, clearCachedPages());
+export const afterLogout = () => {
+  setBadge(0);
+  return atMost(3000, clearCachedPages());
+};
 
 // Girişten sonra: oturumu kendiliğinden bitmiş önceki kişinin sayfaları silinir, cihazda açık
 // kalmış bildirim aboneliği artık bu kişiye bağlanır (yoksa başkasının bildirimleri gelirdi).

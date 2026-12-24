@@ -1,14 +1,16 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { ListChecks } from "lucide-react";
-import { moveTask } from "@/lib/api-client";
+import { Camera, ListChecks, MessageSquareText } from "lucide-react";
+import { moveTask, uploadPhoto } from "@/lib/api-client";
 import { CATEGORY_LABEL } from "@/lib/taskMeta";
 import { TASK_PRIORITY, TASK_STATUS, metaOr } from "@/lib/status";
 import { useReveal } from "@/lib/use-reveal";
 import { Alert, Badge, Button, Card, EmptyState, type ButtonVariant } from "@/components/ui";
 import TaskDue from "@/components/tasks/TaskDue";
+import TaskReply from "@/components/tasks/TaskReply";
+import TaskReplyModal from "@/components/staff/TaskReplyModal";
 import type { TaskItemDto } from "@/lib/types";
 
 // Personel "Görevlerim" — GET /tasks/mine (kendine ya da pozisyonuna atanmış). Move ucu (POST /tasks/{id}/move)
@@ -26,6 +28,30 @@ export default function StaffTasks({ initialTasks }: { initialTasks: TaskItemDto
   const [busyId, setBusyId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const errorRef = useReveal(error);
+  const fileRef = useRef<HTMLInputElement>(null);
+  const [photoFor, setPhotoFor] = useState<TaskItemDto | null>(null);
+  const [replyFor, setReplyFor] = useState<TaskItemDto | null>(null);
+
+  function pickPhoto(task: TaskItemDto) {
+    setPhotoFor(task);
+    fileRef.current?.click();
+  }
+
+  // Fotoğraf isteyen görevde fotoğraf son adımdır: yüklenince görev de tamamlanır.
+  async function addPhoto(file: File) {
+    if (!photoFor) return;
+    setBusyId(photoFor.id);
+    setError(null);
+    try {
+      URL.revokeObjectURL(await uploadPhoto(file, "task", photoFor.id));
+      if (photoFor.status === 1 && photoFor.requiresPhoto) await moveTask(photoFor.id, 2);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Fotoğraf yüklenemedi.");
+    } finally {
+      setBusyId(null);
+      router.refresh();
+    }
+  }
 
   async function advance(task: TaskItemDto) {
     const next = NEXT[task.status];
@@ -56,10 +82,22 @@ export default function StaffTasks({ initialTasks }: { initialTasks: TaskItemDto
   return (
     <div className="space-y-3">
       {error && <Alert ref={errorRef} tone="danger">{error}</Alert>}
+      <input
+        ref={fileRef}
+        type="file"
+        accept="image/*"
+        hidden
+        onChange={(e) => {
+          const file = e.target.files?.[0];
+          e.target.value = "";
+          if (file) void addPhoto(file);
+        }}
+      />
       <ul className="space-y-3">
         {initialTasks.map((t) => {
           const next = NEXT[t.status];
           const done = t.status === 2;
+          const needsPhoto = t.requiresPhoto && !t.photoUrl;
           const pr = metaOr(TASK_PRIORITY, t.priority);
           const st = metaOr(TASK_STATUS, t.status);
           return (
@@ -81,8 +119,20 @@ export default function StaffTasks({ initialTasks }: { initialTasks: TaskItemDto
                     {st.label}
                   </Badge>
                   <TaskDue task={t} />
+                  {needsPhoto && !done && <Badge tone="warning">Fotoğraf isteniyor</Badge>}
                 </div>
-                {next && (
+                {t.photoUrl && (
+                  <a href={t.photoUrl} target="_blank" rel="noopener noreferrer" className="block">
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img src={t.photoUrl} alt={`${t.title}: eklenen fotoğraf`} className="h-36 w-full rounded-lg border border-line object-cover" />
+                  </a>
+                )}
+                <TaskReply task={t} />
+                {t.status === 1 && needsPhoto ? (
+                  <Button type="button" variant="success" size="lg" fullWidth leftIcon={<Camera />} loading={busyId === t.id} onClick={() => pickPhoto(t)}>
+                    Fotoğraf ekle ve tamamla
+                  </Button>
+                ) : next && (
                   <Button
                     type="button"
                     variant={next.variant}
@@ -94,11 +144,34 @@ export default function StaffTasks({ initialTasks }: { initialTasks: TaskItemDto
                     {next.label}
                   </Button>
                 )}
+                {t.status > 0 && (
+                  <div className="-mb-2 flex flex-wrap gap-1">
+                    {!(t.status === 1 && needsPhoto) && (
+                      <Button type="button" variant="ghost" size="lg" className="flex-1 px-2!" leftIcon={<Camera />} disabled={busyId !== null} onClick={() => pickPhoto(t)}>
+                        {t.photoUrl ? "Fotoğrafı değiştir" : "Fotoğraf ekle"}
+                      </Button>
+                    )}
+                    <Button type="button" variant="ghost" size="lg" className="flex-1 px-2!" leftIcon={<MessageSquareText />} disabled={busyId !== null} onClick={() => setReplyFor(t)}>
+                      {t.reply ? "Cevabı düzenle" : "Cevap yaz"}
+                    </Button>
+                  </div>
+                )}
               </Card>
             </li>
           );
         })}
       </ul>
+      {replyFor && (
+        <TaskReplyModal
+          task={replyFor}
+          canComplete={replyFor.status === 1 && !(replyFor.requiresPhoto && !replyFor.photoUrl)}
+          onClose={() => setReplyFor(null)}
+          onSaved={() => {
+            setReplyFor(null);
+            router.refresh();
+          }}
+        />
+      )}
     </div>
   );
 }

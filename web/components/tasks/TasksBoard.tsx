@@ -2,16 +2,18 @@
 
 import { useState } from "react";
 import type { TaskItemDto, BranchDto, PositionDto, StaffDto } from "@/lib/types";
-import { moveTask, createTask, deleteTask, uploadPhoto } from "@/lib/api-client";
+import { moveTask, createTask, deleteDoneTasks, deleteTask, uploadPhoto } from "@/lib/api-client";
 import { Plus, Trash2, GripVertical, Camera, ArrowRight, ListTodo } from "lucide-react";
 import { useRouter } from "next/navigation";
 import {
   Alert, Avatar, Badge, Button, IconButton, Input, Modal, ModalBody, ModalFooter,
-  EmptyState, PageHeader, SegmentedControl, Select, Spinner, Textarea, Field, useConfirm,
+  EmptyState, PageHeader, SegmentedControl, Select, Checkbox, Spinner, Textarea, Field, useConfirm,
 } from "@/components/ui";
 import { TASK_PRIORITY, TASK_STATUS, metaOr } from "@/lib/status";
 import { CATEGORY_LABEL } from "@/lib/taskMeta";
+import DoneTaskPicker from "./DoneTaskPicker";
 import TaskDue from "./TaskDue";
+import TaskReply from "./TaskReply";
 import { useDropQuery } from "@/lib/useDropQuery";
 
 const errMsg = (e: unknown) => (e instanceof Error ? e.message : "");
@@ -50,6 +52,7 @@ export default function TasksBoard({
   const [draggingId, setDraggingId] = useState<string | null>(null);
   const [overCol, setOverCol] = useState<number | null>(null);
   const [landedId, setLandedId] = useState<string | null>(null);
+  const [picking, setPicking] = useState(false); // tamamlananlardan silinecekler seçiliyor
   const [shownCol, setShownCol] = useState(0); // dar ekranda sütunlar yan yana sığmaz, biri görünür
 
   const handleDragStart = (e: React.DragEvent, taskId: string) => {
@@ -129,6 +132,29 @@ export default function TasksBoard({
     }
   };
 
+  const handleDeleteDone = async (ids: string[]) => {
+    const one = ids.length === 1;
+    const ok = await confirm({
+      title: `${ids.length} görev silinsin mi?`,
+      description: `${one ? "Görev" : "Görevler"}, fotoğrafları ve cevaplarıyla birlikte kalıcı olarak silinir. Geri alınamaz.`,
+      confirmLabel: `${ids.length} görevi sil`,
+      tone: "danger",
+    });
+    if (!ok) return;
+
+    const gone = new Set(ids);
+    const previousTasks = tasks;
+    setTasks((prev) => prev.filter((t) => !gone.has(t.id)));
+    setPicking(false);
+    try {
+      await deleteDoneTasks(branch.id, ids);
+      router.refresh();
+    } catch (err) {
+      setTasks(previousTasks); // rollback
+      setError(errMsg(err) || "Görevler silinirken hata oluştu.");
+    }
+  };
+
   const handlePhotoUpload = async (taskId: string, e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
@@ -154,6 +180,7 @@ export default function TasksBoard({
   const [assigneeType, setAssigneeType] = useState<"none" | "user" | "position">("none");
   const [assigneeId, setAssigneeId] = useState<string>("");
   const [dueDate, setDueDate] = useState("");
+  const [requiresPhoto, setRequiresPhoto] = useState(false);
 
   // Oluşturma da taşıma/silme ile AYNI optimistic desen (tutarlılık): kart geçici id ile
   // ANINDA "Yapılacak"a düşer, createTask dönen gerçek id ile değiştirilir, hata olursa
@@ -171,6 +198,7 @@ export default function TasksBoard({
       assignedUserId: assigneeType === "user" ? assigneeId : null,
       assignedPositionId: assigneeType === "position" ? assigneeId : null,
       dueDate: dueDate || null,
+      requiresPhoto,
     };
     const tempId = `temp-${Date.now()}`;
     const optimisticTask: TaskItemDto = {
@@ -199,6 +227,7 @@ export default function TasksBoard({
       setAssigneeType("none");
       setAssigneeId("");
       setDueDate("");
+      setRequiresPhoto(false);
       router.refresh();
     } catch (err) {
       setTasks((prev) => prev.filter((t) => t.id !== tempId)); // rollback — hayalet kart kalmasın
@@ -263,6 +292,8 @@ export default function TasksBoard({
         <div className="grid gap-4 lg:grid-cols-3">
           {columns.map((col) => {
             const colTasks = tasks.filter((t) => t.status === col.id);
+            const canPick = col.id === 2 && colTasks.length > 0;
+            const isPicking = canPick && picking;
             return (
               <section
                 key={col.id}
@@ -275,15 +306,22 @@ export default function TasksBoard({
                 }}
                 onDrop={(e) => handleDrop(e, col.id)}
               >
-                <div className="flex items-center gap-2 px-2 pb-2.5 pt-1.5 max-lg:sr-only">
-                  <span aria-hidden="true" className={`size-2 rounded-full ${dotColor[col.tone] ?? "bg-faint"}`} />
-                  <h2 className="text-sm font-semibold text-ink">{col.label}</h2>
-                  <span className="text-[13px] tabular-nums text-muted">
+                <div className={`flex items-center gap-2 px-2 pb-2.5 pt-1.5 ${canPick && !isPicking ? "max-lg:p-0 max-lg:pb-1" : "max-lg:sr-only"}`}>
+                  <span aria-hidden="true" className={`size-2 rounded-full max-lg:hidden ${dotColor[col.tone] ?? "bg-faint"}`} />
+                  <h2 className="text-sm font-semibold text-ink max-lg:sr-only">{col.label}</h2>
+                  <span className="text-[13px] tabular-nums text-muted max-lg:sr-only">
                     {colTasks.length}
                   </span>
+                  {canPick && !isPicking && (
+                    <Button type="button" variant="ghost" size="sm" className="-my-2 ml-auto max-lg:my-0" leftIcon={<Trash2 />} onClick={() => setPicking(true)}>
+                      Toplu sil
+                    </Button>
+                  )}
                 </div>
 
-                <div className="space-y-2 max-lg:space-y-2.5">
+                {isPicking && <DoneTaskPicker tasks={colTasks} onCancel={() => setPicking(false)} onDelete={handleDeleteDone} />}
+
+                <div className={`space-y-2 max-lg:space-y-2.5 ${isPicking ? "hidden" : ""}`}>
                   {colTasks.map((task) => {
                     const prio = metaOr(TASK_PRIORITY, task.priority);
                     const isDone = task.status === 2;
@@ -315,16 +353,22 @@ export default function TasksBoard({
                           <Badge tone={prio.tone} quiet={task.priority < 2}>{prio.label}</Badge>
                           <span className="text-xs text-muted">{CATEGORY_LABEL[task.category] ?? ""}</span>
                           <TaskDue task={task} />
+                          {task.requiresPhoto && !task.photoUrl && !isDone && <span className="text-xs text-muted">Fotoğraf isteniyor</span>}
                         </div>
 
                         {task.photoUrl && (
-                          // eslint-disable-next-line @next/next/no-img-element
-                          <img
-                            src={task.photoUrl}
-                            alt="Görev kanıtı"
-                            className="mt-3 h-24 w-full rounded-md border border-line object-cover"
-                          />
+                          <a href={task.photoUrl} target="_blank" rel="noopener noreferrer" draggable={false} className="mt-3 block">
+                            {/* eslint-disable-next-line @next/next/no-img-element */}
+                            <img
+                              src={task.photoUrl}
+                              alt={`${task.title}: eklenen fotoğraf`}
+                              draggable={false}
+                              className="h-24 w-full rounded-md border border-line object-cover"
+                            />
+                          </a>
                         )}
+
+                        <TaskReply task={task} className="mt-3" />
 
                         <div className="mt-1.5 flex items-center justify-between gap-2">
                           <div className="flex min-w-0 items-center gap-1.5 text-xs text-muted">
@@ -515,6 +559,14 @@ export default function TasksBoard({
                   </Select>
                 </Field>
               )}
+
+              <label className="flex cursor-pointer items-start gap-3">
+                <Checkbox className="mt-0.5" checked={requiresPhoto} onChange={(e) => setRequiresPhoto(e.target.checked)} />
+                <span className="text-sm text-ink">
+                  Fotoğraf iste
+                  <span className="block text-[13px] text-muted">Fotoğraf eklenmeden tamamlanamaz. Seçmezsen fotoğraf isteğe bağlı kalır.</span>
+                </span>
+              </label>
             </ModalBody>
             <ModalFooter>
               <Button type="button" variant="secondary" onClick={() => setIsModalOpen(false)}>

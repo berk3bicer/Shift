@@ -286,6 +286,16 @@ export async function moveTask(id: string, newStatus: number): Promise<void> {
   await ensureOk(res, "Taşınamadı");
 }
 
+// Boş metin cevabı siler.
+export async function replyTask(id: string, text: string): Promise<void> {
+  const res = await fetch(`/api/proxy/api/tasks/${id}/reply`, {
+    method: "PUT",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ text }),
+  });
+  await ensureOk(res, "Cevap kaydedilemedi");
+}
+
 export async function createTask(payload: {
   branchId: string;
   title: string;
@@ -296,6 +306,7 @@ export async function createTask(payload: {
   assignedPositionId: string | null;
   dueDate: string | null; // yyyy-mm-dd
   noteId?: string; // vardiya defterindeki nottan açıldıysa
+  requiresPhoto?: boolean; // fotoğrafsız tamamlanamaz
 }): Promise<{ taskId: string }> {
   const res = await fetch(`/api/proxy/api/tasks`, {
     method: "POST",
@@ -309,6 +320,16 @@ export async function createTask(payload: {
 
 export async function deleteTask(id: string): Promise<void> {
   const res = await fetch(`/api/proxy/api/tasks/${id}`, { method: "DELETE" });
+  await ensureOk(res, "Silinemedi");
+}
+
+// Yalnız tamamlanmış olanlar silinir.
+export async function deleteDoneTasks(branchId: string, ids: string[]): Promise<void> {
+  const res = await fetch(`/api/proxy/api/tasks/delete-done`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ branchId, ids }),
+  });
   await ensureOk(res, "Silinemedi");
 }
 
@@ -639,6 +660,16 @@ export async function updatePublishReminder(days: number): Promise<void> {
 export async function markNotificationAsRead(id: string): Promise<void> {
   const res = await fetch(`/api/proxy/api/notifications/${id}/read`, { method: "POST" });
   await ensureOk(res, "Bildirim okundu işaretlenemedi");
+}
+
+// upTo: ekranda görünen en yeni bildirimin anı; o sırada düşen yeni bildirim okunmuş sayılmaz.
+export async function markAllNotificationsAsRead(upTo: string): Promise<void> {
+  const res = await fetch(`/api/proxy/api/notifications/read-all`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ upTo }),
+  });
+  await ensureOk(res, "Bildirimler okundu işaretlenemedi");
 }
 
 // Zilin canlı tazelenmesi için client-side çekim (layout server prop'u yalnız ilk

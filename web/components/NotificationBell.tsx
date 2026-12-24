@@ -1,11 +1,12 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { useRouter } from "next/navigation";
 import {
   Bell,
   BellOff,
   CalendarDays,
+  CheckCheck,
   CircleCheck,
   Clock,
   ClipboardCheck,
@@ -21,12 +22,16 @@ import {
   Repeat,
   type LucideIcon, FileClock, GraduationCap, HandCoins, HeartHandshake, Thermometer } from "lucide-react";
 import type { NotificationDto } from "@/lib/types";
-import { markNotificationAsRead, fetchNotifications } from "@/lib/api-client";
+import { markAllNotificationsAsRead, markNotificationAsRead, fetchNotifications } from "@/lib/api-client";
+import { NEWS_EVENT } from "@/components/shell/RefreshOnReturn";
+import { Button } from "@/components/ui/Button";
 import { cn } from "@/lib/cn";
 import { notificationTarget } from "@/lib/notification-target";
 import type { Access } from "@/lib/roles";
 import { MARKETING_URL } from "@/lib/config";
-import { clearDelivered, disablePush, enablePush, syncPush, type PushState } from "@/lib/push-client";
+import {
+  clearDelivered, disablePush, enablePush, phoneRings, pushState as readPushState, setBadge, snoozePush, subscribePushState, syncPush, type PushState,
+} from "@/lib/push-client";
 import { isSoundEnabled, playNotificationSound, setSoundEnabled, unlockNotificationSound } from "@/lib/notification-sound";
 
 // Zili canlı tutan poll aralığı. SignalR/websocket bu turun kapsamı değil (#13 gap);
@@ -118,16 +123,17 @@ export default function NotificationBell({
   const rootRef = useRef<HTMLDivElement>(null);
   // Yalnız açılır panelde kullanılır (SSR'da render edilmez) → lazy init hydration riski yok.
   const [soundOn, setSoundOn] = useState(() => isSoundEnabled());
-  const [pushState, setPushState] = useState<PushState>("unsupported");
+  const pushState = useSyncExternalStore<PushState>(subscribePushState, readPushState, () => "unsupported");
   const pushOnRef = useRef(false);
   useEffect(() => { pushOnRef.current = pushState === "subscribed"; }, [pushState]);
   const [pushBusy, setPushBusy] = useState(false);
   const [pushError, setPushError] = useState<string | null>(null);
+  const [readError, setReadError] = useState(false);
   // Daha önce görülmüş id'ler: yalnız GERÇEKTEN yeni gelenler ses çalar.
   const seenRef = useRef<Set<string>>(new Set(initialNotifications.map((n) => n.id)));
 
   useEffect(() => {
-    void syncPush().then(setPushState);
+    void syncPush();
     // Tarayıcı sesi etkileşimsiz engeller: ilk dokunuşta ses motorunu uyandır.
     const unlock = () => unlockNotificationSound();
     window.addEventListener("pointerdown", unlock, { once: true });
@@ -148,10 +154,11 @@ export default function NotificationBell({
         const fresh = await fetchNotifications();
         if (cancelled) return;
         // Yeni + okunmamış bildirim varsa ses çal. Telefon bildirimi açıksa ve uygulama önde
-        // değilse sesi telefon bildirimi çalar (sw.js), burada tekrarlanmaz.
+        // değilse sesi telefon bildirimi çalar (sw.js), burada tekrarlanmaz. iPhone'da önde de o çalar.
         const incoming = fresh.filter((n) => !n.isRead && !seenRef.current.has(n.id));
         fresh.forEach((n) => seenRef.current.add(n.id));
-        if (incoming.length > 0 && (document.hasFocus() || !pushOnRef.current)) playNotificationSound();
+        if (incoming.length > 0 && (!pushOnRef.current || (document.hasFocus() && !phoneRings()))) playNotificationSound();
+        if (incoming.length > 0) window.dispatchEvent(new Event(NEWS_EVENT)); // açık sayfa da tazelensin
         setNotifications(
           fresh.map((n) => (readIdsRef.current.has(n.id) ? { ...n, isRead: true } : n)),
         );
@@ -199,9 +206,27 @@ export default function NotificationBell({
   }, [isOpen]);
 
   const unreadCount = notifications.filter((n) => !n.isRead).length;
+  useEffect(() => setBadge(unreadCount), [unreadCount]);
+
+  const markAllRead = async () => {
+    const unread = notifications.filter((n) => !n.isRead).map((n) => n.id);
+    const setRead = (isRead: boolean) =>
+      setNotifications((prev) => prev.map((n) => (unread.includes(n.id) ? { ...n, isRead } : n)));
+    setReadError(false);
+    unread.forEach((id) => readIdsRef.current.add(id));
+    setRead(true);
+    try {
+      await markAllNotificationsAsRead(notifications[0].createdAt); // liste yeniden eskiye
+      void clearDelivered(unread).catch(() => {});
+    } catch {
+      unread.forEach((id) => readIdsRef.current.delete(id));
+      setRead(false);
+      setReadError(true);
+    }
+  };
 
   const handleNotificationClick = async (notif: NotificationDto) => {
-    void clearDelivered(notif.id).catch(() => {});
+    void clearDelivered([notif.id]).catch(() => {});
     if (!notif.isRead) {
       // Optimistic okundu işareti — hata olursa sessiz geçilir (sonraki poll gerçeği getirir).
       readIdsRef.current.add(notif.id);
@@ -247,13 +272,16 @@ export default function NotificationBell({
           )}
         >
           <div className="flex items-center justify-between border-b border-line px-4 py-3">
-            <h3 className="text-sm font-semibold text-ink">Bildirimler</h3>
-            <div className="flex items-center gap-2">
+            <div className="flex min-h-8 items-center gap-2">
+              <h3 className="text-sm font-semibold text-ink">Bildirimler</h3>
               {unreadCount > 0 && (
                 <span className="rounded-md bg-accent-soft px-1.5 py-0.5 text-xs font-medium text-accent-ink tabular-nums">
                   {unreadCount} yeni
                 </span>
               )}
+            </div>
+            {/* iPhone'da bildirimi açık olanın sesini telefonun kendi ayarı belirler. */}
+            {!(pushState === "subscribed" && phoneRings()) && (
               <button
                 type="button"
                 onClick={() => {
@@ -269,17 +297,22 @@ export default function NotificationBell({
               >
                 {soundOn ? <Volume2 aria-hidden="true" className="size-4" /> : <VolumeX aria-hidden="true" className="size-4" />}
               </button>
-            </div>
+            )}
           </div>
           {(pushState === "available" || pushState === "subscribed" || pushState === "denied") && (
             <div className="border-b border-line bg-subtle px-4 py-2 text-xs text-muted">
               {pushState === "denied" ? (
-                <p>Telefon bildirimleri tarayıcı ayarlarında engellenmiş. İzni oradan açabilirsin.</p>
+                <p>
+                  Bildirim izni kapalı.{" "}
+                  {phoneRings()
+                    ? "Telefonunun Ayarlar uygulamasında Bildirimler’e, sonra Shiftle’ye girip açabilirsin."
+                    : "Tarayıcının site ayarlarından açabilirsin."}
+                </p>
               ) : (
                 <div className="flex items-center justify-between gap-3">
                   <p>
                     {pushState === "subscribed"
-                      ? "Telefon bildirimi açık: uygulama kapalıyken de ses gelir."
+                      ? "Telefon bildirimi açık, uygulama kapalıyken de gelir."
                       : "Uygulama kapalıyken de ses ve bildirim gelsin."}
                   </p>
                   <button
@@ -289,7 +322,10 @@ export default function NotificationBell({
                       setPushBusy(true);
                       setPushError(null);
                       try {
-                        setPushState(pushState === "subscribed" ? await disablePush() : await enablePush());
+                        if (pushState === "subscribed") {
+                          snoozePush(); // kendisi kapattı, ana sayfada hemen yeniden sorulmasın
+                          await disablePush();
+                        } else await enablePush();
                       } catch {
                         setPushError("Bildirim açılamadı. Daha sonra tekrar dene.");
                       } finally {
@@ -312,6 +348,15 @@ export default function NotificationBell({
                 </p>
               )}
               {pushError && <p className="mt-1 text-danger-ink">{pushError}</p>}
+            </div>
+          )}
+
+          {(unreadCount > 0 || readError) && (
+            <div className="flex items-center justify-between gap-3 border-b border-line py-1 pl-4 pr-2">
+              <p role="status" className="text-xs text-danger-ink">{readError && "Kaydedilemedi, tekrar dene."}</p>
+              <Button type="button" variant="ghost" size="sm" leftIcon={<CheckCheck />} onClick={markAllRead}>
+                Tümünü okundu işaretle
+              </Button>
             </div>
           )}
 

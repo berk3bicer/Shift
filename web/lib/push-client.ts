@@ -1,12 +1,67 @@
 // Tarayıcı tarafı web push: izin iste → service worker'a abone ol → aboneliği sunucuya kaydet.
 // iPhone'da yalnızca ana ekrana eklenmiş uygulamada çalışır (iOS kısıtı); canlıda HTTPS gerekir.
 
-import { SW_URL } from "./pwa";
+import { installWay, subscribeInstall, SW_URL } from "./pwa";
 
 export type PushState = "unsupported" | "denied" | "available" | "subscribed";
 
 // Bu cihazda bildirimi açık bırakan son adres. "Kapat" ve çıkış siler.
 const SAVED_KEY = "shiftle.push.adres";
+
+// Kart kapatıldıysa ya da kişi bildirimi kendisi kapattıysa bir süre yeniden sorulmaz.
+const SNOOZE_KEY = "shiftle.push.sonra";
+const SNOOZE_MS = 30 * 86_400_000;
+
+// Zil ve ana sayfadaki kart aynı durumu okur (useSyncExternalStore).
+let state: PushState = "unsupported";
+const listeners = new Set<() => void>();
+const notify = () => listeners.forEach((l) => l());
+
+function setState(next: PushState): PushState {
+  state = next;
+  notify();
+  return next;
+}
+
+export function subscribePushState(listener: () => void): () => void {
+  listeners.add(listener);
+  const unsubscribe = subscribeInstall(listener); // kurulum kartı kapanınca sıra buna gelir
+  return () => {
+    listeners.delete(listener);
+    unsubscribe();
+  };
+}
+
+export const pushState = (): PushState => state;
+
+export function snoozePush(): void {
+  try {
+    localStorage.setItem(SNOOZE_KEY, String(Date.now()));
+  } catch {}
+  notify();
+}
+
+// Ana sayfada "bildirimleri aç" kartı çıksın mı: telefonda, kapalıyken ve kurulum kartı yokken.
+export function pushOffered(): boolean {
+  if (state !== "available" || installWay() !== "none" || !window.matchMedia("(pointer: coarse)").matches) return false;
+  try {
+    return Date.now() - Number(localStorage.getItem(SNOOZE_KEY) ?? 0) >= SNOOZE_MS;
+  } catch {
+    return true;
+  }
+}
+
+// iPhone ve Safari: sayfa telefonu titretemez, sesi de sessiz modda çıkmaz. Bu yüzden uygulama öndeyken
+// de bildirimi telefon çalar (ses ya da titreşim), zil susar. Aynı ayrım sw.js'te de var.
+export function phoneRings(): boolean {
+  return /AppleWebKit/.test(navigator.userAgent) && !/Chrom/.test(navigator.userAgent);
+}
+
+// Uygulama simgesindeki kırmızı sayı. Yeni bildirimde sw.js artırır, okundukça burası düşürür.
+export function setBadge(count: number): void {
+  if (typeof navigator === "undefined" || !("setAppBadge" in navigator)) return;
+  void (count > 0 ? navigator.setAppBadge(count) : navigator.clearAppBadge()).catch(() => {});
+}
 
 function supported(): boolean {
   return typeof window !== "undefined" && "serviceWorker" in navigator && "PushManager" in window && "Notification" in window;
@@ -36,7 +91,7 @@ let syncing: Promise<PushState> | null = null;
 // bağlanır, düşmüşse yenilenir (izin istemez). Olmasa telefon aboneliği düşürdüğünde ya da sunucu
 // adresi ölü sayıp sildiğinde bildirim sessizce kesilir, zil ise "açık" demeye devam ederdi.
 export function syncPush(): Promise<PushState> {
-  return (syncing ??= sync().finally(() => { syncing = null; }));
+  return (syncing ??= sync().then(setState).finally(() => { syncing = null; }));
 }
 
 async function sync(): Promise<PushState> {
@@ -61,9 +116,9 @@ async function sync(): Promise<PushState> {
 export async function enablePush(): Promise<PushState> {
   if (!supported()) return "unsupported";
   const permission = await Notification.requestPermission();
-  if (permission !== "granted") return permission === "denied" ? "denied" : "available";
+  if (permission !== "granted") return setState(permission === "denied" ? "denied" : "available");
   await subscribe();
-  return "subscribed";
+  return setState("subscribed");
 }
 
 async function subscribe(): Promise<void> {
@@ -99,7 +154,7 @@ export async function disablePush(): Promise<PushState> {
   localStorage.removeItem(SAVED_KEY);
   const sub = await currentSubscription();
   if (sub) await drop(sub);
-  return "available";
+  return setState("available");
 }
 
 // Adresi hem sunucudan hem cihazdan siler.
@@ -113,8 +168,8 @@ async function drop(sub: PushSubscription): Promise<void> {
 }
 
 // Uygulamada okunan bildirim telefonun bildirim ekranında kalmasın.
-export async function clearDelivered(notificationId: string): Promise<void> {
+export async function clearDelivered(notificationIds: string[]): Promise<void> {
   if (!supported()) return;
   const reg = await navigator.serviceWorker.getRegistration("/");
-  for (const n of (await reg?.getNotifications({ tag: notificationId })) ?? []) n.close();
+  for (const n of (await reg?.getNotifications()) ?? []) if (notificationIds.includes(n.tag)) n.close();
 }

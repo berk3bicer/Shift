@@ -28,5 +28,8 @@ public record TaskDto(
     string? AssignedPositionName,   // kişi atamasında/havuzda null
     DateTime? StartedAt,
     DateTime? CompletedAt,
-    string? PhotoUrl                // son yüklenen fotoğrafın süreli bağlantısı (yalnız pano)
+    bool RequiresPhoto,             // fotoğrafsız tamamlanamaz
+    string? PhotoUrl,               // son yüklenen fotoğrafın süreli bağlantısı
+    string? Reply,                  // görevi yapanın cevabı
+    string? ReplyByUserName
 );

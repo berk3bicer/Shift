@@ -138,7 +138,7 @@ public class MineQueryTests
         await db.SaveChangesAsync();
 
         var currentUser = new FakeCurrentUserProvider { CurrentUserId = ayseId };
-        var handler = new MyTasksHandler(db, currentUser);
+        var handler = new MyTasksHandler(db, currentUser, new FakeFileStorage());
 
         var result = await handler.Handle(new MyTasksQuery(null), CancellationToken.None);
 
@@ -158,7 +158,7 @@ public class MineQueryTests
         await db.SaveChangesAsync();
 
         var currentUser = new FakeCurrentUserProvider { CurrentUserId = ayseId };
-        var handler = new MyTasksHandler(db, currentUser);
+        var handler = new MyTasksHandler(db, currentUser, new FakeFileStorage());
 
         var result = await handler.Handle(
             new MyTasksQuery((int)TaskItemStatus.Done), CancellationToken.None);
@@ -186,7 +186,7 @@ public class MineQueryTests
         await db.SaveChangesAsync();
 
         async Task<string[]> TitlesOf(Guid user) =>
-            (await new MyTasksHandler(db, new FakeCurrentUserProvider { CurrentUserId = user })
+            (await new MyTasksHandler(db, new FakeCurrentUserProvider { CurrentUserId = user }, new FakeFileStorage())
                 .Handle(new MyTasksQuery(null), CancellationToken.None)).Select(t => t.Title).ToArray();
 
         Assert.Equal(["Barista görevi"], await TitlesOf(ayseId));

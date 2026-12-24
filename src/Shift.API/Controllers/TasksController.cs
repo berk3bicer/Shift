@@ -7,6 +7,7 @@ using Shift.Application.Features.Tasks.Delete;
 using Shift.Application.Features.Tasks.List;
 using Shift.Application.Features.Tasks.Mine;
 using Shift.Application.Features.Tasks.Move;
+using Shift.Application.Features.Tasks.Reply;
 
 namespace Shift.API.Controllers;
 
@@ -73,6 +74,12 @@ public class TasksController : ControllerBase
         return NoContent();
     }
 
+    // Tamamlananları toplu silme. Body: { "branchId": "…", "ids": ["…"] }; silinen sayısı döner.
+    [Authorize(Roles = Roles.Panel)]
+    [HttpPost("delete-done")]
+    public async Task<IActionResult> DeleteDone([FromBody] DeleteDoneTasksCommand command)
+        => Ok(new { deleted = await _mediator.Send(command) });
+
     // Kanban sütun taşıma (state machine). Personel de kendi görevini ilerletebilir
     // → Owner/Manager/Staff hepsi. Body: { "newStatus": 1 } (TaskItemStatus).
     [Authorize(Roles = Roles.Team)]
@@ -82,7 +89,18 @@ public class TasksController : ControllerBase
         var result = await _mediator.Send(new MoveTaskCommand(id, body.NewStatus));
         return Ok(result);
     }
+
+    // Görevi yapanın yöneticiye cevabı. Body: { "text": "…" }; boş metin cevabı siler.
+    [Authorize(Roles = Roles.Team)]
+    [HttpPut("{id}/reply")]
+    public async Task<IActionResult> Reply(Guid id, [FromBody] ReplyTaskRequest body)
+    {
+        await _mediator.Send(new ReplyTaskCommand(id, body.Text));
+        return NoContent();
+    }
 }
+
+public record ReplyTaskRequest(string? Text);
 
 // Move gövdesi: yalnızca hedef durum. Id URL'den gelir (otorite).
 public record MoveTaskRequest(Shift.Domain.Entities.TaskItemStatus NewStatus);

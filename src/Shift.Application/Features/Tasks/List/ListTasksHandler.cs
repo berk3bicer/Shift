@@ -1,7 +1,6 @@
 using MediatR;
 using Microsoft.EntityFrameworkCore;
 using Shift.Application.Common.Interfaces;
-using Shift.Domain.Entities;
 
 namespace Shift.Application.Features.Tasks.List;
 
@@ -48,20 +47,12 @@ public class ListTasksHandler : IRequestHandler<ListTasksQuery, IReadOnlyList<Ta
                 t.AssignedPosition != null ? t.AssignedPosition.Name : null,
                 t.StartedAt,
                 t.CompletedAt,
-                null))
+                t.RequiresPhoto,
+                null,
+                t.Reply,
+                t.ReplyByUser != null ? t.ReplyByUser.FullName : null))
             .ToListAsync(ct);
 
-        // Karta en son yüklenen fotoğraf düşer; bağlantı her okumada yeniden imzalanır.
-        var ids = tasks.Select(t => t.Id).ToList();
-        var photos = (await _db.Attachments
-            .Where(a => a.OwnerType == AttachmentOwnerType.Task && ids.Contains(a.OwnerId))
-            .OrderBy(a => a.CreatedAt)
-            .Select(a => new { a.OwnerId, a.StorageKey })
-            .ToListAsync(ct))
-            .GroupBy(a => a.OwnerId).ToDictionary(g => g.Key, g => g.Last().StorageKey);
-        for (var i = 0; i < tasks.Count; i++)
-            if (photos.TryGetValue(tasks[i].Id, out var key))
-                tasks[i] = tasks[i] with { PhotoUrl = await _storage.CreateDownloadUrlAsync(key, ct) };
-        return tasks;
+        return await TaskPhotos.AddAsync(_db, _storage, tasks, ct);
     }
 }

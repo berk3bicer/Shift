@@ -1,6 +1,7 @@
 using MediatR;
 using Microsoft.EntityFrameworkCore;
 using Shift.Application.Common.Interfaces;
+using Shift.Application.Features.Tasks.Reply;
 using Shift.Domain.Entities;
 
 namespace Shift.Application.Features.Tasks.Move;
@@ -34,6 +35,10 @@ public class MoveTaskHandler : IRequestHandler<MoveTaskCommand, MoveTaskResult>
             throw new InvalidOperationException(
                 $"Görev zaten '{from}' durumunda.");
 
+        if (to == TaskItemStatus.Done && task.RequiresPhoto && !await _db.Attachments.AnyAsync(
+                a => a.OwnerType == AttachmentOwnerType.Task && a.OwnerId == task.Id, ct))
+            throw new InvalidOperationException("Bu görev fotoğraf istiyor. Önce fotoğraf ekle.");
+
         var now = DateTime.UtcNow;
 
         // ── YAN ETKİ 1: Done'a GİRİŞ → tamamlandı damgası + bildirim ──
@@ -53,7 +58,8 @@ public class MoveTaskHandler : IRequestHandler<MoveTaskCommand, MoveTaskResult>
                 {
                     UserId = creatorId,
                     Type = NotificationType.TaskCompleted,
-                    Message = $"{name} \"{task.Title}\" görevini tamamladı.",
+                    Message = $"{name} \"{task.Title}\" görevini tamamladı."
+                        + (task.Reply is { } reply ? $" Cevabı: {ReplyTaskHandler.Short(reply)}" : ""),
                     RelatedEntityId = task.Id,
                     IsRead = false
                 });

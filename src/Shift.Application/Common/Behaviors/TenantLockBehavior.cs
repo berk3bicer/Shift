@@ -1,6 +1,7 @@
 using MediatR;
 using Shift.Application.Common.Interfaces;
 using Shift.Application.Features.Attachments.UploadUrl;
+using Shift.Application.Features.Notifications.MarkAllRead;
 using Shift.Application.Features.Notifications.MarkRead;
 using Shift.Application.Features.Push;
 using Shift.Application.Features.Staff.Bulk;
@@ -27,7 +28,7 @@ public class TenantLockBehavior<TRequest, TResponse> : IPipelineBehavior<TReques
         // E-posta gönderenler: SMTP beklerken bütün işletmeyi bekletmesinler.
         CreateStaffCommand or InviteStaffListCommand or ResendInviteCommand => false,
         // Yalnız kişinin kendi satırı; yarışacak bir kural yok.
-        MarkNotificationReadCommand or SubscribePushCommand or UnsubscribePushCommand or CreateUploadUrlCommand => false,
+        MarkNotificationReadCommand or MarkAllNotificationsReadCommand or SubscribePushCommand or UnsubscribePushCommand or CreateUploadUrlCommand => false,
         // Oturumsuz akışlar (işletme henüz belli değil).
         _ when request.GetType().Namespace!.Contains(".Features.Auth.") => false,
         _ => request.GetType().Name.EndsWith("Command")

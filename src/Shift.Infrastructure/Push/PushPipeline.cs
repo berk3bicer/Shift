@@ -105,6 +105,9 @@ public class PushDispatcher
         var subs = await db.PushSubscriptions.IgnoreQueryFilters().Where(s => s.UserId == job.UserId).ToListAsync(ct);
         if (subs.Count == 0) return;
 
+        // Uygulama simgesindeki kırmızı sayı.
+        var unread = await db.Notifications.IgnoreQueryFilters().CountAsync(n => n.UserId == job.UserId && !n.IsRead, ct);
+
         var (title, url) = NotificationText.For(job.Type);
         // Bildirimin kimliği adreste gider: dokunulunca okundu sayılır.
         var path = $"{url}?b={job.NotificationId}";
@@ -113,8 +116,9 @@ public class PushDispatcher
         var payload = System.Text.Json.JsonSerializer.Serialize(new
         {
             web_push = 8030,
-            notification = new { title, body = job.Message, navigate = _appUrl.Page(path), lang = "tr", dir = "ltr" },
+            notification = new { title, body = job.Message, navigate = _appUrl.Page(path), lang = "tr", dir = "ltr", app_badge = unread.ToString() },
             path,
+            unread,
             id = job.NotificationId
         });
         var options = new Dictionary<string, object>

@@ -53,6 +53,7 @@ public class CreateTaskHandler : IRequestHandler<CreateTaskCommand, CreateTaskRe
             DueDate = request.DueDate,
             Priority = request.Priority,
             Category = request.Category,
+            RequiresPhoto = request.RequiresPhoto,
             AssignedUserId = request.AssignedUserId,
             AssignedPositionId = request.AssignedPositionId,
             Status = TaskItemStatus.ToDo,           // görev her zaman Yapılacak'ta doğar

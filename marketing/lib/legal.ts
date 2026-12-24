@@ -4,16 +4,16 @@
 export const LEGAL = {
   name: "", // ad soyad; şirket kurulunca unvan
   place: "", // ilçe ve il
-  email: "",
+  email: "merhaba@shiftle.com.tr", // posta kutusu Turhost'ta
   phone: "",
-  host: "", // sunucu firmasının adı. Metin sunucunun ve e-posta firmasının Türkiye'de olduğunu söyler; değilse metin de değişmeli.
+  host: "sunucu.com.tr", // sunucu firmasının adı. Metin sunucunun ve e-posta firmasının Türkiye'de olduğunu söyler; değilse metin de değişmeli.
 };
 
 export const LEGAL_READY = Object.values(LEGAL).every(Boolean);
 
 // Panel, kişiye gösterdiği sürümü sunucuya kaydeder. İki metinden biri ya da kutuların cümlesi değişince
 // web/lib/kvkk.ts ve KvkkText.cs ile birlikte artır; web testleri ("kvkk:") unutulanı yakalar.
-export const LEGAL_VERSION = "2026-12-23.2";
+export const LEGAL_VERSION = "2026-12-24";
 
 export const LEGAL_DATE = new Intl.DateTimeFormat("tr-TR", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" })
   .format(new Date(LEGAL_VERSION.slice(0, 10)));

@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { ArrowLeftRight } from "lucide-react";
 import { ApiClientError, cancelShiftTrade, createShiftTrade, fetchTradeShifts, respondShiftTrade } from "@/lib/api-client";
 import { addDaysIso, formatDayRange, formatDayShort, formatTime, formatWeekdayShort, thisMondayIso } from "@/lib/date";
+import { useReveal } from "@/lib/use-reveal";
 import {
   Alert,
   Badge,
@@ -96,6 +97,7 @@ export default function StaffTrades({
   const router = useRouter();
   const { confirm, confirmDialog } = useConfirm();
   const [msg, setMsg] = useState<Msg | null>(null);
+  const msgRef = useReveal(msg);
   const [busyId, setBusyId] = useState<string | null>(null);
 
   // ── Öner formu ──
@@ -259,7 +261,7 @@ export default function StaffTrades({
   return (
     <div className="space-y-6">
       {msg && (
-        <Alert tone={msg.kind === "ok" ? "success" : "danger"} onDismiss={() => setMsg(null)}>
+        <Alert ref={msgRef} tone={msg.kind === "ok" ? "success" : "danger"} onDismiss={() => setMsg(null)}>
           {msg.text}
         </Alert>
       )}
@@ -318,7 +320,7 @@ export default function StaffTrades({
               {mode === 1 && (
                 <Field
                   label="Hangi hafta"
-                  hint="O haftadaki henüz başlamamış tüm vardiyalarınız iki taraf arasında yer değiştirir."
+                  hint="O haftanın henüz başlamamış bütün vardiyaları ikiniz arasında yer değiştirir."
                 >
                   <SegmentedControl<number>
                     label="Hafta"

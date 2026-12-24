@@ -13,7 +13,7 @@ const ROWS = [
 export default function Marquee() {
   const [paused, setPaused] = useState(false);
   return (
-    <section aria-label="Shiftle'da neler var" className="relative overflow-clip py-10 sm:py-16">
+    <section aria-label="Shiftle'de neler var" className="relative overflow-clip py-10 sm:py-16">
       <p className="sr-only">{ROWS.flat().join(", ")}</p>
       {ROWS.map((row, r) => (
         <div key={r} aria-hidden="true" className={clsx("marquee", r === 1 && "marquee-back", paused && "marquee-paused")}>

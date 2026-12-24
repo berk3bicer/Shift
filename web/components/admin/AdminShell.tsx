@@ -59,7 +59,7 @@ export function AdminShell({ tenants, messages, children }: { tenants: AdminTena
       className="flex h-10 items-center gap-2.5 rounded-lg px-2.5 text-sm font-medium text-latte transition-colors hover:bg-roast hover:text-foam lg:h-9 lg:w-full"
     >
       <LogOut aria-hidden="true" className="size-[18px]" />
-      Çıkış yap
+      Oturumu kapat
     </button>
   );
   const brand = (

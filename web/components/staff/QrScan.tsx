@@ -37,7 +37,7 @@ export default function QrScan({ branchId, token }: { branchId: string | null; t
   }, [branchId, token]);
 
   return (
-    <main className="mx-auto flex min-h-dvh max-w-sm flex-col justify-center gap-4 px-4 py-6">
+    <main className="mx-auto flex min-h-dvh w-full max-w-sm flex-col justify-center gap-4 px-4 py-6">
       <Card className="w-full">
         <div className="flex flex-col items-center gap-3 p-8 text-center" role="status" aria-live="polite">
           {state.kind === "working" && (

@@ -34,7 +34,7 @@ public class MarkNotificationReadHandler
         // Global filter tenant izolasyonu sağlar ama aynı tenant içinde
         // başka personelin bildirimine erişimi burada engelliyoruz.
         if (notification.UserId != userId.Value)
-            throw new UnauthorizedAccessException("Bu bildirim size ait değil.");
+            throw new UnauthorizedAccessException("Bu bildirim sana ait değil.");
 
         // Idempotent: zaten okunmuşsa sorun değil, tekrar true yazılır.
         notification.IsRead = true;

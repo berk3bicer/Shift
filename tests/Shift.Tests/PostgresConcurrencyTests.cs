@@ -267,7 +267,7 @@ public class PostgresConcurrencyTests : IClassFixture<PostgresFixture>
             (IRequest<CreateShiftResult>)new CreateShiftCommand(w.Branch, w.Position, w.Staff[0], Day(h), Day(17), null))));
 
         Assert.Equal(1, ok);
-        Assert.All(errors, e => Assert.Contains("çakışma", e.Message));
+        Assert.All(errors, e => Assert.Contains("zaten bir vardiyası var", e.Message));
     }
 
     // Kilit atlansa bile (ör. elle SQL, başka araç) DB ikinci açık girişi reddeder; kullanıcı 409 görür.

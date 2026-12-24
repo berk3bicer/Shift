@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { Repeat } from "lucide-react";
 import { giveShift, takeShift, withdrawShift } from "@/lib/api-client";
 import { formatDayShort, formatTime } from "@/lib/date";
+import { useReveal } from "@/lib/use-reveal";
 import { Alert, Badge, Button, Card, CardHeader, EmptyState } from "@/components/ui";
 import type { MyPoolOfferDto, ShiftDto, ShiftPoolItemDto } from "@/lib/types";
 
@@ -23,6 +24,7 @@ export default function StaffPool({
   const router = useRouter();
   const [busyId, setBusyId] = useState<string | null>(null);
   const [msg, setMsg] = useState<{ kind: "ok" | "err"; text: string } | null>(null);
+  const msgRef = useReveal(msg);
 
   async function run(id: string, fn: () => Promise<string>) {
     setBusyId(id);
@@ -41,7 +43,7 @@ export default function StaffPool({
   return (
     <div className="space-y-6">
       {msg && (
-        <Alert tone={msg.kind === "ok" ? "success" : "danger"} onDismiss={() => setMsg(null)}>
+        <Alert ref={msgRef} tone={msg.kind === "ok" ? "success" : "danger"} onDismiss={() => setMsg(null)}>
           {msg.text}
         </Alert>
       )}

@@ -27,7 +27,7 @@ public class ReactivateStaffHandler : IRequestHandler<ReactivateStaffCommand>
 
         if (string.IsNullOrEmpty(user.PasswordHash))
             throw new InvalidOperationException(
-                "Bu kişi daveti henüz kabul etmedi. Yeniden davet göndermelisiniz.");
+                "Bu kişi daveti henüz kabul etmedi. Daveti yeniden gönder.");
 
         user.IsActive = true;
         user.UpdatedAt = DateTime.UtcNow;

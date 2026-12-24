@@ -7,7 +7,7 @@ import LegalPage, { Fill, type LegalSection } from "@/components/LegalPage";
 
 export const metadata: Metadata = {
   title: "Kullanım Koşulları — Shiftle",
-  description: "Shiftle'ı kullanan işletme ile aramızdaki koşullar: ücretsiz deneme, sorumluluklar ve ekip verilerinin işlenmesi.",
+  description: "Shiftle'yi kullanan işletme ile aramızdaki koşullar: ücretsiz deneme, sorumluluklar ve ekip verilerinin işlenmesi.",
 };
 
 const SECTIONS: LegalSection[] = [
@@ -16,7 +16,7 @@ const SECTIONS: LegalSection[] = [
     title: "Kimler arasında?",
     body: (
       <p>
-        Bu koşullar, kaydı yapan işletme ile Shiftle&rsquo;ı işleten <Fill of="name" label="Ad Soyad" /> (
+        Bu koşullar, kaydı yapan işletme ile Shiftle&rsquo;yi işleten <Fill of="name" label="Ad Soyad" /> (
         <Fill of="place" label="ilçe, il" />, <Fill of="email" label="e-posta" />) arasındadır. Kaydı yapan kişi,
         işletme adına bu koşulları kabul etmeye yetkili olduğunu beyan eder.
       </p>
@@ -115,7 +115,7 @@ export default function TermsPage() {
     <main>
       <LegalPage
         title="Kullanım Koşulları"
-        lead="Shiftle'ı işletmende kullanırken karşılıklı sorumluluklarımız. İşletme sahibi kaydolurken kabul eder."
+        lead="Shiftle'yi işletmende kullanırken karşılıklı sorumluluklarımız. İşletme sahibi kaydolurken kabul eder."
         sections={SECTIONS}
       />
     </main>

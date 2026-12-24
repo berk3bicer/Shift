@@ -6,6 +6,7 @@ import { closePeriod, setOvertimeApproval, unlockRecord, exportOvertimeCsv, ApiC
 import { Check, Download, LockOpen, Wallet } from "lucide-react";
 import { formatDayShort, formatMonthYear, todayIso } from "@/lib/date";
 import { formatHours, formatMoney } from "@/lib/format";
+import { useReveal } from "@/lib/use-reveal";
 import {
   Alert,
   Avatar,
@@ -28,7 +29,12 @@ import {
 import { useRouter } from "next/navigation";
 
 // Brüt tutarın içindeki primler (gece, hafta sonu, resmi tatil); hiç yoksa satır çıkmaz.
-function PremiumNote({ record }: { record: OvertimeRecordDto }) {
+type Figures = Pick<
+  OvertimeSummaryDto,
+  "totalHours" | "normalHours" | "overtimeHours" | "nightPremium" | "weekendPremium" | "holidayPremium" | "grossAmount"
+>;
+
+function PremiumNote({ record }: { record: Figures }) {
   const parts = [
     ["Gece", record.nightPremium],
     ["Hafta sonu", record.weekendPremium],
@@ -77,6 +83,7 @@ export default function PayrollBoard({
   const [loading, setLoading] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
+  const errorRef = useReveal(error);
 
   // Dönem sınırları DATE-ONLY "yyyy-MM-dd" (backend DateOnly bekler — ISO datetime
   // bind OLMAZ). from = ayın 1'i, to = ayın son günü.
@@ -90,20 +97,20 @@ export default function PayrollBoard({
   // date-only string'le KARŞILAŞTIR (eskiden ISO datetime'la kıyaslanıp hiç eşleşmiyordu).
   const gridData = staff.map(s => {
     const record = records.find(r => r.userId === s.id && r.periodStart === periodStart);
-    return {
-      staff: s,
-      record: record || null
-    };
+    // Onaylanan ayda donmuş kayıt, onaylanmayan ayda puantajdan canlı hesap gösterilir
+    // (kilidi açılmış kayıttaki eski rakam değil: onaylanınca zaten yeniden hesaplanır).
+    const live = selectedMonth === summaryMonth ? summaries.find((x) => x.userId === s.id) : undefined;
+    const figures: Figures | null = record?.isLocked ? record : (live ?? record ?? null);
+    return { staff: s, record: record || null, figures };
   // Bilgileri silinen kişi yalnız kaydı olan ya da silindiği dönemden önceki aylarda görünür.
   }).filter(({ staff: s, record }) => record || !s.erasedAt || s.erasedAt.slice(0, 10) >= periodStart);
 
-  // Calculate totals for the summary footer
-  const totalNormal = gridData.reduce((acc, row) => acc + (row.record?.normalHours || 0), 0);
-  const totalOvertime = gridData.reduce((acc, row) => acc + (row.record?.overtimeHours || 0), 0);
-  const totalGrand = gridData.reduce((acc, row) => acc + (row.record?.totalHours || 0), 0);
+  const totalNormal = gridData.reduce((acc, row) => acc + (row.figures?.normalHours || 0), 0);
+  const totalOvertime = gridData.reduce((acc, row) => acc + (row.figures?.overtimeHours || 0), 0);
+  const totalGrand = gridData.reduce((acc, row) => acc + (row.figures?.totalHours || 0), 0);
 
   const lockedCount = gridData.filter(row => row.record?.isLocked).length;
-  const totalGross = gridData.reduce((acc, row) => acc + (row.record?.grossAmount || 0), 0);
+  const totalGross = gridData.reduce((acc, row) => acc + (row.figures?.grossAmount || 0), 0);
 
   // Fazla mesai onayı: canlı özet yalnız içinde bulunulan ay için gelir. Fazla mesaisi olan
   // haftalar kişi bazında listelenir; onaysız hafta varsa o kişinin dönemi kapatılamaz.
@@ -284,17 +291,17 @@ export default function PayrollBoard({
       />
 
       <div className="space-y-6">
-        {error && <Alert tone="danger" onDismiss={() => setError(null)}>{error}</Alert>}
+        {error && <Alert ref={errorRef} tone="danger" onDismiss={() => setError(null)}>{error}</Alert>}
         {success && <Alert tone="success" onDismiss={() => setSuccess(null)}>{success}</Alert>}
         {canClose && periodOpen && !isAllLocked && (
           <Alert tone="info">
-            Bu dönem {formatDayShort(periodEnd)} günü bitiyor. Eksik giriş-çıkış kalmasın diye ancak ondan sonra onaylayabilirsin.
+            Rakamlar şu ana kadarki puantajdan, taslak. Bu dönem {formatDayShort(periodEnd)} günü bitiyor, onay ondan sonra açılır.
           </Alert>
         )}
 
         <StatGroup className="grid-cols-2 sm:grid-cols-3">
           <StatCard label="Toplam saat" value={formatHours(totalGrand)} hint={`${formatHours(totalOvertime)} fazla mesai`} />
-          <StatCard label="Toplam tutar" value={formatMoney(totalGross)} hint="Brüt, ücreti tanımlı personel" className="max-sm:order-first max-sm:col-span-2" />
+          <StatCard label="Toplam tutar" value={formatMoney(totalGross)} hint={lockedCount < gridData.length ? "Brüt, onaylanana kadar taslak" : "Brüt, ücreti tanımlı personel"} className="max-sm:order-first max-sm:col-span-2" />
           <StatCard label="Onaylanan" value={`${lockedCount} / ${gridData.length}`} hint="Personel" attention={lockedCount < gridData.length} />
         </StatGroup>
 
@@ -318,12 +325,13 @@ export default function PayrollBoard({
                 {gridData.map((row) => {
                   const otWeeks = overtimeWeeksOf(row.staff.id);
                   const pending = otWeeks.some((w) => w.approved === false);
-                  const status = !row.record ? (
-                    <Badge quiet>Hesaplanmadı</Badge>
-                  ) : row.record.isLocked ? (
+                  const f = row.figures;
+                  const status = row.record?.isLocked ? (
                     <Badge tone="success" quiet>Onaylandı</Badge>
-                  ) : (
+                  ) : f ? (
                     <Badge quiet>Taslak</Badge>
+                  ) : (
+                    <Badge quiet>Hesaplanmadı</Badge>
                   );
                   const unlock = canClose && row.record?.isLocked && (
                         <Button
@@ -382,24 +390,24 @@ export default function PayrollBoard({
                       {status}
                     </TD>
                     <TD align="right" className="text-ink-soft max-sm:hidden whitespace-nowrap max-sm:px-2">
-                      {row.record ? formatHours(row.record.normalHours) : <span className="text-faint">—</span>}
+                      {f ? formatHours(f.normalHours) : <span className="text-faint">—</span>}
                     </TD>
                     <TD align="right" className="text-ink-soft max-sm:hidden whitespace-nowrap max-sm:px-2">
-                      {row.record ? formatHours(row.record.overtimeHours) : <span className="text-faint">—</span>}
+                      {f ? formatHours(f.overtimeHours) : <span className="text-faint">—</span>}
                     </TD>
                     <TD align="right" className="font-medium text-ink whitespace-nowrap max-sm:px-2 max-[359px]:hidden">
-                      {row.record ? formatHours(row.record.totalHours) : <span className="text-faint">—</span>}
-                      {!!row.record?.overtimeHours && (
-                        <span className="block text-xs font-normal text-muted sm:hidden">{formatHours(row.record.overtimeHours)} mesai</span>
+                      {f ? formatHours(f.totalHours) : <span className="text-faint">—</span>}
+                      {!!f?.overtimeHours && (
+                        <span className="block text-xs font-normal text-muted sm:hidden">{formatHours(f.overtimeHours)} mesai</span>
                       )}
                     </TD>
                     <TD align="right" className="text-ink whitespace-nowrap max-sm:pl-2 max-sm:pr-4!">
-                      {row.record ? (
-                        row.record.grossAmount !== null ? (
+                      {f && (f.grossAmount !== null || f.totalHours > 0) ? (
+                        f.grossAmount !== null ? (
                           <>
-                            {formatMoney(row.record.grossAmount)}
-                            <span className="block text-xs text-muted min-[360px]:hidden">{formatHours(row.record.totalHours)}</span>
-                            <PremiumNote record={row.record} />
+                            {formatMoney(f.grossAmount)}
+                            <span className="block text-xs text-muted min-[360px]:hidden">{formatHours(f.totalHours)}</span>
+                            <PremiumNote record={f} />
                           </>
                         ) : (
                           <span title="Personele saatlik ücret tanımlanmamış">

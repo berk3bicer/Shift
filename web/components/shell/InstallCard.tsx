@@ -17,7 +17,7 @@ export default function InstallCard() {
   return (
     <Card className="flex animate-rise-in items-center gap-3 py-3 pl-4 pr-2 print:hidden">
       <ShiftleMark className="size-9 shrink-0" />
-      <p className="min-w-0 flex-1 text-sm font-medium leading-5 text-ink">Shiftle’ı ana ekranına ekle</p>
+      <p className="min-w-0 flex-1 text-sm font-medium leading-5 text-ink">Shiftle’yi ana ekranına ekle</p>
       {way === "prompt" ? (
         <Button type="button" variant="secondary" size="sm" leftIcon={<Download />} onClick={promptInstall}>
           Yükle
@@ -32,7 +32,7 @@ export default function InstallCard() {
       </IconButton>
 
       {stepsOpen && (
-        <Modal title="Shiftle’ı ana ekranına ekle" size="sm" onClose={() => setStepsOpen(false)}>
+        <Modal title="Shiftle’yi ana ekranına ekle" size="sm" onClose={() => setStepsOpen(false)}>
           <ModalBody>
             <ol className="space-y-5">
               <Step n={1} text="Safari’nin menüsünü aç, Paylaş’a dokun. Menü adres çubuğundadır; eski iPhone’larda Paylaş ekranın altında durur.">

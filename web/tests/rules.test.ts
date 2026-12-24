@@ -7,7 +7,7 @@ import { unavailabilityFor } from "@/lib/availability";
 import { buildDayTimeline, minuteOfDay, timelineStatus, timelineTicks } from "@/lib/day-timeline";
 import { dayWork, tomorrowText } from "@/lib/day-work";
 import { notificationTarget } from "@/lib/notification-target";
-import { doneRate, isLate, isOut, limitLabel, parseAmount, repeatLabel, runsOn } from "@/lib/checklist";
+import { doneRate, formatAmount, isLate, isOut, limitLabel, parseAmount, repeatLabel, runsOn } from "@/lib/checklist";
 import { arrivalOptions } from "@/lib/cover";
 import { estimateLaborCost } from "@/lib/labor-cost";
 import { byDay, dayLabel, dueLabel, isOpenNote, isTracked, taskDraft } from "@/lib/notes";
@@ -357,6 +357,7 @@ test("ölçüm sınırı: sunucudaki kural ve metinle aynı", () => {
   assert.equal(isOut(900, null, null), false);
   assert.equal(limitLabel(0, 5, "°C"), "0 ile 5 °C arası");
   assert.equal(limitLabel(null, -18, "°C"), "en çok -18 °C");
+  assert.deepEqual([formatAmount(1250.5, "TL"), formatAmount(1250, "TL"), formatAmount(3.5, "°C"), formatAmount(2, null)], ["1.250,50 TL", "1.250 TL", "3,5 °C", "2"]);
   assert.equal(limitLabel(63.5, null, null), "en az 63,5");
   assert.equal(limitLabel(null, null, "°C"), null);
 });
@@ -490,6 +491,7 @@ test("personel listesi: Excel, CSV, WhatsApp ve düz yazı okunur", () => {
   assert.deepEqual(one("22.12.2026, 14:03 - Burak: Ayşe Yılmaz <ayse@kafe.com> +90 532 111 22 33 Barista"), [ayse]);
   assert.deepEqual(one("Can Er Baş Barista can@kafe.com"), ["Can Er|can@kafe.com|Baş Barista"]);
   assert.deepEqual(one("Can Er\tcan@kafe.com\tGarson"), ["Can Er|can@kafe.com|Garson"]); // yeni pozisyon
+  assert.deepEqual(one("Can Er, can@kafe.com, işletme müdürü"), ["Can Er|can@kafe.com|İşletme müdürü"]); // küçük harfle açılmaz
   assert.deepEqual(one("Can\tEr\tcan@kafe.com"), ["Can Er|can@kafe.com|"]);
   assert.deepEqual(one("can@kafe.com"), ["|can@kafe.com|"]);
   assert.deepEqual(one("Can Er 0532 111 22 33"), ["Can Er||"]); // e-postası olmayan da düşmez
@@ -533,6 +535,7 @@ test("ilk hafta: gece yarısından sonraki vardiya ertesi güne yazılır", () =
 const KVKK_TEXTS: Record<string, string> = {
   "2026-12-23": "85400ff0ff723044",
   "2026-12-23.2": "31ebeb009de9853c",
+  "2026-12-24": "5def368b97e6af59",
 };
 
 const repoFile = (path: string) => readFileSync(new URL(`../../${path}`, import.meta.url), "utf8");

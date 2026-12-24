@@ -59,8 +59,11 @@ export function limitLabel(min: number | null, max: number | null, unit: string 
 export const isOut = (value: number, min: number | null, max: number | null) =>
   (min !== null && value < min) || (max !== null && value > max);
 
-export const formatAmount = (value: number, unit: string | null) =>
-  `${value.toLocaleString("tr-TR", { maximumFractionDigits: 2 })}${unit ? ` ${unit}` : ""}`;
+/** "3,5 °C", "1.250 TL", "1.250,50 TL": para kuruşluysa iki hane yazılır. */
+export const formatAmount = (value: number, unit: string | null) => {
+  const cents = !!unit && /^(tl|₺)$/i.test(unit.trim()) && !Number.isInteger(value);
+  return `${value.toLocaleString("tr-TR", { minimumFractionDigits: cents ? 2 : 0, maximumFractionDigits: 2 })}${unit ? ` ${unit}` : ""}`;
+};
 
 const check = (text: string): ChecklistItemInput => ({ text, kind: 0, unit: null, min: null, max: null });
 const amount = (text: string, unit: string): ChecklistItemInput => ({ text, kind: 1, unit, min: null, max: null });

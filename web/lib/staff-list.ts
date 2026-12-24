@@ -56,8 +56,11 @@ function guess(fields: string[], known: string[]): StaffRowInput {
   }
   // "Ayşe | Yılmaz | Garson" ile "Ayşe Yılmaz | Garson" ayrımı: ilk alan tek kelimeyse ikincisi soyaddır.
   const nameParts = rest[0].includes(" ") ? 1 : 2;
-  return { fullName: rest.slice(0, nameParts).join(" "), email, position: rest[nameParts] ?? "" };
+  return { fullName: rest.slice(0, nameParts).join(" "), email, position: positionTitle(rest[nameParts] ?? "") };
 }
+
+/** Listede "müdür" yazıyorsa pozisyon "Müdür" olarak açılır. */
+export const positionTitle = (s: string) => s.trim().replace(/^\p{L}/u, (c) => c.toLocaleUpperCase("tr-TR"));
 
 export function parseStaffList(text: string, positions: string[]): StaffRowInput[] {
   const known = [...positions].sort((a, b) => b.length - a.length); // "Baş Barista", "Barista"dan önce denensin
@@ -84,7 +87,7 @@ export function parseStaffList(text: string, positions: string[]): StaffRowInput
       rows.push({
         fullName: tidy(`${pick("name")} ${pick("surname")}`),
         email: pick("email") || (line.match(EMAIL)?.[0] ?? ""),
-        position: known.find((p) => fold(p) === fold(position)) ?? position,
+        position: known.find((p) => fold(p) === fold(position)) ?? positionTitle(position),
       });
     } else {
       const row = guess(fields, known);

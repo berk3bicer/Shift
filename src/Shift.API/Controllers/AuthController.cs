@@ -157,6 +157,6 @@ public class AuthController : ControllerBase
     public async Task<IActionResult> ResetPassword([FromBody] ResetPasswordCommand command)
     {
         await _mediator.Send(command);
-        return Ok(new { message = "Şifre güncellendi. Giriş yapabilirsiniz." });
+        return Ok(new { message = "Şifre güncellendi. Giriş yapabilirsin." });
     }
 }

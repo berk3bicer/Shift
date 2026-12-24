@@ -42,7 +42,7 @@ export default function RegisterPage() {
   function clientError(): string | null {
     if (!businessName.trim()) return "İşletme adı gerekli.";
     if (!fullName.trim()) return "Ad soyad gerekli.";
-    if (!EMAIL_RE.test(email)) return "Geçerli bir e-posta girin.";
+    if (!EMAIL_RE.test(email)) return "Geçerli bir e-posta gir.";
     if (!isPhone(phone)) return "Telefon numarası geçersiz. Örnek: 0532 123 45 67";
     if (password.length < MIN_PASSWORD) return PASSWORD_SHORT;
     if (!kvkkRead) return KVKK_MISSING;

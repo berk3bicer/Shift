@@ -37,6 +37,8 @@ public class PushDispatcherTests
             var db = scope.ServiceProvider.GetRequiredService<ShiftDbContext>();
             db.PushSubscriptions.Add(new Shift.Domain.Entities.PushSubscription { TenantId = tenant, UserId = user, Endpoint = "https://push.example/ok", P256dh = "p", Auth = "a" });
             db.PushSubscriptions.Add(new Shift.Domain.Entities.PushSubscription { TenantId = tenant, UserId = user, Endpoint = "https://push.example/gone", P256dh = "p", Auth = "a" });
+            foreach (var (who, read) in new[] { (user, false), (user, false), (user, true), (Guid.NewGuid(), false) })
+                db.Notifications.Add(new Notification { TenantId = tenant, UserId = who, IsRead = read, Type = NotificationType.TaskAssigned, Message = "x" });
             await db.SaveChangesAsync();
         }
 
@@ -60,6 +62,9 @@ public class PushDispatcherTests
         Assert.Equal("09:00–17:00 arası çalışıyorsun.", shown.GetProperty("body").GetString());
         Assert.Equal($"/bildirim/21?b={id}", root.GetProperty("path").GetString());
         Assert.Equal(id, root.GetProperty("id").GetGuid());
+        // Simgedeki sayı: yalnız kişinin kendi okunmamışları. iPhone metin olarak okur.
+        Assert.Equal(2, root.GetProperty("unread").GetInt32());
+        Assert.Equal("2", shown.GetProperty("app_badge").GetString());
         // iPhone'un kendi biçimi: sayı sabittir, adres tam olmalıdır.
         Assert.Equal(8030, root.GetProperty("web_push").GetInt32());
         Assert.Equal($"https://panel.example/bildirim/21?b={id}", shown.GetProperty("navigate").GetString());

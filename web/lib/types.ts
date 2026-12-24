@@ -470,7 +470,10 @@ export interface TaskItemDto {
   startedAt: string | null;
   completedAt: string | null;
   completedByUserId: string | null;
-  photoUrl?: string; // (Gün 20) Fotoğraf eki mock URL'si
+  requiresPhoto: boolean; // yönetici istediyse fotoğrafsız tamamlanamaz
+  photoUrl?: string | null; // son yüklenen fotoğrafın süreli bağlantısı
+  reply?: string | null; // görevi yapanın cevabı
+  replyByUserName?: string | null;
 }
 
 // -----------------------------------------------------------------------------

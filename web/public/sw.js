@@ -10,7 +10,7 @@
 //    offline'da cache fallback. Cache-first OLMAZ: URL'leri içerik-hash'li değil,
 //    bayat veri/stil servis eder (F5 bayat-CSS kök nedeni buydu).
 //  - /api/* HİÇ cache'lenmez (auth'lu, taze veri; mutasyon asla cache'lenmemeli).
-const CACHE = "shift-v6";
+const CACHE = "shift-v7";
 // Dev (lib/pwa.ts "?dev=1" ile kaydeder): önbellekleme YOK (bayat CSS/JS sorunu); SW yalnız push için çalışır.
 const DEV = new URL(self.location.href).searchParams.has("dev");
 const OFFLINE_URL = "/offline";
@@ -121,9 +121,11 @@ self.addEventListener("fetch", (event) => {
 });
 
 // ── Web push ──
-// Yük PushPipeline.cs'te kurulur: { notification: { title, body }, path, id }.
+// Yük PushPipeline.cs'te kurulur: { notification: { title, body }, path, id, unread }.
 // Bildirim HER ZAMAN gösterilir: iPhone, gelen bir push'u göstermeyen uygulamanın aboneliğini iptal
-// eder. Uygulama o an kullanılıyorsa sessiz gösterilir, sesi sayfadaki zil çalar.
+// eder. Uygulama o an kullanılıyorsa sessiz gösterilir, sesi sayfadaki zil çalar. iPhone'da sessiz
+// gösterilmez: orada sayfa titretemez, telefon kendisi çalar ya da titrer (push-client.ts phoneRings).
+const PHONE_RINGS = /AppleWebKit/.test(self.navigator.userAgent) && !/Chrom/.test(self.navigator.userAgent);
 self.addEventListener("push", (event) => {
   let data = {};
   try {
@@ -131,9 +133,11 @@ self.addEventListener("push", (event) => {
   } catch {
     // Okunamayan yük: yine de bir bildirim gösterilir.
   }
+  // Uygulama simgesindeki kırmızı sayı.
+  if (data.unread > 0) event.waitUntil(Promise.resolve(self.navigator.setAppBadge?.(data.unread)).catch(() => {}));
   event.waitUntil(
     self.clients.matchAll({ type: "window", includeUncontrolled: true }).then((clients) => {
-      const inUse = clients.some((c) => c.visibilityState === "visible" && c.focused);
+      const inUse = !PHONE_RINGS && clients.some((c) => c.visibilityState === "visible" && c.focused);
       clients.forEach((c) => c.postMessage({ type: "bildirim" })); // zil beklemeden tazelensin
       return self.registration.showNotification(data.notification?.title || "Yeni bildirim", {
         body: data.notification?.body || "",

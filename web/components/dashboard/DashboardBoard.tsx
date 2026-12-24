@@ -17,6 +17,7 @@ import MoreRows from "./MoreRows";
 import PoolRequests from "./PoolRequests";
 import TradeRequests from "./TradeRequests";
 import InstallCard from "@/components/shell/InstallCard";
+import PushCard from "@/components/shell/PushCard";
 import SetupGuide from "./SetupGuide";
 
 const TODO_SHOWN = 5;
@@ -193,6 +194,7 @@ export default function DashboardBoard({
 
       {/* Kurulum sürerken tek kart: ikisi üst üste binmesin. */}
       {!guide && <InstallCard />}
+      {!guide && <PushCard />}
 
       {guide && (
         <SetupGuide

@@ -739,6 +739,8 @@ public class AccessPolicyTests
         await w.Check(new MoveTaskCommand(mine, TaskItemStatus.Done));
         await w.Check(new MoveTaskCommand(pool, TaskItemStatus.Done));
         await w.Denied(new MoveTaskCommand(others, TaskItemStatus.Done));
+        await w.Check(new Shift.Application.Features.Tasks.Reply.ReplyTaskCommand(mine, "x"));
+        await w.Denied(new Shift.Application.Features.Tasks.Reply.ReplyTaskCommand(others, "x"));
         await w.Denied(new ListAttachmentsQuery(AttachmentOwnerType.Task, others));
         await w.As("kidemli").Check(new MoveTaskCommand(others, TaskItemStatus.Done));
     }

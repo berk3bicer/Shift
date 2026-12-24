@@ -150,7 +150,7 @@ desteklemiyorsa önce bileşene prop ekle (Müdür onayıyla), sayfada kopya ür
 
 - Kurulum daveti tek yerde: `shell/InstallCard`, ana sayfada selamın altında. Android'de "Yükle", iPhone'da "Nasıl?" (resimli üç adım). Kapatılınca 30 gün susar; kurulu uygulamada, bilgisayarda ve başlangıç rehberi açıkken çıkmaz. Hangisinin görüneceğine `lib/pwa.ts` karar verir.
 - `shell/OfflineBar`: bağlantı yokken sayfanın üstünde. Sayfa kayıttan açıldıysa kaydın saatini yazar; eski bilgi hiçbir zaman tazeymiş gibi görünmez.
-- `shell/RefreshOnReturn`: 2 dakikadan uzun aradan sonra ya da gün değişince sayfa kendini yeniler. Pencere açıkken yenilemez, yazılan yarım kalmasın.
+- `shell/RefreshOnReturn`: 2 dakikadan uzun aradan sonra ya da gün değişince sayfa kendini yeniler. Yeni bildirim düşünce de yeniler: atanan görev açık duran listede kendiliğinden görünür. Pencere açıkken yenilemez, yazılan yarım kalmasın.
 - Bağlantı yokken personelin Bugün ve Vardiyalarım ekranları her zaman açılır (`keepOffline` bunları önceden saklar). Diğer sayfalar yalnız adresle ya da yenilenerek açıldıysa kopyadan gelir, yoksa `/offline` çıkar. Kopyalar çıkış yapınca silinir (`lib/device-cleanup.ts`); `/yonetim` hiç saklanmaz.
 - Listeyi kendi durumunda tutan bileşen, sunucudan yeni `initial…` gelince onu almalı (`seenInitial` kalıbı, `TasksBoard`); yoksa yenileme ekrana yansımaz.
 - Simgeye basılı tutunca çıkan kısayollar `app/kisayol/[yer]` üzerinden role göre açılır (yalnız Android; iPhone bunu desteklemiyor).
@@ -170,12 +170,20 @@ desteklemiyorsa önce bileşene prop ekle (Müdür onayıyla), sayfada kopya ür
 - Kaydın nasıl yapıldığı `lib/clock-source.ts`'ten yazılır (Şube ekranı, Kodu açan, Uygulama, Kod okutulmadı, Elle eklendi).
 - Kodun içeriği `lib/clock-qr.ts`'te hem yazılır hem okunur. Okunan adrese gidilmez, geçerliliğe sunucu bakar. Görüntü telefondan çıkmaz.
 
+### Görev fotoğrafı
+
+- Her göreve fotoğraf eklenebilir. Yönetici "Fotoğraf iste"yi seçtiyse görev fotoğrafsız tamamlanmaz; personelde tek düğme çıkar: "Fotoğraf ekle ve tamamla". Varsayılan kapalı.
+- Personel başladığı göreve cevap da yazabilir (`TaskReplyModal`; aynı pencereden görevi tamamlar). Cevap her iki ekranda `TaskReply` ile gösterilir ve tamamlanma bildirimine eklenir.
+- Tamamlanan sütununda "Toplu sil" (`DoneTaskPicker`): hepsi seçili açılır, kalacak olana dokunulup çıkarılır. Silme onay ister; fotoğraf dosyaları da gider.
+
 ### Telefon bildirimi
 
 - Başlık olayı söyler, metin kimi ve neyi: `"Süt dolabını düzenle" görevi sana verildi.` Yalnız "bir görev atandı" yazılmaz. Kişiye "sen" diye seslenilir. Tarih ve saat `DateText` ile yazılır.
-- Gelen her push gösterilir (`public/sw.js`). Göstermemek iPhone'da aboneliği iptal ettirir. Uygulama öndeyken sessiz gösterilir, sesi zil çalar.
+- Gelen her push gösterilir (`public/sw.js`). Göstermemek iPhone'da aboneliği iptal ettirir. Uygulama öndeyken sessiz gösterilir, sesi zil çalar. iPhone'da öndeyken de telefon çalar ya da titrer, zil susar (`phoneRings`): sayfa orada titretemez.
 - Her bildirim ayrı durur, yenisi öncekini silmez. Dokununca ilgili sayfa açılır ve okundu sayılır; zilden okunan, telefonun bildirim ekranından da kalkar.
 - Saati geçince anlamı kalmayan bildirim telefona 2 saatten sonra gelmez, diğerleri 3 gün bekler (`NotificationText.KeepFor`). Yeni tür eklenince burası da düşünülür.
+- İzin istemek `shell/PushCard`'ın işidir (ana sayfada, yalnız telefonda ve bildirim kapalıyken; kurulum kartıyla üst üste binmez, kapatılınca 30 gün susar). Zilin içindeki satır yalnız durumu gösterir ve kapatır.
+- Simgedeki kırmızı sayı okunmamış bildirimdir: gelince `sw.js`, okununca zil (`setBadge`) yazar. "Tümünü okundu işaretle" yalnız ekranda görünenleri sayar, o sırada düşen yeni bildirim okunmamış kalır.
 - `lib/push-client.ts` `syncPush`: uygulama açılınca ve girişten sonra cihazla sunucuyu eşitler, düşen aboneliği yeniler. "Kapat" diyene dokunmaz.
 
 ## 7. Etkileşim ve erişilebilirlik

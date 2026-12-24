@@ -4,6 +4,7 @@ using Shift.Application.Common.Exceptions;
 using Shift.Application.Common.Interfaces;
 using Shift.Application.Common.Services;
 using Shift.Application.Features.Feedbacks;
+using Shift.Application.Features.Notifications.MarkAllRead;
 using Shift.Application.Features.Notifications.MarkRead;
 using Shift.Application.Features.Push;
 using Shift.Application.Features.Staff.Deactivate;
@@ -55,7 +56,7 @@ public static class SubscriptionGate
         // Süresi biten işletme de bize yazabilsin.
         SendFeedbackCommand => false,
         // Yalnız kişinin kendi cihazı ve bildirim kutusu.
-        MarkNotificationReadCommand or SubscribePushCommand or UnsubscribePushCommand => false,
+        MarkNotificationReadCommand or MarkAllNotificationsReadCommand or SubscribePushCommand or UnsubscribePushCommand => false,
         // Giriş, şifre, e-posta doğrulama.
         _ when request.GetType().Namespace!.Contains(".Features.Auth.") => false,
         _ => request.GetType().Name.EndsWith("Command")

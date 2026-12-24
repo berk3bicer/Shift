@@ -42,6 +42,7 @@ using Shift.Application.Features.Checklists.List;
 using Shift.Application.Features.Checklists.Update;
 using Shift.Application.Features.Feedbacks;
 using Shift.Application.Features.Notifications.List;
+using Shift.Application.Features.Notifications.MarkAllRead;
 using Shift.Application.Features.Notifications.MarkRead;
 using Shift.Application.Features.Overtime.Approvals;
 using Shift.Application.Features.Overtime.Close;
@@ -105,6 +106,7 @@ using Shift.Application.Features.Tasks.Delete;
 using Shift.Application.Features.Tasks.List;
 using Shift.Application.Features.Tasks.Mine;
 using Shift.Application.Features.Tasks.Move;
+using Shift.Application.Features.Tasks.Reply;
 using Shift.Application.Features.Tasks.Update;
 using Shift.Application.Features.TimeClocks.Add;
 using Shift.Application.Features.TimeClocks.Approve;
@@ -189,6 +191,7 @@ public class AccessPolicy
             // ── Kendi verisi: kimlik token'dan gelir, kapsamı handler sınırlar ──
             case ListNotificationsQuery:
             case MarkNotificationReadCommand:
+            case MarkAllNotificationsReadCommand:
             case ResendVerificationCommand:
             case SubscribePushCommand:
             case UnsubscribePushCommand:
@@ -592,7 +595,13 @@ public class AccessPolicy
             case DeleteTaskCommand c:
                 Need(me, Permission.Tasks); await TaskAsync(me, c.Id, ct);
                 break;
+            case DeleteDoneTasksCommand c:
+                Need(me, Permission.Tasks); Branch(me, c.BranchId);
+                break;
             case MoveTaskCommand c:
+                Need(me, Staff); await TaskAsync(me, c.Id, ct);
+                break;
+            case ReplyTaskCommand c:
                 Need(me, Staff); await TaskAsync(me, c.Id, ct);
                 break;
 

@@ -2,6 +2,7 @@ using MediatR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Shift.Application.Features.Notifications.List;
+using Shift.Application.Features.Notifications.MarkAllRead;
 using Shift.Application.Features.Notifications.MarkRead;
 
 namespace Shift.API.Controllers;
@@ -32,5 +33,13 @@ public class NotificationsController : ControllerBase
     {
         var result = await _mediator.Send(new MarkNotificationReadCommand(id));
         return Ok(result);
+    }
+
+    // Ekranda görünen okunmamışların hepsini okundu işaretler. Body: { "upTo": en yeni bildirimin anı }.
+    [HttpPost("read-all")]
+    public async Task<IActionResult> MarkAllRead([FromBody] MarkAllNotificationsReadCommand command)
+    {
+        await _mediator.Send(command);
+        return NoContent();
     }
 }

@@ -190,4 +190,103 @@ public class MoveTaskTests
         Assert.NotNull(saved.CompletedAt);                       // tamamlanma yine damgalanır
         Assert.Equal(0, await db.Notifications.CountAsync());    // ama bildirim yok
     }
+
+    [Fact]
+    public async Task Fotograf_Isteyen_Gorev_Fotografsiz_Tamamlanamaz_Istemeyen_Tamamlanir()
+    {
+        var (db, branchId, creatorId, staffId) = await SetupAsync();
+        var free = await AddTaskAsync(db, branchId, creatorId, TaskItemStatus.InProgress);
+        await HandlerAs(db, staffId).Handle(new MoveTaskCommand(free, TaskItemStatus.Done), CancellationToken.None);
+
+        var strict = await AddTaskAsync(db, branchId, creatorId, TaskItemStatus.InProgress);
+        var task = await db.Tasks.FirstAsync(t => t.Id == strict);
+        task.RequiresPhoto = true;
+        task.AssignedUserId = staffId;
+        await db.SaveChangesAsync();
+        var move = new MoveTaskCommand(strict, TaskItemStatus.Done);
+        var e = await Assert.ThrowsAsync<InvalidOperationException>(() => HandlerAs(db, staffId).Handle(move, CancellationToken.None));
+        Assert.Contains("fotoğraf ekle", e.Message);
+
+        db.Attachments.Add(new Attachment { OwnerType = AttachmentOwnerType.Task, OwnerId = strict, StorageKey = "task/x.jpg", UploadedByUserId = staffId });
+        await db.SaveChangesAsync();
+        await HandlerAs(db, staffId).Handle(move, CancellationToken.None);
+
+        // Personel eklediği fotoğrafı kendi listesinde görür.
+        var mine = Assert.Single(await new Shift.Application.Features.Tasks.Mine.MyTasksHandler(
+                db, new FakeCurrentUserProvider { CurrentUserId = staffId }, new FakeFileStorage())
+            .Handle(new Shift.Application.Features.Tasks.Mine.MyTasksQuery(null), CancellationToken.None));
+        Assert.True(mine.RequiresPhoto);
+        Assert.NotNull(mine.PhotoUrl);
+    }
+
+    [Fact]
+    public async Task Tumunu_Okundu_Yap_Yalniz_Kendininkini_Ve_Gorulenleri_Isaretler()
+    {
+        var (db, _, me, other) = await SetupAsync();
+        var seen = new DateTime(2026, 12, 24, 10, 0, 0, DateTimeKind.Utc);
+        Notification N(Guid user, DateTime at) => new() { UserId = user, Type = NotificationType.TaskAssigned, Message = "x", CreatedAt = at };
+        var (old, last, late, theirs) = (N(me, seen.AddHours(-1)), N(me, seen), N(me, seen.AddSeconds(1)), N(other, seen));
+        db.Notifications.AddRange(old, last, late, theirs);
+        await db.SaveChangesAsync();
+        // Ekleme anı kayıtta damgalanıyorsa istenen anlara geri al.
+        (old.CreatedAt, last.CreatedAt, late.CreatedAt, theirs.CreatedAt) = (seen.AddHours(-1), seen, seen.AddSeconds(1), seen);
+        await db.SaveChangesAsync();
+
+        await new Shift.Application.Features.Notifications.MarkAllRead.MarkAllNotificationsReadHandler(
+                db, new FakeCurrentUserProvider { CurrentUserId = me })
+            .Handle(new(seen), CancellationToken.None);
+
+        Assert.True(old.IsRead && last.IsRead);
+        Assert.False(late.IsRead);   // liste açıkken düştü, henüz görülmedi
+        Assert.False(theirs.IsRead);
+    }
+
+    [Fact]
+    public async Task Cevap_Tamamlanma_Bildirimine_Eklenir_Sonradan_Yazilan_Ayrica_Bildirilir()
+    {
+        var (db, branchId, creatorId, staffId) = await SetupAsync();
+        var id = await AddTaskAsync(db, branchId, creatorId, TaskItemStatus.InProgress);
+        var reply = new Shift.Application.Features.Tasks.Reply.ReplyTaskHandler(db, new FakeCurrentUserProvider { CurrentUserId = staffId });
+
+        await reply.Handle(new(id, "  Süt az geldi,\n iki kasa eksik.  "), CancellationToken.None);
+        Assert.Empty(await db.Notifications.ToListAsync()); // bitmeden yazılan, tamamlanınca gider
+        await HandlerAs(db, staffId).Handle(new MoveTaskCommand(id, TaskItemStatus.Done), CancellationToken.None);
+        var first = Assert.Single(await db.Notifications.ToListAsync());
+        Assert.EndsWith("görevini tamamladı. Cevabı: Süt az geldi, iki kasa eksik.", first.Message);
+        Assert.Equal(creatorId, first.UserId);
+
+        await reply.Handle(new(id, "Süt az geldi,\n iki kasa eksik."), CancellationToken.None); // aynı metin: yeni bildirim yok
+        Assert.Single(await db.Notifications.ToListAsync());
+        await reply.Handle(new(id, new string('a', 300)), CancellationToken.None);
+        var late = Assert.Single(await db.Notifications.Where(n => n.Id != first.Id).ToListAsync());
+        Assert.Contains("görevine cevap yazdı: ", late.Message);
+        Assert.EndsWith("…", late.Message);
+
+        await reply.Handle(new(id, " "), CancellationToken.None); // boş metin siler, bildirim gitmez
+        var task = await db.Tasks.FirstAsync(t => t.Id == id);
+        Assert.Null(task.Reply);
+        Assert.Null(task.ReplyByUserId);
+        Assert.Equal(2, await db.Notifications.CountAsync());
+    }
+
+    [Fact]
+    public async Task Toplu_Silme_Yalniz_Secilen_Tamamlanmislari_Ve_Fotograflarini_Siler()
+    {
+        var (db, branchId, creatorId, staffId) = await SetupAsync();
+        var gone = await AddTaskAsync(db, branchId, creatorId, TaskItemStatus.Done);
+        var kept = await AddTaskAsync(db, branchId, creatorId, TaskItemStatus.Done);      // seçimden çıkarıldı
+        var reopened = await AddTaskAsync(db, branchId, creatorId, TaskItemStatus.InProgress); // bu arada geri açıldı
+        foreach (var (id, key) in new[] { (gone, "a.jpg"), (gone, "b.jpg"), (kept, "c.jpg") })
+            db.Attachments.Add(new Attachment { OwnerType = AttachmentOwnerType.Task, OwnerId = id, StorageKey = key, UploadedByUserId = staffId });
+        await db.SaveChangesAsync();
+        var storage = new FakeFileStorage();
+        var handler = new Shift.Application.Features.Tasks.Delete.DeleteTaskHandler(db, storage);
+
+        Assert.Equal(0, await handler.Handle(new Shift.Application.Features.Tasks.Delete.DeleteDoneTasksCommand(Guid.NewGuid(), [gone]), CancellationToken.None)); // başka şube
+        Assert.Equal(1, await handler.Handle(new Shift.Application.Features.Tasks.Delete.DeleteDoneTasksCommand(branchId, [gone, reopened, Guid.NewGuid()]), CancellationToken.None));
+
+        Assert.Equal(new[] { kept, reopened }.Order(), (await db.Tasks.Select(t => t.Id).ToListAsync()).Order());
+        Assert.Equal(["a.jpg", "b.jpg"], storage.Deleted.Order());
+        Assert.Equal("c.jpg", Assert.Single(await db.Attachments.ToListAsync()).StorageKey);
+    }
 }

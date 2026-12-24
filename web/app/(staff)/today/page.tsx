@@ -14,6 +14,7 @@ import StaffCover from "@/components/staff/StaffCover";
 import TodayShift from "@/components/staff/TodayShift";
 import StaffHandover from "@/components/staff/StaffHandover";
 import InstallCard from "@/components/shell/InstallCard";
+import PushCard from "@/components/shell/PushCard";
 
 export const metadata = { title: "Bugün | Shiftle" };
 
@@ -78,6 +79,7 @@ export default async function StaffTodayPage() {
       </header>
 
       <InstallCard />
+      <PushCard />
 
       <StaffCover offers={offers} now={now} />
 

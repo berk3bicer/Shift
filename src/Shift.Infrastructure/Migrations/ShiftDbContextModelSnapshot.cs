@@ -1876,6 +1876,16 @@ namespace Shift.Infrastructure.Migrations
                     b.Property<int>("Priority")
                         .HasColumnType("integer");
 
+                    b.Property<string>("Reply")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.Property<Guid?>("ReplyByUserId")
+                        .HasColumnType("uuid");
+
+                    b.Property<bool>("RequiresPhoto")
+                        .HasColumnType("boolean");
+
                     b.Property<DateTime?>("StartedAt")
                         .HasColumnType("timestamp with time zone");
 
@@ -1902,6 +1912,8 @@ namespace Shift.Infrastructure.Migrations
                     b.HasIndex("CompletedByUserId");
 
                     b.HasIndex("CreatedByUserId");
+
+                    b.HasIndex("ReplyByUserId");
 
                     b.HasIndex("BranchId", "Status");
 
@@ -2987,6 +2999,11 @@ namespace Shift.Infrastructure.Migrations
                         .HasForeignKey("CreatedByUserId")
                         .OnDelete(DeleteBehavior.SetNull);
 
+                    b.HasOne("Shift.Domain.Entities.User", "ReplyByUser")
+                        .WithMany()
+                        .HasForeignKey("ReplyByUserId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
                     b.Navigation("AssignedPosition");
 
                     b.Navigation("AssignedUser");
@@ -2996,6 +3013,8 @@ namespace Shift.Infrastructure.Migrations
                     b.Navigation("CompletedByUser");
 
                     b.Navigation("CreatedByUser");
+
+                    b.Navigation("ReplyByUser");
                 });
 
             modelBuilder.Entity("Shift.Domain.Entities.TenantNote", b =>

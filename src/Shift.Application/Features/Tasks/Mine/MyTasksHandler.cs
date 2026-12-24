@@ -9,9 +9,11 @@ public class MyTasksHandler : IRequestHandler<MyTasksQuery, IReadOnlyList<TaskDt
 {
     private readonly IShiftDbContext _db;
     private readonly ICurrentUserProvider _currentUser;
+    private readonly IFileStorage _storage;
 
-    public MyTasksHandler(IShiftDbContext db, ICurrentUserProvider currentUser)
+    public MyTasksHandler(IShiftDbContext db, ICurrentUserProvider currentUser, IFileStorage storage)
     {
+        _storage = storage;
         _db = db;
         _currentUser = currentUser;
     }
@@ -35,7 +37,7 @@ public class MyTasksHandler : IRequestHandler<MyTasksQuery, IReadOnlyList<TaskDt
             query = query.Where(t => (int)t.Status == status);
 
         // Sıralama ListTasksQuery ile aynı: öncelik (yüksek önce), sonra son tarih.
-        return await query
+        var tasks = await query
             .OrderByDescending(t => t.Priority)
             .ThenBy(t => t.DueDate ?? DateTime.MaxValue)
             .Select(t => new TaskDto(
@@ -53,7 +55,12 @@ public class MyTasksHandler : IRequestHandler<MyTasksQuery, IReadOnlyList<TaskDt
                 t.AssignedPosition != null ? t.AssignedPosition.Name : null,
                 t.StartedAt,
                 t.CompletedAt,
-                null))
+                t.RequiresPhoto,
+                null,
+                t.Reply,
+                t.ReplyByUser != null ? t.ReplyByUser.FullName : null))
             .ToListAsync(ct);
+
+        return await TaskPhotos.AddAsync(_db, _storage, tasks, ct);
     }
 }

@@ -426,9 +426,17 @@ public class ShiftDbContext : DbContext, IShiftDbContext
             .HasForeignKey(t => t.CompletedByUserId)
             .OnDelete(DeleteBehavior.SetNull);
 
+        // Cevabı yazan personel. Aynı desen, SetNull.
+        modelBuilder.Entity<TaskItem>()
+            .HasOne(t => t.ReplyByUser)
+            .WithMany()
+            .HasForeignKey(t => t.ReplyByUserId)
+            .OnDelete(DeleteBehavior.SetNull);
+
         // Metin alanları için makul üst sınır (DB'de nvarchar/text boyutu).
         modelBuilder.Entity<TaskItem>().Property(t => t.Title).HasMaxLength(200);
         modelBuilder.Entity<TaskItem>().Property(t => t.Description).HasMaxLength(2000);
+        modelBuilder.Entity<TaskItem>().Property(t => t.Reply).HasMaxLength(500);
 
         // Sorgu hızı: pano "şube + durum" ile sorgulanır (Yapılacak sütununu çek vb.).
         modelBuilder.Entity<TaskItem>()

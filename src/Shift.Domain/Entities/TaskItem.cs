@@ -28,6 +28,9 @@ public class TaskItem : BaseEntity, ITenantEntity
     public TaskPriority Priority { get; set; } = TaskPriority.Medium;
     public TaskCategory Category { get; set; }
 
+    // Yönetici isterse görev fotoğraf eklenmeden tamamlanmaz. Kapalıyken de fotoğraf eklenebilir.
+    public bool RequiresPhoto { get; set; }
+
     // ── Atama: kişiye VEYA pozisyona (spec: "kişiye veya pozisyona") ──
     // İkisi de null = havuzda (atanmamış). İkisi birden dolu OLAMAZ (validator engeller).
     // Pozisyona atama = "tüm garsonlar yapabilir". Personel/pozisyon silinse görev
@@ -54,6 +57,11 @@ public class TaskItem : BaseEntity, ITenantEntity
     public DateTime? CompletedAt { get; set; }
     public Guid? CompletedByUserId { get; set; }
     public User? CompletedByUser { get; set; }
+
+    // Görevi yapanın yöneticiye cevabı (isteğe bağlı, tek; yenisi eskisinin yerine geçer).
+    public string? Reply { get; set; }
+    public Guid? ReplyByUserId { get; set; }
+    public User? ReplyByUser { get; set; }
 }
 
 // Kanban sütunları. Sıra anlamlı (ToDo<InProgress<Done) ama geçiş serbest (Jira

@@ -14,7 +14,8 @@ public record CreateTaskCommand(
     TaskCategory Category,
     Guid? AssignedUserId,       // kişiye atama
     Guid? AssignedPositionId,   // pozisyona atama ("tüm garsonlar")
-    Guid? NoteId = null         // vardiya defterindeki nottan açıldıysa
+    Guid? NoteId = null,        // vardiya defterindeki nottan açıldıysa
+    bool RequiresPhoto = false  // fotoğrafsız tamamlanamaz
 ) : IRequest<CreateTaskResult>;
 
 public record CreateTaskResult(Guid TaskId);

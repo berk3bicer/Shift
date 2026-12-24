@@ -219,7 +219,7 @@ public class PostgresConcurrencyTests : IClassFixture<PostgresFixture>
     {
         var w = await SeedAsync();
         var (ok, errors) = await RaceAsync(w, Enumerable.Repeat(0, 6)
-            .Select(_ => (w.Staff[0], (IRequest<ClockInResult>)new ClockInCommand(w.Branch, ClockMethod.Manual))));
+            .Select(_ => (w.Staff[0], (IRequest<ClockInResult>)new ClockInCommand(w.Branch, ClockMethod.Request))));
 
         Assert.Equal(1, ok);
         Assert.All(errors, e => Assert.Contains("Zaten açık bir giriş", e.Message));

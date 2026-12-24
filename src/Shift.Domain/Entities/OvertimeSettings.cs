@@ -54,8 +54,9 @@ public class OvertimeSettings : BaseEntity, ITenantEntity
     public int EarlyLeaveGraceMinutes { get; set; } = 5;
 
     // true → giriş/çıkış yalnızca şubenin dönen QR kodunu okutarak yapılabilir
-    // (panelden "Giriş yap" düğmesi kapanır). false → ikisi de serbest.
-    public bool RequireQrClock { get; set; } = false;
+    // (panelden "Giriş yap" düğmesi kapanır). false → ikisi de serbest. Baştan açıktır, ayar kaydı
+    // olmayan işletmede de geçerlidir; kodu okutamayan istek gönderir, kimse dışarıda kalmaz.
+    public bool RequireQrClock { get; set; } = true;
 
     // ── Puantaj yuvarlama ──
     // Ücretlendirilecek giriş/çıkış bu dakikaya en yakın kata yuvarlanır (0 = yuvarlama yok,

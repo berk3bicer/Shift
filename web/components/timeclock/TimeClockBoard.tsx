@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useState } from "react";
 import type { OvertimeSettingsDto, TimeClockDto } from "@/lib/types";
 import { approveTimeClock, clockIn, clockOut, scanClock, ApiClientError } from "@/lib/api-client";
@@ -62,10 +63,12 @@ export default function TimeClockBoard({
   month,
   isCurrent,
   openQr = false,
+  noScreen = false,
 }: {
   month: string; // yyyy-MM, gösterilen ay
   isCurrent: boolean;
   openQr?: boolean; // Başlangıç kartından gelince QR açık başlar
+  noScreen?: boolean; // yalnız QR geçerli ama şubede kodu gösteren cihaz yok
   initialClocks: TimeClockDto[];
   branchId: string;
   branchName: string;
@@ -386,6 +389,13 @@ export default function TimeClockBoard({
         {error && (
           <Alert ref={errorRef} tone="danger" title="İşlem yapılamadı" onDismiss={() => setError(null)}>
             {error}
+          </Alert>
+        )}
+
+        {noScreen && (
+          <Alert title="Bu şubede kodu gösteren ekran yok">
+            Ekip kodu okutamazsa giriş ve çıkışları onayına düşer.{" "}
+            <Link href="/sube-ekrani" className="font-medium text-ink underline underline-offset-2">Şube ekranını kur</Link>
           </Alert>
         )}
 

@@ -580,6 +580,8 @@ export interface ChecklistRunItemDto {
   min: number | null;
   max: number | null;
   readings: ChecklistReadingDto[]; // bütün ölçümler, eskiden yeniye
+  comment: string | null; // personelin notu (note ise "yapılamadı" nedeni)
+  commentByUserName: string | null;
 }
 
 // Tek ölçüm: silinmez, değeri değişmez. correction: sınır dışıysa ne yapıldığı.

@@ -517,6 +517,9 @@ public class ShiftDbContext : DbContext, IShiftDbContext
         modelBuilder.Entity<ChecklistRunItem>().ToTable("ChecklistRunItem");   // DbSet sonradan eklendi, tablo adı korunur
         modelBuilder.Entity<ChecklistRunItem>().Property(i => i.Text).HasMaxLength(500);
         modelBuilder.Entity<ChecklistRunItem>().Property(i => i.Note).HasMaxLength(500);
+        modelBuilder.Entity<ChecklistRunItem>().Property(i => i.Comment).HasMaxLength(500);
+        modelBuilder.Entity<ChecklistRunItem>().HasOne(i => i.CommentByUser).WithMany()
+            .HasForeignKey(i => i.CommentByUserId).OnDelete(DeleteBehavior.SetNull);
         modelBuilder.Entity<ChecklistRunItem>().Property(i => i.Unit).HasMaxLength(10);
         foreach (var p in new[] { "Min", "Max", "Value" })
             modelBuilder.Entity<ChecklistRunItem>().Property<decimal?>(p).HasPrecision(10, 2);

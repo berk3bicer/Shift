@@ -410,6 +410,13 @@ namespace Shift.Infrastructure.Migrations
                     b.Property<Guid>("ChecklistRunId")
                         .HasColumnType("uuid");
 
+                    b.Property<string>("Comment")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.Property<Guid?>("CommentByUserId")
+                        .HasColumnType("uuid");
+
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("timestamp with time zone");
 
@@ -461,6 +468,8 @@ namespace Shift.Infrastructure.Migrations
                     b.HasIndex("CheckedByUserId");
 
                     b.HasIndex("ChecklistRunId");
+
+                    b.HasIndex("CommentByUserId");
 
                     b.ToTable("ChecklistRunItem", (string)null);
                 });
@@ -2607,9 +2616,16 @@ namespace Shift.Infrastructure.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
+                    b.HasOne("Shift.Domain.Entities.User", "CommentByUser")
+                        .WithMany()
+                        .HasForeignKey("CommentByUserId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
                     b.Navigation("CheckedByUser");
 
                     b.Navigation("ChecklistRun");
+
+                    b.Navigation("CommentByUser");
                 });
 
             modelBuilder.Entity("Shift.Domain.Entities.ClockScreen", b =>

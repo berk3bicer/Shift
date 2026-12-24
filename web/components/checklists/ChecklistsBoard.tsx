@@ -42,7 +42,7 @@ export default function ChecklistsBoard({
 }) {
   const router = useRouter();
   const { confirm, confirmDialog } = useConfirm();
-  const { runs, error, setError, flashError, startingId, start, uploadingItemId, save, correct, addPhoto } =
+  const { runs, error, setError, flashError, startingId, start, uploadingItemId, save, correct, comment, addPhoto } =
     useChecklistRuns(initialRuns, branch.id, today);
   const [form, setForm] = useState<{ editing: ChecklistDto | null } | null>(null);
   const [deletingId, setDeletingId] = useState<string | null>(null);
@@ -138,6 +138,7 @@ export default function ChecklistsBoard({
               uploadingItemId={uploadingItemId}
               onSave={save}
               onCorrect={correct}
+              onComment={comment}
               onPhoto={addPhoto}
             />
           ))}

@@ -712,6 +712,7 @@ public class AccessPolicyTests
         await w.Check(new StartChecklistRunCommand(Guid.NewGuid(), w.A, null));
         await w.Check(new GetChecklistRunQuery(mine.Id));
         await w.Check(new CheckChecklistItemCommand(mine.Id, mine.Items.First().Id, true, null));
+        await w.Check(new Shift.Application.Features.ChecklistRuns.Comment.CommentChecklistItemCommand(mine.Id, mine.Items.First().Id, "not"));
         await w.Check(new ListShiftNotesQuery(w.A, null, null));
         await w.Check(new CreateShiftNoteCommand(w.A, null, "Süt bitti"));
 
@@ -719,6 +720,7 @@ public class AccessPolicyTests
         await w.Denied(new StartChecklistRunCommand(Guid.NewGuid(), w.B, null));
         await w.Denied(new GetChecklistRunQuery(other.Id));
         await w.Denied(new CheckChecklistItemCommand(other.Id, other.Items.First().Id, true, null));
+        await w.Denied(new Shift.Application.Features.ChecklistRuns.Comment.CommentChecklistItemCommand(other.Id, other.Items.First().Id, "not"));
         await w.Denied(new CreateShiftNoteCommand(w.B, null, "Süt bitti"));
         // Şablonları yönetici hazırlar.
         await w.Denied(new CreateChecklistCommand(ChecklistType.Opening, "Açılış", [new("Işıklar")]));

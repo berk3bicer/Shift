@@ -143,7 +143,7 @@ public class ClockToleranceTests
         await db.SaveChangesAsync();
 
         var h = new ClockInHandler(db, new FakeCurrentUserProvider { CurrentUserId = u }, new FakeClockQrService());
-        var res = await h.Handle(new ClockInCommand(b, ClockMethod.Manual), CancellationToken.None);
+        var res = await h.Handle(new ClockInCommand(b, ClockMethod.QR, "ok"), CancellationToken.None);
 
         Assert.False(res.IsLate);                      // 10 dk < 15 dk tolerans
         Assert.Equal(shift.Id, (await db.TimeClocks.FirstAsync()).ShiftId);

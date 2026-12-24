@@ -1,6 +1,7 @@
 using MediatR;
 using Microsoft.EntityFrameworkCore;
 using Shift.Application.Common.Interfaces;
+using Entities = Shift.Domain.Entities;
 
 namespace Shift.Application.Features.TimeClocks.Qr;
 
@@ -13,5 +14,5 @@ public record ClockRule(bool RequireQr);
 public class ClockRuleHandler(IShiftDbContext db) : IRequestHandler<ClockRuleQuery, ClockRule>
 {
     public async Task<ClockRule> Handle(ClockRuleQuery request, CancellationToken ct)
-        => new(await db.OvertimeSettings.Select(s => s.RequireQrClock).FirstOrDefaultAsync(ct));
+        => new((await db.OvertimeSettings.FirstOrDefaultAsync(ct) ?? new Entities.OvertimeSettings()).RequireQrClock);
 }

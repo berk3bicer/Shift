@@ -81,9 +81,9 @@ export default function SetupGuide({
         <ButtonLink href={guide.draftWeek ? `/schedule?week=${guide.draftWeek}` : "/schedule"} size="sm" variant={next ? "primary" : "secondary"}>Çizelgeye git</ButtonLink>,
     },
     {
-      key: "clock", done: guide.clockIn, title: "İlk girişi dene", hint: "QR kodunu ekranda aç, ekipten biri telefonuyla okutsun.",
+      key: "clock", done: guide.clockIn, title: "İlk girişi dene", hint: "Şubedeki bir cihazda kodu aç, ekipten biri telefonuyla okutsun.",
       action: (next) => guide.team &&
-        <ButtonLink href="/timeclock?qr=1" size="sm" variant={next ? "primary" : "secondary"}>QR kodunu aç</ButtonLink>,
+        <ButtonLink href="/sube-ekrani" size="sm" variant={next ? "primary" : "secondary"}>Şube ekranını kur</ButtonLink>,
     },
   ];
   const doneCount = steps.filter((s) => s.done).length;

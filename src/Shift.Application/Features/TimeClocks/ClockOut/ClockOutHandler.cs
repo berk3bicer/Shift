@@ -50,7 +50,7 @@ public class ClockOutHandler : IRequestHandler<ClockOutCommand, ClockOutResult>
             codeUserId = code.OpenedBy;
             method = codeUserId is null ? ClockMethod.Screen : ClockMethod.QR;
         }
-        else if (!request.Request && settings?.RequireQrClock == true)
+        else if (!request.Request && (settings?.RequireQrClock ?? true))
         {
             throw new InvalidOperationException("Çıkış için şubedeki QR kodu okutmalısın.");
         }

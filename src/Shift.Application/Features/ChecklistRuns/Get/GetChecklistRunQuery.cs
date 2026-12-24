@@ -47,7 +47,9 @@ public record ChecklistRunItemDto(
     bool IsSkipped,
     decimal? Min,
     decimal? Max,
-    IReadOnlyList<ChecklistReadingDto> Readings   // sayı maddesinin bütün ölçümleri, eskiden yeniye
+    IReadOnlyList<ChecklistReadingDto> Readings,   // sayı maddesinin bütün ölçümleri, eskiden yeniye
+    string? Comment,                               // personelin notu; Note ise "yapılamadı" nedeni
+    string? CommentByUserName
 );
 
 public record ChecklistReadingDto(decimal Value, bool IsOut, string? Correction, string? ByName, DateTime At);

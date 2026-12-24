@@ -75,4 +75,9 @@ public class ChecklistRunItem : BaseEntity, ITenantEntity
 
     // Yapılamadı ("makine bozuk"): liste yine bitebilir, yönetici nedeni görür.
     public bool IsSkipped { get; set; }
+
+    // Listeyi yapanın maddeye yazdığı not; işaretlemeden bağımsız durur.
+    public string? Comment { get; set; }
+    public Guid? CommentByUserId { get; set; }
+    public User? CommentByUser { get; set; }
 }

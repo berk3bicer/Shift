@@ -158,7 +158,7 @@ desteklemiyorsa önce bileşene prop ekle (Müdür onayıyla), sayfada kopya ür
 ### QR okutma
 
 - Okuyucu tek yerde: `timeclock/ClockScanner` (personelin Giriş / Çıkış ekranı; "yalnız QR" ayarı açıksa telefonda Puantaj da). Kodu telefonun kendi kamerası da açabilir (`/qr`), ama iPhone onu uygulamada değil Safari'de açar.
-- "Yalnız QR" kapalıyken ana düğme "Giriş yap", altında sade "QR okut". Açıkken ana düğme "QR okutup giriş yap", altında sade "Kodu okutamıyorum" (`NoCodeModal`): saat o an yazılır, kişi değiştiremez, onaya düşer. Yöneticinin isteği sahibe gider.
+- "Yalnız QR" baştan açıktır. Kapalıyken ana düğme "Giriş yap", altında sade "QR okut". Açıkken ana düğme "QR okutup giriş yap", altında sade "Kodu okutamıyorum" (`NoCodeModal`): saat o an yazılır, kişi değiştiremez, onaya düşer. Yöneticinin isteği sahibe gider.
 - Kodu iki yer gösterir, ikisi de `lib/use-clock-qr.ts` kullanır: yöneticinin `ClockQrModal` penceresi ve dükkânda sürekli açık duran şube ekranı (`/ekran`, `ClockScreen`). Süresi dolan kod ekranda durmaz (sunucunun tanıdığı pay içinde 5 sn bekler, yenisi gelmezse kalkar).
 - Kodu `lib/qr-image.ts` çizer, `timeclock/ClockCode` gösterir. Köşe işaretleri kare kalır: yuvarlatılınca yandan geç okunuyor (denendi). Çevresinde en az dört noktalık boşluk bırakılır, ortasına logo konmaz.
 - Şube ekranı iki yüzlüdür: açık yüzde yalnız kod, koyu yüzde (`bg-espresso`) saat. **Bir dakika tam üç kod eder:** saatin altındaki üç bloktan her biri bir kodun ömrü kadar dolar; dolunca yeni kod tarama çizgisiyle iner, üçüncüde dakika döner ve bloklar boşalır. Bu üçü aynı saniyeye bağlıdır, biri değişirse hepsi değişir.
@@ -174,6 +174,7 @@ desteklemiyorsa önce bileşene prop ekle (Müdür onayıyla), sayfada kopya ür
 
 - Her göreve fotoğraf eklenebilir. Yönetici "Fotoğraf iste"yi seçtiyse görev fotoğrafsız tamamlanmaz; personelde tek düğme çıkar: "Fotoğraf ekle ve tamamla". Varsayılan kapalı.
 - Personel başladığı göreve cevap da yazabilir (`TaskReplyModal`; aynı pencereden görevi tamamlar). Cevap her iki ekranda `TaskReply` ile gösterilir ve tamamlanma bildirimine eklenir.
+- Kontrol listesinde her maddenin not düğmesi vardır (`ChecklistRunCard`): işaretten bağımsız durur, görev cevabıyla aynı görünür (`StaffWords`). Tamamlanma bildirimine eklenir; hijyen defterinin dökümüne girmez.
 - Tamamlanan sütununda "Toplu sil" (`DoneTaskPicker`): hepsi seçili açılır, kalacak olana dokunulup çıkarılır. Silme onay ister; fotoğraf dosyaları da gider.
 
 ### Telefon bildirimi

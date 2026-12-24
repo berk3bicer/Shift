@@ -103,8 +103,8 @@ public class SetupTests
 
     private sealed class BrokenFor(string address, IEmailSender inner) : IEmailSender
     {
-        public Task SendAsync(string toEmail, string subject, string htmlBody, CancellationToken ct)
-            => toEmail == address ? throw new IOException("smtp") : inner.SendAsync(toEmail, subject, htmlBody, ct);
+        public Task SendAsync(string toEmail, string subject, EmailContent body, CancellationToken ct)
+            => toEmail == address ? throw new IOException("smtp") : inner.SendAsync(toEmail, subject, body, ct);
     }
 
     [Fact]

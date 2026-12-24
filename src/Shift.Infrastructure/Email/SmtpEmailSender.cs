@@ -2,6 +2,7 @@ using MailKit.Net.Smtp;
 using MailKit.Security;
 using MimeKit;
 using Shift.Application.Common.Interfaces;
+using Shift.Application.Common.Services;
 
 namespace Shift.Infrastructure.Email;
 
@@ -17,13 +18,13 @@ public class SmtpEmailSender : IEmailSender
         _options = options;
     }
 
-    public async Task SendAsync(string toEmail, string subject, string htmlBody, CancellationToken ct)
+    public async Task SendAsync(string toEmail, string subject, EmailContent body, CancellationToken ct)
     {
         var message = new MimeMessage();
         message.From.Add(new MailboxAddress(_options.FromName, _options.FromAddress));
         message.To.Add(MailboxAddress.Parse(toEmail));
         message.Subject = subject;
-        message.Body = new BodyBuilder { HtmlBody = htmlBody }.ToMessageBody();
+        message.Body = new BodyBuilder { HtmlBody = body.Html, TextBody = body.Text }.ToMessageBody();
 
         using var client = new SmtpClient();
         // StartTls (587) yaygın varsayılan; 465 verilirse MailKit Auto ile SslOnConnect'e düşer.

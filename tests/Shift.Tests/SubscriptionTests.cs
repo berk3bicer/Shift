@@ -131,7 +131,7 @@ public class SubscriptionTests
 
     private sealed class BrokenEmailSender : IEmailSender
     {
-        public Task SendAsync(string to, string subject, string html, CancellationToken ct) => throw new IOException("smtp");
+        public Task SendAsync(string to, string subject, EmailContent html, CancellationToken ct) => throw new IOException("smtp");
     }
 
     [Fact]

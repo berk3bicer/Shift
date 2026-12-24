@@ -1,0 +1,33 @@
+using Shift.Application.Common;
+using Shift.Application.Common.Services;
+
+namespace Shift.Tests;
+
+// Bütün e-postaların ortak kalıbı.
+public class EmailLayoutTests
+{
+    private static EmailContent Build(string name = "Ayşe") => EmailLayout.Build(
+        new AppUrlOptions("https://app.example/"), "Kafe <b>& Co</b>", name, ["Birinci.", "İkinci."],
+        "Şifremi belirle", "https://app.example/davet/abc123", "7 gün geçerli.");
+
+    [Fact]
+    public void Html_Logo_Dugme_Ve_Yedek_Baglanti_Tasir_Dili_Turkcedir()
+    {
+        var html = Build().Html;
+        Assert.Contains("<html lang=\"tr\">", html);
+        Assert.Contains("src=\"https://app.example/icon-192x192.png\"", html);
+        Assert.Equal(2, html.Split("href=\"https://app.example/davet/abc123\"").Length - 1); // düğme + yedek
+        Assert.True(html.IndexOf("Birinci.", StringComparison.Ordinal) < html.IndexOf("Merhaba", StringComparison.Ordinal)); // gelen kutusu özeti
+    }
+
+    [Fact]
+    public void Html_Kullanici_Metnini_Kacislar_Duz_Metin_Oldugu_Gibi_Kalir()
+    {
+        var mail = Build("<img src=x>");
+        Assert.DoesNotContain("<img src=x>", mail.Html);
+        Assert.DoesNotContain("<b>&", mail.Html);
+        Assert.Contains("Kafe <b>& Co</b>", mail.Text);
+        Assert.Contains("\nhttps://app.example/davet/abc123\n", mail.Text);
+        Assert.DoesNotContain("<p", mail.Text);
+    }
+}

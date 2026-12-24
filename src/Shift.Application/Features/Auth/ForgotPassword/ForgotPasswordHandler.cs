@@ -90,14 +90,15 @@ public class ForgotPasswordHandler : IRequestHandler<ForgotPasswordCommand>
         var link = _appUrl.PasswordResetLink(rawToken);
         await _email.SendAsync(
             user.Email,
-            "Shiftle — şifre sıfırlama",
-            $"""
-            <p>Merhaba {System.Net.WebUtility.HtmlEncode(user.FullName)},</p>
-            <p>Şifrenizi sıfırlamak için bağlantıya tıklayın:</p>
-            <p><a href="{link}">{link}</a></p>
-            <p>Bu bağlantı 1 saat geçerlidir ve tek kullanımlıktır.
-            Talebi siz yapmadıysanız bu e-postayı yok sayabilirsiniz.</p>
-            """,
+            "Shiftle: şifreni yenile",
+            EmailLayout.Build(
+                _appUrl,
+                "Şifreni yenile",
+                user.FullName,
+                ["Shiftle hesabın için şifre yenileme isteği aldık. Devam etmek için yeni bir şifre belirle."],
+                "Yeni şifre belirle",
+                link,
+                "Bağlantı 1 saat geçerlidir ve bir kez kullanılır. Bunu sen istemediysen bu e-postayı dikkate alma, şifren değişmez."),
             ct);
     }
 }

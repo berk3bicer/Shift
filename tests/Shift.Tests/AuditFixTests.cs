@@ -204,7 +204,7 @@ public class AuditFixTests
 
     private static async Task<(bool IsLate, Guid? ShiftId)> ClockInAsync(Ctx c)
     {
-        var r = await new ClockInHandler(c.Db, c.Cu, new FakeClockQrService()).Handle(new(c.Branch, ClockMethod.Manual), default);
+        var r = await new ClockInHandler(c.Db, c.Cu, new FakeClockQrService()).Handle(new(c.Branch, ClockMethod.QR, "ok"), default);
         return (r.IsLate, (await c.Db.TimeClocks.FirstAsync(t => t.CheckOutTime == null)).ShiftId);
     }
 

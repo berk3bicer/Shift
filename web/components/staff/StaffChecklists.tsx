@@ -25,7 +25,7 @@ export default function StaffChecklists({
   now: string;
   myId: string;
 }) {
-  const { runs, error, setError, startingId, start, uploadingItemId, save, correct, addPhoto } =
+  const { runs, error, setError, startingId, start, uploadingItemId, save, correct, comment, addPhoto } =
     useChecklistRuns(initialRuns, branchId, today);
   const errorRef = useReveal(error);
 
@@ -51,7 +51,7 @@ export default function StaffChecklists({
 
   const cards = (list: ChecklistRunDto[]) =>
     list.map((run) => (
-      <ChecklistRunCard key={run.id} run={run} now={now} uploadingItemId={uploadingItemId} onSave={save} onCorrect={correct} onPhoto={addPhoto} />
+      <ChecklistRunCard key={run.id} run={run} now={now} uploadingItemId={uploadingItemId} onSave={save} onCorrect={correct} onComment={comment} onPhoto={addPhoto} />
     ));
 
   return (

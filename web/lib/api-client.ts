@@ -374,6 +374,16 @@ export async function correctReading(runId: string, itemId: string, note: string
   await ensureOk(res, "Not kaydedilemedi");
 }
 
+/** Maddeye not; boş metin notu siler. */
+export async function commentChecklistItem(runId: string, itemId: string, text: string): Promise<void> {
+  const res = await fetch(`/api/proxy/api/checklistruns/${runId}/items/${itemId}/comment`, {
+    method: "PUT",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ text }),
+  });
+  await ensureOk(res, "Not kaydedilemedi");
+}
+
 export async function createChecklist(payload: ChecklistInput): Promise<{ checklistId: string }> {
   const res = await fetch(`/api/proxy/api/checklists`, {
     method: "POST",

@@ -30,6 +30,7 @@ using Shift.Application.Features.Branches.Create;
 using Shift.Application.Features.Branches.List;
 using Shift.Application.Features.Branches.Update;
 using Shift.Application.Features.ChecklistRuns.Check;
+using Shift.Application.Features.ChecklistRuns.Comment;
 using Shift.Application.Features.ChecklistRuns.Correct;
 using Shift.Application.Features.ChecklistRuns.Get;
 using Shift.Application.Features.ChecklistRuns.Logbook;
@@ -621,6 +622,9 @@ public class AccessPolicy
                 Need(me, Staff); Branch(me, c.BranchId);
                 break;
             case CheckChecklistItemCommand c:
+                Need(me, Staff); Branch(me, await RunBranchAsync(c.RunId, ct));
+                break;
+            case CommentChecklistItemCommand c:
                 Need(me, Staff); Branch(me, await RunBranchAsync(c.RunId, ct));
                 break;
             case CorrectReadingCommand c:

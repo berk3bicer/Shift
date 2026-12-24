@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Shift.Application.Features.ChecklistRuns.Start;
 using Shift.Application.Features.ChecklistRuns.Check;
+using Shift.Application.Features.ChecklistRuns.Comment;
 using Shift.Application.Features.ChecklistRuns.Correct;
 using Shift.Application.Features.ChecklistRuns.Get;
 using Shift.Application.Features.ChecklistRuns.Logbook;
@@ -43,6 +44,15 @@ public class ChecklistRunsController : ControllerBase
         var result = await _mediator.Send(
             new CheckChecklistItemCommand(runId, itemId, body.IsChecked, body.Note, body.Value, body.Skip));
         return Ok(result);
+    }
+
+    // Personelin maddeye notu. Boş metin notu siler.
+    [Authorize(Roles = Roles.Team)]
+    [HttpPut("{runId}/items/{itemId}/comment")]
+    public async Task<IActionResult> Comment(Guid runId, Guid itemId, [FromBody] ItemCommentRequest body)
+    {
+        await _mediator.Send(new CommentChecklistItemCommand(runId, itemId, body.Text));
+        return NoContent();
     }
 
     // Sınır dışı ölçümden sonra ne yapıldığı.
@@ -94,3 +104,4 @@ public class ChecklistRunsController : ControllerBase
 // Check gövdesi: işaret durumu + opsiyonel not. runId/itemId URL'den (otorite).
 public record CheckItemRequest(bool IsChecked, string? Note, decimal? Value = null, bool Skip = false);
 public record CorrectionRequest(string Note);
+public record ItemCommentRequest(string? Text);

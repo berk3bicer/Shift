@@ -111,10 +111,10 @@ export const MODULE_PAGES: ModulePage[] = [
     headline: "Mesai hesabı elle bitsin.",
     sub: "Personel şube cihazındaki kodu okutur, giriş ve çıkışı kaydolur. Mesai İş Kanunu'na göre hesaplanır, ay sonunda hesap makinesi yok.",
     features: [
-      { title: "Telefondan giriş-çıkış", desc: "Personel kendi telefonundan tek dokunuşla giriş ve çıkış yapar; kayıt zaman damgalı.", tag: "MVP" },
+      { title: "Telefondan giriş-çıkış", desc: "Personel şubedeki kodu kendi telefonuyla okutur, giriş ve çıkış o anki saatle kaydolur.", tag: "MVP" },
       { title: "Şube ekranı", desc: "İşletmendeki bir bilgisayar ya da tablet kodu gösterir, özel donanım gerekmez. Personel bu cihazda hesabına girmez, yalnız telefonuyla okutur.", tag: "MVP" },
-      { title: "QR ile giriş-çıkış", desc: "Kod 20 saniyede bir yenilenir, eski kod okunmaz. İstersen giriş ve çıkışı yalnız QR'a bağlarsın.", tag: "MVP" },
-      { title: "Kodu okutamayan beklemez", desc: "QR zorunluyken kod okunmazsa personel nedenini seçer, girişi o anki saatle yazılır. Sen onaylar, saati düzeltir ya da reddedersin.", tag: "MVP" },
+      { title: "QR ile giriş-çıkış", desc: "Kod 20 saniyede bir yenilenir, eski kod okunmaz. Şubede olmayan giriş yapamasın diye baştan açık gelir, istersen kapatırsın.", tag: "MVP" },
+      { title: "Kodu okutamayan beklemez", desc: "Kod okunmazsa personel nedenini seçer, girişi o anki saatle yazılır. Sen onaylar, saati düzeltir ya da reddedersin.", tag: "MVP" },
       { title: "Kaydı elle ekle", desc: "Girişi unutanın ya da telefonu bozulanın kaydını sen eklersin. Elle eklendiği ve nedeni kayıtta yazar.", tag: "MVP" },
       { title: "Kayıt nereden geldi, belli", desc: "Şube ekranı, uygulama ya da elle ekleme: nasıl yapıldığı her giriş ve çıkışın altında durur.", tag: "MVP" },
       { title: "Personel kendi saatini görür", desc: "Ay içinde kaç saat çalıştığını gün gün takip eder. Tahmini kazancını gösterip göstermemek senin kararın.", tag: "MVP" },
@@ -125,7 +125,7 @@ export const MODULE_PAGES: ModulePage[] = [
       { title: "Bordro özetini dışa aktarma", desc: "Onaylanan dönemin mesai özetini CSV olarak indir.", tag: "MVP" },
     ],
     how: [
-      { title: "Kodu okut", desc: "Vardiyaya gelen personel şube ekranındaki kodu telefonuyla okutur ya da uygulamadan giriş yapar." },
+      { title: "Kodu okut", desc: "Vardiyaya gelen personel şube ekranındaki kodu telefonuyla okutur." },
       { title: "Puantaj kendiliğinden oluşur", desc: "Her giriş-çıkış zaman damgalı kaydedilir; günlük ve haftalık toplamlar otomatik." },
       { title: "Ay sonu bordroya hazır", desc: "Dönemi onayla; normal saat, fazla mesai ve çarpanlar CSV olarak iner." },
     ],

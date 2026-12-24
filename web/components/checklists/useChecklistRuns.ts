@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import type { ChecklistRunDto, ChecklistRunItemDto } from "@/lib/types";
 import { isOut } from "@/lib/checklist";
-import { checkChecklistItem, correctReading, startChecklistRun, uploadPhoto } from "@/lib/api-client";
+import { checkChecklistItem, commentChecklistItem, correctReading, startChecklistRun, uploadPhoto } from "@/lib/api-client";
 
 // Bir maddede yapılan değişiklik: işaretle/geri al, değer yaz ya da nedeniyle atla.
 export type ItemChange = { isChecked: boolean; value?: number; skip?: boolean; note?: string };
@@ -87,6 +87,21 @@ export function useChecklistRuns(initialRuns: ChecklistRunDto[], branchId: strin
     }
   };
 
+  // Maddeye not. true = kaydedildi; yazanın adı yenilemeyle gelir.
+  const comment = async (runId: string, item: ChecklistRunItemDto, text: string) => {
+    try {
+      await commentChecklistItem(runId, item.id, text);
+      setRuns((prev) => prev.map((r) => (r.id !== runId ? r : {
+        ...r, items: r.items.map((i) => (i.id === item.id ? { ...i, comment: text || null, commentByUserName: null } : i)),
+      })));
+      router.refresh();
+      return true;
+    } catch (err) {
+      flashError(errMsg(err) || "Not kaydedilemedi");
+      return false;
+    }
+  };
+
   // Önizleme hemen eklenir; kalıcı bağlantı yenilemeyle gelir.
   const addPhoto = async (runId: string, item: ChecklistRunItemDto, file: File) => {
     setUploadingItemId(item.id);
@@ -108,5 +123,5 @@ export function useChecklistRuns(initialRuns: ChecklistRunDto[], branchId: strin
     }
   };
 
-  return { runs, error, setError, flashError, startingId, start, uploadingItemId, save, correct, addPhoto };
+  return { runs, error, setError, flashError, startingId, start, uploadingItemId, save, correct, comment, addPhoto };
 }

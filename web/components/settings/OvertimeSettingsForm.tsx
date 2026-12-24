@@ -402,7 +402,7 @@ export default function OvertimeSettingsForm({
                       <span className="block text-[13px] text-muted">
                         Açıkken personel şubedeki ekranda dönen QR kodu (20 saniyede bir değişir) telefonuyla okutmak
                         zorundadır; uygulamadaki Giriş yap / Çıkış yap düğmeleri çalışmaz. Kodu okutamayan kişi istek
-                        gönderir, saati onayına düşer. Açmadan önce menüdeki Şube Ekranı sayfasından şubedeki bir cihazı ekran yap.
+                        gönderir, saati onayına düşer. Kodu gösterecek cihazı menüdeki Şube Ekranı sayfasından kurarsın.
                       </span>
                     </span>
                   </label>

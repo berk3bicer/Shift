@@ -57,7 +57,7 @@ public class ClockInHandler : IRequestHandler<ClockInCommand, ClockInResult>
             codeUserId = code.OpenedBy;
             if (codeUserId is null) method = ClockMethod.Screen;
         }
-        else if (method != ClockMethod.Request && settings?.RequireQrClock == true)
+        else if (method != ClockMethod.Request && (settings?.RequireQrClock ?? true))
         {
             throw new InvalidOperationException("Giriş için şubedeki QR kodu okutmalısın.");
         }

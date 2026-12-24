@@ -59,7 +59,9 @@ public class GetChecklistRunHandler
                         i.Value,
                         i.Min,
                         i.Max,
-                        i.IsSkipped
+                        i.IsSkipped,
+                        i.Comment,
+                        CommentByUserName = i.CommentByUser != null ? i.CommentByUser.FullName : null
                     })
                     .ToList()
             })
@@ -124,7 +126,7 @@ public class GetChecklistRunHandler
                 attachmentsByItem.TryGetValue(i.Id, out var atts)
                     ? atts
                     : new List<ChecklistItemAttachmentDto>(),
-                (int)i.Kind, i.Unit, i.Value, i.IsSkipped, i.Min, i.Max, readings[i.Id].ToList()))
+                (int)i.Kind, i.Unit, i.Value, i.IsSkipped, i.Min, i.Max, readings[i.Id].ToList(), i.Comment, i.CommentByUserName))
                 .ToList(),
             plan?.DueAt,
             plan?.Assignees.Select(a => new ChecklistAssigneeDto(a.UserId, a.FullName)).ToList() ?? []);

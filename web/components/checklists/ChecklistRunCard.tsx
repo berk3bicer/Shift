@@ -1,12 +1,13 @@
 "use client";
 
 import { useRef, useState } from "react";
-import { Camera, CircleSlash, Minus, RotateCcw } from "lucide-react";
+import { Camera, CircleSlash, MessageSquareText, Minus, RotateCcw } from "lucide-react";
 import type { ChecklistRunDto, ChecklistRunItemDto } from "@/lib/types";
 import { formatAmount, isLate, isOut, limitLabel, parseAmount } from "@/lib/checklist";
 import { formatInstantTime, formatTime } from "@/lib/date";
 import { CHECKLIST_TYPE, metaOr } from "@/lib/status";
-import { Badge, Button, Card, Checkbox, IconButton, Input, Spinner } from "@/components/ui";
+import { Badge, Button, Card, Checkbox, IconButton, Input, Spinner, Textarea } from "@/components/ui";
+import { StaffWords } from "@/components/tasks/TaskReply";
 import type { ItemChange } from "./useChecklistRuns";
 
 // Bir liste: ilerleme, kimin işi, maddeler, kim/ne zaman ve kanıt fotoğrafı.
@@ -18,6 +19,7 @@ export default function ChecklistRunCard({
   uploadingItemId,
   onSave,
   onCorrect,
+  onComment,
   onPhoto,
 }: {
   run: ChecklistRunDto;
@@ -26,6 +28,7 @@ export default function ChecklistRunCard({
   uploadingItemId: string | null;
   onSave: (runId: string, item: ChecklistRunItemDto, change: ItemChange) => void;
   onCorrect: (runId: string, item: ChecklistRunItemDto, note: string) => Promise<boolean>;
+  onComment: (runId: string, item: ChecklistRunItemDto, text: string) => Promise<boolean>;
   onPhoto: (runId: string, item: ChecklistRunItemDto, file: File) => void;
 }) {
   const done = run.items.filter((i) => i.isChecked || i.isSkipped).length;
@@ -75,6 +78,7 @@ export default function ChecklistRunCard({
             uploading={uploadingItemId === item.id}
             onSave={(change) => onSave(run.id, item, change)}
             onCorrect={(note) => onCorrect(run.id, item, note)}
+            onComment={(text) => onComment(run.id, item, text)}
             onPhoto={(file) => onPhoto(run.id, item, file)}
           />
         ))}
@@ -89,6 +93,7 @@ function ItemRow({
   uploading,
   onSave,
   onCorrect,
+  onComment,
   onPhoto,
 }: {
   item: ChecklistRunItemDto;
@@ -96,6 +101,7 @@ function ItemRow({
   uploading: boolean;
   onSave: (change: ItemChange) => void;
   onCorrect: (note: string) => Promise<boolean>;
+  onComment: (text: string) => Promise<boolean>;
   onPhoto: (file: File) => void;
 }) {
   // iPhone'un sayı klavyesinde eksi yok: eksi derecede çalışan dolapta işaret hazır gelir, düğmeyle değişir.
@@ -107,6 +113,8 @@ function ItemRow({
   const [fix, setFix] = useState("");
   const [skipping, setSkipping] = useState(false);
   const [reason, setReason] = useState("");
+  const [draft, setDraft] = useState<string | null>(null); // null = not alanı kapalı
+  const [commenting, setCommenting] = useState(false);
   const [hint, setHint] = useState<string | null>(null);
   const amountRef = useRef<HTMLInputElement>(null);
   const open = !item.isChecked && !item.isSkipped;
@@ -155,6 +163,14 @@ function ItemRow({
     setHint(null);
   }
 
+  async function comment() {
+    const text = (draft ?? "").trim();
+    if (text === (item.comment ?? "")) return setDraft(null);
+    setCommenting(true);
+    if (await onComment(text)) setDraft(null);
+    setCommenting(false);
+  }
+
   return (
     <li className="px-5 py-3">
       <div className="flex items-start gap-3">
@@ -197,12 +213,22 @@ function ItemRow({
                   size="sm"
                   label={`${item.text}: yapılamadı`}
                   aria-expanded={skipping}
-                  onClick={() => { setSkipping((s) => !s); setHint(null); }}
+                  onClick={() => { setSkipping((s) => !s); setDraft(null); setHint(null); }}
                 >
                   <CircleSlash />
                 </IconButton>
               )
             )}
+            <IconButton
+              type="button"
+              size="sm"
+              label={`${item.text}: ${item.comment ? "notu düzenle" : "not yaz"}`}
+              title={item.comment ? "Notu düzenle" : "Not yaz"}
+              aria-expanded={draft !== null}
+              onClick={() => { setDraft((d) => (d === null ? item.comment ?? "" : null)); setSkipping(false); }}
+            >
+              <MessageSquareText />
+            </IconButton>
             {uploading ? (
               <span className="flex size-8 items-center justify-center touch:size-10">
                 <Spinner />
@@ -309,6 +335,30 @@ function ItemRow({
             Kaydet
           </Button>
         </form>
+      )}
+      {draft !== null && !readOnly ? (
+        <form className="ml-7 mt-2 max-w-md space-y-2" onSubmit={(e) => { e.preventDefault(); void comment(); }}>
+          <Textarea
+            autoFocus
+            rows={2}
+            maxLength={500}
+            aria-label={`${item.text}: not`}
+            placeholder="Örn: iki kasa süt kaldı"
+            value={draft}
+            onChange={(e) => setDraft(e.target.value)}
+          />
+          <div className="flex justify-end gap-2">
+            <Button type="button" size="sm" variant="ghost" onClick={() => setDraft(null)}>Vazgeç</Button>
+            <Button type="submit" size="sm" variant="secondary" loading={commenting}>Kaydet</Button>
+          </div>
+        </form>
+      ) : item.comment && (
+        <StaffWords
+          className="ml-7 mt-2"
+          label="Not"
+          text={item.comment}
+          by={item.commentByUserName !== item.checkedByUserName ? item.commentByUserName : null}
+        />
       )}
       {hint && <p role="alert" className="ml-7 mt-1.5 text-xs text-danger-ink">{hint}</p>}
 

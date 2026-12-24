@@ -179,4 +179,34 @@ public class ChecklistRunTests
             StartHandler(db, staffId).Handle(
                 new StartChecklistRunCommand(checklistId, branchId, date), CancellationToken.None));
     }
+
+    // Personelin notu işaretten bağımsız durur ve tamamlanma bildirimine girer; bittikten sonra yazılan ayrıca bildirilir.
+    [Fact]
+    public async Task Maddeye_Yazilan_Not_Isaretle_Silinmez_Ve_Yoneticiye_Gider()
+    {
+        var (db, tenantId, branchId, staffId) = await SetupAsync();
+        var manager = new User { TenantId = tenantId, FullName = "Mudur", Email = "m@x.com", PasswordHash = "x", IsActive = true };
+        var role = new Role { Type = RoleType.Manager, Name = "Yönetici" };
+        db.AddRange(manager, role, new UserRole { TenantId = tenantId, UserId = manager.Id, RoleId = role.Id },
+            new UserBranch { TenantId = tenantId, UserId = manager.Id, BranchId = branchId });
+        await db.SaveChangesAsync();
+        var checklistId = await AddTemplateAsync(db, tenantId, "Sut dolabi", "Masalar");
+        var runId = (await StartHandler(db, staffId).Handle(new StartChecklistRunCommand(checklistId, branchId, new DateOnly(2026, 6, 25)), default)).RunId;
+        var items = await db.ChecklistRunItems.Where(i => i.ChecklistRunId == runId).OrderBy(i => i.SortOrder).ToListAsync();
+        var comment = new Shift.Application.Features.ChecklistRuns.Comment.CommentChecklistItemHandler(db, new FakeCurrentUserProvider { CurrentUserId = staffId });
+
+        await comment.Handle(new(runId, items[0].Id, "  iki kasa kaldi "), default);
+        Assert.Empty(await db.Notifications.ToListAsync());                       // süren listede tek tek haber gitmez
+        await CheckHandler(db, staffId).Handle(new CheckChecklistItemCommand(runId, items[0].Id, true, null), default);
+        await CheckHandler(db, staffId).Handle(new CheckChecklistItemCommand(runId, items[1].Id, true, null), default);
+        Assert.Equal(("iki kasa kaldi", (Guid?)staffId), (items[0].Comment, items[0].CommentByUserId));
+        Assert.EndsWith("tamamlandı. Not, Sut dolabi: iki kasa kaldi", (await db.Notifications.SingleAsync()).Message);
+
+        await comment.Handle(new(runId, items[1].Id, "biri sallaniyor"), default);
+        Assert.Equal(1, await db.Notifications.CountAsync(n => n.UserId == manager.Id && n.Message.EndsWith("Masalar: biri sallaniyor")));
+        await comment.Handle(new(runId, items[1].Id, " "), default);
+        Assert.Null(items[1].Comment);
+        Assert.Equal(2, await db.Notifications.CountAsync());
+        await Assert.ThrowsAsync<InvalidOperationException>(() => comment.Handle(new(Guid.NewGuid(), items[0].Id, "x"), default));
+    }
 }

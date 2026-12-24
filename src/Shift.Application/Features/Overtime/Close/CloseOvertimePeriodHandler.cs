@@ -71,6 +71,17 @@ public class CloseOvertimePeriodHandler
             throw new InvalidOperationException(
                 $"Çıkışı girilmemiş puantaj kaydı var ({string.Join(", ", openDays.Select(d => d.ToString("dd.MM")).Distinct())}). Önce Puantaj'dan tamamlayın.");
 
+        // Kod okutulmadan yapılan giriş/çıkışa karar verilmeden saatler kesin değildir.
+        var undecided = await _db.TimeClocks
+            .Where(t => t.UserId == request.UserId && (t.CheckInPending || t.CheckOutPending)
+                     && t.CheckInTime >= openFrom && t.CheckInTime < openTo)
+            .OrderBy(t => t.CheckInTime)
+            .Select(t => t.CheckInTime)
+            .ToListAsync(ct);
+        if (undecided.Count > 0)
+            throw new InvalidOperationException(
+                $"Onay bekleyen giriş-çıkış var ({string.Join(", ", undecided.Select(d => d.ToString("dd.MM")).Distinct())}). Önce Puantaj'dan karar ver.");
+
         // ── 2) Mesaiyi hesapla (saf servis) ──
         // Calculator personeli bulamazsa "Personel bulunamadı" fırlatır → 400.
         var summary = await _calculator.CalculateForUserAsync(

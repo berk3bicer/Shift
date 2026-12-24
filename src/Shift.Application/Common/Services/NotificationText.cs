@@ -65,6 +65,8 @@ public static class NotificationText
         NotificationType.DocumentExpiring => "Belgenin süresi doluyor",
         NotificationType.TipShared => "Bahşiş payın hazır",
         NotificationType.TimeOffCancelled => "İzin iptal edildi",
+        NotificationType.ClockRequested => "Kod okutulmadan giriş-çıkış",
+        NotificationType.ClockRequestDecided => "Giriş-çıkış isteğin",
         _ => "Yeni bildirim"
     };
 }

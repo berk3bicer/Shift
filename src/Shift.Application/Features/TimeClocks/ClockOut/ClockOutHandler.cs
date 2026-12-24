@@ -2,6 +2,7 @@ using MediatR;
 using Microsoft.EntityFrameworkCore;
 using Shift.Application.Common.Interfaces;
 using Shift.Application.Common.Services;
+using Shift.Domain.Entities;
 
 namespace Shift.Application.Features.TimeClocks.ClockOut;
 
@@ -38,13 +39,18 @@ public class ClockOutHandler : IRequestHandler<ClockOutCommand, ClockOutResult>
 
         // ── QR / yöntem kuralı ──
         // Token verildiyse geçerli olmalı. QR zorunluysa (ayar) token'sız çıkış yapılamaz.
+        // Kodu okutamayan istek gönderir, o çıkış onaya düşer.
         var settings = await _db.OvertimeSettings.FirstOrDefaultAsync(ct);
+        var method = request.Request ? ClockMethod.Request : ClockMethod.Manual;
+        Guid? codeUserId = null;
         if (!string.IsNullOrEmpty(request.QrToken))
         {
-            if (!_qr.Validate(openRecord.BranchId, request.QrToken))
-                throw new InvalidOperationException("QR kodunun süresi doldu. Ekrandaki güncel kodu okut.");
+            var code = _qr.Read(openRecord.BranchId, request.QrToken)
+                ?? throw new InvalidOperationException("QR kodunun süresi doldu. Ekrandaki güncel kodu okut.");
+            codeUserId = code.OpenedBy;
+            method = codeUserId is null ? ClockMethod.Screen : ClockMethod.QR;
         }
-        else if (settings?.RequireQrClock == true)
+        else if (!request.Request && settings?.RequireQrClock == true)
         {
             throw new InvalidOperationException("Çıkış için şubedeki QR kodu okutmalısın.");
         }
@@ -59,6 +65,14 @@ public class ClockOutHandler : IRequestHandler<ClockOutCommand, ClockOutResult>
 
         // ── KAYDI KAPAT ──
         openRecord.CheckOutTime = now;
+        openRecord.CheckOutMethod = method;
+        openRecord.CheckOutCodeUserId = codeUserId;
+        openRecord.CheckOutPending = method == ClockMethod.Request && await ClockRequests.NeedsApprovalAsync(_db, userId.Value, ct);
+        if (openRecord.CheckOutPending)
+        {
+            ClockRequests.AddNote(openRecord, request.Note);
+            await ClockRequests.NotifyAsync(_db, openRecord, $"çıkış yaptı, saat {now:HH:mm}.", request.Note, ct);
+        }
         openRecord.UpdatedAt = DateTime.UtcNow;
 
         await _db.SaveChangesAsync(ct);

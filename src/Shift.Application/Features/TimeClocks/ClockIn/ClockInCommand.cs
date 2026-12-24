@@ -5,11 +5,13 @@ namespace Shift.Application.Features.TimeClocks.ClockIn;
 
 // Personel işe giriş yapar. UserId CLIENT'tan GELMEZ — token'dan okunur
 // (ICurrentUserProvider). Client yalnızca hangi şubede ve hangi yöntemle
-// giriş yaptığını bildirir.
+// giriş yaptığını bildirir. Method: QR (QrToken şart), Manual ya da Request
+// ("Kodu okutamıyorum": onaya düşer, Note isteğe bağlı neden).
 public record ClockInCommand(
     Guid BranchId,
     ClockMethod Method,
-    string? QrToken = null
+    string? QrToken = null,
+    string? Note = null
 ) : IRequest<ClockInResult>;
 
 // Sonuç: oluşan puantaj kaydının id'si + giriş anı + geç mi.

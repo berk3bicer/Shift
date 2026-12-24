@@ -75,5 +75,7 @@ public enum NotificationType
     TrainingApproved = 42,        // Öğrendiğin iş onaylandı (personele)
     DocumentExpiring = 43,        // Belgenin süresi doluyor (sahibe ve belgenin sahibine, otomatik)
     TipShared = 44,               // Bahşiş payın hazır (personele)
-    TimeOffCancelled = 45         // Onaylı iznin iptal edildi (personele)
+    TimeOffCancelled = 45,        // Onaylı iznin iptal edildi (personele)
+    ClockRequested = 46,          // Kod okutulmadan giriş/çıkış yapıldı (yöneticiye — aksiyon gerekir)
+    ClockRequestDecided = 47      // Kodsuz girişin/çıkışın onaylandı ya da reddedildi (personele)
 }

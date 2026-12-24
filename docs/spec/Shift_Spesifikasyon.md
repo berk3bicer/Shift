@@ -198,6 +198,7 @@ Shift'te yetki iki katmanda çalışır ve bu ayrım mimari olarak kritiktir:
 | Şube ekleme/yönetme | ✓ | ✗ | ✗ | ✗ |
 | Vardiya oluşturma/yayınlama | ✓ | ✓ | ✗ | ✗ |
 | Kendi vardiyasını görme | ✓ | ✓ | ✓ | ✗ |
+| Ekibin yayınlanmış çizelgesini görme (kendi şubesi, salt okunur) | ✓ | ✓ | ✓ | ✗ |
 | Vardiya değişim talebi | ✓ | ✓ | ✓ | ✗ |
 | İzin/talep onaylama | ✓ | ◐ (şube) | ✗ | ✗ |
 | Görev atama | ✓ | ✓ | ✗ | ✗ |

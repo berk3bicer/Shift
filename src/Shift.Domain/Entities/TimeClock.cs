@@ -11,6 +11,9 @@ namespace Shift.Domain.Entities;
 // Bir personelin aynı anda yalnızca BİR açık kaydı olabilir.
 public class TimeClock : BaseEntity, ITenantEntity
 {
+    // Sorgu süzgecinin adı: reddedilen girişler (RejectedAt) hesap ve listelere karışmaz.
+    public const string RejectedFilter = "Rejected";
+
     public Guid TenantId { get; set; }
 
     // Puantajı tutulan personel.
@@ -28,8 +31,25 @@ public class TimeClock : BaseEntity, ITenantEntity
     // Null ise personel hâlâ "içeride" / vardiyada demektir.
     public DateTime? CheckOutTime { get; set; }
 
-    // Giriş hangi yöntemle yapıldı. Çıkış da aynı yöntemle varsayılır.
+    // Giriş ve çıkış hangi yöntemle yapıldı. Çıkış null: henüz çıkılmadı ya da ayrı tutulmadan önceki kayıt.
     public ClockMethod Method { get; set; }
+    public ClockMethod? CheckOutMethod { get; set; }
+
+    // Okutulan kodu panelden kim açtı (Method = QR). Şube ekranında ve bilinmeyen eski kayıtta null.
+    public Guid? CodeUserId { get; set; }
+    public Guid? CheckOutCodeUserId { get; set; }
+
+    // ── Kod okutulmadan giriş/çıkış (ekran kapalı, kamera bozuk) ──
+    // Saat o an sunucuda yazılır, üstü onaylayana ya da düzeltene kadar bekler. Beklerken saatler
+    // sayılır ama dönem kapanmaz.
+    public bool CheckInPending { get; set; } = false;
+    public bool CheckOutPending { get; set; } = false;
+    public string? RequestNote { get; set; }
+
+    // Reddedilen giriş silinmez; süzgeç onu bütün hesap ve listelerden çıkarır, yalnız Puantaj gösterir.
+    public DateTime? RejectedAt { get; set; }
+    public Guid? RejectedByUserId { get; set; }
+    public string? RejectNote { get; set; }
 
     // Geç giriş tespit edildi mi? (o anki vardiyaya göre).
     // Mesai/raporlamada ve yönetici bildiriminde kullanılır.
@@ -57,11 +77,13 @@ public class TimeClock : BaseEntity, ITenantEntity
     public string? CorrectionNote { get; set; }
 }
 
-// Giriş-çıkış yöntemi. Spec: QR (personel telefonu) + PIN (tablet/Kiosk).
-// GPS/fotoğraf doğrulama Faz 2 → şimdilik yalnızca yöntem tipini tutuyoruz.
+// Giriş-çıkış yöntemi. İstemci yalnız QR, Manual ve Request diyebilir; Screen'i kodun kendisi söyler.
 public enum ClockMethod
 {
-    QR = 0,    // Personel kendi telefonundan QR okutur
-    PIN = 1,   // Paylaşılan tablet (Kiosk Mode) üzerinden PIN
-    Manual = 2 // Panelden "Giriş yap / Çıkış yap" düğmesi (QR zorunlu değilse)
+    QR = 0,      // Panelden açılan kod okutuldu
+    PIN = 1,     // Kullanılmıyor
+    Manual = 2,  // "Giriş yap / Çıkış yap" düğmesi (QR zorunlu değilse)
+    Screen = 3,  // Şube ekranındaki kod okutuldu
+    Request = 4, // "Kodu okutamıyorum": kod okutulmadan, onaya düşer
+    Added = 5    // Yönetici sonradan ekledi
 }

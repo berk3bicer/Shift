@@ -4,12 +4,16 @@ namespace Shift.Application.Common.Interfaces;
 // fotoğrafla uzaktan giriş yapılamasın diye. Token imzalıdır (HMAC), DB'de tutulmaz.
 public interface IClockQrService
 {
-    // Şu anki geçerli kod + bir sonrakine kalan saniye.
-    ClockQrToken Issue(Guid branchId);
+    // Şu anki geçerli kod + bir sonrakine kalan saniye. openedBy: kodu panelden açan kişi;
+    // şube ekranında null. Kodun içinde imzalı durur, okutulan kayıtta görünür.
+    ClockQrToken Issue(Guid branchId, Guid? openedBy);
 
-    // Kod bu şubeye ait ve hâlâ geçerli mi? (şimdiki veya bir önceki 20 sn'lik dilim →
-    // okutma sırasında kod yenilense de personel haksız yere reddedilmez.)
-    bool Validate(Guid branchId, string? token);
+    // Kod bu şubeye ait ve hâlâ geçerliyse kaynağı, değilse null. (şimdiki veya bir önceki 20 sn'lik
+    // dilim → okutma sırasında kod yenilense de personel haksız yere reddedilmez.)
+    ClockQrSource? Read(Guid branchId, string? token);
 }
 
 public record ClockQrToken(string Token, int StepSeconds, int SecondsLeft);
+
+// OpenedBy null: şube ekranı.
+public record ClockQrSource(Guid? OpenedBy);

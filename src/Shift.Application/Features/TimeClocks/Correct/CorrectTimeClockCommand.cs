@@ -25,9 +25,9 @@ public class CorrectTimeClockValidator : AbstractValidator<CorrectTimeClockComma
         RuleFor(x => x.TimeClockId).NotEmpty();
         RuleFor(x => x.Note).NotEmpty().MaximumLength(300)
             .WithMessage("Düzeltme nedenini yazın (en fazla 300 karakter).");
-        RuleFor(x => x).Must(x => x.CheckOutTime is null || x.CheckOutTime > x.CheckInTime)
+        RuleFor(x => x).Must(x => ClockTimes.InOrder(x.CheckInTime, x.CheckOutTime))
             .WithMessage("Çıkış saati girişten sonra olmalı.");
-        RuleFor(x => x).Must(x => x.CheckOutTime is null || (x.CheckOutTime.Value - x.CheckInTime).TotalHours <= 24)
+        RuleFor(x => x).Must(x => ClockTimes.WithinDay(x.CheckInTime, x.CheckOutTime))
             .WithMessage("Bir kayıt 24 saatten uzun olamaz.");
     }
 }
@@ -50,13 +50,9 @@ public class CorrectTimeClockHandler : IRequestHandler<CorrectTimeClockCommand>
         if (!request.CanSelf && record.UserId == _currentUser.GetUserId())
             throw new Shift.Application.Common.Exceptions.ForbiddenAccessException("Kendi kaydını düzeltemezsin; işletme sahibi yapmalı.");
 
-        var checkIn = DateTime.SpecifyKind(request.CheckInTime, DateTimeKind.Utc);
-        DateTime? checkOut = request.CheckOutTime is { } co ? DateTime.SpecifyKind(co, DateTimeKind.Utc) : null;
-
-        if (checkOut is { } cof && cof > BusinessTime.Now().AddMinutes(5))
-            throw new InvalidOperationException("Çıkış saati gelecekte olamaz.");
-        if (checkIn > BusinessTime.Now().AddMinutes(5))
-            throw new InvalidOperationException("Giriş saati gelecekte olamaz.");
+        var checkIn = ClockTimes.Wall(request.CheckInTime);
+        DateTime? checkOut = request.CheckOutTime is { } co ? ClockTimes.Wall(co) : null;
+        ClockTimes.EnsureNotFuture(checkIn, checkOut);
 
         // Eski VE yeni tarihin dönemi kapalıysa değişiklik bordroyu sessizce bozar.
         await PayrollWeek.EnsureEditableAsync(_db, record.UserId,
@@ -66,13 +62,7 @@ public class CorrectTimeClockHandler : IRequestHandler<CorrectTimeClockCommand>
         if (checkOut is null && record.CheckOutTime is not null
             && await _db.TimeClocks.AnyAsync(t => t.UserId == record.UserId && t.Id != record.Id && t.CheckOutTime == null, ct))
             throw new InvalidOperationException("Kişinin zaten başka açık kaydı var.");
-
-        // Aynı kişinin başka kaydıyla çakışma.
-        var end = checkOut ?? DateTime.MaxValue;
-        var overlaps = await _db.TimeClocks.AnyAsync(t => t.UserId == record.UserId && t.Id != record.Id
-            && t.CheckInTime < end && (t.CheckOutTime ?? DateTime.MaxValue) > checkIn, ct);
-        if (overlaps)
-            throw new InvalidOperationException("Bu saatler kişinin başka bir puantaj kaydıyla çakışıyor.");
+        await ClockTimes.EnsureFreeAsync(_db, record.UserId, record.Id, checkIn, checkOut, ct);
 
         // İlk düzeltmede orijinali sakla (sonraki düzeltmeler orijinali ezmez).
         if (record.CorrectedAt is null)
@@ -80,20 +70,15 @@ public class CorrectTimeClockHandler : IRequestHandler<CorrectTimeClockCommand>
             record.OriginalCheckInTime = record.CheckInTime;
             record.OriginalCheckOutTime = record.CheckOutTime;
         }
-        // Giriş başka güne/vardiyaya taşındıysa vardiya eşleşmesini yenile; eski vardiyaya verilmiş
-        // geç/erken onayı yeni vardiyaya taşınmaz.
-        var graceMin = (await _db.OvertimeSettings.FirstOrDefaultAsync(ct))?.LateGraceMinutes ?? 5;
-        var (matched, isReturn) = await ShiftMatcher.FindAsync(
-            _db, record.UserId, record.BranchId, checkIn, record.Id, ct);
-        if (matched?.Id != record.ShiftId)
-        {
-            record.LateApproved = false;
-            record.EarlyLeaveApproved = false;
-        }
-        record.ShiftId = matched?.Id;
-        record.IsLate = matched is not null && !isReturn && checkIn > matched.StartTime.AddMinutes(graceMin);
+        // Giriş başka güne/vardiyaya taşındıysa vardiya eşleşmesi yenilenir.
+        await ClockTimes.MatchShiftAsync(_db, record, checkIn, ct);
+        // Unutulan çıkışı yönetici girdiyse kaynağı da odur.
+        if (checkOut is null) record.CheckOutMethod = null;
+        else if (record.CheckOutTime is null) record.CheckOutMethod = ClockMethod.Added;
         record.CheckInTime = checkIn;
         record.CheckOutTime = checkOut;
+        // Saati yönetici yazdı: kodsuz giriş ya da çıkış ayrıca onay beklemez.
+        record.CheckInPending = record.CheckOutPending = false;
         record.CorrectedByUserId = _currentUser.GetUserId();
         record.CorrectedAt = DateTime.UtcNow;
         record.CorrectionNote = request.Note.Trim();

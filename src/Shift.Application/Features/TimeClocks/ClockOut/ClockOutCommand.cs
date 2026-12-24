@@ -1,3 +1,4 @@
+using FluentValidation;
 using MediatR;
 
 namespace Shift.Application.Features.TimeClocks.ClockOut;
@@ -6,7 +7,17 @@ namespace Shift.Application.Features.TimeClocks.ClockOut;
 // hangi kaydı kapatacağı da "o kişinin açık kaydı" olarak otomatik bulunur.
 // Açık kayıt tekil olduğu için (ClockIn bunu garanti ediyor) belirsizlik yok.
 // QrToken: şubenin dönen kodu (QR ile çıkışta dolu; panel düğmesinde boş).
-public record ClockOutCommand(string? QrToken = null) : IRequest<ClockOutResult>;
+// Request: "Kodu okutamıyorum" → onaya düşer, Note isteğe bağlı neden.
+public record ClockOutCommand(string? QrToken = null, bool Request = false, string? Note = null) : IRequest<ClockOutResult>;
+
+public class ClockOutValidator : AbstractValidator<ClockOutCommand>
+{
+    public ClockOutValidator()
+    {
+        RuleFor(x => x.Note).MaximumLength(ClockRequests.NoteLength)
+            .WithMessage($"Not en fazla {ClockRequests.NoteLength} karakter olabilir.");
+    }
+}
 
 // Sonuç: kapatılan kayıt + çalışılan toplam süre (dakika).
 // Frontend "8 sa 15 dk çalıştınız" gibi gösterir.

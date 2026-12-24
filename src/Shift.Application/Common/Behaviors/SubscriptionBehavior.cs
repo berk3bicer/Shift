@@ -10,6 +10,7 @@ using Shift.Application.Features.Staff.Deactivate;
 using Shift.Application.Features.Staff.Erase;
 using Shift.Application.Features.TimeClocks.ClockOut;
 using Shift.Application.Features.TimeClocks.Scan;
+using Shift.Application.Features.TimeClocks.Screens;
 
 namespace Shift.Application.Common.Behaviors;
 
@@ -49,7 +50,8 @@ public static class SubscriptionGate
         // ClockInCommand yine buradan geçer ve durur.
         ClockOutCommand or ScanClockCommand => false,
         // Ayrılan kişinin erişimi her zaman kapatılabilmeli, bilgileri silinebilmeli (KVKK talebi ödemeyi beklemez).
-        DeactivateStaffCommand or EraseStaffCommand => false,
+        // Kaybolan cihazın ekranı da öyle.
+        DeactivateStaffCommand or EraseStaffCommand or RemoveClockScreenCommand => false,
         // Süresi biten işletme de bize yazabilsin.
         SendFeedbackCommand => false,
         // Yalnız kişinin kendi cihazı ve bildirim kutusu.

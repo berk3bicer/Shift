@@ -57,7 +57,8 @@ public class EraseStaffHandler : IRequestHandler<EraseStaffCommand>
         // Kendi bildirimleri ve başkalarının kutusunda adı geçenler.
         await RemoveAsync(_db.Notifications, x => x.UserId == id || x.Message.Contains(name), ct);
 
-        foreach (var c in await _db.TimeClocks.Where(c => c.UserId == id && c.CorrectionNote != null).ToListAsync(ct)) c.CorrectionNote = null;
+        foreach (var c in await Clocks(id).Where(c => c.CorrectionNote != null || c.RequestNote != null || c.RejectNote != null).ToListAsync(ct))
+            c.CorrectionNote = c.RequestNote = c.RejectNote = null;
         foreach (var t in await _db.ShiftTrades.Where(t => t.RequesterUserId == id && t.Note != null).ToListAsync(ct)) t.Note = null;
         foreach (var c in await _db.CoverRequests.Where(c => c.FromUserId == id && c.Note != null).ToListAsync(ct)) c.Note = null;
         foreach (var i in await _db.ScheduleTemplateItems.Where(i => i.UserId == id).ToListAsync(ct)) i.UserId = null;
@@ -85,7 +86,7 @@ public class EraseStaffHandler : IRequestHandler<EraseStaffCommand>
     private async Task<bool> HasHistoryAsync(Guid id, CancellationToken ct)
     {
         var now = BusinessTime.Now();
-        return await _db.TimeClocks.AnyAsync(x => x.UserId == id, ct)
+        return await Clocks(id).AnyAsync(ct)
             || await _db.Shifts.AnyAsync(x => x.UserId == id && x.StartTime <= now, ct) // sonrakiler az önce açığa çıktı
             || await _db.OvertimeRecords.AnyAsync(x => x.UserId == id || x.LockedByUserId == id || x.UnlockedByUserId == id, ct)
             || await _db.TipShares.AnyAsync(x => x.UserId == id, ct)
@@ -93,6 +94,10 @@ public class EraseStaffHandler : IRequestHandler<EraseStaffCommand>
             || await _db.TimeOffRequests.AnyAsync(x => x.DecidedByUserId == id, ct)
             || await _db.LaborRuleReasons.AnyAsync(x => x.UserId == id || x.CreatedByUserId == id, ct);
     }
+
+    // Reddedilen girişler dahil: satır kişiye bağlıdır, süzgeç gizlerse kişi silinirken takılırdı.
+    private IQueryable<TimeClock> Clocks(Guid id)
+        => _db.TimeClocks.IgnoreQueryFilters([TimeClock.RejectedFilter]).Where(c => c.UserId == id);
 
     private static async Task RemoveAsync<T>(DbSet<T> set, Expression<Func<T, bool>> where, CancellationToken ct) where T : class
         => set.RemoveRange(await set.Where(where).ToListAsync(ct));

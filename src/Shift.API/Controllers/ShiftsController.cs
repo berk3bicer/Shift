@@ -9,6 +9,7 @@ using Shift.Application.Features.Shifts.List;
 using Shift.Application.Features.Shifts.Mine;
 using Shift.Application.Features.Shifts.PublishShift;
 using Shift.Application.Features.Shifts.PublishWeek;
+using Shift.Application.Features.Shifts.Team;
 
 namespace Shift.API.Controllers;
 
@@ -55,6 +56,19 @@ public class ShiftsController : ControllerBase
         [FromQuery] DateTime rangeEnd)
     {
         var result = await _mediator.Send(new MyShiftsQuery(rangeStart, rangeEnd));
+        return Ok(result);
+    }
+
+    // Personelin gördüğü ekip çizelgesi: çalıştığı şubenin yayınlanmış haftası (salt-okuma).
+    // Şube kapsamı AccessPolicy'de; taslak, ücret, izin ve başkasının notu dönmez.
+    [Authorize]
+    [HttpGet("team")]
+    public async Task<IActionResult> Team(
+        [FromQuery] Guid branchId,
+        [FromQuery] DateTime rangeStart,
+        [FromQuery] DateTime rangeEnd)
+    {
+        var result = await _mediator.Send(new TeamScheduleQuery(branchId, rangeStart, rangeEnd));
         return Ok(result);
     }
 

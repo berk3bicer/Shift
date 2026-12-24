@@ -11,7 +11,9 @@ public record ListTimeClocksQuery(
     Guid? BranchId,
     DateTime? From,
     DateTime? To,
-    bool WithOpen = false // aralıktan önce açılıp çıkışı unutulmuş kayıtlar da gelsin
+    bool WithOpen = false, // aralıktan önce açılıp çıkışı unutulmuş ya da karar bekleyen kayıtlar da gelsin
+    bool WithRejected = false, // reddedilen girişler de gelsin (yalnız Puantaj ekranı)
+    bool PendingOnly = false // yalnız karar bekleyen kodsuz giriş-çıkışlar
 ) : IRequest<IReadOnlyList<TimeClockDto>>;
 
 // Listede dönen kayıt. Kullanıcı adını da içerir (yönetici görünümünde
@@ -37,5 +39,17 @@ public record TimeClockDto(
     string? CorrectionNote,
     DateTime? OriginalCheckInTime,
     DateTime? OriginalCheckOutTime,
-    int BreakMinutes
+    int BreakMinutes,
+    // Çıkışın yöntemi (açık ya da eski kayıtta null) ve okutulan kodu panelden açan kişi.
+    string? CheckOutMethod,
+    Guid? CodeUserId,
+    string? CodeUserName,
+    Guid? CheckOutCodeUserId,
+    string? CheckOutCodeUserName,
+    // Kod okutulmadan yapıldı, karar bekliyor.
+    bool CheckInPending,
+    bool CheckOutPending,
+    string? RequestNote,
+    bool Rejected,
+    string? RejectNote
 );

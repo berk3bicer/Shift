@@ -182,25 +182,29 @@ public class ClockToleranceTests
     [Fact]
     public void QrServisi_20sn_Doner_Bir_Onceki_Dilim_Gecer_Eskisi_Gecmez_Baska_Sube_Gecmez()
     {
-        var tenant = new FakeTenantProvider { CurrentTenantId = Guid.NewGuid() };
         var cfg = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?> { ["Jwt:Key"] = "test-anahtar-en-az-32-karakter-uzunlugunda-xx" }).Build();
         var clock = new FixedClock(new DateTimeOffset(2026, 6, 1, 9, 0, 5, TimeSpan.Zero));
-        var svc = new ClockQrService(cfg, tenant, clock);
-        var branch = Guid.NewGuid();
+        var svc = new ClockQrService(cfg, clock);
+        var (branch, manager) = (Guid.NewGuid(), Guid.NewGuid());
 
-        var first = svc.Issue(branch);
-        Assert.True(svc.Validate(branch, first.Token));
+        var first = svc.Issue(branch, manager);
+        Assert.Equal(new ClockQrSource(manager), svc.Read(branch, first.Token)); // kodu açan kişi okunur
+        var screen = svc.Issue(branch, null);
+        Assert.Equal(new ClockQrSource(null), svc.Read(branch, screen.Token));   // şube ekranı
 
-        clock.Now = clock.Now.AddSeconds(20);                     // bir dilim sonra
-        var second = svc.Issue(branch);
-        Assert.NotEqual(first.Token, second.Token);               // kod değişti
-        Assert.True(svc.Validate(branch, first.Token));           // okutma sırasında yenilenmiş → hâlâ geçer
+        clock.Now = clock.Now.AddSeconds(20);                      // bir dilim sonra
+        var second = svc.Issue(branch, manager);
+        Assert.NotEqual(first.Token, second.Token);                // kod değişti
+        Assert.NotNull(svc.Read(branch, first.Token));             // okutma sırasında yenilenmiş → hâlâ geçer
 
-        clock.Now = clock.Now.AddSeconds(20);                     // iki dilim sonra
-        Assert.False(svc.Validate(branch, first.Token));          // artık geçmez
-        Assert.False(svc.Validate(Guid.NewGuid(), second.Token)); // başka şube
-        Assert.False(svc.Validate(branch, second.Token + "x"));   // kurcalanmış
-        Assert.False(svc.Validate(branch, null));
+        clock.Now = clock.Now.AddSeconds(20);                      // iki dilim sonra
+        Assert.Null(svc.Read(branch, first.Token));                // artık geçmez
+        Assert.Null(svc.Read(Guid.NewGuid(), second.Token));       // başka şube
+        Assert.Null(svc.Read(branch, second.Token + "x"));         // kurcalanmış
+        Assert.Null(svc.Read(branch, null));
+        // Panel kodu şube ekranınınmış gibi gösterilemez.
+        var parts = second.Token.Split('.');
+        Assert.Null(svc.Read(branch, $"{parts[0]}.e.{parts[2]}"));
     }
 
     // ── Pozisyon / personel yönetimi ──

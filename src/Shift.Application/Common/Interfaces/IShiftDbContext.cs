@@ -13,6 +13,7 @@ public interface IShiftDbContext
     DbSet<TimeOffRequest> TimeOffRequests { get; }
     DbSet<Notification> Notifications { get; }
     DbSet<TimeClock> TimeClocks { get; }
+    DbSet<ClockScreen> ClockScreens { get; }
     DbSet<OvertimeSettings> OvertimeSettings { get; }
     DbSet<OvertimeRecord> OvertimeRecords { get; }
     DbSet<OvertimeApproval> OvertimeApprovals { get; }

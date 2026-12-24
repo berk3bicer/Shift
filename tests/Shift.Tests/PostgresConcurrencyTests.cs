@@ -31,6 +31,9 @@ using Shift.Application.Features.ShiftPool;
 using Shift.Application.Features.ShiftPool.Take;
 using Shift.Application.Features.Shifts.Create;
 using Shift.Application.Features.TimeClocks.ClockIn;
+using Shift.Application.Features.TimeClocks.Decide;
+using Shift.Application.Features.TimeClocks.List;
+using Shift.Application.Features.TimeClocks.Screens;
 using Shift.Application.Features.Pulse;
 using Shift.Application.Features.ShiftNotes.Create;
 using Shift.Application.Features.ShiftNotes.Delete;
@@ -221,6 +224,36 @@ public class PostgresConcurrencyTests : IClassFixture<PostgresFixture>
         Assert.Equal(1, ok);
         Assert.All(errors, e => Assert.Contains("Zaten açık bir giriş", e.Message));
         Assert.Equal(1, await AsAsync(w.Tenant, null, sp => sp.GetRequiredService<ShiftDbContext>().TimeClocks.CountAsync()));
+    }
+
+    // Cihaz oturumsuzdur: kod sorgusu işletme bağlamı olmadan, gerçek istek hattından geçer.
+    [PostgresFact]
+    public async Task Sube_Ekrani_Oturumsuz_Kod_Alir_Personel_Okutup_Girer_Reddedilen_Giris_Yenisini_Engellemez()
+    {
+        var w = await SeedAsync();
+        var other = await SeedAsync();
+        Task<T> Send<T>(Guid? user, IRequest<T> r) => AsAsync(w.Tenant, user, sp => sp.GetRequiredService<IMediator>().Send(r));
+        async Task<ClockScreenCode> Code(string token)
+        {
+            await using var scope = _pg.Services.CreateAsyncScope();
+            return await scope.ServiceProvider.GetRequiredService<IMediator>().Send(new ClockScreenCodeQuery(token));
+        }
+        var screen = await Send(w.Owner, new CreateClockScreenCommand(w.Branch, "Tablet"));
+        var code = await Code(screen.Token);
+        Assert.Equal((w.Branch, "Şube"), (code.BranchId, code.BranchName));
+        await Assert.ThrowsAsync<UnauthorizedAccessException>(() => Code("yok"));
+        Assert.Empty(await AsAsync(other.Tenant, other.Owner, sp => sp.GetRequiredService<ShiftDbContext>().ClockScreens.ToListAsync()));
+
+        await Send(w.Staff[0], new ClockInCommand(w.Branch, ClockMethod.QR, code.Token));
+        await Send(w.Staff[1], new ClockInCommand(w.Branch, ClockMethod.Request));
+        var rows = await Send(w.Owner, new ListTimeClocksQuery(false, w.Branch, null, null));
+        Assert.Equal(["Request", "Screen"], rows.Select(r => r.Method).Order());
+
+        var pending = rows.Single(r => r.CheckInPending);
+        await AsAsync(w.Tenant, w.Owner, async sp => { await sp.GetRequiredService<IMediator>().Send(new DecideClockRequestCommand(pending.Id, false, "Yoktu")); return 0; });
+        await Send(w.Staff[1], new ClockInCommand(w.Branch, ClockMethod.QR, (await Code(screen.Token)).Token));
+        Assert.Equal(2, (await Send(w.Owner, new ListTimeClocksQuery(false, w.Branch, null, null))).Count);
+        Assert.Equal(3, (await Send(w.Owner, new ListTimeClocksQuery(false, w.Branch, null, null, WithRejected: true))).Count);
     }
 
     [PostgresFact]

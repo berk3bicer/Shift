@@ -63,10 +63,16 @@ public class ShiftTradeQueryHandlers :
 
     private async Task<IEnumerable<string>> ReceiverWarningsAsync(
         Guid userId, string name, IReadOnlyList<TradeShiftDto> incoming, IReadOnlyList<TradeShiftDto> leaving, CancellationToken ct)
-        => (await LaborCompliance.ForAssignmentAsync(_db, userId,
-                incoming.Select(s => new PlannedShift(s.Id, s.StartTime, s.EndTime)).ToList(),
-                leaving.Select(s => s.Id).ToList(), ct))
-            .Select(i => $"{name}: {i.Message}");
+    {
+        var warnings = new List<string>();
+        foreach (var s in incoming)
+            if (await PersonAvailability.UnavailableAsync(_db, userId, s.StartTime, s.EndTime, ct))
+                warnings.Add($"{name}: {DateText.Shift(s.StartTime, s.EndTime)} için müsait olmadığını bildirmişti.");
+        var issues = await LaborCompliance.ForAssignmentAsync(_db, userId,
+            incoming.Select(s => new PlannedShift(s.Id, s.StartTime, s.EndTime)).ToList(),
+            leaving.Select(s => s.Id).ToList(), ct);
+        return warnings.Concat(issues.Select(i => $"{name}: {i.Message}"));
+    }
 
     // Takas önerebileceğim kişiler: aynı şubede çalışan aktif personel.
     public async Task<IReadOnlyList<TradeColleagueDto>> Handle(TradeColleaguesQuery q, CancellationToken ct)

@@ -179,6 +179,9 @@ public class ShiftTradeHandlers :
         await ShiftTradeRules.ValidateConflictsAsync(_db, trade, fa, fb, ct);
 
         var now = DateTime.UtcNow;
+        // El değiştiren vardiya için açık kalmış havuz talebi ya da "gelebilir misin" sorusu kapanır.
+        foreach (var s in fa) await ShiftHandover.CloseOpenAsync(_db, s, trade.TargetUserId, ct);
+        foreach (var s in fb) await ShiftHandover.CloseOpenAsync(_db, s, trade.RequesterUserId, ct);
         foreach (var s in fa) { s.UserId = trade.TargetUserId; s.UpdatedAt = now; }
         foreach (var s in fb) { s.UserId = trade.RequesterUserId; s.UpdatedAt = now; }
         trade.Status = TradeStatus.Approved;

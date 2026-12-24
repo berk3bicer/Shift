@@ -60,6 +60,9 @@ public class DecideShiftSwapHandler : IRequestHandler<DecideShiftSwapCommand, De
             return new DecideShiftSwapResult(swap.Id, swap.Status.ToString(), shift.Id, (int)shift.Status);
         }
 
+        if (shift.EndTime <= BusinessTime.Now())
+            throw new InvalidOperationException("Bu vardiya bitmiş, talep onaylanamaz. Reddederek kapatabilirsin.");
+
         // ── ONAY: mutasyon burada, ilk defa gerçekleşir ──
         if (swap.Type == SwapType.Give)
         {
@@ -92,7 +95,11 @@ public class DecideShiftSwapHandler : IRequestHandler<DecideShiftSwapCommand, De
             // excludeShiftId: null — vardiya henüz talep edene ait değil.
             await _ruleChecker.CheckAsync(
                 swap.RequestedByUserId, shift.StartTime, shift.EndTime, excludeShiftId: null, ct);
+            if (await PersonAvailability.OnLeaveAsync(_db, swap.RequestedByUserId, shift.StartTime, shift.EndTime, ct))
+                throw new InvalidOperationException("Bu kişinin bu tarihte onaylı izni var, vardiya verilemez.");
 
+            // Aynı vardiyayı isteyen diğerlerinin talebi kapanır ve haberleri olur.
+            await ShiftHandover.CloseOpenAsync(_db, shift, swap.RequestedByUserId, ct);
             shift.UserId = swap.RequestedByUserId;
             shift.Status = ShiftStatus.Filled;
             shift.UpdatedAt = DateTime.UtcNow;

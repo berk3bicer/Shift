@@ -90,9 +90,9 @@ internal static class ShiftTradeRules
         var min = incoming.Min(s => s.StartTime).AddDays(-1);
         var max = incoming.Max(s => s.EndTime).AddDays(1);
         var leavingIds = leaving.Select(s => s.Id).ToHashSet();
+        // Durumuna bakılmaz: havuza bıraktığı ama kimsenin almadığı vardiya da hâlâ onundur.
         var others = await db.Shifts
-            .Where(s => s.UserId == receiverId && s.StartTime < max && s.EndTime > min
-                     && Tradable.Contains(s.Status))
+            .Where(s => s.UserId == receiverId && s.StartTime < max && s.EndTime > min)
             .ToListAsync(ct);
         var remaining = others.Where(s => !leavingIds.Contains(s.Id)).ToList();
 
@@ -103,10 +103,7 @@ internal static class ShiftTradeRules
             if (clash is not null)
                 throw new InvalidOperationException($"{name} için {s.StartTime:dd.MM HH:mm} vardiyası başka bir vardiyayla çakışıyor.");
 
-            var day = DateOnly.FromDateTime(s.StartTime);
-            var onLeave = await db.TimeOffRequests.AnyAsync(r => r.UserId == receiverId
-                && r.Status == TimeOffStatus.Approved && r.StartDate <= day && r.EndDate >= day, ct);
-            if (onLeave)
+            if (await PersonAvailability.OnLeaveAsync(db, receiverId, s.StartTime, s.EndTime, ct))
                 throw new InvalidOperationException($"{name} {s.StartTime:dd.MM} tarihinde izinli.");
         }
     }

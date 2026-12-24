@@ -1,56 +1,138 @@
+import type { CSSProperties, ReactNode } from "react";
 import clsx from "clsx";
-import { ChevronDown, CircleCheck, LogIn } from "lucide-react";
-import { DAYS, INITIAL, TODAY, clock } from "../planner";
-import { Card, GhostBtn, toneStyle } from "./parts";
+import { Check, ChevronDown, ChevronLeft, ChevronRight, RotateCwSquare } from "lucide-react";
+import { DAYS, INITIAL, TODAY, clock, type Shift } from "../planner";
+import { POSITIONS, Card, toneStyle, type Position } from "./parts";
+import BigClock from "./BigClock";
+import { QrArt } from "./Qr";
 import { StaffShell } from "./StaffTodayScreen";
 
-// Örnek QR: yalnız "Shiftle ornek" yazısını taşır, hiçbir yere bağlanmaz.
-const QR = "M0 0h7v1h-7zM9 0h1v1h-1zM11 0h2v1h-2zM14 0h7v1h-7zM0 1h1v1h-1zM6 1h1v1h-1zM8 1h2v1h-2zM11 1h1v1h-1zM14 1h1v1h-1zM20 1h1v1h-1zM0 2h1v1h-1zM2 2h3v1h-3zM6 2h1v1h-1zM8 2h2v1h-2zM12 2h1v1h-1zM14 2h1v1h-1zM16 2h3v1h-3zM20 2h1v1h-1zM0 3h1v1h-1zM2 3h3v1h-3zM6 3h1v1h-1zM9 3h1v1h-1zM11 3h1v1h-1zM14 3h1v1h-1zM16 3h3v1h-3zM20 3h1v1h-1zM0 4h1v1h-1zM2 4h3v1h-3zM6 4h1v1h-1zM8 4h1v1h-1zM12 4h1v1h-1zM14 4h1v1h-1zM16 4h3v1h-3zM20 4h1v1h-1zM0 5h1v1h-1zM6 5h1v1h-1zM8 5h1v1h-1zM11 5h2v1h-2zM14 5h1v1h-1zM20 5h1v1h-1zM0 6h7v1h-7zM8 6h1v1h-1zM10 6h1v1h-1zM12 6h1v1h-1zM14 6h7v1h-7zM8 7h5v1h-5zM0 8h2v1h-2zM3 8h1v1h-1zM6 8h2v1h-2zM9 8h2v1h-2zM14 8h3v1h-3zM18 8h2v1h-2zM1 9h1v1h-1zM3 9h1v1h-1zM5 9h1v1h-1zM7 9h1v1h-1zM11 9h1v1h-1zM13 9h1v1h-1zM15 9h6v1h-6zM2 10h2v1h-2zM5 10h2v1h-2zM10 10h1v1h-1zM12 10h3v1h-3zM18 10h1v1h-1zM20 10h1v1h-1zM0 11h1v1h-1zM2 11h1v1h-1zM5 11h1v1h-1zM8 11h2v1h-2zM11 11h2v1h-2zM14 11h1v1h-1zM17 11h1v1h-1zM0 12h1v1h-1zM2 12h6v1h-6zM9 12h1v1h-1zM15 12h2v1h-2zM20 12h1v1h-1zM8 13h8v1h-8zM17 13h3v1h-3zM0 14h7v1h-7zM8 14h3v1h-3zM12 14h5v1h-5zM18 14h2v1h-2zM0 15h1v1h-1zM6 15h1v1h-1zM10 15h1v1h-1zM15 15h1v1h-1zM0 16h1v1h-1zM2 16h3v1h-3zM6 16h1v1h-1zM9 16h4v1h-4zM15 16h2v1h-2zM0 17h1v1h-1zM2 17h3v1h-3zM6 17h1v1h-1zM8 17h1v1h-1zM10 17h1v1h-1zM12 17h6v1h-6zM19 17h2v1h-2zM0 18h1v1h-1zM2 18h3v1h-3zM6 18h1v1h-1zM10 18h3v1h-3zM15 18h2v1h-2zM20 18h1v1h-1zM0 19h1v1h-1zM6 19h1v1h-1zM8 19h1v1h-1zM11 19h3v1h-3zM15 19h2v1h-2zM0 20h7v1h-7zM8 20h2v1h-2zM14 20h3v1h-3zM19 20h1v1h-1z";
+const ME = "Elif Şahin";
+const mini = "inline-flex h-7 items-center rounded-md border border-[#d6cec3] bg-white px-2 text-[11px] font-medium";
 
-export function QrArt({ className }: { className?: string }) {
+/** "Vardiyalar" sekmesinin başı (web ShiftsHeader): kendi vardiyaların ve ekibin çizelgesi. */
+function ShiftsShell({ view, children }: { view: "Benim" | "Ekip"; children: ReactNode }) {
   return (
-    <svg viewBox="0 0 21 21" shapeRendering="crispEdges" className={className}>
-      <path d={QR} fill="#1c1713" />
-    </svg>
+    <StaffShell tab="Vardiyalar" title="Vardiyalar" actions={<span className="flex gap-1.5"><span className={mini}>Takas</span><span className={mini}>Havuz</span></span>}>
+      <div className="grid grid-cols-2 rounded-lg bg-[#1c1713]/[0.05] p-0.5 text-center text-[11.5px] font-medium leading-7">
+        {["Benim", "Ekip"].map((v) => (
+          <span key={v} className={v === view ? "rounded-md bg-white shadow-[var(--shadow-chip)]" : "text-muted"}>{v}</span>
+        ))}
+      </div>
+      {children}
+    </StaffShell>
   );
 }
 
-/** Vardiyalarım (web MyWeekCard): günler alt alta, vardiya görevin renginde, geçen günler soluk. */
+const place = (s: Shift, from: number, to: number) => ({ at: ((s.from - from) / (to - from)) * 100, size: ((s.to - s.from) / (to - from)) * 100 });
+
+/** Benim (web MyWeekCard): yan yana yedi gün, vardiya saatine göre yerinde, geçen günler soluk. */
 export function StaffWeekScreen() {
-  const mine = INITIAL.filter((s) => s.who === "Elif Şahin");
+  const mine = INITIAL.filter((s) => s.who === ME);
   return (
-    <StaffShell tab="Vardiyalar" title="Vardiyalarım">
-      <Card className="overflow-hidden pb-1.5">
-        <p className="flex items-baseline justify-between px-3 pb-1.5 pt-3 text-[13px] font-semibold text-[#1c1713]">
+    <ShiftsShell view="Benim">
+      <Card className="px-1.5 pb-2.5 pt-2.5">
+        <p className="flex items-baseline justify-between px-1.5 text-[13px] font-semibold">
           Bu hafta <span className="text-[11px] font-normal tabular-nums text-muted">7–13 Ara</span>
         </p>
-        {DAYS.map((d, i) => {
-          const s = mine.find((x) => x.day === i);
-          return (
-            <div key={d.n} className={clsx("flex items-center gap-2 px-3 py-1", i === TODAY && "bg-crema-soft")}>
-              <span className="flex w-12 shrink-0 items-baseline gap-1.5">
-                <span className="w-5 text-[14px] font-semibold tabular-nums text-[#1c1713]">{d.n}</span>
-                <span className="text-[11px] text-muted">{d.short}</span>
-              </span>
-              {s ? (
-                <span style={toneStyle(s.pos)} className={clsx("flex h-9 flex-1 items-center justify-between rounded-md px-2.5", i < TODAY ? "bg-tone-soft text-tone-ink" : "bg-tone text-white")}>
-                  <span className="text-[13px] font-semibold tabular-nums tracking-[-0.02em]">{clock(s.from)}–{clock(s.to)}</span>
-                  <span className="text-[11px]">{s.pos}</span>
+        <div className="mt-2 grid grid-cols-7 gap-[3px] text-center">
+          {DAYS.map((d, i) => {
+            const s = mine.find((x) => x.day === i);
+            const spot = s && place(s, 7, 19);
+            return (
+              <span key={d.n}>
+                <span className={clsx("block text-[10.5px]", i === TODAY ? "font-semibold" : "text-muted")}>{d.short}</span>
+                <span className={clsx("mx-auto mt-0.5 flex size-6 items-center justify-center rounded-full text-[13px] font-semibold tabular-nums", i === TODAY && "bg-[#2e1e16] text-[#fbf4ea]")}>{d.n}</span>
+                <span className="relative mt-1.5 block h-[190px] rounded-md bg-[#f5f2ee]">
+                  {s && spot && (
+                    <span
+                      style={{ ...toneStyle(s.pos), top: `${spot.at}%`, height: `${spot.size}%` }}
+                      className={clsx("absolute inset-x-0 flex flex-col justify-between rounded-md py-1 text-[10.5px] font-semibold leading-none tracking-[-0.03em] tabular-nums", i < TODAY ? "bg-tone-soft text-tone-ink" : "bg-tone text-white")}
+                    >
+                      <span>{clock(s.from)}</span>
+                      <span>{clock(s.to)}</span>
+                    </span>
+                  )}
                 </span>
-              ) : (
-                <span className="px-2.5 text-[12px] leading-9 text-muted">Boş</span>
-              )}
-            </div>
-          );
-        })}
+              </span>
+            );
+          })}
+        </div>
+        <p className="mt-2.5 flex items-center gap-1.5 px-1.5 text-[11px]"><span className="size-1.5 rounded-full bg-tone" style={toneStyle("Barista")} /> Barista</p>
       </Card>
       <Card className="px-3 py-2.5">
-        <p className="flex items-baseline justify-between text-[13px] font-semibold text-[#1c1713]">
+        <p className="flex items-baseline justify-between text-[13px] font-semibold">
           Gelecek hafta <span className="text-[11px] font-normal tabular-nums text-muted">14–20 Ara</span>
         </p>
         <p className="mt-1 text-[11px] text-muted">Henüz yayınlanan vardiyan yok.</p>
       </Card>
-    </StaffShell>
+    </ShiftsShell>
+  );
+}
+
+/** Ekip (web TeamSchedule, DayAgenda): yayınlanan çizelge, salt okunur. Her vardiya saatine göre yerinde. Örnek saat 11:00. */
+export function StaffTeamScreen() {
+  const [from, to, now] = [7, 23, 11];
+  const pct = (h: number) => `${((h - from) / (to - from)) * 100}%`;
+  const jobsOf = (day: number) => POSITIONS.filter((p) => INITIAL.some((s) => s.day === day && s.pos === p && s.who));
+  return (
+    <ShiftsShell view="Ekip">
+      <div className="flex items-center gap-1 text-[14px] font-semibold tabular-nums">
+        <ChevronLeft className="size-4 text-muted" /> 7–13 Ara <ChevronRight className="size-4 text-muted" />
+      </div>
+      <Card className="flex items-center gap-2.5 px-2.5 py-1">
+        <RotateCwSquare className="size-4 shrink-0 text-muted" />
+        <span className="flex-1 text-[11.5px] font-medium leading-tight">Haftanın tamamını gör<span className="block text-[10.5px] font-normal text-muted">Telefonu yan çevirince de açılır</span></span>
+        <ChevronRight className="size-3.5 text-muted" />
+      </Card>
+      <div className="-mx-3.5 border-t border-line bg-white">
+        <div className="grid grid-cols-7 px-2 pt-1 text-center">
+          {DAYS.map((d, i) => (
+            <span key={d.n} className="flex flex-col items-center gap-0.5">
+              <span className={clsx("text-[10.5px]", i === TODAY ? "font-semibold" : "text-muted")}>{d.short}</span>
+              <span className={clsx("flex size-6 items-center justify-center rounded-full text-[13px] font-semibold tabular-nums", i === TODAY && "bg-[#2e1e16] text-[#fbf4ea]")}>{d.n}</span>
+              <span className="flex h-1.5 gap-[2px]">{jobsOf(i).slice(0, 4).map((p) => <span key={p} className="size-1 rounded-full bg-tone" style={toneStyle(p)} />)}</span>
+            </span>
+          ))}
+        </div>
+        <div className="relative mx-3.5 h-5 border-line text-[10px] leading-4 tabular-nums text-muted">
+          {[8, 16, 20].map((h) => <span key={h} style={{ left: pct(h) }} className="absolute top-0.5 -translate-x-1/2">{clock(h)}</span>)}
+          <span style={{ left: pct(now) }} className="absolute top-0.5 -translate-x-1/2 rounded bg-[#1c1713] px-1 font-medium text-white">{clock(now)}</span>
+        </div>
+        <div className="border-t border-line">
+          <div className="relative mx-3.5 pb-4">
+            {[8, 12, 16, 20].map((h) => <span key={h} style={{ left: pct(h) }} className="absolute inset-y-0 w-px bg-line/70" />)}
+            <span style={{ left: pct(now) }} className="absolute inset-y-0 w-px bg-[#1c1713]" />
+            {POSITIONS.map((pos) => <Job key={pos} pos={pos} from={from} to={to} />)}
+          </div>
+        </div>
+      </div>
+    </ShiftsShell>
+  );
+}
+
+function Job({ pos, from, to }: { pos: Position; from: number; to: number }) {
+  const list = INITIAL.filter((s) => s.day === TODAY && s.who && s.pos === pos).sort((a, b) => a.from - b.from);
+  if (list.length === 0) return null;
+  return (
+    <div style={toneStyle(pos)} className="relative pt-1.5">
+      <p className="pb-[3px] text-[11px] font-semibold leading-none text-tone-ink"><span className="bg-white pr-1.5">{pos}</span></p>
+      <div className="space-y-1">
+        {list.map((s) => {
+          const { at, size } = place(s, from, to);
+          return (
+            <span
+              key={s.id}
+              style={{ marginLeft: `${at}%`, width: `${size}%` } as CSSProperties}
+              className={clsx("block rounded-md bg-tone px-2 py-[3px] text-[10.5px] leading-[13px] tabular-nums", pos === "Komi" ? "text-[#1c1713]" : "text-white", s.who === ME && "outline-[1.5px] outline-offset-[1.5px] outline-[#1c1713]")}
+            >
+              <span className="block text-[11px] font-semibold">{s.who === ME ? "Sen" : s.who}</span>
+              {clock(s.from)}–{clock(s.to)}
+            </span>
+          );
+        })}
+      </div>
+    </div>
   );
 }
 
@@ -95,27 +177,37 @@ export function StaffHoursScreen() {
   );
 }
 
-/** Şubedeki ekrandaki kod telefon kamerasıyla okunur, giriş kaydı açılır (web QrScan). */
+/** Şube ekranındaki kod telefon kamerasıyla okunur, giriş kaydı açılır (web QrScan). */
 export function StaffScanScreen() {
   return (
-    <div className="relative h-[560px]">
+    <div className="relative h-[600px]">
       <div className="scan-view absolute inset-0 flex flex-col items-center justify-center gap-5 bg-[#2b211b] text-center text-white">
         <span className="relative p-4">
-          <span className="block rounded-lg bg-white p-3"><QrArt className="size-32" /></span>
+          <span className="block rounded-lg bg-[#faf8f5] p-3"><QrArt className="size-32" /></span>
           {["left-0 top-0 border-l-4 border-t-4 rounded-tl-xl", "right-0 top-0 border-r-4 border-t-4 rounded-tr-xl", "bottom-0 left-0 border-b-4 border-l-4 rounded-bl-xl", "bottom-0 right-0 border-b-4 border-r-4 rounded-br-xl"].map((c) => (
             <span key={c} className={clsx("absolute size-7 border-crema", c)} />
           ))}
         </span>
-        <span className="max-w-44 text-[13px] leading-snug">Tezgâhtaki ekranda açık olan kodu kameranla okut</span>
+        <span className="max-w-44 text-[13px] leading-snug">Şube cihazındaki kodu kameranla okut</span>
       </div>
       <div className="scan-done absolute inset-0 flex items-center bg-[#faf8f5] px-4">
-        <Card className="flex w-full flex-col items-center gap-2 px-5 py-8 text-center">
-          <CircleCheck className="scan-tick size-11 text-[#2f6b41]" />
-          <p className="text-[17px] font-semibold text-[#1c1713]">Giriş yapıldı</p>
-          <p className="flex items-center gap-1.5 text-[12px] text-muted"><LogIn className="size-3.5" /> Saat 08:00</p>
-          <GhostBtn className="mt-2 h-8! px-3!">Bugün ekranına dön</GhostBtn>
-        </Card>
+        <ClockedIn className="scan-tick" />
       </div>
     </div>
+  );
+}
+
+/** Okutunca açılan kart: ne yapıldığı ve kayda yazılan saat. */
+export function ClockedIn({ className, compact }: { className?: string; compact?: boolean }) {
+  return (
+    <Card className="@container w-full overflow-hidden text-center">
+      <span className={clsx("flex flex-col items-center bg-[#2e1e16] text-[#fbf4ea]", compact ? "px-2 pb-3 pt-3.5" : "px-4 pb-5 pt-6")}>
+        <span className={clsx("flex items-center justify-center rounded-full bg-ok text-white", compact ? "size-8" : "size-11", className)}><Check className={compact ? "size-4.5" : "size-6"} strokeWidth={2.5} /></span>
+        <span className={clsx("font-semibold tracking-[-0.02em]", compact ? "mt-2 whitespace-nowrap text-[min(13px,13cqi)]" : "mt-3 text-[17px]")}>Giriş yapıldı</span>
+        <BigClock time="08:00" className={compact ? "text-[min(2.5rem,26cqi)]" : "text-[3.5rem]"} />
+        <span className="whitespace-nowrap text-[min(12px,11.5cqi)] text-[#cbb69f]">İyi çalışmalar.</span>
+      </span>
+      <span className="m-3 flex h-9 items-center justify-center whitespace-nowrap rounded-lg border border-[#d6cec3] text-[min(12px,11cqi)] font-medium text-[#1c1713]">Ana sayfa</span>
+    </Card>
   );
 }

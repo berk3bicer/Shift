@@ -12,6 +12,7 @@ import {
   LayoutDashboard,
   ListTodo,
   Megaphone,
+  MonitorSmartphone,
   NotebookPen,
   Palmtree,
   Settings,
@@ -30,6 +31,7 @@ export type NavLabel =
   | "Çizelge"
   | "Ekip"
   | "Puantaj"
+  | "Şube Ekranı"
   | "İzinler"
   | "Müsaitlik"
   | "Belgeler"
@@ -51,6 +53,7 @@ const NAV: { label?: string; items: { label: NavLabel; icon: LucideIcon }[] }[] 
     items: [
       { label: "Ekip", icon: Users },
       { label: "Puantaj", icon: Clock },
+      { label: "Şube Ekranı", icon: MonitorSmartphone },
       { label: "İzinler", icon: Palmtree },
       { label: "Müsaitlik", icon: CalendarClock },
       { label: "Belgeler", icon: FileCheck },

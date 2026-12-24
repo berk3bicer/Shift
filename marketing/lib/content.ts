@@ -91,7 +91,7 @@ export const INCLUDED = [
   "Çizelgeyi yazdırma ve paylaşma",
   "Vardiya havuzu, takas ve yerine kişi bulma",
   "Görevler ve kontrol listeleri",
-  "Telefondan ve QR ile giriş-çıkış",
+  "Şube ekranı, QR ve telefondan giriş-çıkış",
   "Fazla mesai ve bordro özeti",
   "İzin ve müsaitlik",
   "Personelin kendi saat ekranı",

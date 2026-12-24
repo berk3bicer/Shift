@@ -1061,18 +1061,39 @@ export async function exportOvertimeCsv(from: string, to: string): Promise<void>
 // Anlık önizleme için objectURL döner (reload'da List+downloadUrl ile gelir — Adım C).
 const MAX_PHOTO_BYTES = 15 * 1024 * 1024; // API ile aynı: PhotoRules.MaxBytes
 
+// Telefon fotoğrafının içinde çekildiği yerin konumu yazar ve dosya 5-12 MB'tır. Yeniden çizilen kopya
+// gider: konum silinir, mobil internette çabuk yüklenir. Tarayıcı açamazsa (Chrome'da HEIC) özgün hâli gider.
+async function cleanPhoto(file: File): Promise<Blob> {
+  try {
+    const image = await createImageBitmap(file);
+    const scale = Math.min(1, 2000 / Math.max(image.width, image.height));
+    const canvas = document.createElement("canvas");
+    canvas.width = Math.round(image.width * scale);
+    canvas.height = Math.round(image.height * scale);
+    const pen = canvas.getContext("2d")!;
+    pen.fillStyle = "white"; // JPEG'de saydamlık yok
+    pen.fillRect(0, 0, canvas.width, canvas.height);
+    pen.drawImage(image, 0, 0, canvas.width, canvas.height);
+    image.close();
+    return (await new Promise<Blob | null>((done) => canvas.toBlob(done, "image/jpeg", 0.85))) ?? file;
+  } catch {
+    return file;
+  }
+}
+
 export async function uploadPhoto(
-  file: File,
+  original: File,
   entityType: "task" | "checklist" | "training",
   entityId: string,
 ): Promise<string> {
+  const file = await cleanPhoto(original);
   if (file.size > MAX_PHOTO_BYTES) throw new ApiClientError(413, "Fotoğraf en çok 15 MB olabilir.");
   const ownerType = { task: 0, checklist: 1, training: 2 }[entityType];
 
   const urlRes = await fetch(`/api/proxy/api/attachments/upload-url`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ ownerType, ownerId: entityId, contentType: file.type, fileName: file.name }),
+    body: JSON.stringify({ ownerType, ownerId: entityId, contentType: file.type, fileName: original.name }),
   });
   await ensureOk(urlRes, "Yükleme adresi alınamadı");
   const { key, uploadUrl, method } = await urlRes.json();
@@ -1081,12 +1102,12 @@ export async function uploadPhoto(
   // kaçınmak için proxy üzerinden gönder (mutlak adresi /api/proxy önekine çevir).
   const proxied = uploadUrl.replace(/^https?:\/\/[^/]+/, "/api/proxy");
   const putRes = await fetch(proxied, { method: method ?? "PUT", headers: { "Content-Type": file.type }, body: file });
-  if (!putRes.ok) throw new ApiClientError(putRes.status, "Dosya yüklenemedi.");
+  await ensureOk(putRes, "Fotoğraf yüklenemedi");
 
   const confirmRes = await fetch(`/api/proxy/api/attachments`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ ownerType, ownerId: entityId, storageKey: key, contentType: file.type, fileName: file.name }),
+    body: JSON.stringify({ ownerType, ownerId: entityId, storageKey: key, contentType: file.type, fileName: original.name }),
   });
   await ensureOk(confirmRes, "Fotoğraf kaydedilemedi");
 

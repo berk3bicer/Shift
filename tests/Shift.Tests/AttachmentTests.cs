@@ -46,6 +46,8 @@ public class AttachmentTests
         return task.Id;
     }
 
+    internal static MemoryStream Jpeg(byte last) => new([0xFF, 0xD8, 0xFF, 0xE0, 0, 0, 0, 0, 0, 0, 0, 0, last]);
+
     private static CreateUploadUrlHandler UploadHandler(ShiftDbContext db)
         => new(db, new FakeFileStorage());
 
@@ -127,9 +129,9 @@ public class AttachmentTests
             Assert.True(storage.ValidateSignature("GET", "task/a.jpg", exp, sig));
             Assert.False(storage.ValidateSignature("PUT", "task/a.jpg", exp, sig));
 
-            Assert.True(await storage.SaveAsync("task/a.jpg", new MemoryStream([1]), default));
-            Assert.False(await storage.SaveAsync("task/a.jpg", new MemoryStream([2]), default));
-            Assert.Equal([1], await File.ReadAllBytesAsync(Path.Combine(dir, "task/a.jpg")));
+            Assert.True(await storage.SaveAsync("task/a.jpg", Jpeg(1), default));
+            Assert.False(await storage.SaveAsync("task/a.jpg", Jpeg(2), default));
+            Assert.Equal(Jpeg(1).ToArray(), await File.ReadAllBytesAsync(Path.Combine(dir, "task/a.jpg")));
             Assert.Single(Directory.GetFiles(dir, "*", SearchOption.AllDirectories));
         }
         finally { if (Directory.Exists(dir)) Directory.Delete(dir, true); }
@@ -200,7 +202,7 @@ public class AttachmentTests
         try
         {
             var storage = new LocalFileStorage(Options.Create(new FileStorageOptions { LocalBasePath = dir }));
-            Assert.True(await storage.SaveAsync("task/b/foto.jpg", new MemoryStream([1]), default));
+            Assert.True(await storage.SaveAsync("task/b/foto.jpg", Jpeg(1), default));
             Assert.Throws<InvalidOperationException>(() => storage.TryOpenRead("task/a/../b/foto.jpg", out _, out _));
             await Assert.ThrowsAsync<InvalidOperationException>(() => storage.DeleteAsync("task/a/../b/foto.jpg", default));
             Assert.True(File.Exists(Path.Combine(dir, "task/b/foto.jpg")));

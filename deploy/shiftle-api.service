@@ -12,10 +12,29 @@ ExecStart=/usr/bin/dotnet Shift.API.dll
 TimeoutStartSec=5min
 Restart=on-failure
 RestartSec=5
+# Program ele geçirilse bile sunucuda yalnız kendi klasörüne yazabilir, öteki programları göremez.
+ReadWritePaths=/var/lib/shiftle
+UMask=0077
+MemoryMax=1500M
 NoNewPrivileges=true
-PrivateTmp=true
-ProtectSystem=full
+CapabilityBoundingSet=
+ProtectSystem=strict
 ProtectHome=true
+PrivateTmp=true
+PrivateDevices=true
+ProtectProc=invisible
+ProtectClock=true
+ProtectHostname=true
+ProtectKernelLogs=true
+ProtectKernelModules=true
+ProtectKernelTunables=true
+ProtectControlGroups=true
+RestrictNamespaces=true
+RestrictRealtime=true
+RestrictSUIDSGID=true
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6 AF_NETLINK
+LockPersonality=true
+SystemCallArchitectures=native
 
 [Install]
 WantedBy=multi-user.target

@@ -10,7 +10,7 @@ export const SESSION_COOKIE_NAME = "shift_token";
 export const REFRESH_COOKIE_NAME = "shift_refresh";
 
 const REFRESH_MAX_AGE_SECONDS = 30 * 24 * 60 * 60; // API ile aynı: RefreshToken.Lifetime
-const FALLBACK_MAX_AGE_SECONDS = 60 * 60; // exp okunamayan token (mock modu)
+const FALLBACK_MAX_AGE_SECONDS = 60 * 60; // exp okunamayan token
 const EXPIRY_MARGIN_SECONDS = 30; // istek yoldayken dolmasın
 
 export function sessionCookieOptions(maxAge: number) {

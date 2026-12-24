@@ -41,8 +41,13 @@ SenderTR'de. Kurulumu `deploy/` altındaki iki betik yapar; 1–3. bölümler on
 uygulamadan biri cevap vermezse önceki sürüme döner. Veritabanı değişikliği geri alınmaz: gerekirse kopyası
 `/var/backups/shiftle` altındadır (14 gün durur).
 
-**Ayda bir** (güvenlik güncellemeleri ve en güncel .NET, Node, PostgreSQL, Caddy yamaları): `bash /opt/shiftle/kod/deploy/kurulum.sh`,
-sonra `reboot`.
+**Güvenlik güncellemeleri** kendiliğinden kurulur (Ubuntu, .NET, PostgreSQL, Caddy); gerekirse sunucu gece 04.30'da
+yeniden başlar. Node.js her yayında güncellenir. Uzun süre yayın yapılmazsa ayda bir:
+`bash /opt/shiftle/kod/deploy/kurulum.sh`.
+
+**Kim neye ulaşır:** API `shiftle` kullanıcısıyla çalışır, veritabanına ve fotoğraflara yalnız o erişir. Panelin ve sitenin
+kalıcı kullanıcısı yoktur, dosya yazamaz ve internete çıkamaz. Derleme `shiftle-derle` ile yapılır. Yayındaki dosyalar
+root'undur.
 
 **Bir şey ters giderse:** `journalctl -u shiftle-api -n 100` (panel: `shiftle-web`, site: `shiftle-site`, HTTPS: `caddy`).
 

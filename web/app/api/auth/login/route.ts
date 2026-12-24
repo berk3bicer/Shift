@@ -1,22 +1,15 @@
 import { NextResponse } from "next/server";
 import { API_BASE_URL, clientHeaders, tooManyLogins } from "@/lib/backend";
+import { ownPagesOnly } from "@/lib/own-pages";
 import { setSession } from "@/lib/session";
 import type { LoginResponse, ProblemDetails } from "@/lib/types";
 
 // BFF login: tarayıcı buraya (same-origin) POST'lar → biz .NET'e gider, dönen token'ı
 // httpOnly cookie'ye yazar. Token tarayıcı JS'ine HİÇ verilmez (gövdede dönmez).
-export async function POST(req: Request) {
+export const POST = ownPagesOnly(async (req) => {
   const body = await req.json().catch(() => null);
   if (!body?.email || !body?.password) {
     return NextResponse.json({ title: "E-posta ve şifre gerekli." }, { status: 400 });
-  }
-
-  // MOCK LOGIN FALLBACK FOR UI TESTING
-  const isMockMode = process.env.NEXT_PUBLIC_USE_MOCK === "true";
-  if (isMockMode) {
-    console.log("[MOCK] Logging in with fake token");
-    await setSession({ token: "fake-jwt-token-for-testing" });
-    return NextResponse.json({ ok: true });
   }
 
   const res = await fetch(`${API_BASE_URL}/api/auth/login`, {
@@ -40,4 +33,4 @@ export async function POST(req: Request) {
   await setSession(data); // token'lar cookie'ye; gövdeye koymuyoruz
 
   return NextResponse.json({ ok: true });
-}
+});

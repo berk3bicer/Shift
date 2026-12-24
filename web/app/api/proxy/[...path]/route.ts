@@ -1,18 +1,22 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { API_BASE_URL, clientHeaders } from "@/lib/backend";
+import { ownPagesOnly } from "@/lib/own-pages";
 import { getFreshToken } from "@/lib/session";
 
 // Genel yetkilendirilmiş BFF proxy: client (same-origin) buraya çağırır, biz cookie'deki
 // token'ı Bearer olarak EKLEYİP .NET'e iletiriz. Token YALNIZ sunucuda kullanılır —
 // response'a/cookie'ye HİÇ sızdırılmaz; client'a sadece backend gövdesi + status döner.
-async function forward(req: NextRequest, ctx: { params: Promise<{ path: string[] }> }) {
+async function forward(req: NextRequest) {
+  // Yalnız API uçları; adres tarayıcının yazdığı hâliyle iletilir (çözülmüş parçadan "/" ya da "?" türetilemez).
+  const path = req.nextUrl.pathname.slice("/api/proxy".length);
+  if (!path.startsWith("/api/")) return NextResponse.json({ title: "Bulunamadı." }, { status: 404 });
+
   const token = await getFreshToken();
   if (!token) {
     return NextResponse.json({ title: "Oturum yok." }, { status: 401 });
   }
 
-  const { path } = await ctx.params;
-  const url = `${API_BASE_URL}/${path.join("/")}${req.nextUrl.search}`;
+  const url = `${API_BASE_URL}${path}${req.nextUrl.search}`;
 
   // Gövde arrayBuffer ile iletilir (JSON da binary de — foto upload bozulmasın; text()
   // binary'i korur etmez).
@@ -40,7 +44,7 @@ async function forward(req: NextRequest, ctx: { params: Promise<{ path: string[]
 }
 
 export const GET = forward;
-export const POST = forward;
-export const PUT = forward;
-export const PATCH = forward;
-export const DELETE = forward;
+export const POST = ownPagesOnly(forward);
+export const PUT = ownPagesOnly(forward);
+export const PATCH = ownPagesOnly(forward);
+export const DELETE = ownPagesOnly(forward);

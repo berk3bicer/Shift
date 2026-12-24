@@ -82,9 +82,7 @@ export default function AnnouncementsBoard({
       setContent("");
       setTargetRole("all");
 
-      if (process.env.NEXT_PUBLIC_USE_MOCK !== "true") {
-        router.refresh();
-      }
+      router.refresh();
     } catch (err) {
       setError(errMsg(err) || "Duyuru paylaşılamadı");
       setAnnouncements(prev => prev.filter(a => a.id !== tempId)); // Rollback

@@ -1,12 +1,13 @@
 import { NextResponse } from "next/server";
 import { API_BASE_URL, clientHeaders } from "@/lib/backend";
+import { ownPagesOnly } from "@/lib/own-pages";
 import { setSession } from "@/lib/session";
 import type { LoginResponse, ProblemDetails } from "@/lib/types";
 
 // Anonim BFF ucu: davet kabulü. Proxy kullanılamaz (oturum şartı var) — davetli
 // henüz login OLAMAZ. Kabulden sonra aynı şifreyle oturum açılır: kişi az önce yazdığı
 // şifreyi bir daha yazmasın (kayıt ucuyla aynı desen).
-export async function POST(req: Request) {
+export const POST = ownPagesOnly(async (req) => {
   const body = await req.json().catch(() => null);
   if (!body?.token || !body?.password) {
     return NextResponse.json({ title: "Token ve şifre gerekli." }, { status: 400 });
@@ -38,4 +39,4 @@ export async function POST(req: Request) {
   if (!loginRes?.ok) return NextResponse.json({ signedIn: false });
   await setSession((await loginRes.json()) as LoginResponse); // token gövdeye konmaz
   return NextResponse.json({ signedIn: true });
-}
+});

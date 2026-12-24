@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { API_BASE_URL, clientHeaders } from "@/lib/backend";
+import { ownPagesOnly } from "@/lib/own-pages";
 import { SCREEN_COOKIE_NAME, SCREEN_MAX_AGE_SECONDS, readScreen } from "@/lib/screen-cookie";
 import { getFreshToken, sessionCookieOptions } from "@/lib/session";
 
@@ -39,7 +40,7 @@ export async function GET(req: NextRequest) {
 }
 
 // Yönetici bu cihazı şube ekranı yapar. Anahtar yalnız çereze yazılır, yanıtta dönmez.
-export async function POST(req: NextRequest) {
+export const POST = ownPagesOnly(async (req) => {
   const session = await getFreshToken();
   if (!session) return NextResponse.json({ title: "Oturum yok." }, { status: 401 });
 
@@ -57,10 +58,10 @@ export async function POST(req: NextRequest) {
 
   const { id, token } = (await upstream.json()) as { id: string; token: string };
   return withScreen(NextResponse.json({ ok: true }), `${id}.${token}`);
-}
+});
 
 // Ekranı bu cihazda kapatır: kayıt silinir, cihaz kod göstermeyi bırakır. Yetkiye sunucu bakar.
-export async function DELETE(req: NextRequest) {
+export const DELETE = ownPagesOnly(async (req) => {
   const session = await getFreshToken();
   if (!session) return NextResponse.json({ title: "Oturum yok." }, { status: 401 });
 
@@ -75,4 +76,4 @@ export async function DELETE(req: NextRequest) {
   const res = NextResponse.json({ ok: true });
   res.cookies.delete(SCREEN_COOKIE_NAME);
   return res;
-}
+});

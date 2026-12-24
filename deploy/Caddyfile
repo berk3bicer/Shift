@@ -1,6 +1,31 @@
 # HTTPS sertifikasını Caddy kendisi alır ve yeniler. yayinla.sh bu dosyayı /etc/caddy altına koyar.
-shiftle.com.tr {
+{
+	# Yönetim kapısı (2019) kapalı: aynı makinedeki başka bir program Caddy'nin ayarını değiştiremesin.
+	admin off
+	servers {
+		# İsteği bilerek ağır ağır gönderip bağlantıları dolduranlar beklenmez. Gövde süresi, yavaş telefonda 15 MB fotoğrafa yeter.
+		timeouts {
+			read_header 15s
+			read_body 5m
+			idle 2m
+		}
+		max_header_size 64KB
+	}
+}
+
+(ortak) {
 	encode zstd gzip
+	header {
+		-Server
+		-Via
+	}
+}
+
+shiftle.com.tr {
+	import ortak
+	request_body {
+		max_size 1MB
+	}
 	reverse_proxy 127.0.0.1:3001
 }
 
@@ -9,7 +34,12 @@ www.shiftle.com.tr {
 }
 
 app.shiftle.com.tr {
-	encode zstd gzip
+	import ortak
+
+	# En büyük istek 15 MB fotoğraf (PhotoRules.cs).
+	request_body {
+		max_size 16MB
+	}
 
 	# Fotoğraflar doğrudan API'den gelir (bağlantı imzalı ve süreli). API'nin geri kalanı dışarı kapalı.
 	handle /api/files/local {

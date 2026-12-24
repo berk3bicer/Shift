@@ -9,6 +9,7 @@ public class AcceptInviteValidator : AbstractValidator<AcceptInviteCommand>
     {
         RuleFor(x => x.Token).NotEmpty();
         RuleFor(x => x.Password).NotEmpty().MinimumLength(PasswordRules.MinLength);
+        RuleFor(x => x.Password).MaximumLength(PasswordRules.MaxLength).WithMessage(PasswordRules.TooLong);
         RuleFor(x => x.KvkkVersion).Must(KvkkText.IsCurrent).WithMessage(KvkkText.Error);
     }
 }

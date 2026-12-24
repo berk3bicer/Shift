@@ -25,6 +25,8 @@ public class ResendVerificationHandler : IRequestHandler<ResendVerificationComma
     {
         var id = _currentUser.GetUserId();
         var user = await _db.Users.FirstAsync(u => u.Id == id, ct);
-        if (user.EmailVerifiedAt is null) await _verification.SendAsync(user, ct);
+        if (user.EmailVerifiedAt is not null) return;
+        await LinkMailLimit.EnsureAsync(_db, user.Id, ct);
+        await _verification.SendAsync(user, ct);
     }
 }

@@ -1,0 +1,33 @@
+# Haftada bir: kullanılan paketlerde sonradan bulunmuş bir güvenlik açığı var mı?
+# Varsa bu iş kırmızı olur ve GitHub depo sahibine e-posta yollar. Hiçbir şeyi kendisi değiştirmez.
+name: Paket güvenliği
+
+on:
+  schedule:
+    - cron: "0 6 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  paketler:
+    name: Bilinen açık var mı
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+      - uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: 10.0.x
+      - run: npm audit --omit=dev --audit-level=high
+        working-directory: web
+      - run: npm audit --omit=dev --audit-level=high
+        if: always()
+        working-directory: marketing
+      # NU1903 ve NU1904: yüksek ve kritik açık
+      - run: dotnet restore Shift.slnx "-warnaserror:NU1903;NU1904"
+        if: always()

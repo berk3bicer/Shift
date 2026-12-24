@@ -61,6 +61,9 @@ public class EraseStaffHandler : IRequestHandler<EraseStaffCommand>
             c.CorrectionNote = c.RequestNote = c.RejectNote = null;
         foreach (var t in await _db.ShiftTrades.Where(t => t.RequesterUserId == id && t.Note != null).ToListAsync(ct)) t.Note = null;
         foreach (var c in await _db.CoverRequests.Where(c => c.FromUserId == id && c.Note != null).ToListAsync(ct)) c.Note = null;
+        foreach (var t in await _db.Tasks.Where(t => t.ReplyByUserId == id).ToListAsync(ct)) (t.Reply, t.ReplyByUserId) = (null, null);
+        foreach (var r in await _db.ChecklistRuns.Include(r => r.Items).Where(r => r.Items.Any(i => i.CommentByUserId == id)).ToListAsync(ct))
+            foreach (var i in r.Items.Where(i => i.CommentByUserId == id)) (i.Comment, i.CommentByUserId) = (null, null);
         foreach (var i in await _db.ScheduleTemplateItems.Where(i => i.UserId == id).ToListAsync(ct)) i.UserId = null;
 
         if (await HasHistoryAsync(id, ct))

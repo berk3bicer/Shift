@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 import { unavailabilityFor } from "@/lib/availability";
@@ -16,6 +16,7 @@ import { myWeeks } from "@/lib/my-weeks";
 import { minBreakMinutes, shiftMinutes } from "@/lib/labor-rules";
 import { buildHoursReport } from "@/lib/hours-report";
 import { payLines, pickMonth, shiftMonth, weeksWithDays } from "@/lib/hours";
+import { contentSecurityPolicy } from "@/lib/csp";
 import { MIN_PASSWORD } from "@/lib/password";
 import { isPhone, telHref, whatsappHref } from "@/lib/phone";
 import { audienceText, formatScore, nearestScore, overdueThanks, reasonText } from "@/lib/pulse";
@@ -842,4 +843,35 @@ test("ücreti kapatılan yöneticinin menüsünde yalnız Bordro kaybolur", () =
 test("en kısa şifre: panel ve API aynı sayıyı ister", () => {
   const api = readFileSync(new URL("../../src/Shift.Application/Common/Services/PasswordRules.cs", import.meta.url), "utf8");
   assert.equal(Number(api.match(/MinLength = (\d+)/)?.[1]), MIN_PASSWORD);
+});
+
+test("Sayfada yalnız o isteğin anahtarını taşıyan betik çalışır", () => {
+  const csp = contentSecurityPolicy("abc", false);
+  const scripts = csp.split("; ").find((d) => d.startsWith("script-src"))!;
+  assert.match(scripts, /'nonce-abc' 'strict-dynamic'/);
+  assert.doesNotMatch(csp.replace(/style-src[^;]*/, ""), /unsafe|http:|\*/);
+  // Önceden üretilen sayfanın betiklerinde anahtar olmaz, sayfa ölü kalırdı.
+  assert.match(readFileSync("app/layout.tsx", "utf8"), /await connection\(\)/);
+});
+
+// Kayıt değiştiren her uç kaynağı denetlenir; yeni eklenen uç da bu kuraldan geçer.
+test("Kayıt değiştiren bütün uçlar yalnız kendi sayfalarımızdan çağrılır", () => {
+  const routes = readdirSync("app/api", { recursive: true, encoding: "utf8" }).filter((f) => f.endsWith("route.ts"));
+  assert.ok(routes.length >= 11);
+  for (const file of routes) {
+    const source = readFileSync(`app/api/${file}`, "utf8");
+    for (const [line] of source.matchAll(/^export .*\b(?:POST|PUT|PATCH|DELETE)\b.*$/gm)) assert.match(line, /= ownPagesOnly\(/, file);
+  }
+});
+
+test("Başka siteden gelen istek tanınır", async () => {
+  const { isForeign } = await import("@/lib/own-pages");
+  const from = (h: Record<string, string>) => isForeign(new Headers({ host: "app.ornek.com", ...h }));
+  assert.equal(from({ "sec-fetch-site": "same-origin" }), false);
+  assert.equal(from({ "sec-fetch-site": "cross-site" }), true);
+  assert.equal(from({ "sec-fetch-site": "same-site", origin: "https://ornek.com" }), true);
+  assert.equal(from({ origin: "https://app.ornek.com" }), false);
+  assert.equal(from({ origin: "https://kotu.com" }), true);
+  assert.equal(from({ origin: "null" }), true);
+  assert.equal(from({}), false);
 });

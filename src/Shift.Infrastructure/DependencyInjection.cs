@@ -27,8 +27,13 @@ public static class DependencyInjection
         services.AddSingleton<Shift.Infrastructure.Push.PushDispatcher>();
         services.AddScoped<Shift.Infrastructure.Push.PushNotificationInterceptor>();
 
+        // PostgreSQL varsayılan 100 bağlantı kabul eder. Uygulama hepsini tutarsa yeni istek hata alır,
+        // yedek de alınamaz; bu sayıya gelince istekler hata yerine boşalan bağlantıyı bekler.
+        var database = new Npgsql.NpgsqlConnectionStringBuilder(connectionString);
+        database.MaxPoolSize = Math.Min(database.MaxPoolSize, 60);
+
         services.AddDbContext<ShiftDbContext>((sp, options) =>
-            options.UseNpgsql(connectionString)
+            options.UseNpgsql(database.ConnectionString)
                 .AddInterceptors(sp.GetRequiredService<Shift.Infrastructure.Push.PushNotificationInterceptor>()));
 
         services.AddScoped<IShiftDbContext>(sp => sp.GetRequiredService<ShiftDbContext>());
@@ -59,9 +64,11 @@ public static class DependencyInjection
             opt.PublicBaseUrl = fsSection["PublicBaseUrl"] ?? opt.PublicBaseUrl;
             opt.SigningSecret = fsSection["SigningSecret"] ?? opt.SigningSecret;
             if (int.TryParse(fsSection["UrlExpiryMinutes"], out var m)) opt.UrlExpiryMinutes = m;
+            if (int.TryParse(fsSection["MinFreeGb"], out var gb)) opt.MinFreeGb = gb;
         });
         services.AddScoped<LocalFileStorage>();
         services.AddScoped<IFileStorage>(sp => sp.GetRequiredService<LocalFileStorage>());
+        services.AddScoped<Shift.Infrastructure.Background.PhotoCleanup>();
 
         // Dönen giriş-çıkış QR kodu (imzalı, 20 sn).
         services.AddScoped<IClockQrService, Shift.Infrastructure.Authentication.ClockQrService>();

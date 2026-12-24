@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { API_BASE_URL, clientHeaders } from "@/lib/backend";
+import { ownPagesOnly } from "@/lib/own-pages";
 import { setSession } from "@/lib/session";
 import type { LoginResponse, ProblemDetails } from "@/lib/types";
 
@@ -7,7 +8,7 @@ import type { LoginResponse, ProblemDetails } from "@/lib/types";
 // gönderir. Backend YALNIZ {tenantId, userId} döner (token DÖNMEZ) → başarıda aynı
 // e-posta/şifre ile sessizce login çağırıp dönen token'ı httpOnly cookie'ye yazarız.
 // Böylece kayıt sonrası kullanıcı otomatik oturumlu olur (login akışıyla birebir aynı yere).
-export async function POST(req: Request) {
+export const POST = ownPagesOnly(async (req) => {
   const body = await req.json().catch(() => null);
   if (!body?.businessName || !body?.fullName || !body?.email || !body?.password) {
     return NextResponse.json({ title: "Zorunlu alanlar eksik." }, { status: 400 });
@@ -59,4 +60,4 @@ export async function POST(req: Request) {
   await setSession(data); // token'lar cookie'ye; gövdeye koymuyoruz
 
   return NextResponse.json({ ok: true });
-}
+});

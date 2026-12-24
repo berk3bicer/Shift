@@ -7,7 +7,9 @@ KOD=/opt/shiftle/kod
 GUNCEL=/opt/shiftle/guncel
 AYAR=/etc/shiftle/api.env
 
-as_app() { runuser -u shiftle -- env HOME=/var/lib/shiftle NEXT_TELEMETRY_DISABLED=1 DOTNET_CLI_TELEMETRY_OPTOUT=1 "$@"; }
+# Derleme ayrı kullanıcıyla: internetten inen paketler veritabanına, fotoğraflara ve sırlara ulaşamaz.
+as_builder() { runuser -u shiftle-derle -- env HOME=/var/lib/shiftle-derle NEXT_TELEMETRY_DISABLED=1 DOTNET_CLI_TELEMETRY_OPTOUT=1 "$@"; }
+as_api() { runuser -u shiftle -- env HOME=/var/lib/shiftle DOTNET_CLI_TELEMETRY_OPTOUT=1 "$@"; }
 
 # Servis dosyaları sürümle birlikte gelir: geri dönüşte onlar da eskiye döner.
 switch_to() {
@@ -33,30 +35,41 @@ healthy() {
 # Tek işlevde: git aşağıda bu dosyanın kendisini de değiştirebilir, bash önce hepsini okumuş olur.
 main() {
   [ "$(id -u)" = 0 ] || { echo "Root ile çalıştır."; exit 1; }
-  [ -f "$AYAR" ] || { echo "Önce deploy/kurulum.sh çalışmalı."; exit 1; }
+  [ -f "$AYAR" ] && id shiftle-derle >/dev/null 2>&1 || { echo "Önce deploy/kurulum.sh çalışmalı."; exit 1; }
   exec 9>/run/shiftle-yayinla.lock
   flock -n 9 || { echo "Başka bir yayın sürüyor."; exit 1; }
   cd /
 
   echo "→ Kod alınıyor"
-  as_app git -C "$KOD" fetch --prune origin
+  git -C "$KOD" fetch --prune origin
   local sha previous release
-  sha="$(as_app git -C "$KOD" rev-parse --verify "${1:-origin/main}^{commit}")"
-  as_app git -C "$KOD" checkout --quiet --force --detach "$sha"
+  sha="$(git -C "$KOD" rev-parse --verify "${1:-origin/main}^{commit}")"
+  git -C "$KOD" checkout --quiet --force --detach "$sha"
   previous="$(readlink -f "$GUNCEL" || true)"
   release="/opt/shiftle/surumler/$(date +%Y%m%d-%H%M%S)-${sha:0:7}"
-  as_app mkdir "$release"
-  as_app git -C "$KOD" archive "$sha" | as_app tar -x -C "$release"
+  install -d -o shiftle-derle -g shiftle-derle "$release"
+  git -C "$KOD" archive "$sha" | as_builder tar -x -C "$release"
+
+  echo "→ Node.js güncel mi"
+  bash "$KOD/deploy/node-kur.sh"
 
   echo "→ Derleniyor (birkaç dakika sürebilir, eski sürüm bu sırada çalışır)"
-  as_app dotnet publish "$release/src/Shift.API" -c Release -o "$release/api"
-  as_app env NEXT_PUBLIC_MARKETING_URL=https://shiftle.com.tr \
+  as_builder dotnet publish "$release/src/Shift.API" -c Release -o "$release/api"
+  as_builder env NEXT_PUBLIC_MARKETING_URL=https://shiftle.com.tr \
     sh -c 'cd "$1" && npm ci --no-audit --no-fund && npm run build && npm prune --omit=dev --no-audit --no-fund' _ "$release/web"
-  as_app env NEXT_PUBLIC_APP_URL=https://app.shiftle.com.tr NEXT_PUBLIC_SITE_URL=https://shiftle.com.tr \
+  as_builder env NEXT_PUBLIC_APP_URL=https://app.shiftle.com.tr NEXT_PUBLIC_SITE_URL=https://shiftle.com.tr \
     sh -c 'cd "$1" && npm ci --no-audit --no-fund && npm run build && npm prune --omit=dev --no-audit --no-fund' _ "$release/marketing"
 
+  # Bundan sonra kimse değiştiremez: sürüm root'un olur, servis ve Caddy dosyaları depodan yeniden alınır
+  # (derleme sırasında çalışan bir paket onlara dokunmuş olsaydı root olarak kurulurlardı).
+  pkill -KILL -u shiftle-derle || true # derleyicinin arkada bıraktığı işlemler
+  chown -Rh root:root "$release"
+  rm -rf "$release/deploy"
+  git -C "$KOD" archive "$sha" deploy | tar -x --no-same-owner -C "$release"
+  chmod -R u=rwX,go=rX "$release"
+
   # İlk yayında bir kez: bildirim anahtarları ve yönetim ekranının girişi.
-  local api=(as_app dotnet "$release/api/Shift.API.dll") keys email hash
+  local api=(as_api dotnet "$release/api/Shift.API.dll") keys email hash
   if ! grep -q '^Push__PrivateKey=.' "$AYAR"; then
     keys="$("${api[@]}" bildirim-anahtari)"
     echo "$keys" >> "$AYAR"
@@ -83,9 +96,18 @@ main() {
     exit 1
   fi
 
-  caddy validate --adapter caddyfile --config "$release/deploy/Caddyfile"
-  install -m 644 "$release/deploy/Caddyfile" /etc/caddy/Caddyfile
-  systemctl reload-or-restart caddy
+  # Caddy'nin yönetim kapısı kapalı olduğu için ayar yeniden başlatarak alınır (bir saniyeden kısa).
+  if ! cmp -s "$release/deploy/Caddyfile" /etc/caddy/Caddyfile; then
+    caddy validate --adapter caddyfile --config "$release/deploy/Caddyfile"
+    cp /etc/caddy/Caddyfile /etc/caddy/Caddyfile.onceki
+    install -m 644 "$release/deploy/Caddyfile" /etc/caddy/Caddyfile
+    if ! systemctl restart caddy; then
+      echo "Caddy yeni ayarla açılmadı, önceki ayara dönülüyor."
+      mv /etc/caddy/Caddyfile.onceki /etc/caddy/Caddyfile
+      systemctl restart caddy
+      exit 1
+    fi
+  fi
 
   # Yalnız çalışan ve bir önceki sürüm kalır.
   find /opt/shiftle/surumler -mindepth 1 -maxdepth 1 ! -path "$release" ! -path "${previous:-$release}" -exec rm -rf {} +

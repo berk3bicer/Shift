@@ -1,8 +1,8 @@
 import type { NextConfig } from "next";
+import { contentSecurityPolicy } from "./lib/csp";
 
 // Sayfa başka bir sitenin çerçevesinde açılamaz (görünmez çerçeveyle tıklatma), dosya türü tahmin edilmez.
 const securityHeaders = [
-  { key: "Content-Security-Policy", value: "frame-ancestors 'none'" },
   { key: "X-Frame-Options", value: "DENY" },
   { key: "X-Content-Type-Options", value: "nosniff" },
   { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
@@ -12,7 +12,15 @@ const securityHeaders = [
 ];
 
 const nextConfig: NextConfig = {
-  headers: async () => [{ source: "/:path*", headers: securityHeaders }],
+  headers: async () => [
+    { source: "/:path*", headers: securityHeaders },
+    // Sayfaların içerik kuralı istek başına üretilir (proxy.ts); buradakiler proxy'den geçmeyenler.
+    { source: "/api/:path*", headers: [{ key: "Content-Security-Policy", value: "default-src 'none'; frame-ancestors 'none'" }] },
+    { source: "/offline", headers: [{ key: "Content-Security-Policy", value: contentSecurityPolicy(null) }] },
+  ],
+  poweredByHeader: false,
+  // Kullanılmıyor; açık kalsa dışarıdan istenen her boyut için sunucu resim küçültürdü.
+  images: { unoptimized: true },
   // Geliştirme göstergesi sağ altta: sol alttaki kenar menü kullanıcı satırını örtmesin.
   devIndicators: { position: "bottom-right" },
   // Yalnız geliştirme sunucusu: aynı Wi-Fi'daki telefondan (http://192.168.x.x:3000) deneme için.

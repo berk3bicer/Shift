@@ -1,10 +1,11 @@
 import { NextResponse } from "next/server";
 import { API_BASE_URL, clientHeaders, tooManyLogins } from "@/lib/backend";
 import { setAdminToken } from "@/lib/admin-session";
+import { ownPagesOnly } from "@/lib/own-pages";
 import type { ProblemDetails } from "@/lib/types";
 
 // Yönetim girişi: token httpOnly çereze yazılır, gövdede dönmez.
-export async function POST(req: Request) {
+export const POST = ownPagesOnly(async (req) => {
   const body = await req.json().catch(() => null);
   if (!body?.email || !body?.password) {
     return NextResponse.json({ title: "E-posta ve şifre gerekli." }, { status: 400 });
@@ -24,4 +25,4 @@ export async function POST(req: Request) {
   }
   await setAdminToken(((await res.json()) as { token: string }).token);
   return NextResponse.json({ ok: true });
-}
+});

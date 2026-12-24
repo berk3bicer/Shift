@@ -45,6 +45,8 @@ public class FilesController : ControllerBase
             return NotFound();
 
         Response.Headers.XContentTypeOptions = "nosniff";
+        // Doğrudan açılan dosya, içinde ne olursa olsun betik çalıştıramaz.
+        Response.Headers.ContentSecurityPolicy = "default-src 'none'; sandbox";
         return File(stream, contentType);
     }
 }

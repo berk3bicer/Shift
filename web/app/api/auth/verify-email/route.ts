@@ -1,9 +1,10 @@
 import { NextResponse } from "next/server";
 import { API_BASE_URL, clientHeaders } from "@/lib/backend";
+import { ownPagesOnly } from "@/lib/own-pages";
 import type { ProblemDetails } from "@/lib/types";
 
 // Anonim BFF ucu: bağlantı, oturumun olmadığı bir cihazda açılabilir.
-export async function POST(req: Request) {
+export const POST = ownPagesOnly(async (req) => {
   const body = await req.json().catch(() => null);
   if (!body?.token) return NextResponse.json({ title: "Bağlantı eksik." }, { status: 400 });
 
@@ -20,4 +21,4 @@ export async function POST(req: Request) {
     { title: res.status === 429 ? "Çok sık denendi. 15 dakika sonra tekrar dene." : (problem?.detail ?? "E-posta doğrulanamadı.") },
     { status: res.status },
   );
-}
+});

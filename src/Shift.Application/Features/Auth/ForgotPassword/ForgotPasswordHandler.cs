@@ -43,6 +43,8 @@ public class ForgotPasswordHandler : IRequestHandler<ForgotPasswordCommand>
 
         if (user is null)
             return; // sessiz: cevap "varsa gönderildi"den farklılaşmaz
+        if (await LinkMailLimit.ReachedAsync(_db, user.Id, ct))
+            return; // yine sessiz: son gelen bağlantı hâlâ geçerli
 
         try
         {

@@ -6,7 +6,7 @@ import { addDaysIso, thisMondayIso, todayIso } from "@/lib/date";
 import { pickMonth, shiftMonth } from "@/lib/hours";
 import { Permission } from "@/lib/permissions";
 import { requireAccess } from "@/lib/require-access";
-import { can } from "@/lib/roles";
+import { can, isOwner } from "@/lib/roles";
 import TimeClockBoard from "@/components/timeclock/TimeClockBoard";
 import { Metadata } from "next";
 
@@ -48,6 +48,9 @@ export default async function TimeClockPage({ searchParams }: { searchParams: Pr
   const to = addDaysIso(`${shiftMonth(month, 1)}-01`, -1);
   const [clocks, settings, staff] = await Promise.all([getTimeClocks(branch.id, from, to, isCurrent), getOvertimeSettings().catch(() => DEFAULT_SETTINGS), getStaff()]);
 
+  const fixer = can(me, Permission.ClockFix);
+  const decidable = fixer ? staff.filter((s) => s.canDecide) : [];
+
   return (
     <TimeClockBoard
       key={month}
@@ -59,7 +62,9 @@ export default async function TimeClockPage({ searchParams }: { searchParams: Pr
       settings={settings}
       meId={me.userId}
       openQr={qr === "1"}
-      decidableIds={can(me, Permission.ClockFix) ? staff.filter((s) => s.canDecide).map((s) => s.id) : []}
+      decidableIds={decidable.map((s) => s.id)}
+      addable={fixer ? decidable.filter((s) => s.branchIds.includes(branch.id) && s.inviteAccepted && !s.erasedAt).map(({ id, fullName }) => ({ id, fullName })) : null}
+      isOwner={isOwner(me.roles)}
     />
   );
 }

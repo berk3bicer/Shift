@@ -1,17 +1,17 @@
 import { cookies } from "next/headers";
-import { ArrowLeftRight, CalendarPlus, CalendarX2, ChevronRight, ClipboardCheck, Clock, FileCheck, HandCoins, GraduationCap, HeartHandshake, Hourglass, ListChecks, Megaphone, NotebookPen, Repeat } from "lucide-react";
+import { ArrowLeftRight, CalendarX2, ChevronRight, ClipboardCheck, Clock, FileCheck, HandCoins, GraduationCap, HeartHandshake, Hourglass, Megaphone, NotebookPen, Repeat } from "lucide-react";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { getMe, getMyChecklists, getMyDocuments, getMyCoverOffers, getMyTips, getMyPulse, getMyShifts, getMyTimeClocks, getShiftNotes } from "@/lib/api-server";
 import { addDaysIso, formatDayLong, formatDayShort, formatTime, greeting, nowWallClock, todayIso, thisMondayIso } from "@/lib/date";
 import { isLate } from "@/lib/checklist";
 import { workingBranch } from "@/lib/staff-branch";
-import { SHIFT_STATUS } from "@/lib/status";
 import { positionTone } from "@/lib/position-color";
 import { PULSE_SKIP_COOKIE } from "@/lib/pulse";
 import PulseCard from "@/components/pulse/PulseCard";
 import { Badge, ButtonLink, Card, CardBody, CardHeader } from "@/components/ui";
 import StaffCover from "@/components/staff/StaffCover";
+import TodayShift from "@/components/staff/TodayShift";
 import StaffHandover from "@/components/staff/StaffHandover";
 import InstallCard from "@/components/shell/InstallCard";
 
@@ -23,9 +23,7 @@ const QUICK: { href: string; title: string; icon: ReactNode }[] = [
   { href: "/today/hours", title: "Saatlerim", icon: <Hourglass /> },
   { href: "/today/pool", title: "Vardiya havuzu", icon: <Repeat /> },
   { href: "/today/trades", title: "Vardiya takası", icon: <ArrowLeftRight /> },
-  { href: "/today/timeoff", title: "İzin talebi", icon: <CalendarPlus /> },
   { href: "/today/availability", title: "Müsaitliğim", icon: <CalendarX2 /> },
-  { href: "/today/tasks", title: "Görevlerim", icon: <ListChecks /> },
   { href: "/today/checklists", title: "Kontrol listeleri", icon: <ClipboardCheck /> },
   { href: "/today/notes", title: "Vardiya defteri", icon: <NotebookPen /> },
   { href: "/today/announcements", title: "Duyurular", icon: <Megaphone /> },
@@ -62,7 +60,9 @@ export default async function StaffTodayPage() {
     ? (await getShiftNotes(branch.id, addDaysIso(today, -1), today).catch(() => [])).filter((n) => !n.readByMe)
     : [];
   const sorted = [...shifts].sort((a, b) => a.startTime.localeCompare(b.startTime));
-  const todayShift = sorted.find((s) => s.startTime.slice(0, 10) === today) ?? null;
+  // Bölünmüş günde bitmemiş olan, hepsi bittiyse sonuncusu.
+  const todays = sorted.filter((s) => s.startTime.slice(0, 10) === today);
+  const todayShift = todays.find((s) => s.endTime.slice(0, 16) > now) ?? todays.at(-1) ?? null;
   const nextShift = sorted.find((s) => s.startTime.slice(0, 10) > today) ?? null;
   const inside = clocks.find((c) => c.checkOutTime === null) ?? null;
   const firstName = me.name?.trim().split(/\s+/)[0] ?? "";
@@ -81,51 +81,34 @@ export default async function StaffTodayPage() {
 
       <StaffCover offers={offers} now={now} />
 
-      <Card>
-        <CardBody className="space-y-4">
-          <p className="text-[13px] text-muted">Bugünkü vardiyan</p>
-          {todayShift ? (
-            <div>
-              <p className="text-[28px] font-semibold leading-9 tracking-tight tabular-nums text-ink">
-                {formatTime(todayShift.startTime)} – {formatTime(todayShift.endTime)}
-              </p>
-              <p className="mt-1 flex items-center gap-2 text-sm text-muted">
-                <span
-                  aria-hidden="true"
-                  className="size-2 rounded-full"
-                  style={{ backgroundColor: positionTone(todayShift.positionColor) }}
-                />
-                {todayShift.positionName}
-              </p>
-              {SHIFT_STATUS[todayShift.status] && (
-                <Badge tone={SHIFT_STATUS[todayShift.status].tone} className="mt-2">
-                  {SHIFT_STATUS[todayShift.status].label}
-                </Badge>
-              )}
-            </div>
-          ) : (
+      {todayShift ? (
+        <TodayShift key={todayShift.id} shift={todayShift} checkedInAt={inside?.checkInTime ?? null} initialNow={now} />
+      ) : (
+        <Card>
+          <CardBody className="space-y-4">
             <div>
               <p className="text-lg font-semibold text-ink">Bugün vardiyan yok</p>
-              {nextShift && (
-                <p className="mt-1 text-sm text-muted">
-                  Sıradaki vardiyan:{" "}
-                  <span className="font-medium tabular-nums text-ink-soft">
-                    {formatDayShort(nextShift.startTime)}, {formatTime(nextShift.startTime)} – {formatTime(nextShift.endTime)}
-                  </span>
-                </p>
-              )}
+              {inside && <Badge tone="success" dot className="mt-2">İçeridesin, giriş {formatTime(inside.checkInTime)}</Badge>}
             </div>
-          )}
-          {inside && (
-            <Badge tone="success" dot>
-              İçeridesin, giriş {formatTime(inside.checkInTime)}
-            </Badge>
-          )}
-          <ButtonLink href="/today/clock" size="lg" fullWidth leftIcon={<Clock />}>
-            Giriş / çıkış yap
-          </ButtonLink>
-        </CardBody>
-      </Card>
+            <ButtonLink href="/today/clock" variant="secondary" size="lg" fullWidth leftIcon={<Clock />}>
+              Giriş / çıkış yap
+            </ButtonLink>
+          </CardBody>
+        </Card>
+      )}
+
+      {nextShift && (
+        <Link href="/today/shifts" className="group -mt-3! flex items-center gap-3 rounded-xl border border-line bg-surface px-4 py-3 shadow-card transition-colors active:bg-subtle">
+          <span aria-hidden="true" className="size-2.5 shrink-0 rounded-full" style={{ backgroundColor: positionTone(nextShift.positionColor) }} />
+          <span className="min-w-0 flex-1 text-sm text-muted">
+            Sıradaki
+            <span className="ml-2 font-medium tabular-nums text-ink">
+              {nextShift.startTime.slice(0, 10) === addDaysIso(today, 1) ? "Yarın" : formatDayShort(nextShift.startTime)}, {formatTime(nextShift.startTime)}–{formatTime(nextShift.endTime)}
+            </span>
+          </span>
+          <ChevronRight aria-hidden="true" className="size-4 shrink-0 text-faint" />
+        </Link>
+      )}
 
       {pulse && pulse.score === null && jar.get(PULSE_SKIP_COOKIE)?.value !== pulse.timeClockId && (
         <PulseCard key={pulse.timeClockId} pulse={pulse} />
@@ -155,21 +138,20 @@ export default async function StaffTodayPage() {
         </Card>
       )}
 
-      {/* Tek kart, ince çizgili hücreler. Tek sayıda bağlantı kalırsa sonuncusu satırı doldurur. */}
-      <ul className="grid grid-cols-2 gap-px overflow-hidden rounded-xl border border-line bg-line shadow-card [&>li:last-child:nth-child(odd)]:col-span-2">
+      {/* Alt çubukta olmayan yerler. */}
+      <ul className="grid grid-cols-3 gap-2">
         {[...QUICK, ...(tips.length > 0 ? [TIPS] : []), ...(documents.length > 0 ? [DOCUMENTS] : [])].map((q) => (
           <li key={q.href}>
             <Link
               href={q.href}
-              className="flex h-full min-h-14 items-center gap-3 bg-surface px-4 py-3 transition-colors hover:bg-subtle active:bg-subtle focus-visible:-outline-offset-2!"
+              className="flex h-full min-h-24 flex-col justify-between gap-3 rounded-xl border border-line bg-surface p-3 shadow-card transition-[scale,background-color] duration-150 hover:bg-subtle active:scale-[0.97] motion-reduce:active:scale-100"
             >
-              <span className="shrink-0 text-muted [&_svg]:size-[18px]">{q.icon}</span>
-              <span className="min-w-0 text-sm font-medium leading-5 text-ink">{q.title}</span>
+              <span aria-hidden="true" className="flex size-9 items-center justify-center rounded-lg bg-accent-soft text-accent-ink [&_svg]:size-[18px] [&_svg]:stroke-[1.75]">{q.icon}</span>
+              <span className="text-[13px] font-medium leading-4 text-ink">{q.title}</span>
             </Link>
           </li>
         ))}
       </ul>
-
     </div>
   );
 }

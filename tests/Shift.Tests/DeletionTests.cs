@@ -83,6 +83,7 @@ public class DeletionTests : IClassFixture<PostgresFixture>
         (((ShiftTrade)made[typeof(ShiftTrade)]).RequesterUserId, ((ShiftTrade)made[typeof(ShiftTrade)]).TargetUserId) = (person.Id, owner.Id);
         var photo = (Attachment)made[typeof(Attachment)];
         photo.StorageKey = $"task/{Guid.NewGuid():N}/a.jpg";
+        ((TimeClock)made[typeof(TimeClock)]).RejectedAt = DateTime.UtcNow;
         await db.SaveChangesAsync();
         await sp.GetRequiredService<LocalFileStorage>().SaveAsync(photo.StorageKey, new MemoryStream([1]), default);
         return new Kafe(tenant.Id, owner.Id, person.Id, photo.StorageKey);
@@ -162,7 +163,9 @@ public class DeletionTests : IClassFixture<PostgresFixture>
             // Başkalarının kutusunda da adı kalmaz; ilgisiz bildirim durur.
             Assert.Equal(["Kapanış listesi bitmedi.", "Silinen kişi ile takasın iptal oldu."],
                 await db.Notifications.OrderBy(n => n.Message).Select(n => n.Message).ToListAsync());
-            Assert.Null((await db.TimeClocks.SingleAsync()).CorrectionNote);
+            // Reddedilmiş girişin de notları silinir, satırı durur.
+            var clock = await db.TimeClocks.IgnoreQueryFilters([TimeClock.RejectedFilter]).SingleAsync();
+            Assert.Equal((null, null, null, true), (clock.CorrectionNote, clock.RequestNote, clock.RejectNote, clock.RejectedAt is not null));
             Assert.Null((await db.ShiftTrades.SingleAsync()).Note);
             Assert.Equal((DeletionKind.Person, k.Person, k.Owner),
                 await db.DeletionRecords.Where(d => d.TenantId == k.Tenant).Select(d => new ValueTuple<DeletionKind, Guid, Guid>(d.Kind, d.PersonId!.Value, d.ByUserId!.Value)).SingleAsync());

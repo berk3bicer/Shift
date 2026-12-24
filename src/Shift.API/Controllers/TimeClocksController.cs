@@ -1,10 +1,12 @@
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Shift.Application.Features.TimeClocks.Add;
 using Shift.Application.Features.TimeClocks.Approve;
 using Shift.Application.Features.TimeClocks.ClockIn;
 using Shift.Application.Features.TimeClocks.ClockOut;
 using Shift.Application.Features.TimeClocks.Correct;
+using Shift.Application.Features.TimeClocks.Decide;
 using Shift.Application.Features.TimeClocks.List;
 using Shift.Application.Features.TimeClocks.Qr;
 using Shift.Application.Features.TimeClocks.Scan;
@@ -56,10 +58,12 @@ public class TimeClocksController : ControllerBase
         [FromQuery] Guid branchId,
         [FromQuery] DateTime? from,
         [FromQuery] DateTime? to,
-        [FromQuery] bool withOpen = false)
+        [FromQuery] bool withOpen = false,
+        [FromQuery] bool withRejected = false,
+        [FromQuery] bool pending = false)
     {
         var result = await _mediator.Send(
-            new ListTimeClocksQuery(Mine: false, BranchId: branchId, From: from, To: to, WithOpen: withOpen));
+            new ListTimeClocksQuery(Mine: false, BranchId: branchId, From: from, To: to, WithOpen: withOpen, WithRejected: withRejected, PendingOnly: pending));
         return Ok(result);
     }
 
@@ -101,6 +105,23 @@ public class TimeClocksController : ControllerBase
         await _mediator.Send(new CorrectTimeClockCommand(id, body.CheckInTime, body.CheckOutTime, body.Note, User.IsInRole("Owner")));
         return NoContent();
     }
+
+    // Kod okutulmadan yapılan giriş/çıkışa karar (ret için neden zorunlu).
+    [Authorize(Roles = Roles.Managers)]
+    [HttpPatch("{id:guid}/request")]
+    public async Task<IActionResult> Decide(Guid id, [FromBody] DecideBody body)
+    {
+        await _mediator.Send(new DecideClockRequestCommand(id, body.Approve, body.Note));
+        return NoContent();
+    }
+
+    // Hiç yazılmamış girişi yönetici ekler (neden zorunlu).
+    [Authorize(Roles = Roles.Managers)]
+    [HttpPost]
+    public async Task<IActionResult> Add([FromBody] AddTimeClockCommand command)
+        => Ok(new { id = await _mediator.Send(command) });
+
+    public record DecideBody(bool Approve, string? Note);
 
     public record CorrectBody(DateTime CheckInTime, DateTime? CheckOutTime, string Note);
 

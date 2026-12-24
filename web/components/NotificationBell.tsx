@@ -85,6 +85,8 @@ const NOTIFICATION_META: Record<number, { label: string; icon: LucideIcon }> = {
   43: { label: "Belgenin süresi doluyor", icon: FileClock },
   44: { label: "Bahşiş payın hazır", icon: HandCoins },
   45: { label: "İzin iptal edildi", icon: Palmtree },
+  46: { label: "Kod okutulmadan giriş-çıkış", icon: Clock },
+  47: { label: "Giriş-çıkış isteğin", icon: Clock },
 };
 
 function relativeTime(iso: string): string {
@@ -99,7 +101,7 @@ function relativeTime(iso: string): string {
 
 // align: "right" → panel zilin sağ kenarına yaslanır (personel başlığı). Telefonda zilin sağındaki
 // çıkış düğmesi kadar (42px) taşar; yoksa panel ekranın solundan kesilir.
-// "responsive" → mobilde sağa, masaüstünde (zil kenar menünün tepesinde) sola yaslanıp
+// "responsive" → telefonda sağa, geniş ekranda (zil soldaki menünün tepesinde) sola yaslanıp
 // içerik alanına doğru açılır.
 export default function NotificationBell({
   initialNotifications,
@@ -240,8 +242,8 @@ export default function NotificationBell({
       {isOpen && (
         <div
           className={cn(
-            "absolute top-full z-50 mt-2 w-[min(22rem,calc(100vw-1.5rem))] animate-pop-in overflow-hidden origin-top-right lg:origin-top-left rounded-xl border border-line bg-surface shadow-float",
-            align === "responsive" ? "right-0 lg:left-0 lg:right-auto" : "-right-[42px] sm:right-0",
+            "absolute top-full z-50 mt-2 w-[min(22rem,calc(100vw-1.5rem))] animate-pop-in overflow-hidden rounded-xl border border-line bg-surface shadow-float",
+            align === "responsive" ? "right-0 origin-top-right sm:left-0 sm:right-auto sm:origin-top-left" : "-right-[42px] origin-top-right sm:right-0",
           )}
         >
           <div className="flex items-center justify-between border-b border-line px-4 py-3">

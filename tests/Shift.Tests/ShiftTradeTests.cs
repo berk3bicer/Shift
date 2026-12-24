@@ -147,6 +147,25 @@ public class ShiftTradeTests
     }
 
     [Fact]
+    public async Task Havuza_Biraktigi_Vardiya_Ve_Ertesi_Gunku_Izin_De_Takasi_Engeller()
+    {
+        var c = await SetupAsync();
+        var mon = NextMonday();
+        var s1 = Sh(c, c.A, mon.AddHours(9));
+        c.Db.Shifts.AddRange(s1, Sh(c, c.B, mon.AddHours(12), st: ShiftStatus.UpForGrabs));   // kimse almadı, hâlâ B'nin
+        var night = Sh(c, c.A, mon.AddDays(2).AddHours(20));                                  // Çarşamba 20 – Perşembe 04
+        c.Db.Shifts.Add(night);
+        var thursday = DateOnly.FromDateTime(mon.AddDays(3));
+        c.Db.TimeOffRequests.Add(new TimeOffRequest { TenantId = c.Tenant, UserId = c.B, StartDate = thursday, EndDate = thursday, Status = TimeOffStatus.Approved });
+        await c.Db.SaveChangesAsync();
+
+        var clash = await Assert.ThrowsAsync<InvalidOperationException>(() => c.As(c.A).H.Handle(Single(c.B, s1.Id), default));
+        Assert.Contains("çakışıyor", clash.Message);
+        var leave = await Assert.ThrowsAsync<InvalidOperationException>(() => c.As(c.A).H.Handle(Single(c.B, night.Id), default));
+        Assert.Contains("izinli", leave.Message);
+    }
+
+    [Fact]
     public async Task Hafta_Takasi_Tum_Vardiyalari_Yer_Degistirir_Gecmis_Haftalar_Takas_Edilmez()
     {
         var c = await SetupAsync();

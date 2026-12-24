@@ -39,6 +39,8 @@ public class TakeShiftHandler : IRequestHandler<TakeShiftCommand, ShiftSwapDto>
         if (!isOpenShift && !isUpForGrabs)
             // En sık neden: sen bakarken biri aldı ya da sahibi geri çekti.
             throw new InvalidOperationException("Bu vardiya artık havuzda değil.");
+        if (shift.EndTime <= BusinessTime.Now())
+            throw new InvalidOperationException("Bu vardiya bitmiş, artık alınamaz.");
 
         // Rol bazlı görünürlük: yalnızca kendi pozisyonundaki vardiyayı kapabilir (403).
         var caller = await _db.Users.FirstOrDefaultAsync(u => u.Id == userId.Value, ct);
@@ -53,11 +55,18 @@ public class TakeShiftHandler : IRequestHandler<TakeShiftCommand, ShiftSwapDto>
         // excludeShiftId: null — bu vardiya henüz taker'a ait değil, kendi
         // takviminde hariç tutulacak bir kayıt yok.
         await _ruleChecker.CheckAsync(userId.Value, shift.StartTime, shift.EndTime, excludeShiftId: null, ct);
+        if (await PersonAvailability.OnLeaveAsync(_db, userId.Value, shift.StartTime, shift.EndTime, ct))
+            throw new InvalidOperationException("Bu tarihte onaylı iznin var, vardiya alamazsın.");
+        if (await _db.ShiftSwaps.AnyAsync(s => s.ShiftId == shift.Id && s.RequestedByUserId == userId.Value
+                && s.Type == SwapType.Take && s.Status == SwapStatus.Pending, ct))
+            throw new InvalidOperationException("Bu vardiyayı zaten istedin; yöneticinin onayı bekleniyor.");
 
-        // Sıkı denetimde kanun sınırını aşan alım onaysız modda bile yöneticiye düşer.
+        // Sıkı denetimde kanun sınırını aşan alım, onaysız modda bile yöneticiye düşer.
+        // Kişinin müsait değilim dediği saatler de öyle: engellemeyiz, yönetici görüp karar verir.
         var laborIssues = await Common.Services.LaborCompliance.ForAssignmentAsync(_db, userId.Value,
             [new Common.Services.PlannedShift(shift.Id, shift.StartTime, shift.EndTime)], null, ct);
-        var autoApprove = settings.ApprovalMode == PoolApprovalMode.Open && !laborIssues.Any(i => i.NeedsReason);
+        var autoApprove = settings.ApprovalMode == PoolApprovalMode.Open && !laborIssues.Any(i => i.NeedsReason)
+            && !await PersonAvailability.UnavailableAsync(_db, userId.Value, shift.StartTime, shift.EndTime, ct);
 
         var swap = new ShiftSwap
         {
@@ -69,6 +78,8 @@ public class TakeShiftHandler : IRequestHandler<TakeShiftCommand, ShiftSwapDto>
                 ? SwapStatus.Approved
                 : SwapStatus.Pending
         };
+        // Bu vardiyayı bekleyen başkaları varsa talepleri kapanır, haberleri olur (yeni kayıt henüz eklenmeden).
+        if (autoApprove) await ShiftHandover.CloseOpenAsync(_db, shift, userId.Value, ct);
         _db.ShiftSwaps.Add(swap);
         var when = DateText.Shift(shift.StartTime, shift.EndTime);
 

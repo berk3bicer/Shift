@@ -52,7 +52,15 @@ public class PendingShiftSwapsHandler
             var x = items[i];
             var issues = await LaborCompliance.ForAssignmentAsync(_db, x.RequestedByUserId,
                 [new PlannedShift(x.ShiftId, x.StartTime, x.EndTime)], null, ct);
-            items[i] = x with { Warnings = issues.Select(l => l.Message).ToList() };
+            var warnings = new List<string>();
+            // İlk ikisi onayı engeller: talep beklerken başka vardiya ya da izin yazılmış.
+            if (await PersonAvailability.HasOtherShiftAsync(_db, x.RequestedByUserId, x.ShiftId, x.StartTime, x.EndTime, ct))
+                warnings.Add("Bu saatlerde başka bir vardiyası var, onaylanamaz.");
+            if (await PersonAvailability.OnLeaveAsync(_db, x.RequestedByUserId, x.StartTime, x.EndTime, ct))
+                warnings.Add("Bu tarihte onaylı izni var, onaylanamaz.");
+            if (await PersonAvailability.UnavailableAsync(_db, x.RequestedByUserId, x.StartTime, x.EndTime, ct))
+                warnings.Add("Bu saatler için müsait olmadığını bildirmişti.");
+            items[i] = x with { Warnings = [.. warnings, .. issues.Select(l => l.Message)] };
         }
         return items;
     }

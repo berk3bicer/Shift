@@ -40,7 +40,7 @@ export default async function StaffLayout({ children }: { children: React.ReactN
 
   return (
     <div className="min-h-dvh bg-canvas">
-      <RefreshOnReturn keep="/today /today/shifts" />
+      <RefreshOnReturn keep="/today /today/shifts /today/shifts/team" />
       <header className="sticky top-0 z-40 border-b border-line bg-surface/90 pt-[env(safe-area-inset-top)] backdrop-blur-md">
         <div className="mx-auto flex h-14 max-w-lg items-center gap-1 px-3">
           <Link href="/today" aria-label="Shiftle — Bugün" className="flex items-center gap-2 rounded-md px-1.5 py-1">

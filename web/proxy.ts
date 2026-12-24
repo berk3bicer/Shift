@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { requestRefresh } from "@/lib/backend";
+import { SCREEN_COOKIE_NAME } from "@/lib/screen-cookie";
 import {
   REFRESH_COOKIE_NAME,
   SESSION_COOKIE_NAME,
@@ -19,6 +20,9 @@ export async function proxy(req: NextRequest) {
 
   // Kurucunun yönetim ekranı: işletme oturumuyla ilgisi yok, kendi girişini sayfası denetler.
   if (pathname === "/yonetim" || pathname.startsWith("/yonetim/")) return NextResponse.next();
+
+  // Şube ekranı: dükkândaki cihaz oturumsuz çalışır, kimliği cihazdaki anahtardır (app/api/ekran).
+  if (pathname === "/ekran") return NextResponse.next();
 
   // Davet kabulü + şifre sıfırlama: e-postadaki linkten gelinir, davetlinin oturumu
   // OLAMAZ (IsActive=false) → guard dışı. Oturumlu birinin açması da zararsız —
@@ -61,7 +65,11 @@ export async function proxy(req: NextRequest) {
     }
   }
 
-  if (!hasSession && !isAuthPage) return apply(redirectTo(req, "/login"));
+  if (!hasSession && !isAuthPage) {
+    // Ekran yapılmış cihazda uygulama açılınca kod gelir; yönetici girişi oradaki bağlantıda.
+    const isScreen = pathname === "/" && req.cookies.has(SCREEN_COOKIE_NAME);
+    return apply(redirectTo(req, isScreen ? "/ekran" : "/login"));
+  }
   // Kök role göre yönlendirir (Staff'ı /schedule'a düşürme).
   if (hasSession && isAuthPage) return apply(redirectTo(req, "/"));
 

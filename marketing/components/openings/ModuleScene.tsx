@@ -4,6 +4,7 @@ import { useState } from "react";
 import { Check, Clock, Hand, RotateCcw, Thermometer, X } from "lucide-react";
 import clsx from "clsx";
 import { toneStyle, type Position } from "@/components/product/parts";
+import BranchScreen from "@/components/product/BranchScreen";
 import { Face } from "@/components/product/PulseScreen";
 
 // Her modülün küçük canlı sahnesi: bir kez oynar, "Tekrar oynat" ile yeniden. Örnek veri.
@@ -62,27 +63,21 @@ function Tasks() {
   );
 }
 
+// Dakika döner, ekran yeni kodu gösterir, okutan kişi listeye düşer.
 function Punch() {
-  const log = [["07:58", "Elif giriş yaptı"], ["15:02", "Emre giriş yaptı"], ["16:04", "Elif çıkış yaptı"]];
+  const log = [["06:58", "Deniz giriş yaptı"], ["08:00", "Elif giriş yaptı"]];
   return (
-    <>
-      <svg viewBox="0 0 120 120" aria-hidden="true" className="mx-auto size-44">
-        <circle cx="60" cy="60" r="54" fill="none" stroke="var(--color-foam-2)" strokeWidth="10" />
-        <circle cx="60" cy="60" r="54" fill="none" stroke="var(--color-terra)" strokeWidth="10" strokeLinecap="round" pathLength="100" className="ring-draw" transform="rotate(-90 60 60)" />
-        <g className="sweep">
-          <line x1="60" y1="60" x2="60" y2="22" stroke="var(--espresso)" strokeWidth="5" strokeLinecap="round" />
-        </g>
-        <circle cx="60" cy="60" r="6" fill="var(--espresso)" />
-      </svg>
-      <ul className="mt-5 space-y-2">
+    <div data-play>
+      <BranchScreen delay={900} />
+      <ul className="mt-4 space-y-2">
         {log.map(([t, x], i) => (
-          <li key={t} className="drop flex items-center justify-between rounded-2xl bg-foam px-4 py-3 text-[0.9375rem] text-espresso" style={d(500 + i * 650)}>
+          <li key={t} className="drop flex items-center justify-between rounded-2xl bg-foam px-4 py-3 text-[0.9375rem] text-espresso" style={d(i ? 2300 : 0)}>
             <span className="font-semibold">{x}</span>
             <span className="tabular-nums">{t}</span>
           </li>
         ))}
       </ul>
-    </>
+    </div>
   );
 }
 

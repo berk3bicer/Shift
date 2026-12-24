@@ -94,13 +94,19 @@ export default function SetupGuide({
       <CardHeader
         title="Başlangıç"
         description={doneCount === 0 ? "Beş adımda ilk haftan hazır." : `5 adımın ${doneCount} tanesi tamam.`}
-        divider
+        className="sm:min-h-[3.25rem] sm:border-b sm:border-line sm:py-3"
         actions={<IconButton label="Başlangıç kartını kapat" size="sm" type="button" onClick={close}><X /></IconButton>}
       />
       {error && <div className="px-5 pt-4"><Alert tone="danger" onDismiss={() => setError(null)}>{error}</Alert></div>}
-      <ol className="divide-y divide-line lg:grid lg:grid-cols-5 lg:divide-x lg:divide-y-0">
+      {/* Telefonda biten adımlar bir çizgiye iner, yalnız sıradaki iş açık durur. */}
+      <div aria-hidden="true" className="flex gap-1.5 px-5 pt-4 sm:hidden">
+        {steps.map((s) => (
+          <span key={s.key} className={cn("h-1.5 flex-1 rounded-full", s.done ? "bg-success" : s.key === nextKey ? "bg-ink/25" : "bg-ink/10")} />
+        ))}
+      </div>
+      <ol className="divide-line sm:divide-y lg:grid lg:grid-cols-5 lg:divide-x lg:divide-y-0">
         {steps.map((s, i) => (
-          <li key={s.key} aria-current={s.key === nextKey ? "step" : undefined} className="flex gap-3 px-5 py-4 lg:flex-col lg:px-4">
+          <li key={s.key} aria-current={s.key === nextKey ? "step" : undefined} className={cn("flex gap-3 px-5 py-4 lg:flex-col lg:px-4", s.key !== nextKey && "max-sm:sr-only")}>
             <span
               aria-hidden="true"
               className={cn(

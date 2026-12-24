@@ -762,9 +762,9 @@ export async function cancelTimeOff(id: string): Promise<void> {
 
 // ── Giriş-Çıkış (Time Clock) ──
 
-// Backend ClockInCommand(BranchId, Method, QrToken). ClockMethod: QR=0 (şube QR'ı okutuldu,
-// token şart), PIN=1, Manual=2 (panel/uygulama düğmesi; QR zorunluysa backend reddeder).
-// Giriş yapan KENDİ token'ıyla damgalanır.
+// Backend ClockInCommand(BranchId, Method, QrToken, Note). ClockMethod: QR=0 (şube QR'ı okutuldu,
+// token şart), Manual=2 (panel/uygulama düğmesi; QR zorunluysa backend reddeder), Request=4 (onaya
+// düşer). Giriş yapan KENDİ token'ıyla damgalanır.
 export async function clockIn(branchId: string, method: number = 2): Promise<void> {
   const res = await fetch(`/api/proxy/api/timeclocks/clock-in`, {
     method: "POST",
@@ -781,6 +781,65 @@ export async function clockOut(): Promise<void> {
     body: JSON.stringify({}),
   });
   await ensureOk(res, "Çıkış yapılamadı");
+}
+
+// "Kodu okutamıyorum": şu anki saatle kaydedilir, onaya düşer. branchId boşsa çıkış.
+export async function requestClock(branchId: string | null, note: string | null): Promise<void> {
+  const res = await fetch(`/api/proxy/api/timeclocks/${branchId ? "clock-in" : "clock-out"}`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(branchId ? { branchId, method: 4, note } : { request: true, note }),
+  });
+  await ensureOk(res, branchId ? "Giriş yapılamadı" : "Çıkış yapılamadı");
+}
+
+// Kod okutulmadan yapılan giriş/çıkışa karar; ret için neden zorunlu.
+export async function decideClockRequest(id: string, approve: boolean, note: string | null = null): Promise<void> {
+  const res = await fetch(`/api/proxy/api/timeclocks/${id}/request`, {
+    method: "PATCH",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ approve, note }),
+  });
+  await ensureOk(res, "Karar kaydedilemedi");
+}
+
+// Yönetici, hiç yazılmamış girişi ekler. Saatler işletme duvar saati, neden zorunlu.
+export async function addTimeClock(payload: { userId: string; branchId: string; checkInTime: string; checkOutTime: string | null; note: string }): Promise<void> {
+  const res = await fetch(`/api/proxy/api/timeclocks`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload),
+  });
+  await ensureOk(res, "Kayıt eklenemedi");
+}
+
+// ── Şube ekranı ──
+
+// Ekranın kendisi çağırır: oturum yok, kimlik cihazdaki çerez. 404 = bu cihaz ekran değil.
+export async function fetchScreenCode(): Promise<import("./types").ClockScreenCodeDto> {
+  const res = await fetch("/api/ekran", { cache: "no-store" });
+  await ensureOk(res, "Kod alınamadı");
+  return res.json();
+}
+
+export async function pairClockScreen(branchId: string, name: string): Promise<void> {
+  const res = await fetch("/api/ekran", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ branchId, name }),
+  });
+  await ensureOk(res, "Şube ekranı kurulamadı");
+}
+
+// Bu cihazdaki ekranı kapatır. 401: yönetici önce giriş yapmalı.
+export async function closeThisScreen(): Promise<void> {
+  const res = await fetch("/api/ekran", { method: "DELETE" });
+  await ensureOk(res, "Ekran kapatılamadı");
+}
+
+export async function removeClockScreen(id: string): Promise<void> {
+  const res = await fetch(`/api/proxy/api/clock-screens/${id}`, { method: "DELETE" });
+  await ensureOk(res, "Ekran kaldırılamadı");
 }
 
 // QR okutma: açık kayıt varsa çıkış, yoksa giriş (backend karar verir).

@@ -6,13 +6,12 @@ import { Download, Printer, Share2 } from "lucide-react";
 import { Alert, Button, Checkbox, Modal, ModalBody, ModalFooter, Spinner } from "@/components/ui";
 import { cn } from "@/lib/cn";
 import { formatDayRange, formatInstant } from "@/lib/date";
-import { buildScheduleGrid } from "@/lib/schedule-grid";
+import { buildScheduleGrid, gridPeople } from "@/lib/schedule-grid";
 import { drawScheduleSheet } from "@/lib/schedule-sheet";
 import { ShiftStatus, type PositionDto, type ShiftDto, type StaffDto } from "@/lib/types";
 
 interface Sheet { url: string; file: File; portrait: boolean }
 
-const NO_HOURS = new Map<string, number>();
 
 // Haftayı yazdır ya da paylaş: önizlemede ne görünüyorsa kâğıda ve gruba o gider.
 export default function SheetModal({ shifts, staff, positions, days, branchId, branchName, onClose }: {
@@ -43,7 +42,7 @@ export default function SheetModal({ shifts, staff, positions, days, branchId, b
         period,
         stamp: `Hazırlanma: ${formatInstant(new Date().toISOString())}`,
         days,
-        grid: buildScheduleGrid({ shifts: withDrafts ? shifts : shifts.filter((s) => s.status !== ShiftStatus.Draft), staff, positions, days, branchId, hours: NO_HOURS }),
+        grid: buildScheduleGrid({ shifts: withDrafts ? shifts : shifts.filter((s) => s.status !== ShiftStatus.Draft), people: gridPeople(staff, branchId), positions, days }),
         homePosition: new Map(staff.map((m) => [m.id, m.positionId])),
       });
       const blob = await new Promise<Blob | null>((done) => canvas.toBlob(done, "image/png"));

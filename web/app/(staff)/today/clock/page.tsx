@@ -17,7 +17,7 @@ export default async function StaffClockPage() {
 
   return (
     <div>
-      <PageHeader title="Giriş / Çıkış" description="Vardiyana başlarken giriş, bitirirken çıkış yap." />
+      <PageHeader title="Giriş / Çıkış" />
       <StaffClock branchId={me.branchId} initialRecords={records} requireQr={rule.requireQr}>
         {ask && <PulseCard key={ask.timeClockId} pulse={ask} />}
       </StaffClock>

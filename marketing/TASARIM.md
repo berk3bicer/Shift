@@ -112,6 +112,8 @@ Görsel kontrol: Browser paneli ekran dışı bölümleri basmayabilir → böl�
 - Ana sayfa bölümleri `Thread` (çizilen ip + soru) ile bağlanır; alt sayfalar `NextUp` ile zincirlenir.
 - Bölüm başlıkları yalnız `SectionHeading` ölçeğinde.
 - Footer alışılmış düzendedir: marka, üç sütun, alt satır. Dev yazı veya dev satır konmaz.
+  Alt satırda görünen yalnız telif, "İletişim" ve e-postadır (v5.8). Ad, yer, telefon ve sunucu firması "İletişim"e basınca aynı yerde açılır;
+  yönetmelik bu bilgileri ana sayfada ve bu başlık altında istediği için silinmez.
 
 ## Ürün örnekleri ve küçük işler (v5.3)
 
@@ -123,8 +125,10 @@ Görsel kontrol: Browser paneli ekran dışı bölümleri basmayabilir → böl�
   `data-play` ile ekrana girince bir kez oynar. JS yoksa ve azaltılmış harekette bitmiş hâli görünür.
 - **Kahraman hikâyesi (v5.6):** imleç dört bölüm oynar: açık vardiyayı ver → fazla saati gör → haftayı yayınla → gelemeyenin yerine bul. Bölümler `hero/StoryRail`'den tek tek de oynatılır; çizelgeye dokunulunca durur, ekrandan çıkınca bekler. İmleç gerçek düğmelere basar, ziyaretçi aynı işleri kendisi yapabilir. Yapılanın karşılığı çalışanın telefonunda görünür (`hero/StaffPhone`; dar ekranda bildirim). Sıra ürüne uyar: taslak vardiya ekibe sorulmaz, önce yayın.
 - **Sahne imleci (`product/Hand`):** bir sonucun sebebi görünsün diye düğmeye gelir ve basar; basış `at + 1100 ms`, sonuç ondan sonra gelir. Sahnede tek imleç olur.
-- **Küçük işler (`cine/DetailBoard`):** ana modüllerin dışındaki yedi iş, her karo üründen tek anı büyütür.
-  Masaüstünde 4+2 / 2+4 / 2+2+2, telefonda yana kayan şerit. Yeni özellik eklenince yeni bölüm değil, buraya karo.
+- **Küçük işler (`cine/DetailBoard`):** ana modüllerin dışındaki dokuz iş, her karo üründen tek anı büyütür.
+  Masaüstünde 4+2 / 2+4 / 4+2 / 2+2+2, telefonda yana kayan şerit. Yeni özellik eklenince yeni bölüm değil, buraya karo; `Strip count` da artar.
+- **Şube ekranı (`product/BranchScreen`, v5.8):** açık yüzde kod, koyu yüzde şube adı, gün, dönen saat ve üç blok. Ölçüler kabın genişliğinden (`cqi`) gelir;
+  sahnede bir kez dakika döner (`.drum`, `.code-in`, `.minute-*`). Saat kadranı çizilmez. Metinde "şube cihazı" denir; "tezgâhtaki tablet" yazılmaz, her işletmede tablet yoktur. Kod örnektir, hiçbir yere bağlanmaz.
 - **Denetime hazırlık (`cine/AuditReady`, v5.7):** kendi listen → bulunan eksik → imzalı döküm; altında denetçinin baktığı dört yer ve önceden nasıl hazır tutulduğu.
   Denetçi soru sorup kayıt beklemez, kendi kontrol eder; metin böyle yazılır.
   Denetimin sonucu için söz verilmez ("sorun çıkmaz", "garanti" yazılmaz); mevzuat maddesi veya hazır denetim listesi varmış gibi anlatılmaz.

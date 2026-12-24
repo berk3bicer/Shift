@@ -1,5 +1,6 @@
 import Link from "next/link";
 import clsx from "clsx";
+import { ChevronDown } from "lucide-react";
 import { MODULE_PAGES } from "@/lib/modules";
 import { LOGIN_URL, REGISTER_URL } from "@/lib/config";
 import { LEGAL, LEGAL_READY } from "@/lib/legal";
@@ -44,17 +45,31 @@ export default function Footer() {
               />
             </nav>
           </div>
-          <div className="mt-8 sm:mt-12 flex flex-col gap-2 border-t border-espresso-line pt-6 text-sm text-foam-ink sm:flex-row sm:justify-between">
-            <p>© 2026 Shiftle</p>
-            {/* 5651 s. Kanun m.3 ve yönetmeliği: işletenin adı, yeri, iletişimi ve sunucu firması ana sayfadan görünür. */}
-            {LEGAL_READY && (
-              <address className="not-italic sm:text-right">
-                <strong className="font-semibold text-milk">İletişim:</strong> {LEGAL.name}, {LEGAL.place}.{" "}
-                <a href={`mailto:${LEGAL.email}`} className="link-draw">{LEGAL.email}</a>,{" "}
-                <a href={`tel:${LEGAL.phone.replace(/[^+\d]/g, "")}`} className="link-draw">{LEGAL.phone}</a>. Sunucu: {LEGAL.host}
-              </address>
+          {/* 5651 yönetmeliği m.5: ad, yer, iletişim ve sunucu firması ana sayfada, "İletişim" başlığı altında durur.
+              Görünen yalnız e-posta; gerisi bu başlığa basınca aynı yerde açılır. */}
+          <address className="mt-8 grid items-start gap-x-6 min-[22rem]:grid-cols-[auto_1fr] border-t border-espresso-line pt-3 text-sm not-italic text-foam-ink sm:mt-12 sm:grid-cols-[auto_1fr_auto]">
+            <span className="flex min-h-11 items-center whitespace-nowrap max-[22rem]:order-last">© 2026 Shiftle</span>
+            {LEGAL.email && (
+              <a href={`mailto:${LEGAL.email}`} className="flex min-h-11 items-center font-medium text-milk min-[22rem]:justify-self-end sm:order-last">
+                <span className="link-draw">{LEGAL.email}</span>
+              </a>
             )}
-          </div>
+            {LEGAL_READY && (
+              <details className="group min-[22rem]:max-sm:col-span-2">
+                <summary className="flex min-h-11 w-fit cursor-pointer list-none items-center gap-1.5 transition-colors hover:text-milk [&::-webkit-details-marker]:hidden">
+                  İletişim
+                  <ChevronDown aria-hidden="true" className="size-4 transition-transform duration-200 group-open:rotate-180 motion-reduce:transition-none" />
+                </summary>
+                <p className="pb-2 leading-relaxed">
+                  {LEGAL.name}, {LEGAL.place}
+                  <br />
+                  Telefon: <a href={`tel:${LEGAL.phone.replace(/[^+\d]/g, "")}`} className="link-draw inline-block py-1.5">{LEGAL.phone}</a>
+                  <br />
+                  Sunucu: {LEGAL.host}
+                </p>
+              </details>
+            )}
+          </address>
         </div>
       </div>
     </footer>

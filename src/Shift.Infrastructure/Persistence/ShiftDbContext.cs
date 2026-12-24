@@ -52,6 +52,7 @@ public class ShiftDbContext : DbContext, IShiftDbContext
     public DbSet<Announcement> Announcements => Set<Announcement>();
     public DbSet<Attachment> Attachments => Set<Attachment>();
     public DbSet<TimeClock> TimeClocks => Set<TimeClock>();
+    public DbSet<ClockScreen> ClockScreens => Set<ClockScreen>();
     public DbSet<User> Users => Set<User>();
     public DbSet<Role> Roles => Set<Role>();
     public DbSet<UserRole> UserRoles => Set<UserRole>();
@@ -367,11 +368,26 @@ public class ShiftDbContext : DbContext, IShiftDbContext
         modelBuilder.Entity<TimeClock>()
             .HasIndex(tc => tc.UserId, "IX_TimeClocks_OneOpenPerUser")
             .IsUnique()
-            .HasFilter("\"CheckOutTime\" IS NULL");
+            .HasFilter("\"CheckOutTime\" IS NULL AND \"RejectedAt\" IS NULL");
 
-        // TimeClock tenant'a ait -> global filtre (izolasyon)
-        modelBuilder.Entity<TimeClock>().HasQueryFilter(
-            tc => tc.TenantId == _tenantProvider.GetTenantId());
+        modelBuilder.Entity<TimeClock>(e =>
+        {
+            e.Property(tc => tc.RequestNote).HasMaxLength(200);
+            e.Property(tc => tc.RejectNote).HasMaxLength(300);
+            // İşletme izolasyonu + reddedilen giriş yok sayılır. İkincisini yalnız Puantaj listesi ve
+            // kişi silme kaldırır: IgnoreQueryFilters([TimeClock.RejectedFilter]).
+            e.HasQueryFilter("Tenant", tc => tc.TenantId == _tenantProvider.GetTenantId());
+            e.HasQueryFilter(TimeClock.RejectedFilter, tc => tc.RejectedAt == null);
+        });
+
+        modelBuilder.Entity<ClockScreen>(e =>
+        {
+            e.Property(s => s.Name).HasMaxLength(60);
+            e.Property(s => s.TokenHash).HasMaxLength(100);
+            e.HasIndex(s => s.TokenHash).IsUnique();
+            e.HasOne(s => s.Branch).WithMany().HasForeignKey(s => s.BranchId).OnDelete(DeleteBehavior.Cascade);
+            e.HasQueryFilter(s => s.TenantId == _tenantProvider.GetTenantId());
+        });
 
         // ── TaskItem (Kanban Görev) ──
         // Branch -> Tasks: görev bir şubeye ait. Şube silinse görev geçmişi uçmasın.

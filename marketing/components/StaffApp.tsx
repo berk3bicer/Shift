@@ -2,9 +2,9 @@
 
 import { useState, type ComponentType } from "react";
 import clsx from "clsx";
-import { CalendarDays, Hourglass, QrCode, Smartphone, type LucideIcon } from "lucide-react";
+import { CalendarDays, Hourglass, QrCode, Smartphone, Users, type LucideIcon } from "lucide-react";
 import { Section, SectionHeading } from "./ui";
-import { PhoneFrame, StaffHoursScreen, StaffScanScreen, StaffTodayScreen, StaffWeekScreen } from "./product";
+import { PhoneFrame, StaffHoursScreen, StaffScanScreen, StaffTeamScreen, StaffTodayScreen, StaffWeekScreen } from "./product";
 
 // Ekip telefonda: sol listeden konu seçilir, telefon o ekrana geçer. Ekranlar aynı yükseklikte, sayfa zıplamaz.
 const VIEWS: { icon: LucideIcon; tab: string; title: string; body: string; screen: ComponentType; alt: string }[] = [
@@ -14,27 +14,35 @@ const VIEWS: { icon: LucideIcon; tab: string; title: string; body: string; scree
     title: "Mağaza gerekmez",
     body: "Tarayıcıdan açılır, ana ekrana eklenir. Bugünkü vardiya, görevler ve izin talebi tek ekranda.",
     screen: StaffTodayScreen,
-    alt: "Personel telefonunda Bugün ekranı: 08:00 – 16:00 vardiyası, giriş düğmesi ve kısayollar",
+    alt: "Personel telefonunda Bugün ekranı: 08:00–16:00 barista vardiyası, bitmesine 5 saat var, giriş düğmesi ve kısayollar",
   },
   {
     icon: CalendarDays,
     tab: "Haftam",
     title: "Haftasını bir bakışta görür",
-    body: "Vardiyalar pozisyonun renginde, gün gün. Sen yayınlayınca haber gelir, “bu hafta kaçta geliyorum?” diye sormaz.",
+    body: "Yedi gün yan yana, sabahçı mı akşamcı mı bakınca belli. Sen yayınlayınca haber gelir, “bu hafta kaçta geliyorum?” diye sormaz.",
     screen: StaffWeekScreen,
-    alt: "Personel telefonunda Vardiyalarım ekranı: haftanın günleri ve vardiya saatleri",
+    alt: "Personel telefonunda Vardiyalar ekranı: yedi gün yan yana, vardiyalar saatine göre yerinde",
+  },
+  {
+    icon: Users,
+    tab: "Ekip",
+    title: "Kiminle çalıştığını bilir",
+    body: "Şubenin yayınlanan çizelgesini açar, değiştiremez. Kim kaçta geliyor, sen söylemeden görür. Telefonu yan çevirince haftanın tamamı çıkar.",
+    screen: StaffTeamScreen,
+    alt: "Personel telefonunda ekip çizelgesi: cuma gününün vardiyaları görev görev, saat çizgisinde, kendi vardiyası işaretli",
   },
   {
     icon: QrCode,
     tab: "Giriş",
     title: "Girişi QR ile yapar",
-    body: "Şubedeki ekranda kod 20 saniyede bir yenilenir. Telefonuyla okutur, saat kaydedilir.",
+    body: "Şube cihazındaki kod 20 saniyede bir yenilenir. Telefonuyla okutur, saat kaydedilir.",
     screen: StaffScanScreen,
     alt: "Telefonla QR kod okutma, ardından Giriş yapıldı, saat 08:00 ekranı",
   },
   {
     icon: Hourglass,
-    tab: "Saatlerim",
+    tab: "Saat",
     title: "Kendi saatini takip eder",
     body: "Ay içinde kaç saat çalıştığını gün gün görür. İstersen tahmini kazancını da gösterirsin, karar senin.",
     screen: StaffHoursScreen,
@@ -79,14 +87,14 @@ export default function StaffApp() {
         <div className="rounded-[2rem] bg-foam px-4 pb-8 pt-4 sm:px-10 lg:py-10">
           {/* Dar ekran: seçim telefonun hemen üstünde durur, dokununca değişen şey göz önündedir. */}
           <div className="mx-auto mb-6 max-w-[26rem] lg:hidden">
-            <div role="group" aria-label="Personel ekranı seç" className="grid grid-cols-4 gap-1 rounded-2xl bg-foam-2 p-1">
+            <div role="group" aria-label="Personel ekranı seç" className="grid grid-cols-5 gap-1 rounded-2xl bg-foam-2 p-1">
               {VIEWS.map((v, i) => (
                 <button
                   key={v.tab}
                   type="button"
                   aria-pressed={i === active}
                   onClick={() => setActive(i)}
-                  className={clsx("flex h-14 flex-col items-center justify-center gap-1 rounded-xl text-xs font-semibold min-[360px]:text-[0.8125rem] transition-colors duration-200", i === active ? "bg-espresso text-milk" : "text-espresso")}
+                  className={clsx("flex h-14 flex-col items-center justify-center gap-1 rounded-xl text-xs font-semibold min-[380px]:text-[0.8125rem] transition-colors duration-200", i === active ? "bg-espresso text-milk" : "text-espresso")}
                 >
                   <v.icon aria-hidden="true" className={clsx("size-5", i === active && "text-crema")} strokeWidth={1.75} />
                   {v.tab}

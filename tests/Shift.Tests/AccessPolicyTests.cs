@@ -60,9 +60,12 @@ using Shift.Application.Features.Tasks.List;
 using Shift.Application.Features.Training;
 using Shift.Application.Features.Staff.Reactivate;
 using Shift.Application.Features.Tasks.Move;
+using Shift.Application.Features.TimeClocks.Add;
 using Shift.Application.Features.TimeClocks.Approve;
 using Shift.Application.Features.TimeClocks.ClockIn;
+using Shift.Application.Features.TimeClocks.Decide;
 using Shift.Application.Features.TimeClocks.List;
+using Shift.Application.Features.TimeClocks.Screens;
 using Shift.Application.Features.TimeOff.Create;
 using Shift.Application.Features.TimeOff.Decide;
 using Shift.Application.Features.TimeOff.Pending;
@@ -297,6 +300,51 @@ public class AccessPolicyTests
         await w.Denied(await Clock("personelB", w.B));
         await w.Denied(new SetOvertimeApprovalCommand(w.Id["yonetici2"], new(2026, 11, 30), true));
         await w.As("kidemli").Denied(await Clock("personel", w.A));
+    }
+
+    [Fact]
+    public async Task Kodsuz_Giris_Karari_Elle_Kayit_Ve_Sube_Ekrani_Yetkisi()
+    {
+        var w = await SetupAsync();
+        async Task<DecideClockRequestCommand> Request(string who, Guid branch) => new((await w.Add(new TimeClock
+        {
+            TenantId = w.Tenant, UserId = w.Id[who], BranchId = branch, CheckInTime = new(2026, 12, 1, 9, 0, 0, DateTimeKind.Utc), Method = ClockMethod.Request, CheckInPending = true
+        })).Id, true);
+        AddTimeClockCommand Add(string who, Guid branch) => new(w.Id[who], branch, new(2026, 12, 2, 9, 0, 0, DateTimeKind.Utc), new(2026, 12, 2, 17, 0, 0, DateTimeKind.Utc), "Telefonu yoktu");
+        var own = await Request("yonetici", w.A);
+        var staff = await Request("personel", w.A);
+        var screenB = (await w.Add(new ClockScreen { TenantId = w.Tenant, BranchId = w.B, Name = "B", TokenHash = "x" })).Id;
+
+        w.As("yonetici");
+        await w.Check(staff);
+        await w.Denied(own);                                // kendi isteğine karar veremez
+        await w.Denied(await Request("yonetici2", w.A));
+        await w.Denied(await Request("personelB", w.B));
+        await w.Check(Add("personel", w.A));
+        await w.Denied(Add("yonetici", w.A));               // kendine kayıt ekleyemez
+        await w.Denied(Add("personel", w.B));
+        await w.Denied(Add("personelB", w.A));              // o şubede çalışmıyor
+        await w.Check(new CreateClockScreenCommand(w.A, "Tablet"));
+        await w.Check(new ListClockScreensQuery(w.A));
+        await w.Denied(new CreateClockScreenCommand(w.B, "Tablet"));
+        await w.Denied(new ListClockScreensQuery(w.B));
+        await w.Denied(new RemoveClockScreenCommand(screenB));
+
+        foreach (var who in new[] { "kidemli", "personel" })
+        {
+            w.As(who);
+            await w.Denied(staff);
+            await w.Denied(Add("personel2", w.A));
+            await w.Denied(new CreateClockScreenCommand(w.A, "Tablet"));
+            await w.Denied(new ListClockScreensQuery(w.A));
+        }
+
+        w.As("sahip");
+        await w.Check(own);
+        await w.Check(Add("sahip", w.B));
+        await w.Check(new RemoveClockScreenCommand(screenB));
+        w.Cu.CurrentUserId = null;                          // cihaz: oturumsuz tek istek
+        await w.Check(new ClockScreenCodeQuery("x"));
     }
 
     // ── Şube kapsamı ──

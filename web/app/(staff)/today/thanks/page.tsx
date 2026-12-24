@@ -9,7 +9,7 @@ export default async function StaffThanksPage() {
   const thanks = await getMyThanks();
   return (
     <div>
-      <PageHeader title="Teşekkürler" description="Emeğin için sana yazılanlar. Yalnız sen ve yöneticilerin görür." />
+      <PageHeader keepDescription title="Teşekkürler" description="Emeğin için sana yazılanlar. Yalnız sen ve yöneticilerin görür." />
       {thanks.length === 0 ? (
         <EmptyState bordered icon={<HeartHandshake />} title="Henüz teşekkür yok" description="Yöneticin sana teşekkür yazdığında burada görünür." />
       ) : (

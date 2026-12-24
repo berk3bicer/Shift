@@ -31,9 +31,10 @@ export function TrialLink({ me }: { me: MeResponse }) {
   return (
     <Link
       href="/abonelik"
-      className="mb-1 flex min-h-10 items-center justify-between gap-2 rounded-lg px-2.5 text-[13px] text-muted transition-colors hover:bg-ink/[0.045] hover:text-ink lg:min-h-9"
+      className="mb-1 flex min-h-10 items-center justify-between gap-2 rounded-lg px-2.5 text-[13px] text-muted transition-colors hover:bg-ink/[0.045] hover:text-ink desk:min-h-9 rail:justify-center rail:px-0 rail:text-xs"
+      title="Ücretsiz deneme"
     >
-      Ücretsiz deneme
+      <span className="rail:sr-only">Ücretsiz deneme</span>
       <span className="font-medium tabular-nums text-ink">{me.subscription.daysLeft} gün</span>
     </Link>
   );

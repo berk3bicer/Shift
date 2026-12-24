@@ -21,6 +21,7 @@ export default function BranchesBoard({ branches, staff }: { branches: BranchDto
   return (
     <>
       <PageHeader
+        keepDescription
         title="Şubeler"
         description="Kimin hangi şubeyi göreceğini Ekip sayfasında, kişiye tıklayıp seçersin."
         actions={branches.length > 0 ? addButton : undefined}

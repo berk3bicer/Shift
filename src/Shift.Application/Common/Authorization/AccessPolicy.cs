@@ -84,6 +84,7 @@ using Shift.Application.Features.Shifts.Create;
 using Shift.Application.Features.Shifts.Delete;
 using Shift.Application.Features.Shifts.List;
 using Shift.Application.Features.Shifts.Mine;
+using Shift.Application.Features.Shifts.Team;
 using Shift.Application.Features.Shifts.PublishShift;
 using Shift.Application.Features.Shifts.PublishWeek;
 using Shift.Application.Features.Shifts.Update;
@@ -105,13 +106,16 @@ using Shift.Application.Features.Tasks.List;
 using Shift.Application.Features.Tasks.Mine;
 using Shift.Application.Features.Tasks.Move;
 using Shift.Application.Features.Tasks.Update;
+using Shift.Application.Features.TimeClocks.Add;
 using Shift.Application.Features.TimeClocks.Approve;
 using Shift.Application.Features.TimeClocks.ClockIn;
 using Shift.Application.Features.TimeClocks.ClockOut;
 using Shift.Application.Features.TimeClocks.Correct;
+using Shift.Application.Features.TimeClocks.Decide;
 using Shift.Application.Features.TimeClocks.List;
 using Shift.Application.Features.TimeClocks.Qr;
 using Shift.Application.Features.TimeClocks.Scan;
+using Shift.Application.Features.TimeClocks.Screens;
 using Shift.Application.Features.TimeOff.Approved;
 using Shift.Application.Features.TimeOff.Cancel;
 using Shift.Application.Features.TimeOff.Create;
@@ -152,7 +156,8 @@ public class AccessPolicy
         // Oturumsuz uçlar.
         if (request is RegisterCommand or LoginCommand or RefreshCommand or LogoutCommand
             or AcceptInviteCommand or ForgotPasswordCommand or ResetPasswordCommand
-            or VerifyEmailCommand)
+            or VerifyEmailCommand
+            or ClockScreenCodeQuery) // şube ekranı: kimliği cihazdaki anahtar, handler bakar
             return;
 
         var me = await AccessScope.LoadAsync(_db, _currentUser, ct);
@@ -267,6 +272,9 @@ public class AccessPolicy
                 break;
 
             // ── Çizelge ──
+            case TeamScheduleQuery q:     // personel, çalıştığı şubenin yayınlanmış haftasını görür
+                Need(me, Staff); Branch(me, q.BranchId);
+                break;
             case ListShiftsQuery q:
                 Panel(me); Branch(me, q.BranchId);
                 break;
@@ -528,6 +536,24 @@ public class AccessPolicy
                 break;
             case CorrectTimeClockCommand c:
                 Need(me, Permission.ClockFix); await ClockRecordAsync(me, c.TimeClockId, ct);
+                break;
+            case DecideClockRequestCommand c:
+                Need(me, Permission.ClockFix); await ClockRecordAsync(me, c.TimeClockId, ct);
+                break;
+            case AddTimeClockCommand c:
+                Need(me, Permission.ClockFix); Branch(me, c.BranchId);
+                await SubordinateAsync(me, c.UserId, ct); await AssigneeAsync(me, c.UserId, c.BranchId, ct);
+                break;
+            // Kurulan ekran, kuran kişi ayrılsa da kod gösterir: kıdemli kodu açabilir ama ekran kuramaz.
+            case CreateClockScreenCommand c:
+                Need(me, Permission.ClockFix); Branch(me, c.BranchId);
+                break;
+            case ListClockScreensQuery q:
+                Need(me, Permission.ClockFix); Branch(me, q.BranchId);
+                break;
+            case RemoveClockScreenCommand c:
+                Need(me, Permission.ClockFix);
+                Branch(me, await _db.ClockScreens.Where(s => s.Id == c.Id).Select(s => (Guid?)s.BranchId).FirstOrDefaultAsync(ct));
                 break;
 
             // ── Mesai ve bordro ──

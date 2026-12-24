@@ -18,4 +18,6 @@ export { default as PulseScreen } from "./PulseScreen";
 export { default as TrainingScreen } from "./TrainingScreen";
 export { default as DocumentsScreen } from "./DocumentsScreen";
 export { default as StaffTodayScreen } from "./StaffTodayScreen";
-export { StaffHoursScreen, StaffScanScreen, StaffWeekScreen } from "./StaffScreens";
+export { ClockedIn, StaffHoursScreen, StaffScanScreen, StaffTeamScreen, StaffWeekScreen } from "./StaffScreens";
+export { default as BranchScreen } from "./BranchScreen";
+export { default as BigClock } from "./BigClock";

@@ -13,7 +13,7 @@ const when = (s: Shift) => `${DAYS[s.day].n} Aralık ${DAYS[s.day].long}`;
 
 function textOf(phone: Phone, count: number) {
   if (phone.view === "ask") return { title: "Gelebilir misin?", text: "İlk kabul eden vardiyayı alır." };
-  if (phone.view === "mine") return { title: "Vardiya senin", text: "Vardiyalarım sayfasında görebilirsin." };
+  if (phone.view === "mine") return { title: "Vardiya senin", text: "Vardiyalar sayfasında görebilirsin." };
   return { title: "Vardiya programı yayınlandı", text: `7–13 Aralık: ${count} vardiyan yayınlandı.` };
 }
 

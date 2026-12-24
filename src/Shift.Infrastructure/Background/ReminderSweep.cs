@@ -103,7 +103,7 @@ public static class ReminderSweep
         foreach (var s in shifts.Where(s => !done.Contains(TurnKey(s.Id, s.UserId, s.StartTime))))
         {
             // Bu vardiyadan önce/sonra herhangi bir giriş yapıldıysa gelmiş say.
-            var clocked = await db.TimeClocks.IgnoreQueryFilters().AnyAsync(t => t.UserId == s.UserId
+            var clocked = await db.TimeClocks.IgnoreQueryFilters().AnyAsync(t => t.UserId == s.UserId && t.RejectedAt == null
                 && (t.ShiftId == s.Id || (t.CheckInTime >= s.StartTime.AddHours(-2) && t.CheckInTime <= now)), ct);
             if (clocked) continue;
             var day = DateOnly.FromDateTime(s.StartTime);
@@ -256,7 +256,7 @@ public static class ReminderSweep
         if (now.DayOfWeek != DayOfWeek.Friday || now.Hour is < 15 or >= 20) return 0;
         var monday = now.Date.AddDays(-4);
         var worked = (await db.TimeClocks.IgnoreQueryFilters()
-            .Where(t => t.CheckOutTime != null && t.CheckInTime >= monday && t.CheckInTime <= now && t.Branch.IsActive
+            .Where(t => t.RejectedAt == null && t.CheckOutTime != null && t.CheckInTime >= monday && t.CheckInTime <= now && t.Branch.IsActive
                      && !db.UserRoles.IgnoreQueryFilters().Any(r => r.UserId == t.UserId && r.Role.Type <= RoleType.Manager))
             .Select(t => new { t.TenantId, t.BranchId, Branch = t.Branch.Name }).ToListAsync(ct))
             .GroupBy(t => (t.TenantId, t.BranchId, t.Branch)).Where(g => g.Count() >= 3)
@@ -327,7 +327,7 @@ public static class ReminderSweep
     private static async Task<int> ForgotClockOutsAsync(ShiftDbContext db, DateTime now, CancellationToken ct)
     {
         var open = await db.TimeClocks.IgnoreQueryFilters()
-            .Where(t => t.CheckOutTime == null)
+            .Where(t => t.CheckOutTime == null && t.RejectedAt == null)
             .Select(t => new { t.Id, t.TenantId, t.UserId, t.BranchId, t.CheckInTime, t.ShiftId }).ToListAsync(ct);
         if (open.Count == 0) return 0;
         var shiftIds = open.Where(o => o.ShiftId != null).Select(o => o.ShiftId!.Value).Distinct().ToList();

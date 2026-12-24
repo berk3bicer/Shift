@@ -3,12 +3,16 @@
 import { useState } from "react";
 import type { OvertimeSettingsDto, TimeClockDto } from "@/lib/types";
 import { approveTimeClock, clockIn, clockOut, scanClock, ApiClientError } from "@/lib/api-client";
-import { ChevronLeft, ChevronRight, LogIn, LogOut, Clock, Pencil, QrCode, ScanQrCode, ShieldCheck } from "lucide-react";
+import { ChevronLeft, ChevronRight, CircleHelp, LogIn, LogOut, Clock, Pencil, Plus, QrCode, ScanQrCode, ShieldCheck } from "lucide-react";
+import AddTimeClockModal from "./AddTimeClockModal";
 import ClockQrModal from "./ClockQrModal";
+import ClockRequests from "./ClockRequests";
 import ClockScanner from "./ClockScanner";
 import CorrectTimeClockModal from "./CorrectTimeClockModal";
+import NoCodeModal from "./NoCodeModal";
 import { useRouter } from "next/navigation";
 import {
+  ActionMenu,
   Alert,
   Avatar,
   Badge,
@@ -33,17 +37,17 @@ import { shiftMonth } from "@/lib/hours";
 import { formatDuration } from "@/lib/format";
 import { useReveal } from "@/lib/use-reveal";
 import type { ClockQrCode } from "@/lib/clock-qr";
+import { clockSource, isPendingClock } from "@/lib/clock-source";
 
 const hrefFor = (month: string) => `/timeclock?month=${month}`;
 
 type Period = "today" | "week" | "month";
 
-const METHOD: Record<string, string> = { QR: "QR", PIN: "PIN", Manual: "Uygulama" };
-
 // Puantaj (yönetici görünümü). Listede şubenin seçilen aydaki kayıtları. Giriş/Çıkış butonu
 // GİRİŞ YAPAN KULLANICIYI (token, meId) damgalar — backend clock-in token-user'dır.
 // Personel şubedeki dönen QR'ı (20 sn'de bir değişir) telefonuyla okutarak giriş-çıkış yapar;
-// "QR kodunu göster" bu ekranı açar. Ayarlarda "yalnız QR" açıksa panel düğmeleri kapanır.
+// "QR kodunu göster" bu ekranı açar. Ayarlarda "yalnız QR" açıksa panel düğmeleri kapanır; kodu
+// okutamayanın girişi "Onay bekleyenler" kartına düşer, hiç giremeyeni yönetici "Kayıt ekle" ile yazar.
 // Ücret: tolerans içindeki gecikme kesilmez; toleransı aşan ama haberin olan gecikmeyi
 // satırdan onaylayıp kesintiyi kaldırırsın (gerçek saatler değişmez).
 export default function TimeClockBoard({
@@ -52,6 +56,8 @@ export default function TimeClockBoard({
   branchName,
   meId,
   decidableIds,
+  addable,
+  isOwner,
   settings,
   month,
   isCurrent,
@@ -65,6 +71,8 @@ export default function TimeClockBoard({
   branchName: string;
   meId: string;
   decidableIds: string[]; // kaydını onaylayıp düzeltebildiğim kişiler
+  addable: { id: string; fullName: string }[] | null; // elle kayıt ekleyebildiğim kişiler; null: puantaj düzeltme yetkim yok
+  isOwner: boolean;
   settings: OvertimeSettingsDto;
 }) {
   const router = useRouter();
@@ -72,6 +80,8 @@ export default function TimeClockBoard({
   const [qrOpen, setQrOpen] = useState(openQr);
   const [scanning, setScanning] = useState(false);
   const [correcting, setCorrecting] = useState<TimeClockDto | null>(null);
+  const [adding, setAdding] = useState(false);
+  const [noCode, setNoCode] = useState(false);
   const [approvingId, setApprovingId] = useState<string | null>(null);
   const [loading, setLoading] = useState<"in" | "out" | "scan" | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -85,16 +95,20 @@ export default function TimeClockBoard({
     const day = c.checkInTime.slice(0, 10);
     if (p === "today") return day === today;
     if (p === "week") return day >= monday && day <= today;
-    // Çıkışı unutulmuş eski kayıt düzeltilene kadar içinde bulunulan ayda da görünür.
-    return day.slice(0, 7) === month || (isCurrent && c.checkOutTime === null);
+    // Çıkışı unutulmuş ya da karar bekleyen eski kayıt sonuçlanana kadar içinde bulunulan ayda da görünür.
+    return day.slice(0, 7) === month || (isCurrent && !c.rejected && (c.checkOutTime === null || isPendingClock(c)));
   };
   const visible = clocks.filter((c) => inPeriod(c, period));
-  const totalMinutes = visible.reduce((sum, c) => sum + (c.workedMinutes ?? 0), 0);
-  const insideCount = visible.filter((c) => c.checkOutTime === null).length;
-  const lateCount = visible.filter((c) => c.isLate).length;
+  // Reddedilen giriş listede durur, hiçbir sayıya girmez.
+  const counted = visible.filter((c) => !c.rejected);
+  const totalMinutes = counted.reduce((sum, c) => sum + (c.workedMinutes ?? 0), 0);
+  const insideCount = counted.filter((c) => c.checkOutTime === null).length;
+  const lateCount = counted.filter((c) => c.isLate).length;
+  // Karar bekleyenler dönem süzgecinden bağımsız durur.
+  const requests = clocks.filter((c) => isPendingClock(c) && decidableIds.includes(c.userId));
 
   // Giriş yapan kullanıcının açık kaydı (token user = meId).
-  const myOpenRecord = clocks.find((c) => c.userId === meId && c.checkOutTime === null);
+  const myOpenRecord = clocks.find((c) => c.userId === meId && c.checkOutTime === null && !c.rejected);
 
   async function handleClockIn() {
     setError(null);
@@ -154,11 +168,14 @@ export default function TimeClockBoard({
   }
 
   function row(clock: TimeClockDto) {
-    const fixable = decidableIds.includes(clock.userId);
+    const fixable = decidableIds.includes(clock.userId) && !clock.rejected;
     const busy = approvingId === clock.id;
     const day = formatDayShort(clock.checkInTime);
-    const hours = `${formatTime(clock.checkInTime)} – ${clock.checkOutTime ? formatTime(clock.checkOutTime) : "…"}`;
-    const method = METHOD[clock.method] ?? clock.method;
+    const hours = clock.rejected && !clock.checkOutTime
+      ? formatTime(clock.checkInTime)
+      : `${formatTime(clock.checkInTime)} – ${clock.checkOutTime ? formatTime(clock.checkOutTime) : "…"}`;
+    const hoursStyle = clock.rejected ? "whitespace-nowrap text-muted line-through" : "whitespace-nowrap";
+    const method = clockSource(clock);
     const paid = clock.paidMinutes != null ? formatDuration(clock.paidMinutes) : "—";
     const paidDiffers =
       clock.paidMinutes != null && clock.workedMinutes != null && Math.round(clock.paidMinutes) !== Math.round(clock.workedMinutes);
@@ -172,9 +189,10 @@ export default function TimeClockBoard({
     const needEarly = planned && !clock.earlyLeaveApproved && earlyMin > settings.earlyLeaveGraceMinutes;
     const approved = planned && (clock.lateApproved || clock.earlyLeaveApproved);
 
-    const badges = [
-      !clock.checkOutTime && <Badge key="in" tone="warning" dot>İçeride</Badge>,
-      clock.corrected && <Badge key="fix" tone="info">Düzeltildi</Badge>,
+    const badges = clock.rejected ? [<Badge key="no" tone="danger">Reddedildi</Badge>] : [
+      isPendingClock(clock) && <Badge key="wait" tone="warning">Onay bekliyor</Badge>,
+      !clock.checkOutTime && <Badge key="in" tone="success" dot>İçeride</Badge>,
+      clock.corrected && (clock.method !== "Added" || clock.originalCheckInTime) && <Badge key="fix" tone="info">Düzeltildi</Badge>,
       clock.isLate && <Badge key="late" tone="danger">Geç kaldı</Badge>,
       clock.lateApproved && <Badge key="late-ok" tone="success">Geç giriş onaylı</Badge>,
       clock.earlyLeaveApproved && <Badge key="early-ok" tone="success">Erken çıkış onaylı</Badge>,
@@ -204,7 +222,12 @@ export default function TimeClockBoard({
         <Pencil />
       </IconButton>
     );
-    const original = clock.corrected && (
+    const added = clock.method === "Added" && !clock.originalCheckInTime;
+    const original = clock.rejected ? (
+      <p className="text-xs text-muted">Neden: {clock.rejectNote}</p>
+    ) : added ? (
+      <p className="text-xs text-muted"><span className="xl:hidden">{method}: </span><span className="max-xl:hidden">Neden: </span>{clock.correctionNote}</p>
+    ) : clock.corrected && (
       <p className="text-xs text-muted">
         Orijinal {formatTime(clock.originalCheckInTime ?? clock.checkInTime)} –{" "}
         {clock.originalCheckOutTime ? formatTime(clock.originalCheckOutTime) : "…"}
@@ -222,14 +245,14 @@ export default function TimeClockBoard({
       <TR key={clock.id}>
         <TD className="max-xl:align-top max-sm:pr-2!">
           <div className="flex items-center gap-2.5 max-xl:items-start">
-            <Avatar name={clock.userFullName} size="sm" className="max-sm:hidden" />
+            <Avatar name={clock.userFullName} size="sm" />
             <div className="min-w-0">
               <p className="font-medium text-ink">{clock.userFullName}</p>
               <div className="mt-0.5 space-y-1.5 xl:hidden">
                 <p className="text-[13px] tabular-nums text-muted">
-                  {day}, <span className="whitespace-nowrap">{hours}</span>
-                  {method && <>, {method}</>}
+                  {day}, <span className={hoursStyle}>{hours}</span>
                 </p>
+                {method && !added && <p className="text-xs text-muted">{method}</p>}
                 {status}
                 {original}
               </div>
@@ -237,8 +260,8 @@ export default function TimeClockBoard({
           </div>
         </TD>
         <TD className="whitespace-nowrap text-muted max-xl:hidden">{day}</TD>
-        <TD className="whitespace-nowrap tabular-nums max-xl:hidden">
-          {hours}
+        <TD className="tabular-nums max-xl:hidden">
+          <span className={hoursStyle}>{hours}</span>
           {method && <span className="block text-xs text-muted">{method}</span>}
         </TD>
         <TD align="right" className="whitespace-nowrap text-ink-soft max-xl:align-top max-xl:pl-0!">
@@ -273,17 +296,21 @@ export default function TimeClockBoard({
         description={settings.requireQrClock ? "Ekibin giriş-çıkış kayıtları. Giriş ve çıkış yalnızca şubedeki QR ile yapılır." : "Ekibin giriş-çıkış kayıtları. Giriş ve Çıkış düğmeleri kendi mesaini kaydeder."}
         actions={
           <>
-            <Button type="button" variant="secondary" leftIcon={<QrCode />} onClick={() => setQrOpen(true)}>
+            <Button type="button" variant="secondary" className="max-sm:hidden!" leftIcon={<QrCode />} onClick={() => setQrOpen(true)}>
               QR kodunu göster
             </Button>
             {settings.requireQrClock ? (
               // Yöneticinin kendi girişi: telefonla okutulur, bilgisayarda işe yaramaz.
-              <Button type="button" className="lg:hidden!" leftIcon={<ScanQrCode />} onClick={() => setScanning(true)} loading={loading === "scan"}>
-                QR okut
-              </Button>
+              <>
+                <Button type="button" className="lg:hidden!" leftIcon={<ScanQrCode />} onClick={() => setScanning(true)} loading={loading === "scan"}>
+                  QR okut
+                </Button>
+                <Button type="button" variant="ghost" className="max-lg:-ml-3.5 max-sm:hidden!" onClick={() => setNoCode(true)}>
+                  Kodu okutamıyorum
+                </Button>
+              </>
             ) : (
-              // Telefonda ilk satırda yan yana dururlar.
-              <div className="flex gap-2 max-sm:order-first max-sm:w-full max-sm:*:flex-1">
+              <div data-fill="" className="flex gap-2 max-sm:min-w-0 max-sm:flex-1 max-sm:*:flex-1">
                 <Button
                   type="button"
                   variant="success"
@@ -306,6 +333,16 @@ export default function TimeClockBoard({
                 </Button>
               </div>
             )}
+            <div className="sm:hidden">
+              <ActionMenu
+                label="Puantaj işlemleri"
+                items={[
+                  { label: "QR kodunu göster", icon: <QrCode />, onSelect: () => setQrOpen(true) },
+                  ...(addable && addable.length > 0 ? [{ label: "Kayıt ekle", icon: <Plus />, onSelect: () => setAdding(true) }] : []),
+                  ...(settings.requireQrClock ? [{ label: "Kodu okutamıyorum", icon: <CircleHelp />, onSelect: () => setNoCode(true) }] : []),
+                ]}
+              />
+            </div>
           </>
         }
       >
@@ -334,8 +371,13 @@ export default function TimeClockBoard({
                   ["week", "Bu hafta"],
                   ["month", "Bu ay"],
                 ] as const
-              ).map(([value, label]) => ({ value, label, count: clocks.filter((c) => inPeriod(c, value)).length }))}
+              ).map(([value, label]) => ({ value, label, count: clocks.filter((c) => !c.rejected && inPeriod(c, value)).length }))}
             />
+          )}
+          {addable && addable.length > 0 && (
+            <Button type="button" variant="secondary" className="max-sm:hidden! sm:ml-auto" leftIcon={<Plus />} onClick={() => setAdding(true)}>
+              Kayıt ekle
+            </Button>
           )}
         </div>
       </PageHeader>
@@ -346,6 +388,8 @@ export default function TimeClockBoard({
             {error}
           </Alert>
         )}
+
+        <ClockRequests requests={requests} onCorrect={setCorrecting} />
 
         {clocks.length === 0 ? (
           <EmptyState
@@ -371,7 +415,7 @@ export default function TimeClockBoard({
           />
         ) : (
           <Card className="overflow-hidden">
-            <p className="flex flex-wrap gap-x-6 gap-y-1 border-b border-line px-5 py-3.5 text-[13px] text-muted">
+            <p className="grid grid-cols-[auto_auto_auto] justify-between gap-x-6 border-b border-line px-5 py-3.5 text-[13px] text-muted max-sm:[&_strong]:block max-sm:[&_strong]:text-lg max-sm:[&_strong]:leading-6 sm:flex sm:justify-start">
               <span>
                 Toplam süre <strong className="font-semibold tabular-nums text-ink">{formatDuration(totalMinutes)}</strong>
               </span>
@@ -401,8 +445,10 @@ export default function TimeClockBoard({
         )}
       </div>
       {correcting && <CorrectTimeClockModal clock={correcting} onClose={() => setCorrecting(null)} />}
+      {adding && addable && <AddTimeClockModal branchId={branchId} people={addable} today={today} onClose={() => setAdding(false)} />}
+      {noCode && <NoCodeModal branchId={branchId} leaving={!!myOpenRecord} needsApproval={!isOwner} onClose={() => setNoCode(false)} />}
       {scanning && <ClockScanner onScan={handleScan} onClose={() => setScanning(false)} />}
-      {qrOpen && <ClockQrModal branchId={branchId} branchName={branchName} onClose={() => { setQrOpen(false); if (openQr) router.replace("/timeclock"); }} />}
+      {qrOpen && <ClockQrModal branchId={branchId} branchName={branchName} canSetUp={addable !== null} onClose={() => { setQrOpen(false); if (openQr) router.replace("/timeclock"); }} />}
     </>
   );
 }

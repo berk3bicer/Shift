@@ -465,6 +465,50 @@ namespace Shift.Infrastructure.Migrations
                     b.ToTable("ChecklistRunItem", (string)null);
                 });
 
+            modelBuilder.Entity("Shift.Domain.Entities.ClockScreen", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("BranchId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("CreatedByUserId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime?>("LastSeenAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(60)
+                        .HasColumnType("character varying(60)");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("TokenHash")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("BranchId");
+
+                    b.HasIndex("TokenHash")
+                        .IsUnique();
+
+                    b.ToTable("ClockScreens");
+                });
+
             modelBuilder.Entity("Shift.Domain.Entities.ConsentRecord", b =>
                 {
                     b.Property<Guid>("Id")
@@ -1956,11 +2000,26 @@ namespace Shift.Infrastructure.Migrations
                     b.Property<Guid>("BranchId")
                         .HasColumnType("uuid");
 
+                    b.Property<bool>("CheckInPending")
+                        .HasColumnType("boolean");
+
                     b.Property<DateTime>("CheckInTime")
                         .HasColumnType("timestamp with time zone");
 
+                    b.Property<Guid?>("CheckOutCodeUserId")
+                        .HasColumnType("uuid");
+
+                    b.Property<int?>("CheckOutMethod")
+                        .HasColumnType("integer");
+
+                    b.Property<bool>("CheckOutPending")
+                        .HasColumnType("boolean");
+
                     b.Property<DateTime?>("CheckOutTime")
                         .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("CodeUserId")
+                        .HasColumnType("uuid");
 
                     b.Property<DateTime?>("CorrectedAt")
                         .HasColumnType("timestamp with time zone");
@@ -1992,6 +2051,20 @@ namespace Shift.Infrastructure.Migrations
                     b.Property<DateTime?>("OriginalCheckOutTime")
                         .HasColumnType("timestamp with time zone");
 
+                    b.Property<string>("RejectNote")
+                        .HasMaxLength(300)
+                        .HasColumnType("character varying(300)");
+
+                    b.Property<DateTime?>("RejectedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("RejectedByUserId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("RequestNote")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
                     b.Property<Guid?>("ShiftId")
                         .HasColumnType("uuid");
 
@@ -2012,7 +2085,7 @@ namespace Shift.Infrastructure.Migrations
 
                     b.HasIndex(new[] { "UserId" }, "IX_TimeClocks_OneOpenPerUser")
                         .IsUnique()
-                        .HasFilter("\"CheckOutTime\" IS NULL");
+                        .HasFilter("\"CheckOutTime\" IS NULL AND \"RejectedAt\" IS NULL");
 
                     b.ToTable("TimeClocks");
                 });
@@ -2525,6 +2598,17 @@ namespace Shift.Infrastructure.Migrations
                     b.Navigation("CheckedByUser");
 
                     b.Navigation("ChecklistRun");
+                });
+
+            modelBuilder.Entity("Shift.Domain.Entities.ClockScreen", b =>
+                {
+                    b.HasOne("Shift.Domain.Entities.Branch", "Branch")
+                        .WithMany()
+                        .HasForeignKey("BranchId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Branch");
                 });
 
             modelBuilder.Entity("Shift.Domain.Entities.ConsentRecord", b =>

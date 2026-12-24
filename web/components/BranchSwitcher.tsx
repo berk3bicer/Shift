@@ -12,15 +12,18 @@ function rememberBranch(id: string) {
   document.cookie = `${BRANCH_COOKIE}=${id}; path=/; max-age=31536000`;
 }
 
-// Şube seçici — kenar menünün tepesindeki "çalışma alanı" kartı. Seçimi cookie'ye
+// Şube seçici: kenar menünün tepesindeki "çalışma alanı" kartı, telefonda üst şeritteki ad. Seçimi cookie'ye
 // yazar (1 yıl) + sayfayı yeniler → tüm server component'ler yeni şubeyle render olur.
 // Tek şube varsa etkileşimsiz kart (ok yok).
 export default function BranchSwitcher({
   branches,
   currentId,
+  compact = false,
 }: {
   branches: BranchDto[];
   currentId: string;
+  /** Telefondaki üst şerit: çerçevesiz, yalnız şubenin adı. */
+  compact?: boolean;
 }) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
@@ -59,12 +62,14 @@ export default function BranchSwitcher({
     router.refresh();
   }
 
-  const face = (
+  const face = compact ? (
+    <span className="min-w-0 truncate text-[15px] font-semibold text-ink">{current?.name ?? "—"}</span>
+  ) : (
     <>
       <span className="flex size-8 shrink-0 items-center justify-center rounded-md bg-accent-soft text-accent-ink">
         <Store aria-hidden="true" className="size-4" strokeWidth={1.85} />
       </span>
-      <span className="min-w-0 flex-1 text-left leading-tight">
+      <span className="min-w-0 flex-1 text-left leading-tight rail:hidden">
         <span className="block text-[11px] font-medium text-muted">Şube</span>
         <span className="block truncate text-sm font-semibold text-ink">{current?.name ?? "—"}</span>
       </span>
@@ -85,9 +90,11 @@ export default function BranchSwitcher({
     items[next]?.focus();
   }
 
-  const box = "flex w-full items-center gap-2.5 rounded-lg border border-line bg-surface px-2 py-1.5 shadow-xs";
+  const box = compact
+    ? "flex h-10 max-w-full items-center gap-1 rounded-lg px-1.5"
+    : "flex w-full items-center gap-2.5 rounded-lg border border-line bg-surface px-2 py-1.5 shadow-xs rail:justify-center rail:px-0";
 
-  if (!multiple) return <div className={box}>{face}</div>;
+  if (!multiple) return <div title={current?.name} className={box}>{face}</div>;
 
   return (
     <div ref={rootRef} className="relative">
@@ -97,11 +104,12 @@ export default function BranchSwitcher({
         onClick={() => setOpen((o) => !o)}
         aria-haspopup="listbox"
         aria-expanded={open}
-        aria-label={`Şube: ${current?.name ?? ""} — değiştir`}
-        className={cn(box, "transition-colors hover:border-line-strong")}
+        aria-label={`Şube: ${current?.name ?? ""}, değiştir`}
+        title={current?.name}
+        className={cn(box, "transition-colors", compact ? "active:bg-ink/[0.05]" : "hover:border-line-strong")}
       >
         {face}
-        <ChevronsUpDown aria-hidden="true" className="size-4 shrink-0 text-faint" />
+        <ChevronsUpDown aria-hidden="true" className="size-4 shrink-0 text-faint rail:hidden" />
       </button>
       {open && (
         <ul
@@ -109,7 +117,7 @@ export default function BranchSwitcher({
           role="listbox"
           aria-label="Şubeler"
           onKeyDown={onListKey}
-          className="absolute inset-x-0 top-full z-50 mt-1.5 animate-pop-in rounded-lg border border-line bg-surface p-1 shadow-float"
+          className="absolute inset-x-0 top-full z-50 mt-1.5 min-w-56 animate-pop-in rounded-lg border border-line bg-surface p-1 shadow-float"
         >
           {branches.map((b) => {
             const selected = b.id === current?.id;
@@ -121,7 +129,7 @@ export default function BranchSwitcher({
                   aria-selected={selected}
                   onClick={() => choose(b.id)}
                   className={cn(
-                    "flex w-full items-center justify-between gap-2 rounded-md px-2.5 py-2 text-left text-sm transition-colors hover:bg-subtle",
+                    "flex w-full items-center justify-between gap-2 rounded-md px-2.5 py-2 text-left touch:min-h-11 text-sm transition-colors hover:bg-subtle",
                     selected ? "font-medium text-ink" : "text-ink-soft",
                   )}
                 >

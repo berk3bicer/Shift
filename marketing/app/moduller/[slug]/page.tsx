@@ -10,7 +10,7 @@ import Scene from "@/components/openings/Scene";
 import NextUp from "@/components/openings/NextUp";
 import CtaBand from "@/components/CtaBand";
 import {
-  DocumentsScreen, HygieneScreen, PanelFrame, PayrollScreen, PoolScreen, PulseScreen, ReportsScreen, ScheduleScreen, TrainingScreen,
+  DocumentsScreen, HygieneScreen, PanelFrame, PayrollScreen, PoolScreen, PulseScreen, ReportsScreen, ScheduleScreen, TimeclockScreen, TrainingScreen,
   type NavLabel,
 } from "@/components/product";
 import ModuleIcon from "@/components/ModuleIcon";
@@ -64,6 +64,7 @@ function Visual({ visual }: { visual: ModulePage["visual"] }) {
       return (
         <div className="space-y-4">
           <ClockFlow />
+          <Desk active="Puantaj"><TimeclockScreen requests /></Desk>
           <Desk active="Bordro"><PayrollScreen /></Desk>
         </div>
       );

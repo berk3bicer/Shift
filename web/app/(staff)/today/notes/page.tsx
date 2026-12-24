@@ -32,6 +32,7 @@ export default async function StaffNotesPage() {
   return (
     <div>
       <PageHeader
+        keepDescription
         title="Vardiya defteri"
         description={
           me.branches.length > 1 && branch

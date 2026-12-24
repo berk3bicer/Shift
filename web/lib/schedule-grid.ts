@@ -27,6 +27,29 @@ export interface ScheduleGrid {
 
 export const NO_POSITION = "gorevsiz";
 
+/** Tabloda satır alabilecek kişi. Yönetici de personel de aynı yerleştirmeyi kullanır. */
+export interface GridPerson {
+  id: string;
+  fullName: string;
+  positionId: string | null;
+  /** Bu şubenin ekibi: vardiyası olmasa da satırı çıkar. */
+  resident: boolean;
+}
+
+/** Yöneticinin ekip listesinden satır alacaklar (personele giden liste sunucuda aynı kuralla süzülür: TeamScheduleQuery). */
+export function gridPeople(staff: StaffDto[], branchId: string): GridPerson[] {
+  return staff.map((m) => ({
+    id: m.id,
+    fullName: m.fullName,
+    positionId: m.positionId,
+    resident:
+      !m.allBranches && !m.roles.includes(RoleType.Trainer) && // gezici: yalnız vardiyası olan şubede satırı çıkar
+      !hasLeft(m) && (m.branchIds.length === 0 || m.branchIds.includes(branchId)) &&
+      // Görevi seçilmemiş personel unutulmasın; görevi olmayan sahip ve yönetici vardiya almaz.
+      (m.positionId !== null || m.roles.includes(RoleType.Staff)),
+  }));
+}
+
 const byName = (a: { name: string }, b: { name: string }) => a.name.localeCompare(b.name, "tr");
 
 /**
@@ -34,13 +57,13 @@ const byName = (a: { name: string }, b: { name: string }) => a.name.localeCompar
  * (ayrılmış ya da başka şubeden gelmiş olsa da vardiyası görünür kalır).
  * Kişi kendi görevinin altında durur; başka görevde çalıştığı günü kartın rengi ve notu anlatır.
  */
-export function buildScheduleGrid({ shifts, staff, positions, days, branchId, hours }: {
+export function buildScheduleGrid({ shifts, people, positions, days, hours }: {
   shifts: ShiftDto[];
-  staff: StaffDto[];
-  positions: PositionDto[];
+  people: GridPerson[];
+  positions: Pick<PositionDto, "id" | "name" | "colorCode">[];
   days: string[];
-  branchId: string;
-  hours: Map<string, number>;
+  /** Vardiya başına ücrete esas saat; verilmezse satır toplamı 0 kalır. */
+  hours?: Map<string, number>;
 }): ScheduleGrid {
   const perDay = <T,>(make: () => T) => Object.fromEntries(days.map((d) => [d, make()])) as Record<string, T>;
   const open = perDay<ShiftDto[]>(() => []);
@@ -61,16 +84,11 @@ export function buildScheduleGrid({ shifts, staff, positions, days, branchId, ho
   };
 
   for (const p of positions) groupOf(p.id, p.name, p.colorCode); // sıra görev listesinin sırası
-  const members = new Map(staff.map((m) => [m.id, m]));
-  const homeOf = (m: StaffDto | undefined) => (m?.positionId ? groups.get(m.positionId) : undefined);
+  const members = new Map(people.map((m) => [m.id, m]));
+  const homeOf = (m: GridPerson | undefined) => (m?.positionId ? groups.get(m.positionId) : undefined);
 
-  for (const m of staff) {
-    if (m.allBranches || m.roles.includes(RoleType.Trainer)) continue; // gezici: yalnız vardiyası olan şubede satırı çıkar
-    if (hasLeft(m) || (m.branchIds.length > 0 && !m.branchIds.includes(branchId))) continue;
-    const home = homeOf(m);
-    if (home) rowOf(m.id, m.fullName, home);
-    // Görevi seçilmemiş personel unutulmasın; görevi olmayan sahip ve yönetici vardiya almaz.
-    else if (m.roles.includes(RoleType.Staff)) rowOf(m.id, m.fullName, groupOf(NO_POSITION, "Görevi seçilmemiş", null));
+  for (const m of people) {
+    if (m.resident) rowOf(m.id, m.fullName, homeOf(m) ?? groupOf(NO_POSITION, "Görevi seçilmemiş", null));
   }
 
   for (const s of [...shifts].sort((a, b) => a.startTime.localeCompare(b.startTime))) {
@@ -83,7 +101,7 @@ export function buildScheduleGrid({ shifts, staff, positions, days, branchId, ho
     const member = members.get(s.userId);
     const row = rowOf(s.userId, member?.fullName ?? s.userFullName ?? "İsimsiz", homeOf(member) ?? groupOf(s.positionId, s.positionName, s.positionColor));
     row.byDay[day].push(s);
-    row.hours += hours.get(s.id) ?? 0;
+    row.hours += hours?.get(s.id) ?? 0;
   }
 
   const seen = [...groups.values()].filter((g) => g.rows.length > 0);

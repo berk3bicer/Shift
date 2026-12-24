@@ -1,7 +1,7 @@
 import "server-only";
 import { getToken } from "./session";
 import { API_BASE_URL } from "./backend";
-import type { AvailabilityDto, PendingAvailabilityDto, BranchDto, MeResponse, PositionDto, RoleDto, ProblemDetails, ScheduleIssueDto, ScheduleTemplateDto, SetupGuideDto, OpenCoverDto, MyCoverOfferDto, LaborCheckSettingsDto, ShiftDto, StaffDto, TaskItemDto, TimeOffRequestDto, TimeClockDto, OvertimeSettingsDto, OvertimeSummaryDto, OvertimeRecordDto, ChecklistDto, ChecklistRunDto, ChecklistRunSummaryDto, LogbookDto, MyChecklistDto, ShiftNoteDto, NoteSubjectDto, DaySummaryDto, AnnouncementDto, NotificationDto, ShiftPoolItemDto, MyPoolOfferDto, PendingShiftSwapDto, ShiftPoolSettingsDto, ShiftTradeDto, SubscriptionDto, TradeColleagueDto, MyPulseDto, PulseWeekDto, PulseSettingsDto, ThanksDto, TrainingBoardDto, MyTrainingDto, SkillGapDto, DocumentBoardDto, DocumentStateDto, ScheduleDocumentDto, TipBoardDto, MyTipDto, MyHoursDto, PayVisibilityDto } from "./types";
+import type { AvailabilityDto, PendingAvailabilityDto, BranchDto, ClockScreenDto, MeResponse, PositionDto, RoleDto, ProblemDetails, ScheduleIssueDto, ScheduleTemplateDto, SetupGuideDto, OpenCoverDto, MyCoverOfferDto, LaborCheckSettingsDto, ShiftDto, StaffDto, TaskItemDto, TeamScheduleDto, TimeOffRequestDto, TimeClockDto, OvertimeSettingsDto, OvertimeSummaryDto, OvertimeRecordDto, ChecklistDto, ChecklistRunDto, ChecklistRunSummaryDto, LogbookDto, MyChecklistDto, ShiftNoteDto, NoteSubjectDto, DaySummaryDto, AnnouncementDto, NotificationDto, ShiftPoolItemDto, MyPoolOfferDto, PendingShiftSwapDto, ShiftPoolSettingsDto, ShiftTradeDto, SubscriptionDto, TradeColleagueDto, MyPulseDto, PulseWeekDto, PulseSettingsDto, ThanksDto, TrainingBoardDto, MyTrainingDto, SkillGapDto, DocumentBoardDto, DocumentStateDto, ScheduleDocumentDto, TipBoardDto, MyTipDto, MyHoursDto, PayVisibilityDto } from "./types";
 
 // SUNUCU tarafı API istemcisi. Server component / route handler buradan .NET'i DOĞRUDAN
 // çağırır (server-to-server → CORS YOK; backend'e dokunmadan). Token httpOnly cookie'den.
@@ -51,6 +51,8 @@ export const getMe = () => apiFetch<MeResponse>("/api/auth/me");
 export const getSubscription = () => apiFetch<SubscriptionDto>("/api/subscription");
 
 export const getBranches = () => apiFetch<BranchDto[]>("/api/branches");
+
+export const getClockScreens = (branchId: string) => apiFetch<ClockScreenDto[]>(`/api/clock-screens?branchId=${encodeURIComponent(branchId)}`);
 
 export const getStaff = () => apiFetch<StaffDto[]>("/api/staff");
 
@@ -147,6 +149,12 @@ export const getMyShifts = (rangeStartIso: string, rangeEndIso: string) => {
   return apiFetch<ShiftDto[]>(`/api/shifts/mine?${qs.toString()}`);
 };
 
+// Personelin çalıştığı şubenin yayınlanmış haftası, ekibin tamamı.
+export const getTeamSchedule = (branchId: string, rangeStartIso: string, rangeEndIso: string) => {
+  const qs = new URLSearchParams({ branchId, rangeStart: rangeStartIso, rangeEnd: rangeEndIso });
+  return apiFetch<TeamScheduleDto>(`/api/shifts/team?${qs.toString()}`);
+};
+
 // Staff'a atanmış görevler — GET /api/tasks/mine. status opsiyonel (0/1/2).
 export const getMyTasks = (status?: number) => {
   const qs = status !== undefined ? `?status=${status}` : "";
@@ -166,7 +174,7 @@ export const getShiftPool = () => apiFetch<ShiftPoolItemDto[]>(`/api/shift-pool`
 
 // Staff'ın kendi puantaj kayıtları — GET /api/timeclocks/mine (açık kayıt + geçmiş).
 export const getClockRule = () => apiFetch<{ requireQr: boolean }>("/api/timeclocks/rule");
-// withOpen: aralıktan önce açılıp çıkışı unutulmuş kayıt da gelir.
+// withOpen: aralıktan önce açılıp çıkışı unutulmuş ya da karar bekleyen kayıt da gelir.
 const clockRange = (from: string, to: string, withOpen: boolean) =>
   `from=${from}T00:00:00Z&to=${to}T23:59:59Z${withOpen ? "&withOpen=true" : ""}`;
 export const getMyTimeClocks = (from: string, to: string, withOpen = false) =>
@@ -193,8 +201,11 @@ export const getDecidedTimeOff = (from: string, to: string) =>
 // Staff'ın kendi izin geçmişi — /mine (her yetkili çağırabilir, token'dan userId).
 export const getMyTimeOffRequests = () => apiFetch<TimeOffRequestDto[]>("/api/timeoffrequests/mine");
 
+// Puantaj ekranı: reddedilen girişler de gelir (saatlere sayılmaz).
 export const getTimeClocks = (branchId: string, from: string, to: string, withOpen = false) =>
-  apiFetch<TimeClockDto[]>(`/api/timeclocks?branchId=${branchId}&${clockRange(from, to, withOpen)}`);
+  apiFetch<TimeClockDto[]>(`/api/timeclocks?branchId=${branchId}&${clockRange(from, to, withOpen)}&withRejected=true`);
+// Kod okutulmadan yapılmış, karar bekleyen giriş-çıkışlar (tarihten bağımsız).
+export const getClockRequests = (branchId: string) => apiFetch<TimeClockDto[]>(`/api/timeclocks?branchId=${branchId}&pending=true`);
 
 export const getOvertimeSettings = () => apiFetch<OvertimeSettingsDto>("/api/overtime-settings");
 

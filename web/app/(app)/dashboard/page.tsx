@@ -1,6 +1,6 @@
 import { Building2 } from "lucide-react";
 import { EmptyState } from "@/components/ui";
-import { getBranches, getMe, getShifts, getTimeOffRequests, getOpenNotes, getShiftNotes, getStaff, getPositions, getPendingAvailabilities, getPendingShiftSwaps, getPendingShiftTrades, getOpenCovers, getChecklistRuns, getPublishReminder, getPulseWeek, getSetupGuide, getDaySummary, getTasks, getApprovedTimeOff, getDocumentBoard } from "@/lib/api-server";
+import { getBranches, getMe, getShifts, getTimeOffRequests, getOpenNotes, getShiftNotes, getStaff, getPositions, getPendingAvailabilities, getPendingShiftSwaps, getPendingShiftTrades, getOpenCovers, getChecklistRuns, getPublishReminder, getPulseWeek, getSetupGuide, getDaySummary, getTasks, getApprovedTimeOff, getClockRequests, getDocumentBoard } from "@/lib/api-server";
 import { selectBranch } from "@/lib/branch";
 import { addDaysIso, mondayOf, nowWallClock, rangeForWeek, todayIso } from "@/lib/date";
 import { Permission } from "@/lib/permissions";
@@ -53,7 +53,7 @@ export default async function DashboardPage() {
   })().catch(() => null);
 
   // Paralel Veri Çekimi
-  const [weekShifts, shifts, timeOffs, notes, staff, positions, poolRequests, tradeRequests, availabilityRequests, unpublishedWeek, covers, checklistRuns, openNotes, pulse, guide, summary, tasks, approved, documents] = await Promise.all([
+  const [weekShifts, shifts, timeOffs, notes, staff, positions, poolRequests, tradeRequests, availabilityRequests, unpublishedWeek, covers, checklistRuns, openNotes, pulse, guide, summary, tasks, approved, documents, clockRequests] = await Promise.all([
     getShifts(branch.id, week.startIso, week.endIso),
     getShifts(branch.id, startOfDay, endOfTomorrow),
     leave ? getTimeOffRequests() : [],
@@ -73,6 +73,7 @@ export default async function DashboardPage() {
     can(me, Permission.Tasks) ? getTasks(branch.id).catch(() => []) : [],
     leave ? getApprovedTimeOff(today, addDaysIso(today, 6)).catch(() => []) : [],
     isOwner(me.roles) ? getDocumentBoard(branch.id).catch(() => null) : null,
+    can(me, Permission.ClockFix) ? getClockRequests(branch.id).catch(() => []) : [],
   ]);
 
   // Sadece bekleyen (status === 0) izinleri filtrele
@@ -92,6 +93,7 @@ export default async function DashboardPage() {
       covers={covers}
       noShows={summary?.notClockedIn ?? []}
       noClockOut={summary?.notClockedOut ?? []}
+      clockRequests={clockRequests.filter((c) => staff.some((s) => s.id === c.userId && s.canDecide)).map((c) => c.userFullName ?? "")}
       documents={documents?.people.flatMap((p) => p.documents
         .filter((d) => d.state === DocumentState.Expired || d.state === DocumentState.Expiring)
         .map((d) => `${p.name}: ${documents.types.find((t) => t.id === d.typeId)?.name ?? "belge"}`)) ?? []}

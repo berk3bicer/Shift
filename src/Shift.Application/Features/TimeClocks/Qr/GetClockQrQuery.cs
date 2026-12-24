@@ -4,24 +4,16 @@ using Shift.Application.Common.Interfaces;
 
 namespace Shift.Application.Features.TimeClocks.Qr;
 
-// Şubenin şu anki dönen kodu (yönetici ekranı yeniler).
+// Şubenin şu anki dönen kodu, panelden açılmış hâli. Açan kişi kodun içinde imzalı durur.
 public record GetClockQrQuery(Guid BranchId) : IRequest<ClockQrToken>;
 
-public class GetClockQrHandler : IRequestHandler<GetClockQrQuery, ClockQrToken>
+public class GetClockQrHandler(IShiftDbContext db, IClockQrService qr, ICurrentUserProvider currentUser)
+    : IRequestHandler<GetClockQrQuery, ClockQrToken>
 {
-    private readonly IShiftDbContext _db;
-    private readonly IClockQrService _qr;
-
-    public GetClockQrHandler(IShiftDbContext db, IClockQrService qr)
-    {
-        _db = db;
-        _qr = qr;
-    }
-
     public async Task<ClockQrToken> Handle(GetClockQrQuery request, CancellationToken ct)
     {
-        if (!await _db.Branches.AnyAsync(b => b.Id == request.BranchId, ct))
+        if (!await db.Branches.AnyAsync(b => b.Id == request.BranchId, ct))
             throw new InvalidOperationException("Şube bulunamadı.");
-        return _qr.Issue(request.BranchId);
+        return qr.Issue(request.BranchId, currentUser.GetUserId() ?? throw new UnauthorizedAccessException("Oturum bulunamadı."));
     }
 }

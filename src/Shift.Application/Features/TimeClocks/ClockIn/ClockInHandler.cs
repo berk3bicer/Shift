@@ -45,14 +45,19 @@ public class ClockInHandler : IRequestHandler<ClockInCommand, ClockInResult>
                 "Zaten açık bir giriş kaydın var. Önce çıkış yapmalısın.");
 
         // ── QR / yöntem kuralı ──
-        // QR ile girişte kod geçerli olmalı. QR zorunluysa (ayar) panel düğmesiyle giriş kapalı.
+        // QR ile girişte kod geçerli olmalı. QR zorunluysa (ayar) panel düğmesiyle giriş kapalı;
+        // kodu okutamayan kişi istek gönderir, o giriş onaya düşer.
         var settings = await _db.OvertimeSettings.FirstOrDefaultAsync(ct);
-        if (request.Method == ClockMethod.QR)
+        var method = request.Method;
+        Guid? codeUserId = null;
+        if (method == ClockMethod.QR)
         {
-            if (!_qr.Validate(request.BranchId, request.QrToken))
-                throw new InvalidOperationException("QR kodunun süresi doldu. Ekrandaki güncel kodu okut.");
+            var code = _qr.Read(request.BranchId, request.QrToken)
+                ?? throw new InvalidOperationException("QR kodunun süresi doldu. Ekrandaki güncel kodu okut.");
+            codeUserId = code.OpenedBy;
+            if (codeUserId is null) method = ClockMethod.Screen;
         }
-        else if (settings?.RequireQrClock == true)
+        else if (method != ClockMethod.Request && settings?.RequireQrClock == true)
         {
             throw new InvalidOperationException("Giriş için şubedeki QR kodu okutmalısın.");
         }
@@ -77,15 +82,24 @@ public class ClockInHandler : IRequestHandler<ClockInCommand, ClockInResult>
             BranchId = request.BranchId,
             CheckInTime = now,
             CheckOutTime = null,
-            Method = request.Method,
+            Method = method,
+            CodeUserId = codeUserId,
+            CheckInPending = method == ClockMethod.Request && await ClockRequests.NeedsApprovalAsync(_db, userId.Value, ct),
             IsLate = isLate,
             ShiftId = todaysShift?.Id
         };
         _db.TimeClocks.Add(timeClock);
 
-        // ── 5) GEÇ GİRİŞTE YÖNETİCİ BİLDİRİMİ ──
-        // Geç gelindiyse şubenin yöneticilerine + sahiplere bildirim.
-        if (isLate)
+        // ── 5) YÖNETİCİ BİLDİRİMİ ──
+        // Kodsuz giriş onay bekler; gecikme de aynı bildirimde yazar. Kodlu girişte yalnız geç gelindiyse.
+        if (timeClock.CheckInPending)
+        {
+            ClockRequests.AddNote(timeClock, request.Note);
+            await ClockRequests.NotifyAsync(_db, timeClock, $"giriş yaptı, saat {now:HH:mm}."
+                + (isLate ? $" {todaysShift!.StartTime:HH:mm} vardiyasına {(int)(now - todaysShift.StartTime).TotalMinutes} dakika geç." : ""),
+                request.Note, ct);
+        }
+        else if (isLate)
         {
             await NotifyManagersAsync(request.BranchId, userId.Value, todaysShift!.StartTime, now, ct);
         }

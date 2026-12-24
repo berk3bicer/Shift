@@ -10,7 +10,7 @@
 //    offline'da cache fallback. Cache-first OLMAZ: URL'leri içerik-hash'li değil,
 //    bayat veri/stil servis eder (F5 bayat-CSS kök nedeni buydu).
 //  - /api/* HİÇ cache'lenmez (auth'lu, taze veri; mutasyon asla cache'lenmemeli).
-const CACHE = "shift-v5";
+const CACHE = "shift-v6";
 // Dev (lib/pwa.ts "?dev=1" ile kaydeder): önbellekleme YOK (bayat CSS/JS sorunu); SW yalnız push için çalışır.
 const DEV = new URL(self.location.href).searchParams.has("dev");
 const OFFLINE_URL = "/offline";
@@ -68,7 +68,7 @@ function fetchAndCache(req) {
 
 // Yalnız yönlendiren adresler: bağlantı yokken gidecekleri ekranın saklanan kopyasına gidilir.
 const ALIASES = {
-  "/": ["/today", "/dashboard"],
+  "/": ["/today", "/dashboard", "/ekran"], // çıkışta sayfalar silindiği için şube ekranında ilk ikisi bulunmaz
   "/kisayol/giris-cikis": ["/today/clock", "/timeclock"],
   "/kisayol/vardiyalar": ["/today/shifts", "/schedule"],
 };

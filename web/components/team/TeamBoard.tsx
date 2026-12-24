@@ -10,7 +10,7 @@ import { positionTone } from "@/lib/position-color";
 import { Permission } from "@/lib/permissions";
 import { can, isOwner } from "@/lib/roles";
 import { teamGroups } from "@/lib/team-groups";
-import { Alert, Avatar, Button, Card, EmptyState, Input, PageHeader, useConfirm } from "@/components/ui";
+import { ActionMenu, Alert, Avatar, Button, Card, EmptyState, Input, PageHeader, useConfirm } from "@/components/ui";
 import BulkInviteModal from "./BulkInviteModal";
 import MemberModal, { type MemberAction } from "./MemberModal";
 import PositionModal from "./PositionModal";
@@ -63,7 +63,7 @@ export default function TeamBoard({
 
   function onInvited(email: string) {
     setModalOpen(false);
-    setFeedback({ type: "success", text: `Davet gönderildi, ${email} adresine e-posta yollandı.` });
+    setFeedback({ type: "success", text: `Davet gönderildi, ${email} adresine e-posta yollandı. Gelmediyse spam klasörüne de baksın.` });
     router.refresh();
   }
 
@@ -76,7 +76,7 @@ export default function TeamBoard({
     setFeedback(
       mailFailed.length > 0
         ? { type: "error", text: `${mailFailed.join(", ")} eklendi ama davet e-postası gitmedi. Kişiye tıklayıp yeniden gönder.` }
-        : { type: "success", text: `${invited} kişiye davet e-postası gönderildi.` },
+        : { type: "success", text: `${invited} kişiye davet e-postası gönderildi. Göremeyen spam klasörüne de baksın.` },
     );
     if (allDone) closeBulk();
     router.refresh();
@@ -119,7 +119,7 @@ export default function TeamBoard({
       setFeedback({
         type: "success",
         text:
-          action === "resend" ? `Davet ${member.email} adresine yeniden gönderildi.`
+          action === "resend" ? `Davet ${member.email} adresine yeniden gönderildi. Gelmediyse spam klasörüne de baksın.`
           : action === "erase" ? (invited ? "Davet silindi." : `${member.fullName} için bilgiler silindi.`)
           : action === "deactivate" ? `${member.fullName} pasifleştirildi.${left}`
           : `${member.fullName} yeniden aktifleştirildi.`,
@@ -173,7 +173,24 @@ export default function TeamBoard({
       <PageHeader
         title="Ekip"
         description={me.coversAll ? "Düzenlemek için kişiye ya da pozisyona tıkla." : "Düzenlemek için kişiye tıkla."}
-        actions={staff.length > 0 ? inviteButton : undefined}
+        actions={
+          staff.length > 0 && (
+            <>
+              <div className="max-sm:hidden">{inviteButton}</div>
+              {/* Telefonda davet öne çıkar, seyrek işler üç noktada. */}
+              <div className="flex gap-2 sm:hidden">
+                <Button type="button" leftIcon={<UserPlus />} onClick={() => setModalOpen(true)}>Davet et</Button>
+                <ActionMenu
+                  label="Ekip işlemleri"
+                  items={[
+                    { label: "Listeden davet et", icon: <ClipboardPaste />, onSelect: () => setBulkOpen(true) },
+                    { label: "Yeni pozisyon", icon: <Plus />, onSelect: () => setPosition("new") },
+                  ]}
+                />
+              </div>
+            </>
+          )
+        }
       >
         {staff.length > 0 && (
           <div className="flex items-center justify-between gap-2">
@@ -185,7 +202,7 @@ export default function TeamBoard({
               onChange={(e) => setQuery(e.target.value)}
               className="sm:w-72!"
             />
-            <Button type="button" variant="secondary" leftIcon={<Plus />} onClick={() => setPosition("new")}>
+            <Button type="button" variant="secondary" className="max-sm:hidden!" leftIcon={<Plus />} onClick={() => setPosition("new")}>
               Yeni pozisyon
             </Button>
           </div>
@@ -260,7 +277,7 @@ export default function TeamBoard({
 
       {feedback && (
         // Yüzer: sayfanın neresinde işlem yapılırsa yapılsın sonuç görünür (çizelgeyle aynı).
-        <div className="fixed inset-x-4 bottom-4 z-40 mx-auto max-w-lg rounded-lg shadow-float lg:left-[17rem]">
+        <div className="fixed bottom-[calc(var(--bar)+0.75rem)] left-[calc(var(--side)+1rem)] right-4 z-40 mx-auto max-w-lg rounded-lg shadow-float">
           <Alert tone={feedback.type === "error" ? "danger" : "success"} onDismiss={() => setFeedback(null)}>
             {feedback.text}
           </Alert>

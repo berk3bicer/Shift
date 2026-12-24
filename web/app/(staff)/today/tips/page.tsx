@@ -10,7 +10,7 @@ export default async function StaffTipsPage() {
   const tips = await getMyTips();
   return (
     <div>
-      <PageHeader title="Bahşişim" description="Havuz, çalışılan saate ve pozisyon puanına göre paylaşılır." />
+      <PageHeader keepDescription title="Bahşişim" description="Havuz, çalışılan saate ve pozisyon puanına göre paylaşılır." />
       {tips.length === 0 ? (
         <EmptyState bordered icon={<HandCoins />} title="Henüz bahşiş payın yok" description="Bahşiş dağıtılınca payın burada görünür." />
       ) : (

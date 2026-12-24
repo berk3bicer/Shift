@@ -12,7 +12,7 @@ const DAYS = ["Pzt", "Sal", "Çar", "Per", "Cum", "Cmt", "Paz"];
 const monthStart = (year: number, month: number) => new Date(Date.UTC(year, month, 1));
 
 /** Ay görünümünden hafta seçimi: bir güne tıklayınca o günün haftası açılır. */
-export default function WeekPicker({ weekStartIso, todayIso, label }: { weekStartIso: string; todayIso: string; label: string }) {
+export default function WeekPicker({ weekStartIso, todayIso, label, plain = false }: { weekStartIso: string; todayIso: string; label: string; /** Telefonda başlık gibi durur, simgesiz. */ plain?: boolean }) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
   // Haftanın perşembesi hangi aydaysa o ay açılır.
@@ -41,8 +41,8 @@ export default function WeekPicker({ weekStartIso, todayIso, label }: { weekStar
 
   return (
     <>
-      <Button type="button" variant="ghost" leftIcon={<CalendarDays />} onClick={() => setOpen(true)} title="Hafta seç">
-        <span className="tabular-nums text-ink">{label}</span>
+      <Button type="button" variant="ghost" className={plain ? "px-1!" : undefined} leftIcon={plain ? undefined : <CalendarDays />} onClick={() => setOpen(true)} title="Hafta seç">
+        <span className={cn("tabular-nums text-ink", plain && "text-lg font-semibold tracking-[-0.01em]")}>{label}</span>
       </Button>
       {open && (
         <Modal title="Hafta seç" size="sm" onClose={() => setOpen(false)}>

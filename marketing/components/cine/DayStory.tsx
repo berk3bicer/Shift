@@ -25,7 +25,7 @@ type Step = { time: string; title: string; text: string; active: NavLabel; scree
 
 const STEPS: Step[] = [
   { time: "07:30", title: "Açılış listesi tamam", text: "Espresso makinesi, vitrin, kasa: her madde işaretlendi, yönetici sabah gelmeden görür.", active: "Kontrol Listeleri", screen: <ChecklistScreen />, sky: "#4a2a17" },
-  { time: "08:00", title: "Elif giriş yaptı", text: "Telefonundan giriş yaptı, zaman damgasıyla kaydedildi. Puantajı elle yazan yok.", active: "Puantaj", screen: <TimeclockScreen />, sky: "#6b4213" },
+  { time: "08:00", title: "Elif giriş yaptı", text: "Şube cihazındaki kodu telefonuyla okuttu, saat kaydedildi. Puantajı elle yazan yok.", active: "Puantaj", screen: <TimeclockScreen />, sky: "#6b4213" },
   { time: "11:00", title: "Görev tamamlandı", text: "Kanıt fotoğrafı yüklendi; kim, ne zaman yaptı kayıtlı.", active: "Görevler", screen: <TasksScreen />, sky: "#5c3a1e" },
   { time: "12:30", title: "Kim çalışıyor, tek bakışta", text: "Ana sayfada günün saat çizgisi: kim çıktı, kim vardiyada, sırada kim var, ne seni bekliyor.", active: "Ana Sayfa", screen: <TodayScreen />, sky: "#5b4a14" },
   { time: "15:30", title: "Vardiya devri notu", text: "Akşam ekibi, sabah ekibinin bıraktığı notla başlıyor.", active: "Vardiya Defteri", screen: <NotesScreen />, sky: "#4f2416" },

@@ -108,7 +108,7 @@ export default function WeekGrid({
           </colgroup>
           <thead>
             <tr>
-              <td className="sticky left-0 z-30 rounded-tl-xl border-b border-r border-line bg-surface @min-[58rem]:top-(--shell-top) lg:top-0!" />
+              <td className="sticky left-0 z-30 rounded-tl-xl border-b border-r border-line bg-surface @min-[58rem]:top-(--shell-top)" />
               {days.map((day, i) => {
                 const draft = drafts.get(day.iso);
                 const isToday = day.iso === todayStr;
@@ -119,7 +119,7 @@ export default function WeekGrid({
                     scope="col"
                     aria-label={`${formatDayLong(day.iso)}${draft ? `, ${draft} taslak` : ""}${isToday ? ", bugün" : ""}`}
                     className={cn(
-                      "z-20 border-b border-line px-3 py-2.5 text-left align-top font-normal transition-colors duration-100 @min-[58rem]:sticky @min-[58rem]:top-(--shell-top) lg:top-0!",
+                      "z-20 border-b border-line px-3 py-2.5 text-left align-top font-normal transition-colors duration-100 @min-[58rem]:sticky @min-[58rem]:top-(--shell-top)",
                       i > 0 && "border-l",
                       i === 6 && "rounded-tr-xl",
                       isOver ? "bg-accent-soft" : isToday ? "bg-[color-mix(in_oklab,var(--color-accent-soft)_60%,var(--color-surface))]" : "bg-surface",

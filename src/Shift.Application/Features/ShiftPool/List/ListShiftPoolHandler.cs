@@ -1,6 +1,7 @@
 using MediatR;
 using Microsoft.EntityFrameworkCore;
 using Shift.Application.Common.Interfaces;
+using Shift.Application.Common.Services;
 using Shift.Domain.Entities;
 
 namespace Shift.Application.Features.ShiftPool.List;
@@ -36,9 +37,11 @@ public class ListShiftPoolHandler : IRequestHandler<ListShiftPoolQuery, IReadOnl
             .Select(ub => ub.BranchId)
             .ToListAsync(ct);
 
+        var now = BusinessTime.Now();
         var items = await _db.Shifts
             .Where(s => s.PositionId == caller.PositionId.Value
                      && myBranchIds.Contains(s.BranchId)
+                     && s.EndTime > now
                      && (s.Status == ShiftStatus.UpForGrabs
                          || (s.UserId == null && s.Status == ShiftStatus.Published)))
             .OrderBy(s => s.StartTime)

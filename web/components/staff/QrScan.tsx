@@ -2,12 +2,13 @@
 
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { CircleCheck, LogIn, LogOut, TriangleAlert } from "lucide-react";
+import { TriangleAlert } from "lucide-react";
 import { fetchMyPulse, scanClock } from "@/lib/api-client";
 import { formatTime } from "@/lib/date";
 import type { MyPulseDto } from "@/lib/types";
 import { ButtonLink, Card, Spinner } from "@/components/ui";
 import PulseCard from "@/components/pulse/PulseCard";
+import RollingClock from "@/components/timeclock/RollingClock";
 
 type State =
   | { kind: "working" }
@@ -36,6 +37,30 @@ export default function QrScan({ branchId, token }: { branchId: string | null; t
       );
   }, [branchId, token]);
 
+  if (state.kind === "done")
+    return (
+      <main className="mx-auto flex min-h-dvh w-full max-w-sm flex-col justify-center gap-4 px-4 py-6">
+        <Card className="w-full animate-rise-in overflow-hidden">
+          <div role="status" className="flex flex-col items-center bg-espresso px-6 pb-6 pt-8 text-center text-foam">
+            <span className="grid size-14 place-items-center rounded-full bg-success text-white">
+              <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" className="size-7">
+                <path pathLength="1" className="ui-draw" d="M5 12.5l4.5 4.5L19 7.5" />
+              </svg>
+            </span>
+            <h1 className="mt-4 text-title">{state.action === "in" ? "Giriş yapıldı" : "Çıkış yapıldı"}</h1>
+            <RollingClock time={formatTime(state.at)} className="text-[4.5rem]" />
+            <p className="text-sm text-latte">{state.isLate ? "Geç giriş olarak kaydedildi." : state.action === "in" ? "İyi çalışmalar." : "Eline sağlık."}</p>
+          </div>
+          <div className="p-4">
+            <ButtonLink href="/" variant="secondary" size="lg" fullWidth>
+              Ana sayfa
+            </ButtonLink>
+          </div>
+        </Card>
+        {pulse && <PulseCard pulse={pulse} />}
+      </main>
+    );
+
   return (
     <main className="mx-auto flex min-h-dvh w-full max-w-sm flex-col justify-center gap-4 px-4 py-6">
       <Card className="w-full">
@@ -44,22 +69,6 @@ export default function QrScan({ branchId, token }: { branchId: string | null; t
             <>
               <Spinner />
               <p className="text-sm text-muted">Kaydediliyor</p>
-            </>
-          )}
-          {state.kind === "done" && (
-            <>
-              <CircleCheck aria-hidden="true" className="size-10 text-success" />
-              <h1 className="text-heading text-ink">
-                {state.action === "in" ? "Giriş yapıldı" : "Çıkış yapıldı"}
-              </h1>
-              <p className="flex items-center gap-1.5 text-sm text-muted">
-                {state.action === "in" ? <LogIn aria-hidden="true" className="size-4" /> : <LogOut aria-hidden="true" className="size-4" />}
-                Saat {formatTime(state.at)}
-              </p>
-              {state.isLate && <p className="text-sm text-warning-ink">Geç giriş olarak kaydedildi.</p>}
-              <ButtonLink href="/" className="mt-2" variant="secondary">
-                Ana sayfa
-              </ButtonLink>
             </>
           )}
           {state.kind === "error" && (
@@ -77,7 +86,6 @@ export default function QrScan({ branchId, token }: { branchId: string | null; t
           )}
         </div>
       </Card>
-      {pulse && <PulseCard pulse={pulse} />}
     </main>
   );
 }

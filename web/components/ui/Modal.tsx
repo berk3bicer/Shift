@@ -94,6 +94,14 @@ export function Modal({
         e.preventDefault();
         if (dismissible) onClose();
       }}
+      // Tarayıcı bazen sormadan kapatır (Android'de art arda geri tuşu). Durum açık kalırsa düğme
+      // pencereyi bir daha açmaz; kilitli pencere ise geri gelir.
+      onClose={(e) => {
+        const dialog = ref.current;
+        if (!open || !dialog || dialog.open || e.target !== dialog) return;
+        if (dismissible) onClose();
+        else dialog.showModal();
+      }}
       onPointerDown={(e) => {
         pressedOnBackdrop.current = e.target === e.currentTarget;
       }}

@@ -2,7 +2,7 @@ import Link from "next/link";
 import { NOTE_CATEGORY, dayLabel } from "@/lib/notes";
 import { NoteCategory, ShiftStatus } from "@/lib/types";
 import type { BranchDto, OpenCoverDto, ShiftDto, TimeOffRequestDto, ShiftNoteDto, StaffDto, PositionDto, PendingShiftSwapDto, ShiftTradeDto, SetupGuideDto } from "@/lib/types";
-import { ArrowRight, CalendarClock, CalendarDays, ChevronRight, Clock, FileCheck, HeartHandshake, NotebookPen, Send, Thermometer, UserPlus, UserSearch } from "lucide-react";
+import { ArrowRight, CalendarClock, CalendarDays, ChevronRight, Clock, FileCheck, HeartHandshake, NotebookPen, Send, Thermometer, UserPlus, UserSearch, QrCode } from "lucide-react";
 import { Badge, Card, ButtonLink } from "@/components/ui";
 import { cn } from "@/lib/cn";
 import type { Access } from "@/lib/roles";
@@ -34,6 +34,7 @@ export default function DashboardBoard({
   covers,
   noShows,
   noClockOut,
+  clockRequests,
   documents,
   work,
   tomorrow,
@@ -61,6 +62,7 @@ export default function DashboardBoard({
   covers: OpenCoverDto[];
   noShows: string[]; // vardiyası başladı, giriş yapmadı (yalnız puantaj kullanılan günde)
   noClockOut: string[]; // vardiyası bitti, çıkış yapmadı
+  clockRequests: string[]; // kod okutmadan giriş-çıkış yaptı, kararımı bekliyor (kayıt başına bir ad)
   documents: string[]; // süresi dolan ya da dolmak üzere olan belgeler, "Ad: belge"
   work: DayWork[];
   tomorrow: { text: string; href: string };
@@ -100,6 +102,12 @@ export default function DashboardBoard({
       icon: Clock,
       text: noClockOut.length === 1 ? `${noClockOut[0]} çıkış yapmadı` : `${noClockOut.length} kişi çıkış yapmadı`,
       hint: noClockOut.length === 1 ? "Vardiyası bitti" : noClockOut.join(", "),
+    },
+    clockRequests.length > 0 && {
+      href: "/timeclock",
+      icon: QrCode,
+      text: clockRequests.length === 1 ? `${clockRequests[0]} kod okutmadan kayıt yaptı` : `${clockRequests.length} giriş-çıkış onayını bekliyor`,
+      hint: clockRequests.length === 1 ? "Onayla, saatini düzelt ya da reddet" : firstThree(new Set(clockRequests)),
     },
     outReadings > 0 && {
       href: "/checklists",
@@ -154,13 +162,13 @@ export default function DashboardBoard({
   const shown = todo.length > TODO_SHOWN + 1 ? TODO_SHOWN : todo.length; // tek satır için "1 konu daha" denmez
   const todoRow = ({ href, icon: Icon, text, hint }: (typeof todo)[number]) => (
     <li key={text}>
-      <Link href={href} className="group flex items-start gap-3 px-5 py-2.5 transition-colors hover:bg-subtle">
-        <Icon aria-hidden="true" className="mt-px size-[18px] shrink-0 text-muted" />
+      <Link href={href} className="group flex items-start gap-3 px-5 py-2.5 transition-colors hover:bg-subtle max-sm:px-4">
+        <span aria-hidden="true" className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-accent-soft text-accent-ink"><Icon className="size-[18px]" strokeWidth={1.75} /></span>
         <span className="min-w-0 flex-1">
           <span className="block text-sm font-medium text-ink">{text}</span>
           <span className="block text-[13px] text-muted">{hint}</span>
         </span>
-        <ChevronRight aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-faint transition-transform group-hover:translate-x-0.5" />
+        <ChevronRight aria-hidden="true" className="mt-2.5 size-4 shrink-0 text-faint transition-transform group-hover:translate-x-0.5" />
       </Link>
     </li>
   );
@@ -177,7 +185,7 @@ export default function DashboardBoard({
           <p className="mt-1 text-sm text-muted">
             {formatDayLong(todayStr)}
             {/* Geniş ekranda şube adı kenar menüde yazıyor. */}
-            <span className="lg:hidden"> · {branch.name}</span>
+            <span className="hidden rail:inline"> · {branch.name}</span>
           </p>
         </div>
         <Shortcuts access={access} />
@@ -201,7 +209,7 @@ export default function DashboardBoard({
           <div className="space-y-6 md:col-span-2 xl:col-span-1 xl:col-start-2 xl:row-start-1">
             {todo.length > 0 && (
               <Card className="overflow-hidden pb-2">
-                <h2 className="px-5 pb-1.5 pt-4 text-heading text-ink">Dikkat isteyenler</h2>
+                <h2 className="px-5 pb-1.5 pt-4 text-heading text-ink max-sm:px-4">Dikkat isteyenler</h2>
                 <ul>{todo.slice(0, shown).map(todoRow)}</ul>
                 {todo.length > shown && <MoreRows label={`${todo.length - shown} konu daha`}>{todo.slice(shown).map(todoRow)}</MoreRows>}
               </Card>

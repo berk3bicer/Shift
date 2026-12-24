@@ -40,6 +40,9 @@ public class GiveShiftHandler : IRequestHandler<GiveShiftCommand, ShiftSwapDto>
             throw new InvalidOperationException(
                 $"Bu vardiya sunulamaz (durum: {shift.Status}). Yalnızca yayınlanmış vardiyalar havuza sunulabilir.");
 
+        if (shift.StartTime <= BusinessTime.Now())
+            throw new InvalidOperationException("Bu vardiya başlamış ya da geçmiş, havuza sunulamaz.");
+
         var settings = await _db.ShiftPoolSettings.FirstOrDefaultAsync(ct) ?? new Entities.ShiftPoolSettings();
         if (settings.ApprovalMode == PoolApprovalMode.Closed)
             throw new ForbiddenAccessException("Vardiya havuzu bu işletmede kapalı.");

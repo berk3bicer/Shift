@@ -401,7 +401,8 @@ export default function OvertimeSettingsForm({
                       <span className="block text-sm font-medium text-ink">Giriş ve çıkış yalnızca QR ile yapılsın</span>
                       <span className="block text-[13px] text-muted">
                         Açıkken personel şubedeki ekranda dönen QR kodu (20 saniyede bir değişir) telefonuyla okutmak
-                        zorundadır; uygulamadaki Giriş yap / Çıkış yap düğmeleri çalışmaz.
+                        zorundadır; uygulamadaki Giriş yap / Çıkış yap düğmeleri çalışmaz. Kodu okutamayan kişi istek
+                        gönderir, saati onayına düşer. Açmadan önce menüdeki Şube Ekranı sayfasından şubedeki bir cihazı ekran yap.
                       </span>
                     </span>
                   </label>

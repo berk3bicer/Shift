@@ -71,9 +71,9 @@ public class CloseOvertimePeriodHandler
             throw new InvalidOperationException(
                 $"Çıkışı girilmemiş puantaj kaydı var ({string.Join(", ", openDays.Select(d => d.ToString("dd.MM")).Distinct())}). Önce Puantaj'dan tamamlayın.");
 
-        // Kod okutulmadan yapılan giriş/çıkışa karar verilmeden saatler kesin değildir.
+        // Kod okutulmadan yapılan giriş/çıkışa ve geç çıkışa karar verilmeden saatler kesin değildir.
         var undecided = await _db.TimeClocks
-            .Where(t => t.UserId == request.UserId && (t.CheckInPending || t.CheckOutPending)
+            .Where(t => t.UserId == request.UserId && (t.CheckInPending || t.CheckOutPending || (t.LateLeaveFrom != null && t.LateLeaveApproved == null))
                      && t.CheckInTime >= openFrom && t.CheckInTime < openTo)
             .OrderBy(t => t.CheckInTime)
             .Select(t => t.CheckInTime)

@@ -5,6 +5,7 @@ import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 import { unavailabilityFor } from "@/lib/availability";
 import { buildDayTimeline, minuteOfDay, timelineStatus, timelineTicks } from "@/lib/day-timeline";
+import { againstShift, isPendingClock, lateLeaveMinutes, lateLeaveText } from "@/lib/clock-source";
 import { dayWork, tomorrowText } from "@/lib/day-work";
 import { notificationTarget } from "@/lib/notification-target";
 import { doneRate, formatAmount, isLate, isOut, limitLabel, parseAmount, repeatLabel, runsOn } from "@/lib/checklist";
@@ -874,4 +875,21 @@ test("Başka siteden gelen istek tanınır", async () => {
   assert.equal(from({ origin: "https://kotu.com" }), true);
   assert.equal(from({ origin: "null" }), true);
   assert.equal(from({}), false);
+});
+
+test("geç çıkış: dakika saniyeyle oynamaz, bekleyen ve eklenmeyen süre kişiye yazılır", () => {
+  const record = (patch = {}) => ({
+    checkInPending: false, checkOutPending: false, checkOutTime: "2026-12-25T17:45:50Z", lateLeaveFrom: "2026-12-25T17:00:00Z" as string | null,
+    lateLeaveApproved: null as boolean | null, lateLeaveNote: null as string | null, ...patch,
+  });
+  assert.equal(lateLeaveMinutes(record()), 45);
+  assert.equal(againstShift("2026-12-25T17:45:50Z", "2026-12-25T17:00:00Z", true), "vardiya bitiminden 45 dk sonra");
+  assert.equal(againstShift("2026-12-25T08:57:40Z", "2026-12-25T09:00:00Z", false), "vardiyasından 3 dk önce"); // ekranda 08:57 yazar
+  assert.equal(isPendingClock(record()), true);
+  assert.equal(lateLeaveText(record()), "Vardiyandan sonraki 45\u00a0dk yönetici onayı bekliyor");
+  assert.equal(isPendingClock(record({ lateLeaveApproved: true })), false);
+  assert.equal(lateLeaveText(record({ lateLeaveApproved: true })), null);
+  assert.equal(lateLeaveText(record({ lateLeaveApproved: false, lateLeaveNote: "Arkadaşını bekledi" })), "Vardiyandan sonraki 45\u00a0dk ücretine eklenmedi: Arkadaşını bekledi");
+  const onTime = record({ lateLeaveFrom: null }); // zamanında çıktı ya da kuraldan önceki kayıt
+  assert.deepEqual([lateLeaveMinutes(onTime), isPendingClock(onTime), lateLeaveText(onTime)], [null, false, null]);
 });

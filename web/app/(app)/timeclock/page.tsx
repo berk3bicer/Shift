@@ -20,6 +20,7 @@ const DEFAULT_SETTINGS = {
   nightEnd: "06:00", weekendMultiplier: 1, holidayMultiplier: 1, lateGraceMinutes: 5,
   earlyLeaveGraceMinutes: 5, requireQrClock: true, clockRoundingMinutes: 0, autoBreakAfterHours: 0,
   autoBreakMinutes: 30, requireOvertimeApproval: false, premiumOnlyAffectedHours: false,
+  requireLateLeaveApproval: true, lateLeaveGraceMinutes: 15,
 };
 
 export default async function TimeClockPage({ searchParams }: { searchParams: Promise<{ qr?: string; month?: string }> }) {

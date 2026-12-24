@@ -3,11 +3,11 @@
 import Link from "next/link";
 import { useState } from "react";
 import type { OvertimeSettingsDto, TimeClockDto } from "@/lib/types";
-import { approveTimeClock, clockIn, clockOut, scanClock, ApiClientError } from "@/lib/api-client";
+import { approveTimeClock, clockIn, clockOut, decideClockRequest, scanClock, ApiClientError } from "@/lib/api-client";
 import { ChevronLeft, ChevronRight, CircleHelp, LogIn, LogOut, Clock, Pencil, Plus, QrCode, ScanQrCode, ShieldCheck } from "lucide-react";
 import AddTimeClockModal from "./AddTimeClockModal";
 import ClockQrModal from "./ClockQrModal";
-import ClockRequests from "./ClockRequests";
+import ClockRequests, { RejectModal } from "./ClockRequests";
 import ClockScanner from "./ClockScanner";
 import CorrectTimeClockModal from "./CorrectTimeClockModal";
 import NoCodeModal from "./NoCodeModal";
@@ -38,7 +38,7 @@ import { shiftMonth } from "@/lib/hours";
 import { formatDuration } from "@/lib/format";
 import { useReveal } from "@/lib/use-reveal";
 import type { ClockQrCode } from "@/lib/clock-qr";
-import { clockSource, isPendingClock } from "@/lib/clock-source";
+import { clockSource, isPendingClock, lateLeaveMinutes } from "@/lib/clock-source";
 
 const hrefFor = (month: string) => `/timeclock?month=${month}`;
 
@@ -83,6 +83,7 @@ export default function TimeClockBoard({
   const [qrOpen, setQrOpen] = useState(openQr);
   const [scanning, setScanning] = useState(false);
   const [correcting, setCorrecting] = useState<TimeClockDto | null>(null);
+  const [cutting, setCutting] = useState<TimeClockDto | null>(null); // onaylı geç çıkış reddediliyor
   const [adding, setAdding] = useState(false);
   const [noCode, setNoCode] = useState(false);
   const [approvingId, setApprovingId] = useState<string | null>(null);
@@ -127,14 +128,17 @@ export default function TimeClockBoard({
   }
 
   // Geç giriş / erken çıkış onayı: tolerans aşıldıysa ücret vardiya saatine tamamlanır.
-  async function handleApprove(c: TimeClockDto, patch: { lateApproved?: boolean; earlyLeaveApproved?: boolean }) {
+  const handleApprove = (c: TimeClockDto, patch: { lateApproved?: boolean; earlyLeaveApproved?: boolean }) =>
+    decide(c, () => approveTimeClock(c.id, {
+      lateApproved: patch.lateApproved ?? c.lateApproved,
+      earlyLeaveApproved: patch.earlyLeaveApproved ?? c.earlyLeaveApproved,
+    }));
+
+  async function decide(c: TimeClockDto, save: () => Promise<void>) {
     setError(null);
     setApprovingId(c.id);
     try {
-      await approveTimeClock(c.id, {
-        lateApproved: patch.lateApproved ?? c.lateApproved,
-        earlyLeaveApproved: patch.earlyLeaveApproved ?? c.earlyLeaveApproved,
-      });
+      await save();
       router.refresh();
     } catch (err) {
       setError(err instanceof ApiClientError ? err.message : "Onay kaydedilemedi.");
@@ -191,6 +195,8 @@ export default function TimeClockBoard({
     const needLate = planned && !clock.lateApproved && lateMin > settings.lateGraceMinutes;
     const needEarly = planned && !clock.earlyLeaveApproved && earlyMin > settings.earlyLeaveGraceMinutes;
     const approved = planned && (clock.lateApproved || clock.earlyLeaveApproved);
+    // Bekleyen geç çıkışın kararı üstteki kartta verilir; satır yalnız verilmiş kararı çevirir.
+    const extraMin = lateLeaveMinutes(clock);
 
     const badges = clock.rejected ? [<Badge key="no" tone="danger">Reddedildi</Badge>] : [
       isPendingClock(clock) && <Badge key="wait" tone="warning">Onay bekliyor</Badge>,
@@ -199,6 +205,11 @@ export default function TimeClockBoard({
       clock.isLate && <Badge key="late" tone="danger">Geç kaldı</Badge>,
       clock.lateApproved && <Badge key="late-ok" tone="success">Geç giriş onaylı</Badge>,
       clock.earlyLeaveApproved && <Badge key="early-ok" tone="success">Erken çıkış onaylı</Badge>,
+      extraMin !== null && (
+        <Badge key="late-out" tone={clock.lateLeaveApproved ? "success" : "neutral"}>
+          {clock.lateLeaveApproved ? "Geç çıkış onaylı" : "Geç çıktı"}, {formatDuration(extraMin)}
+        </Badge>
+      ),
     ].filter(Boolean);
     const approvals = [
       needLate && (
@@ -219,6 +230,17 @@ export default function TimeClockBoard({
           Onayı kaldır
         </Button>
       ),
+      fixable && clock.lateLeaveApproved === false && (
+        <Button key="late-out" type="button" size="sm" variant="secondary" leftIcon={<ShieldCheck />} disabled={busy}
+          onClick={() => decide(clock, () => decideClockRequest(clock.id, true, null, true))}>
+          Geç çıkışı onayla
+        </Button>
+      ),
+      fixable && clock.lateLeaveApproved === true && (
+        <Button key="late-out-no" type="button" size="sm" variant="ghost" disabled={busy} onClick={() => setCutting(clock)}>
+          Geç çıkışı reddet
+        </Button>
+      ),
     ].filter(Boolean);
     const edit = fixable && (
       <IconButton type="button" label={`Saati düzelt: ${clock.userFullName}, ${day}`} onClick={() => setCorrecting(clock)}>
@@ -236,6 +258,9 @@ export default function TimeClockBoard({
         {clock.originalCheckOutTime ? formatTime(clock.originalCheckOutTime) : "…"}
         {clock.correctionNote ? `: ${clock.correctionNote}` : ""}
       </p>
+    );
+    const cut = clock.lateLeaveApproved === false && (
+      <p className="text-xs text-muted">Geç çıkış ücrete eklenmedi: {clock.lateLeaveNote}</p>
     );
     const status = (badges.length > 0 || approvals.length > 0) && (
       <div className="flex flex-wrap items-center gap-1.5">
@@ -258,6 +283,7 @@ export default function TimeClockBoard({
                 {method && !added && <p className="text-xs text-muted">{method}</p>}
                 {status}
                 {original}
+                {cut}
               </div>
             </div>
           </div>
@@ -283,6 +309,7 @@ export default function TimeClockBoard({
           <div className="space-y-1.5">
             {status || <Badge quiet>Tamamlandı</Badge>}
             {original}
+            {cut}
           </div>
         </TD>
         <TD className="w-px py-1.5! pl-0! pr-3! max-xl:align-top max-sm:hidden">
@@ -455,6 +482,7 @@ export default function TimeClockBoard({
         )}
       </div>
       {correcting && <CorrectTimeClockModal clock={correcting} onClose={() => setCorrecting(null)} />}
+      {cutting && <RejectModal clock={cutting} change onClose={() => setCutting(null)} onRejected={() => router.refresh()} />}
       {adding && addable && <AddTimeClockModal branchId={branchId} people={addable} today={today} onClose={() => setAdding(false)} />}
       {noCode && <NoCodeModal branchId={branchId} leaving={!!myOpenRecord} needsApproval={!isOwner} onClose={() => setNoCode(false)} />}
       {scanning && <ClockScanner onScan={handleScan} onClose={() => setScanning(false)} />}

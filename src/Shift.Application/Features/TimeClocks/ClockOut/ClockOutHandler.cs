@@ -68,10 +68,18 @@ public class ClockOutHandler : IRequestHandler<ClockOutCommand, ClockOutResult>
         openRecord.CheckOutMethod = method;
         openRecord.CheckOutCodeUserId = codeUserId;
         openRecord.CheckOutPending = method == ClockMethod.Request && await ClockRequests.NeedsApprovalAsync(_db, userId.Value, ct);
+        await LateLeave.CheckAsync(_db, openRecord, ct);
+        // Kodsuz çıkış geç de olsa tek bildirim gider.
         if (openRecord.CheckOutPending)
         {
             ClockRequests.AddNote(openRecord, request.Note);
-            await ClockRequests.NotifyAsync(_db, openRecord, $"çıkış yaptı, saat {now:HH:mm}.", request.Note, ct);
+            await ClockRequests.NotifyAsync(_db, openRecord, $"çıkış yaptı, saat {now:HH:mm}."
+                + (openRecord.LateLeaveFrom is { } end ? $" Vardiyası {end:HH:mm} bitiyordu, {LateLeave.Duration(LateLeave.Minutes(end, now))} geç." : ""),
+                request.Note, ct);
+        }
+        else if (openRecord.LateLeaveFrom is not null)
+        {
+            await LateLeave.NotifyAsync(_db, openRecord, ct);
         }
         openRecord.UpdatedAt = DateTime.UtcNow;
 
@@ -86,6 +94,7 @@ public class ClockOutHandler : IRequestHandler<ClockOutCommand, ClockOutResult>
             openRecord.Id,
             openRecord.CheckInTime,
             now,
-            workedMinutes);
+            workedMinutes,
+            openRecord.LateLeaveFrom is { } from ? LateLeave.Minutes(from, now) : null);
     }
 }

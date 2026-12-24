@@ -1071,6 +1071,9 @@ namespace Shift.Infrastructure.Migrations
                     b.Property<int>("LateGraceMinutes")
                         .HasColumnType("integer");
 
+                    b.Property<int>("LateLeaveGraceMinutes")
+                        .HasColumnType("integer");
+
                     b.Property<TimeOnly>("NightEnd")
                         .HasColumnType("time without time zone");
 
@@ -1092,6 +1095,9 @@ namespace Shift.Infrastructure.Migrations
                         .HasColumnType("integer");
 
                     b.Property<bool>("PulseEnabled")
+                        .HasColumnType("boolean");
+
+                    b.Property<bool>("RequireLateLeaveApproval")
                         .HasColumnType("boolean");
 
                     b.Property<bool>("RequireOvertimeApproval")
@@ -2062,6 +2068,16 @@ namespace Shift.Infrastructure.Migrations
 
                     b.Property<bool>("LateApproved")
                         .HasColumnType("boolean");
+
+                    b.Property<bool?>("LateLeaveApproved")
+                        .HasColumnType("boolean");
+
+                    b.Property<DateTime?>("LateLeaveFrom")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("LateLeaveNote")
+                        .HasMaxLength(300)
+                        .HasColumnType("character varying(300)");
 
                     b.Property<int>("Method")
                         .HasColumnType("integer");

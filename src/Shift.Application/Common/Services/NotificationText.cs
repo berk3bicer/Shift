@@ -67,6 +67,8 @@ public static class NotificationText
         NotificationType.TimeOffCancelled => "İzin iptal edildi",
         NotificationType.ClockRequested => "Kod okutulmadan giriş-çıkış",
         NotificationType.ClockRequestDecided => "Giriş-çıkış isteğin",
+        NotificationType.LateLeft => "Geç çıkış onayı bekliyor",
+        NotificationType.LateLeaveDecided => "Geç çıkışın",
         _ => "Yeni bildirim"
     };
 }

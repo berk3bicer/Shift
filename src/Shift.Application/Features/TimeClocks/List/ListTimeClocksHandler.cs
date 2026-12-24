@@ -43,9 +43,10 @@ public class ListTimeClocksHandler
         // Tarih aralığı (opsiyonel) — giriş anına göre filtrele.
         if (request.From is not null)
             query = query.Where(tc => tc.CheckInTime >= request.From.Value
-                || (request.WithOpen && tc.RejectedAt == null && (tc.CheckOutTime == null || tc.CheckInPending || tc.CheckOutPending)));
+                || (request.WithOpen && tc.RejectedAt == null && (tc.CheckOutTime == null || tc.CheckInPending || tc.CheckOutPending
+                    || (tc.LateLeaveFrom != null && tc.LateLeaveApproved == null))));
         if (request.PendingOnly)
-            query = query.Where(tc => tc.CheckInPending || tc.CheckOutPending);
+            query = query.Where(tc => tc.CheckInPending || tc.CheckOutPending || (tc.LateLeaveFrom != null && tc.LateLeaveApproved == null));
         if (request.To is not null)
             query = query.Where(tc => tc.CheckInTime <= request.To.Value);
 
@@ -60,7 +61,9 @@ public class ListTimeClocksHandler
                 CheckOutMethod = tc.CheckOutMethod == null ? null : tc.CheckOutMethod.ToString(),
                 tc.CodeUserId, CodeUserName = _db.Users.Where(u => u.Id == tc.CodeUserId).Select(u => u.FullName).FirstOrDefault(),
                 tc.CheckOutCodeUserId, CheckOutCodeUserName = _db.Users.Where(u => u.Id == tc.CheckOutCodeUserId).Select(u => u.FullName).FirstOrDefault(),
-                tc.CheckInPending, tc.CheckOutPending, tc.RequestNote, Rejected = tc.RejectedAt != null, tc.RejectNote
+                tc.CheckInPending, tc.CheckOutPending, tc.RequestNote, Rejected = tc.RejectedAt != null, tc.RejectNote,
+                tc.LateLeaveFrom, tc.LateLeaveApproved, tc.LateLeaveNote,
+                PaidUntil = tc.LateLeaveApproved == true ? null : tc.LateLeaveFrom
             })
             .ToListAsync(ct);
 
@@ -84,7 +87,7 @@ public class ListTimeClocksHandler
             (DateTime In, DateTime Out)? p = null;
             if (r.CheckOutTime is { } co && !r.Rejected) // reddedilenin süresi ve molası yok
             {
-                var (pi, po, _) = PaidTime.Net(r.CheckInTime, co, sStart, sEnd, noBreakRules, r.LateApproved, r.EarlyLeaveApproved);
+                var (pi, po, _) = PaidTime.Net(r.CheckInTime, co, sStart, sEnd, noBreakRules, r.LateApproved, r.EarlyLeaveApproved, r.PaidUntil);
                 p = (pi, po);
             }
             return (sStart, sEnd, p);
@@ -111,7 +114,8 @@ public class ListTimeClocksHandler
                 r.LateApproved, r.EarlyLeaveApproved, paid,
                 r.CorrectedAt != null, r.CorrectionNote, r.OriginalCheckInTime, r.OriginalCheckOutTime, breakMin,
                 r.CheckOutMethod, r.CodeUserId, r.CodeUserName, r.CheckOutCodeUserId, r.CheckOutCodeUserName,
-                r.CheckInPending, r.CheckOutPending, r.RequestNote, r.Rejected, r.RejectNote);
+                r.CheckInPending, r.CheckOutPending, r.RequestNote, r.Rejected, r.RejectNote,
+                r.LateLeaveFrom, r.LateLeaveApproved, r.LateLeaveNote);
         }).ToList();
 
         return items;

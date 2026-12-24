@@ -12,16 +12,18 @@ import ClockScanner from "@/components/timeclock/ClockScanner";
 import NoCodeModal from "@/components/timeclock/NoCodeModal";
 import RollingClock from "@/components/timeclock/RollingClock";
 import { Alert, Badge, Button, Card, EmptyState } from "@/components/ui";
-import { isPendingClock } from "@/lib/clock-source";
+import { isLateLeavePending, isPendingClock, lateLeaveText } from "@/lib/clock-source";
 import type { TimeClockDto } from "@/lib/types";
 
 const minutesBetween = (from: string, to: string) => Math.round((Date.parse(`${to.slice(0, 16)}Z`) - Date.parse(`${from.slice(0, 16)}Z`)) / 60_000);
 
 // Kartın koyu yüzü: dükkândaki şube ekranıyla aynı saat, altında kişinin durumu.
-function NowPanel({ open }: { open: TimeClockDto | null }) {
+function NowPanel({ open, last }: { open: TimeClockDto | null; last: TimeClockDto | undefined }) {
   const now = useWallClock();
   const left = open?.scheduledEnd && now ? minutesBetween(now, open.scheduledEnd) : null;
   const inside = open && now ? Math.max(0, minutesBetween(open.checkInTime, now)) : 0;
+  // Az önce geç çıkan kişi, fazla süresinin beklediğini geçmişe inmeden görür.
+  const waiting = last?.checkOutTime && isLateLeavePending(last) && last.checkOutTime.slice(0, 10) === now?.slice(0, 10) ? lateLeaveText(last) : null;
   const entry = open && `${open.checkInTime.slice(0, 10) === now?.slice(0, 10) ? "" : `${formatDayShort(open.checkInTime)} `}${formatTime(open.checkInTime)}`;
 
   return (
@@ -71,7 +73,9 @@ function NowPanel({ open }: { open: TimeClockDto | null }) {
           )}
         </div>
       ) : (
-        <p className="text-center text-sm text-latte">Vardiyana başlarken giriş yap.</p>
+        <p className={cn("text-balance text-center text-sm", waiting ? "text-accent-soft" : "text-latte")}>
+          {waiting ? `${waiting}.` : "Vardiyana başlarken giriş yap."}
+        </p>
       )}
     </div>
   );
@@ -123,7 +127,7 @@ export default function StaffClock({
       {error && <Alert tone="danger">{error}</Alert>}
 
       <Card className="overflow-hidden">
-        <NowPanel open={open} />
+        <NowPanel open={open} last={history[0]} />
         <div className="p-4">
           <div className="space-y-2">
             {!requireQr && (
@@ -185,11 +189,12 @@ export default function StaffClock({
             <ul className="divide-y divide-line">
               {history.map((r) => (
                 <li key={r.id} className="flex items-center justify-between gap-3 px-5 py-3.5">
-                  <div>
+                  <div className="min-w-0">
                     <p className="text-sm font-medium text-ink">{formatDayShort(r.checkInTime)}</p>
                     <p className="text-[13px] tabular-nums text-muted">
                       {formatTime(r.checkInTime)} – {r.checkOutTime ? formatTime(r.checkOutTime) : ""}
                     </p>
+                    {lateLeaveText(r) && <p className="text-[13px] text-muted wrap-anywhere">{lateLeaveText(r)}</p>}
                   </div>
                   <div className="flex flex-wrap items-center justify-end gap-2">
                     {isPendingClock(r) && <Badge tone="warning">Onay bekliyor</Badge>}

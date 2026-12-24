@@ -25,5 +25,6 @@ public record ClockOutResult(
     Guid TimeClockId,
     DateTime CheckInTime,
     DateTime CheckOutTime,
-    double WorkedMinutes
+    double WorkedMinutes,
+    int? LateLeaveMinutes // vardiya bitiminden sonra, yönetici onayı bekleyen dakika
 );

@@ -40,6 +40,10 @@ public class UpdateOvertimeSettingsValidator
             .InclusiveBetween(0, 60)
             .WithMessage("Erken çıkış toleransı 0-60 dakika arasında olmalı.");
 
+        RuleFor(x => x.LateLeaveGraceMinutes)
+            .InclusiveBetween(0, 120)
+            .WithMessage("Geç çıkış payı 0-120 dakika arasında olmalı.");
+
         RuleFor(x => x.ClockRoundingMinutes)
             .Must(v => v is 0 or 5 or 10 or 15)
             .WithMessage("Yuvarlama 0, 5, 10 veya 15 dakika olmalı.");

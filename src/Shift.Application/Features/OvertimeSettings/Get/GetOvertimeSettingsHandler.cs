@@ -42,6 +42,8 @@ public class GetOvertimeSettingsHandler
             settings.AutoBreakAfterHours,
             settings.AutoBreakMinutes,
             settings.RequireOvertimeApproval,
-            settings.PremiumOnlyAffectedHours);
+            settings.PremiumOnlyAffectedHours,
+            settings.RequireLateLeaveApproval,
+            settings.LateLeaveGraceMinutes);
     }
 }

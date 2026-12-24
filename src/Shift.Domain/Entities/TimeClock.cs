@@ -67,6 +67,14 @@ public class TimeClock : BaseEntity, ITenantEntity
     public Guid? ApprovedByUserId { get; set; }
     public DateTime? ApprovedAt { get; set; }
 
+    // ── Geç çıkış ──
+    // LateLeaveFrom: planın bittiği an. Doluysa sonrası karar ister ve onaylanmadıkça ücrete girmez;
+    // boşsa kural işlemedi (zamanında çıktı, vardiyası yok ya da kuraldan önceki kayıt).
+    // LateLeaveApproved: null karar bekliyor, true ücrete girer, false girmez (nedeni LateLeaveNote).
+    public DateTime? LateLeaveFrom { get; set; }
+    public bool? LateLeaveApproved { get; set; }
+    public string? LateLeaveNote { get; set; }
+
     // ── Yönetici düzeltmesi (denetim izi) ──
     // Unutulan çıkış / yanlış giriş saatini yönetici düzeltir. İlk düzeltmede orijinal saatler
     // saklanır, neden zorunlu; kim/ne zaman kayıtlıdır.

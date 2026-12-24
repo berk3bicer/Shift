@@ -57,8 +57,8 @@ public class EraseStaffHandler : IRequestHandler<EraseStaffCommand>
         // Kendi bildirimleri ve başkalarının kutusunda adı geçenler.
         await RemoveAsync(_db.Notifications, x => x.UserId == id || x.Message.Contains(name), ct);
 
-        foreach (var c in await Clocks(id).Where(c => c.CorrectionNote != null || c.RequestNote != null || c.RejectNote != null).ToListAsync(ct))
-            c.CorrectionNote = c.RequestNote = c.RejectNote = null;
+        foreach (var c in await Clocks(id).Where(c => c.CorrectionNote != null || c.RequestNote != null || c.RejectNote != null || c.LateLeaveNote != null).ToListAsync(ct))
+            c.CorrectionNote = c.RequestNote = c.RejectNote = c.LateLeaveNote = null;
         foreach (var t in await _db.ShiftTrades.Where(t => t.RequesterUserId == id && t.Note != null).ToListAsync(ct)) t.Note = null;
         foreach (var c in await _db.CoverRequests.Where(c => c.FromUserId == id && c.Note != null).ToListAsync(ct)) c.Note = null;
         foreach (var t in await _db.Tasks.Where(t => t.ReplyByUserId == id).ToListAsync(ct)) (t.Reply, t.ReplyByUserId) = (null, null);

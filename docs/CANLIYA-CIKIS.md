@@ -1,6 +1,50 @@
 # Canlıya çıkış listesi
 
-Barındırma seçilmedi; bu liste hangi sağlayıcı olursa olsun geçerlidir.
+Karar: tek sunucu (sunucu.com.tr, Ubuntu 24.04, 4 GB), alan adı ve posta kutusu Turhost'ta, uygulama e-postaları
+SenderTR'de. Kurulumu `deploy/` altındaki iki betik yapar; 1–3. bölümler onların arkasındaki ayrıntıdır.
+
+## 0. Yayın günü, sırayla
+
+1. **Kod:** değişiklikler GitHub'da `main` dalında olmalı. Sunucu kodu oradan alır.
+2. **Giriş anahtarı (kendi bilgisayarında, sunucuyu almadan önce):** ikinci komut açık anahtarı panoya kopyalar.
+   ```bash
+   ssh-keygen -t ed25519
+   ```
+   ```bash
+   pbcopy < ~/.ssh/id_ed25519.pub
+   ```
+3. **Sunucu (sunucu.com.tr → Bulut Sunucu → Özelleştirilmiş):** Türkiye, 2 vCPU, 4 GB, 40 GB, Ubuntu 24.04, giriş yöntemi
+   **SSH anahtarı** (panodakini yapıştır), **50 GB bulut yedekleme** işaretli. Fotoğraflar ve veritabanı aynı diskte olduğu
+   için yedek ikisini de kapsar. Disk sonradan büyütülebilir, küçültülemez.
+4. **DNS (Turhost paneli):** önce `shiftle.com.tr` için DNS bölgesi açılmalı. Sonra üç **A** kaydı, üçü de sunucunun
+   IP adresine: `@`, `www`, `app`. Posta kutusunun ve SenderTR'nin istediği kayıtlar (MX, SPF, DKIM) da buraya
+   yazılır. SPF **tek** kayıt olur; iki firmanın değeri aynı satırda birleşir.
+5. **Kurulum (sunucuda):**
+   ```bash
+   ssh root@SUNUCU_IP
+   ```
+   ```bash
+   curl -fsSLO https://raw.githubusercontent.com/berk3bicer/Shift/main/deploy/kurulum.sh && bash kurulum.sh
+   ```
+6. **SenderTR bilgileri:** `Email__Host`, `Email__User`, `Email__Pass` satırlarını doldur. Kaydet: Ctrl+O, Enter; çık: Ctrl+X.
+   ```bash
+   nano /etc/shiftle/api.env
+   ```
+7. **Yayın:** ilk seferde `/yonetim` için e-posta ve şifre sorar.
+   ```bash
+   bash /opt/shiftle/kod/deploy/yayinla.sh
+   ```
+8. **Bak:** `https://shiftle.com.tr` ve `https://app.shiftle.com.tr` kilit simgesiyle açılmalı. Kendi e-postanla kayıt ol,
+   doğrulama e-postası gelmeli. Sonra 6. bölümdeki telefon denemeleri.
+
+**Sonraki her yayın** yalnız 7. adımdır. Betik yeni sürümü yan tarafta derler, veritabanının kopyasını alır, geçer; üç
+uygulamadan biri cevap vermezse önceki sürüme döner. Veritabanı değişikliği geri alınmaz: gerekirse kopyası
+`/var/backups/shiftle` altındadır (14 gün durur).
+
+**Ayda bir** (güvenlik güncellemeleri ve en güncel .NET, Node, PostgreSQL, Caddy yamaları): `bash /opt/shiftle/kod/deploy/kurulum.sh`,
+sonra `reboot`.
+
+**Bir şey ters giderse:** `journalctl -u shiftle-api -n 100` (panel: `shiftle-web`, site: `shiftle-site`, HTTPS: `caddy`).
 
 ## 1. API ortam değişkenleri
 
@@ -21,7 +65,7 @@ openssl rand -base64 48
 | `App__BaseUrl` | evet | Panelin adresi (e-postalardaki linkler ve telefon bildirimine dokununca açılan sayfa) |
 | `FileStorage__PublicBaseUrl` | evet | API'nin adresi (fotoğraf yükleme) |
 | `FileStorage__LocalBasePath` | önerilir | Kalıcı diskteki klasör (aşağıya bak) |
-| `Push__PublicKey`, `Push__PrivateKey`, `Push__Subject` | önerilir | Telefon bildirimi anahtarları. Verilmezse her yeni sunucuda abonelikler geçersiz kalır. `Subject`: `mailto:` ile başlayan adres |
+| `Push__PublicKey`, `Push__PrivateKey`, `Push__Subject` | önerilir (`yayinla.sh` üretir) | Telefon bildirimi anahtarları. Verilmezse her yeni sunucuda abonelikler geçersiz kalır. `Subject`: `mailto:` ile başlayan adres |
 | `Email__Host`, `Email__Port`, `Email__User`, `Email__Pass`, `Email__FromAddress` | önerilir | Verilmezse davet ve şifre e-postaları **gönderilmez**, linkleri günlüğe yazılır. Yeni sahip e-postasını doğrulayamaz, ekibini davet edemez |
 | `Admin__Email`, `Admin__PasswordHash` | önerilir | Yönetim ekranının (`/yonetim`) girişi. Verilmezse ekran kapalı kalır, süre ve ödeme işlenemez |
 | `Billing__AccountName`, `Billing__Iban` | önerilir | Sahibin **Abonelik** sayfasında görünen havale bilgisi |
@@ -48,13 +92,8 @@ dotnet run --project src/Shift.API -- yonetim-sifresi
 
 ## 3. Veritabanı
 
-API açılırken şemayı güncellemez. Her yayından önce, canlı bağlantıyla:
-
-```bash
-dotnet ef database update -p src/Shift.Infrastructure -s src/Shift.API --connection "$CANLI_BAGLANTI"
-```
-
-Önce yedek alın. `HolidayPremiumAndOneOpenClock` geçişi, bir kişinin iki açık giriş kaydı varsa
+Sunucuda API her açılmadan önce bekleyen geçişleri `Shift.API.dll veritabani-guncelle` uygular (`deploy/shiftle-api.service`).
+Kopyayı ondan önce `yayinla.sh` alır. `HolidayPremiumAndOneOpenClock` geçişi, bir kişinin iki açık giriş kaydı varsa
 durur; önce fazla kayıtları Puantaj'dan düzeltin.
 
 `TrialSubscriptionAndEmailVerification` geçişi, var olan işletmelere geçişin çalıştığı günden
@@ -98,7 +137,6 @@ durur; önce `select "Email", count(*) from "Users" group by 1 having count(*) >
 - Uygulamanın içinden QR okutma Chrome'a verilen kamera görüntüsüyle denendi, gerçek telefon kamerasıyla denenmedi.
   Yayın adresinde iki telefonda: simgeden aç, Giriş / Çıkış → "QR okut", izin ver, şubedeki ekranı okut.
 - `web/public/sw.js` değişince baştaki `CACHE` adı artırılmalı, yoksa telefonlar eski kayıtları kullanır.
-- .NET çalışma zamanının en güncel 10.0 yaması kurulmalı.
 
 ## 7. Karar bekleyenler (yayından önce)
 

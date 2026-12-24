@@ -1,0 +1,21 @@
+# HTTPS sertifikasını Caddy kendisi alır ve yeniler. yayinla.sh bu dosyayı /etc/caddy altına koyar.
+shiftle.com.tr {
+	encode zstd gzip
+	reverse_proxy 127.0.0.1:3001
+}
+
+www.shiftle.com.tr {
+	redir https://shiftle.com.tr{uri} permanent
+}
+
+app.shiftle.com.tr {
+	encode zstd gzip
+
+	# Fotoğraflar doğrudan API'den gelir (bağlantı imzalı ve süreli). API'nin geri kalanı dışarı kapalı.
+	handle /api/files/local {
+		reverse_proxy 127.0.0.1:5203
+	}
+	handle {
+		reverse_proxy 127.0.0.1:3000
+	}
+}

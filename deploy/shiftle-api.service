@@ -1,0 +1,21 @@
+[Unit]
+Description=Shiftle API
+After=network-online.target postgresql.service
+Wants=network-online.target
+
+[Service]
+User=shiftle
+WorkingDirectory=/opt/shiftle/guncel/api
+EnvironmentFile=/etc/shiftle/api.env
+ExecStartPre=/usr/bin/dotnet Shift.API.dll veritabani-guncelle
+ExecStart=/usr/bin/dotnet Shift.API.dll
+TimeoutStartSec=5min
+Restart=on-failure
+RestartSec=5
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=full
+ProtectHome=true
+
+[Install]
+WantedBy=multi-user.target

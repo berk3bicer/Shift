@@ -4,6 +4,7 @@ using System.Text;
 using System.Threading.RateLimiting;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.RateLimiting;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 using Scalar.AspNetCore;
 using Shift.API;
@@ -11,6 +12,13 @@ using Shift.API.RateLimiting;
 
 // `dotnet run --project src/Shift.API -- yonetim-sifresi`: Admin:PasswordHash değerini üretir.
 if (args is ["yonetim-sifresi"]) return AdminAuth.PrintHash();
+// `… -- bildirim-anahtari`: telefon bildiriminin anahtar çiftini ortam dosyası satırları olarak üretir.
+if (args is ["bildirim-anahtari"])
+{
+    var push = WebPush.VapidHelper.GenerateVapidKeys();
+    Console.WriteLine($"Push__PublicKey={push.PublicKey}\nPush__PrivateKey={push.PrivateKey}");
+    return 0;
+}
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -25,7 +33,14 @@ builder.Services.AddInfrastructure(builder.Configuration);
 builder.Services.AddHostedService<Shift.API.Background.ReminderWorker>(); // zamana bağlı otomatik bildirimler
 builder.Services.AddHostedService<Shift.API.Background.PushWorker>(); // bildirim → cihaz push
 builder.Services.AddApplication();
-builder.Services.AddControllers();
+// Okunamayan istek (bozuk QR bağlantısı, boş tarih) panelde İngilizce çerçeve metniyle görünmesin.
+builder.Services.AddControllers().ConfigureApiBehaviorOptions(o => o.InvalidModelStateResponseFactory = c =>
+    new Microsoft.AspNetCore.Mvc.BadRequestObjectResult(new Microsoft.AspNetCore.Mvc.ValidationProblemDetails(c.ModelState)
+    {
+        Status = StatusCodes.Status400BadRequest,
+        Title = "Geçersiz istek",
+        Detail = "Gönderilen bilgi eksik ya da hatalı.",
+    }));
 builder.Services.AddHealthChecks().AddCheck<Shift.API.DatabaseHealthCheck>("veritabani", timeout: TimeSpan.FromSeconds(5));
 
 // FE kök adresi — davet/şifre-sıfırlama e-postalarındaki linkler bunun altına kurulur.
@@ -80,6 +95,14 @@ builder.Services.AddRateLimiter(options =>
 });
 
 var app = builder.Build();
+
+// `… -- veritabani-guncelle`: bekleyen geçişleri uygular ve çıkar. Sunucuda API her açılmadan önce çalışır.
+if (args is ["veritabani-guncelle"])
+{
+    using var scope = app.Services.CreateScope();
+    await scope.ServiceProvider.GetRequiredService<Shift.Infrastructure.Persistence.ShiftDbContext>().Database.MigrateAsync();
+    return 0;
+}
 
 if (!app.Environment.IsDevelopment())
 {

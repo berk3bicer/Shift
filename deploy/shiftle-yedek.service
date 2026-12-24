@@ -1,0 +1,18 @@
+[Unit]
+Description=Shiftle veritabanının günlük kopyası
+After=postgresql.service
+
+[Service]
+Type=oneshot
+User=postgres
+UMask=0077
+# Önce yarım adla yazılır: elektrik giderse bozuk dosya sağlam kopya sanılmasın. 14 günden eskiler kendiliğinden silinir.
+ExecStart=/bin/sh -c 'f=/var/backups/shiftle/gunluk-$$(date +%%Y%%m%%d).dump; pg_dump -Fc -f "$$f.yarim" shiftle && mv "$$f.yarim" "$$f"'
+NoNewPrivileges=true
+CapabilityBoundingSet=
+ProtectSystem=strict
+ReadWritePaths=/var/backups/shiftle
+ProtectHome=true
+PrivateTmp=true
+PrivateDevices=true
+IPAddressDeny=any

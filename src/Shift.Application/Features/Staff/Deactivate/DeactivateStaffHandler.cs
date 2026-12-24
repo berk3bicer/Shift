@@ -25,7 +25,7 @@ public class DeactivateStaffHandler : IRequestHandler<DeactivateStaffCommand, De
         // Kendini pasifleştiren kullanıcı hesabını kilitler (kurtarma derdi doğar);
         // son-owner-kendini-kilitler senaryosunu da baştan kapatır.
         if (user.Id == _currentUser.GetUserId())
-            throw new InvalidOperationException("Kendinizi pasifleştiremezsiniz.");
+            throw new InvalidOperationException("Kendini pasifleştiremezsin.");
 
         // Zaten pasifse 400 — idempotent davranmak yanlış id'yi / çift tıkı sessizce yutar.
         // (Davet-bekleyen de IsActive=false: onu "pasifleştirmek" zaten anlamsız, aynı mesaj yeter.)

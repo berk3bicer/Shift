@@ -7,6 +7,7 @@ import { ApiClientError, approveTraining, markTrainingReady } from "@/lib/api-cl
 import { cn } from "@/lib/cn";
 import { formatInstantDate } from "@/lib/date";
 import { PLAN_DAYS } from "@/lib/training";
+import { useReveal } from "@/lib/use-reveal";
 import type { MyTrainingDto } from "@/lib/types";
 import { Alert, Badge, Button, Card, CardHeader, EmptyState } from "@/components/ui";
 import CardBody from "@/components/training/CardBody";
@@ -19,6 +20,7 @@ export default function StaffTraining({ training }: { training: MyTrainingDto })
   const [openId, setOpenId] = useState<string | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const errorRef = useReveal(error);
   const next = training.cards.filter((c) => !c.approvedAt);
   const done = training.cards.filter((c) => c.approvedAt);
 
@@ -88,7 +90,7 @@ export default function StaffTraining({ training }: { training: MyTrainingDto })
 
   return (
     <div className="space-y-6">
-      {error && <Alert tone="danger" onDismiss={() => setError(null)}>{error}</Alert>}
+      {error && <Alert ref={errorRef} tone="danger" onDismiss={() => setError(null)}>{error}</Alert>}
       {training.waiting.length > 0 && (
         <Card className="overflow-hidden">
           <CardHeader divider title="Sana gösterecekler" description="İşi yaptır, olduysa onayla." />

@@ -2,7 +2,7 @@ import { cookies } from "next/headers";
 import { ArrowLeftRight, CalendarPlus, CalendarX2, ChevronRight, ClipboardCheck, Clock, FileCheck, HandCoins, GraduationCap, HeartHandshake, Hourglass, ListChecks, Megaphone, NotebookPen, Repeat } from "lucide-react";
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { getMe, getMyChecklists, getMyDocuments, getMyCoverOffers, getMyTips, getMyPulse, getMyShifts, getShiftNotes } from "@/lib/api-server";
+import { getMe, getMyChecklists, getMyDocuments, getMyCoverOffers, getMyTips, getMyPulse, getMyShifts, getMyTimeClocks, getShiftNotes } from "@/lib/api-server";
 import { addDaysIso, formatDayLong, formatDayShort, formatTime, greeting, nowWallClock, todayIso, thisMondayIso } from "@/lib/date";
 import { isLate } from "@/lib/checklist";
 import { workingBranch } from "@/lib/staff-branch";
@@ -41,9 +41,10 @@ const TIPS = { href: "/today/tips", title: "Bahşişim", icon: <HandCoins /> };
 
 export default async function StaffTodayPage() {
   const weekStart = thisMondayIso();
+  const today = todayIso();
   const rangeStart = `${weekStart}T00:00:00.000Z`;
   const rangeEnd = `${addDaysIso(weekStart, 28)}T00:00:00.000Z`;
-  const [me, shifts, offers, checklists, pulse, documents, tips, jar] = await Promise.all([
+  const [me, shifts, offers, checklists, pulse, documents, tips, clocks, jar] = await Promise.all([
     getMe(),
     getMyShifts(rangeStart, rangeEnd),
     getMyCoverOffers().catch(() => []),
@@ -51,10 +52,10 @@ export default async function StaffTodayPage() {
     getMyPulse().catch(() => null),
     getMyDocuments().catch(() => []),
     getMyTips().catch(() => []),
+    getMyTimeClocks(today, today, true).catch(() => []), // açık kayıt eskiyse de gelir
     cookies(),
   ]);
 
-  const today = todayIso();
   const now = nowWallClock();
   const branch = workingBranch(me, shifts, now);
   const unread = branch
@@ -63,6 +64,7 @@ export default async function StaffTodayPage() {
   const sorted = [...shifts].sort((a, b) => a.startTime.localeCompare(b.startTime));
   const todayShift = sorted.find((s) => s.startTime.slice(0, 10) === today) ?? null;
   const nextShift = sorted.find((s) => s.startTime.slice(0, 10) > today) ?? null;
+  const inside = clocks.find((c) => c.checkOutTime === null) ?? null;
   const firstName = me.name?.trim().split(/\s+/)[0] ?? "";
 
   return (
@@ -113,6 +115,11 @@ export default async function StaffTodayPage() {
                 </p>
               )}
             </div>
+          )}
+          {inside && (
+            <Badge tone="success" dot>
+              İçeridesin, giriş {formatTime(inside.checkInTime)}
+            </Badge>
           )}
           <ButtonLink href="/today/clock" size="lg" fullWidth leftIcon={<Clock />}>
             Giriş / çıkış yap

@@ -82,7 +82,7 @@ Tek aile: **Inter** (opsz ekseni açık). Gövde 14px, satır 20px. Tek istisna 
 | Onay sorusu | `useConfirm()` → `await confirm({ title, description, confirmLabel, tone: "danger" })` |
 | Sayfa başı | `PageHeader title description actions` |
 | Boş durum | `EmptyState icon title description action` (sayfada tek başınaysa `bordered`) |
-| Geri bildirim bandı | `Alert tone title onDismiss` |
+| Geri bildirim bandı | `Alert tone title onDismiss`. Düğme bandın çok altındaysa `ref={useReveal(sonuç)}`: telefonda sonuç ekrana kayar |
 | Kişi | `Avatar name size` |
 | Tablo | `Table` + `THead` + `TBody` + `TR` + `TH` + `TD` (sayılar `align="right"`) |
 | Özet sayılar | `StatGroup` içinde `StatCard label value hint href attention` — tek kart, hücreleri ince çizgi ayırır; ayrı ayrı kutu dizme |

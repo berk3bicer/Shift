@@ -7,7 +7,7 @@ import type { PositionDto } from "@/lib/types";
 import { planWeek, ApiClientError } from "@/lib/api-client";
 import { DAY_CHIPS, EVERY_DAY } from "@/lib/checklist";
 import { cn } from "@/lib/cn";
-import { addDaysIso, formatDayRange } from "@/lib/date";
+import { addDaysIso, formatDayRange, todayIso } from "@/lib/date";
 import { positionTone } from "@/lib/position-color";
 import { planItems, planShifts, planTotal } from "@/lib/week-plan";
 import { Alert, Button, Field, IconButton, Input, Modal, ModalBody, ModalFooter, SegmentedControl } from "@/components/ui";
@@ -40,8 +40,9 @@ export default function FirstWeekModal({
 
   const shifts = planShifts(opens, closes);
   const items = planItems(days, shifts, needs);
-  const total = planTotal(items);
   const weekStart = week === "next" ? addDaysIso(monday, 7) : monday;
+  // Sunucu da böyle sayar: içinde bulunulan haftada geçmiş günler atlanır.
+  const total = planTotal(items.filter((i) => addDaysIso(weekStart, i.day) >= todayIso()));
 
   const change = (id: string, shift: number, by: number) =>
     setNeeds((cur) => ({ ...cur, [id]: cur[id].map((n, i) => (i === shift ? Math.min(MAX, Math.max(0, n + by)) : n)) }));
@@ -160,7 +161,7 @@ export default function FirstWeekModal({
           )}
         </ModalBody>
         <ModalFooter>
-          <p className="text-xs text-muted sm:mr-auto">Haftada {total} vardiya. Düzen, şablon olarak da saklanır.</p>
+          <p className="text-xs text-muted sm:mr-auto">{week === "this" ? "Bu hafta" : "Haftada"} {total} vardiya. Düzen, şablon olarak da saklanır.</p>
           <Button type="button" variant="secondary" disabled={saving} onClick={onClose}>Vazgeç</Button>
           <Button type="submit" loading={saving}>Haftayı kur</Button>
         </ModalFooter>

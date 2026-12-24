@@ -50,7 +50,7 @@ export async function POST(req: Request) {
   if (!loginRes.ok) {
     // Kayıt oldu ama otomatik giriş tıkandı → kullanıcı login'e düşer (hesap zaten var).
     return NextResponse.json(
-      { title: "Kayıt tamam, ancak otomatik giriş yapılamadı. Lütfen giriş yapın." },
+      { title: "Kaydın tamam ama oturum açılamadı. Giriş sayfasından gir." },
       { status: 502 },
     );
   }

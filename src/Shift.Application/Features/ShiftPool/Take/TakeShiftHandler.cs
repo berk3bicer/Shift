@@ -43,7 +43,7 @@ public class TakeShiftHandler : IRequestHandler<TakeShiftCommand, ShiftSwapDto>
         // Rol bazlı görünürlük: yalnızca kendi pozisyonundaki vardiyayı kapabilir (403).
         var caller = await _db.Users.FirstOrDefaultAsync(u => u.Id == userId.Value, ct);
         if (caller is null || caller.PositionId != shift.PositionId)
-            throw new ForbiddenAccessException("Bu vardiya sizin pozisyonunuzda değil.");
+            throw new ForbiddenAccessException("Bu vardiya senin pozisyonunda değil.");
 
         var settings = await _db.ShiftPoolSettings.FirstOrDefaultAsync(ct) ?? new Entities.ShiftPoolSettings();
         if (settings.ApprovalMode == PoolApprovalMode.Closed)

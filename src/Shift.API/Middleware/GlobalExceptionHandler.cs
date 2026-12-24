@@ -49,7 +49,7 @@ public class GlobalExceptionHandler : IExceptionHandler
         if ((exception as PostgresException ?? exception.InnerException as PostgresException) is
             { SqlState: PostgresErrorCodes.UniqueViolation or PostgresErrorCodes.LockNotAvailable })
             return (StatusCodes.Status409Conflict, "Çakışma",
-                "Bu işlem az önce yapılmış ya da aynı anda başka biri değiştiriyor. Sayfayı yenileyip tekrar deneyin.");
+                "Bu işlem az önce yapılmış ya da aynı anda başka biri değiştiriyor. Sayfayı yenileyip tekrar dene.");
 
         return exception switch
         {
@@ -64,7 +64,7 @@ public class GlobalExceptionHandler : IExceptionHandler
                 (StatusCodes.Status413PayloadTooLarge, "Dosya çok büyük", "Fotoğraf en çok 15 MB olabilir."),
             KeyNotFoundException => (StatusCodes.Status404NotFound, "Bulunamadı", exception.Message),
             // İç hata metni (SQL, dosya yolu) kullanıcıya gösterilmez; günlükte durur.
-            _ => (StatusCodes.Status500InternalServerError, "Sunucu hatası", "Beklenmeyen bir hata oluştu. Biraz sonra tekrar deneyin.")
+            _ => (StatusCodes.Status500InternalServerError, "Sunucu hatası", "Beklenmeyen bir hata oluştu. Biraz sonra tekrar dene.")
         };
     }
 }

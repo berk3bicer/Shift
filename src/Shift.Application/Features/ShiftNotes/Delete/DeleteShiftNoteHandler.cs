@@ -24,7 +24,7 @@ public class DeleteShiftNoteHandler : IRequestHandler<DeleteShiftNoteCommand, Un
 
         // Yetki: yönetici her notu siler; personel yalnız KENDİ notunu.
         if (!request.CanDeleteAny && note.CreatedByUserId != _currentUser.GetUserId())
-            throw new InvalidOperationException("Yalnızca kendi notunuzu silebilirsiniz.");
+            throw new InvalidOperationException("Yalnızca kendi notunu silebilirsin.");
 
         _db.ShiftNotes.Remove(note);
         await _db.SaveChangesAsync(ct);

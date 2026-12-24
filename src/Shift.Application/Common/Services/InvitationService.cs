@@ -1,4 +1,3 @@
-using System.Net;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -95,14 +94,15 @@ public class InvitationService : IInvitationService
         var link = _appUrl.InviteLink(rawToken);
         return _email.SendAsync(
             user.Email,
-            $"{tenantName ?? "Shiftle"} — ekibe davet edildiniz",
-            $"""
-            <p>Merhaba {WebUtility.HtmlEncode(user.FullName)},</p>
-            <p><strong>{WebUtility.HtmlEncode(tenantName ?? "İşletmeniz")}</strong> sizi Shiftle'ye davet etti.
-            Hesabınızı etkinleştirmek için şifrenizi belirleyin:</p>
-            <p><a href="{link}">{link}</a></p>
-            <p>Bu bağlantı 7 gün geçerlidir ve tek kullanımlıktır.</p>
-            """,
+            $"{tenantName ?? "Shiftle"}: ekibe davet edildin",
+            EmailLayout.Build(
+                _appUrl,
+                $"{tenantName ?? "İşletmen"} seni ekibine davet etti",
+                user.FullName,
+                ["Shiftle, ekibinin vardiyalarını ve günlük işlerini takip ettiği uygulama. Başlamak için şifreni belirle."],
+                "Şifremi belirle",
+                link,
+                "Bağlantı 7 gün geçerlidir ve bir kez kullanılır. Bu daveti beklemiyorsan bu e-postayı dikkate alma."),
             ct);
     }
 }

@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import type { ReactNode, Ref } from "react";
 import { CircleAlert, CircleCheck, Info, TriangleAlert, X } from "lucide-react";
 import { cn } from "@/lib/cn";
 
@@ -19,6 +19,7 @@ export function Alert({
   children,
   onDismiss,
   className,
+  ref,
 }: {
   tone?: AlertTone;
   title?: ReactNode;
@@ -26,12 +27,15 @@ export function Alert({
   /** Verilirse sağda kapat butonu çıkar. */
   onDismiss?: () => void;
   className?: string;
+  /** useReveal ile: sonuç gelince bant ekrana kaydırılır. */
+  ref?: Ref<HTMLDivElement>;
 }) {
   const t = TONES[tone];
   return (
     <div
+      ref={ref}
       role={tone === "danger" ? "alert" : "status"}
-      className={cn("flex animate-rise-in items-start gap-2.5 rounded-lg border px-3.5 py-3 text-sm", t.box, className)}
+      className={cn("flex scroll-mb-24 scroll-mt-20 animate-rise-in items-start gap-2.5 rounded-lg border px-3.5 py-3 text-sm", t.box, className)}
     >
       <span className="mt-px shrink-0 [&_svg]:size-4">{t.icon}</span>
       <div className="min-w-0 flex-1 leading-5">

@@ -18,7 +18,7 @@ const SECTIONS: LegalSection[] = [
     body: (
       <>
         <p>
-          <strong>Hesabın ve bu site için:</strong> veri sorumlusu, Shiftle&rsquo;ı geliştiren ve işleten{" "}
+          <strong>Hesabın ve bu site için:</strong> veri sorumlusu, Shiftle&rsquo;yi geliştiren ve işleten{" "}
           <Fill of="name" label="Ad Soyad" /> (<Fill of="place" label="ilçe, il" />). Ulaşmak için:{" "}
           <Fill of="email" label="e-posta" />, <Fill of="phone" label="telefon" />.
         </p>

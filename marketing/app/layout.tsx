@@ -34,13 +34,10 @@ export const metadata: Metadata = {
     "puantaj",
     "giriş çıkış takibi",
   ],
-  openGraph: {
-    title: "Shiftle — Kafe & Restoran Operasyonunu Dijitalleştir",
-    description:
-      "Vardiya, görev, giriş-çıkış, kontrol listesi ve duyuru tek panelde. Kafe ve restoranlar için, Türkçe.",
-    locale: "tr_TR",
-    type: "website",
-  },
+  // "./" her sayfada o sayfanın kendi adresine döner (www, ?utm_… gibi kopyalar tek adreste toplanır).
+  alternates: { canonical: "./" },
+  // Başlık ve açıklama yazılmaz: paylaşımda her sayfanın kendi başlığı görünsün.
+  openGraph: { siteName: "Shiftle", locale: "tr_TR", type: "website" },
 };
 
 export const viewport: Viewport = {

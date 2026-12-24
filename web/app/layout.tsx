@@ -18,6 +18,7 @@ const inter = Inter({
 export const metadata: Metadata = {
   title: "Shiftle",
   description: "Shiftle operasyon platformu",
+  robots: { index: false, follow: false }, // panel arama sonuçlarında çıkmaz; aranan sayfa tanıtım sitesi
   // manifest link'ini Next, app/manifest.ts konvansiyonundan otomatik ekler.
   appleWebApp: { capable: true, statusBarStyle: "default", title: "Shiftle" },
   icons: { apple: "/apple-touch-icon.png" },

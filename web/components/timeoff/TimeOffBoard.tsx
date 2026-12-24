@@ -117,9 +117,9 @@ export default function TimeOffBoard({
           onChange={setActiveTab}
           options={[
             { value: TimeOffStatus.Pending, label: "Bekleyen", count: countOf(TimeOffStatus.Pending) },
-            { value: TimeOffStatus.Approved, label: "Onaylanan", count: countOf(TimeOffStatus.Approved) },
-            { value: TimeOffStatus.Rejected, label: "Reddedilen", count: countOf(TimeOffStatus.Rejected) },
-            { value: "all", label: "Tümü", count: requests.length },
+            { value: TimeOffStatus.Approved, label: "Onaylanan" },
+            { value: TimeOffStatus.Rejected, label: "Reddedilen" },
+            { value: "all", label: "Tümü" },
           ]}
         />
       </PageHeader>
@@ -165,8 +165,8 @@ export default function TimeOffBoard({
                         {req.reason && <p className="mt-1 line-clamp-2 text-[13px] text-muted">{req.reason}</p>}
                       </div>
                     </div>
-                    <div className="flex shrink-0 items-center gap-2 pl-11 sm:pl-0">
-                      <Badge tone={status.tone} dot>{status.label}</Badge>
+                    <div className="flex shrink-0 flex-wrap items-center gap-2 pl-11 max-[379px]:gap-1.5 max-[379px]:pl-0 sm:pl-0">
+                      <span className="max-[359px]:w-full"><Badge tone={status.tone} dot>{status.label}</Badge></span>
                       {req.status === TimeOffStatus.Pending && !canDecideOwn && req.userId === currentUserId && (
                         <>
                           <span className="text-xs text-muted">İşletme sahibi karar verecek</span>

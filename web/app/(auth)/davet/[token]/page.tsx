@@ -3,13 +3,14 @@
 import { use, useState } from "react";
 import { useRouter } from "next/navigation";
 import { KVKK_MISSING, KVKK_VERSION } from "@/lib/kvkk";
+import { afterLogin } from "@/lib/device-cleanup";
 import { MIN_PASSWORD, PASSWORD_HINT, PASSWORD_SHORT } from "@/lib/password";
 import { KvkkCheck } from "@/components/shell/KvkkCheck";
 import { AuthShell } from "@/components/shell/AuthShell";
 import { Alert, Button, Field, Input } from "@/components/ui";
 
 // Davet kabulü: e-postadaki linkten gelinir, personel şifresini KENDİ belirler
-// (yönetici hiç görmez). Başarıda hesap aktifleşir → login'e yönlendiririz.
+// (yönetici hiç görmez). Başarıda hesap aktifleşir ve oturum açılır → doğrudan kendi ekranına gider.
 export default function AcceptInvitePage({
   params,
 }: {
@@ -23,7 +24,7 @@ export default function AcceptInvitePage({
   const [kvkkRead, setKvkkRead] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
-  const [done, setDone] = useState(false);
+  const [done, setDone] = useState<"signed-in" | "login" | null>(null);
 
   async function onSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -52,9 +53,14 @@ export default function AcceptInvitePage({
         setError(body?.title ?? "Davet kabul edilemedi.");
         return;
       }
-      setDone(true);
-      // Kısa onay gösterip login'e geç (link tek kullanımlık — geri dönüş yok).
-      setTimeout(() => router.replace("/login"), 1500);
+      const { signedIn } = (await res.json()) as { signedIn: boolean };
+      setDone(signedIn ? "signed-in" : "login");
+      if (signedIn) await afterLogin();
+      // Kısa onay gösterip geç (link tek kullanımlık, geri dönüş yok).
+      setTimeout(() => {
+        router.replace(signedIn ? "/" : "/login");
+        router.refresh();
+      }, 1200);
     } catch {
       setError("Sunucuya ulaşılamadı.");
     } finally {
@@ -66,7 +72,7 @@ export default function AcceptInvitePage({
     <AuthShell title="Ekibine katıl" description="Davet edildin. Şifreni belirle, hesabın hazır olsun.">
       <form onSubmit={onSubmit} className="space-y-4">
         {error && <Alert tone="danger">{error}</Alert>}
-        {done && <Alert tone="success">Hesabın aktif. Girişe yönlendiriliyorsun…</Alert>}
+        {done && <Alert tone="success">{done === "signed-in" ? "Hesabın hazır, açılıyor." : "Hesabın hazır. Şimdi giriş yap."}</Alert>}
 
         <Field label="Şifre" htmlFor="password" hint={PASSWORD_HINT}>
           <Input
@@ -94,7 +100,7 @@ export default function AcceptInvitePage({
 
         <KvkkCheck checked={kvkkRead} onChange={setKvkkRead} />
 
-        <Button type="submit" size="lg" fullWidth loading={loading} disabled={done}>
+        <Button type="submit" size="lg" fullWidth loading={loading} disabled={done !== null}>
           Hesabı aç
         </Button>
       </form>

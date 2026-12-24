@@ -1,4 +1,3 @@
-using System.Net;
 using Microsoft.EntityFrameworkCore;
 using Shift.Application.Common.Interfaces;
 using Shift.Application.Common.Security;
@@ -46,12 +45,14 @@ public class EmailVerificationService
         await _email.SendAsync(
             user.Email,
             "Shiftle: e-postanı doğrula",
-            $"""
-            <p>Merhaba {WebUtility.HtmlEncode(user.FullName)},</p>
-            <p>{Tenant.TrialDays} günlük ücretsiz denemen başladı. Ekibini davet edebilmek için e-postanı doğrula:</p>
-            <p><a href="{link}">{link}</a></p>
-            <p>Bağlantı 3 gün geçerlidir ve bir kez kullanılır. Bu hesabı sen açmadıysan bu e-postayı dikkate alma.</p>
-            """,
+            EmailLayout.Build(
+                _appUrl,
+                "E-postanı doğrula",
+                user.FullName,
+                [$"{Tenant.TrialDays} günlük ücretsiz denemen başladı. Ekibini davet edebilmek için e-postanı doğrula."],
+                "E-postamı doğrula",
+                link,
+                "Bağlantı 3 gün geçerlidir ve bir kez kullanılır. Bu hesabı sen açmadıysan bu e-postayı dikkate alma."),
             ct);
     }
 }

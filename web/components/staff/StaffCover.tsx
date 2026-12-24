@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { ApiClientError, respondCover } from "@/lib/api-client";
 import { arrivalOptions } from "@/lib/cover";
 import { formatDayLong, formatTime } from "@/lib/date";
+import { useReveal } from "@/lib/use-reveal";
 import type { MyCoverOfferDto } from "@/lib/types";
 import { Alert, Button, Card, CardHeader, Field, Select } from "@/components/ui";
 
@@ -22,6 +23,7 @@ export default function StaffCover({
   const [busy, setBusy] = useState<string | null>(null);
   const [arrive, setArrive] = useState<Record<string, number>>({});
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
+  const msgRef = useReveal(msg);
 
   async function respond(o: MyCoverOfferDto, accept: boolean) {
     const options = arrivalOptions(o.startTime, o.endTime, now);
@@ -43,7 +45,7 @@ export default function StaffCover({
   return (
     <div className="space-y-4">
       {msg && (
-        <Alert tone={msg.ok ? "success" : "danger"} onDismiss={() => setMsg(null)}>
+        <Alert ref={msgRef} tone={msg.ok ? "success" : "danger"} onDismiss={() => setMsg(null)}>
           {msg.text}
         </Alert>
       )}

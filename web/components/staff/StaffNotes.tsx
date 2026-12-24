@@ -3,6 +3,7 @@
 import { NotebookPen } from "lucide-react";
 import { byDay, dayLabel } from "@/lib/notes";
 import type { NoteCategory, ShiftNoteDto } from "@/lib/types";
+import { useReveal } from "@/lib/use-reveal";
 import { Alert, Button, Card, CardHeader, EmptyState, useConfirm } from "@/components/ui";
 import NoteForm from "@/components/notes/NoteForm";
 import NoteItem from "@/components/notes/NoteItem";
@@ -26,6 +27,7 @@ export default function StaffNotes({
 }) {
   const { confirm, confirmDialog } = useConfirm();
   const { busyId, error, setError, refresh, read, resolve, remove } = useNoteActions(branchId);
+  const errorRef = useReveal(error);
   const unread = notes.filter((n) => !n.readByMe);
 
   async function askDelete(id: string) {
@@ -49,7 +51,7 @@ export default function StaffNotes({
   return (
     <div className="space-y-6">
       {confirmDialog}
-      {error && <Alert tone="danger" onDismiss={() => setError(null)}>{error}</Alert>}
+      {error && <Alert ref={errorRef} tone="danger" onDismiss={() => setError(null)}>{error}</Alert>}
 
       <Card>
         <NoteForm branchId={branchId} noteDate={null} subjects={subjects} controlSize="lg" onSaved={refresh} />

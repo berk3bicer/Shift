@@ -1,4 +1,3 @@
-using System.Net;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using Shift.Application.Common;
@@ -72,10 +71,13 @@ public class SubscriptionReminders
             : $"Ödeme gecikirse {SubscriptionRules.GraceDays} gün daha her şey çalışır, sonra panel salt okunur olur.";
         return _email.SendAsync(to,
             trial ? $"Shiftle: denemen {day} tarihinde bitiyor" : $"Shiftle: aboneliğin {day} tarihinde bitiyor",
-            $"""
-            <p>Merhaba {WebUtility.HtmlEncode(name)},</p>
-            <p><strong>{WebUtility.HtmlEncode(t.Name)}</strong> için {(trial ? "ücretsiz deneme" : "abonelik dönemi")} {day} tarihinde bitiyor. {after}</p>
-            <p>Devam etmek için: <a href="{_appUrl.SubscriptionLink}">{_appUrl.SubscriptionLink}</a></p>
-            """, ct);
+            EmailLayout.Build(
+                _appUrl,
+                trial ? "Ücretsiz denemen bitiyor" : "Abonelik dönemin bitiyor",
+                name,
+                [$"{t.Name} için {(trial ? "ücretsiz deneme" : "abonelik dönemi")} {day} tarihinde bitiyor.", after],
+                "Abonelik sayfasını aç",
+                _appUrl.SubscriptionLink,
+                "Bu hatırlatma işletme sahiplerine gönderilir."), ct);
     }
 }

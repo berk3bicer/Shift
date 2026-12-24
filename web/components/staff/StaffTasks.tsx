@@ -6,6 +6,7 @@ import { ListChecks } from "lucide-react";
 import { moveTask } from "@/lib/api-client";
 import { CATEGORY_LABEL } from "@/lib/taskMeta";
 import { TASK_PRIORITY, TASK_STATUS, metaOr } from "@/lib/status";
+import { useReveal } from "@/lib/use-reveal";
 import { Alert, Badge, Button, Card, EmptyState, type ButtonVariant } from "@/components/ui";
 import TaskDue from "@/components/tasks/TaskDue";
 import type { TaskItemDto } from "@/lib/types";
@@ -24,6 +25,7 @@ export default function StaffTasks({ initialTasks }: { initialTasks: TaskItemDto
   const router = useRouter();
   const [busyId, setBusyId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const errorRef = useReveal(error);
 
   async function advance(task: TaskItemDto) {
     const next = NEXT[task.status];
@@ -53,7 +55,7 @@ export default function StaffTasks({ initialTasks }: { initialTasks: TaskItemDto
 
   return (
     <div className="space-y-3">
-      {error && <Alert tone="danger">{error}</Alert>}
+      {error && <Alert ref={errorRef} tone="danger">{error}</Alert>}
       <ul className="space-y-3">
         {initialTasks.map((t) => {
           const next = NEXT[t.status];

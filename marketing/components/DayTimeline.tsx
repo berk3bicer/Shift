@@ -92,7 +92,7 @@ export default function DayTimeline() {
     <Section id="gun">
       <SectionHeading
         title="Bir kafe günü, baştan sona"
-        lead="Shiftle'ın gün içinde nerede devreye girdiğine bak."
+        lead="Shiftle'nin gün içinde nerede devreye girdiğine bak."
       />
       <DayProgress>
         {STEPS.map((s, i) => (

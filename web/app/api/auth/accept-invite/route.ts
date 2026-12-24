@@ -1,9 +1,11 @@
 import { NextResponse } from "next/server";
 import { API_BASE_URL, clientHeaders } from "@/lib/backend";
-import type { ProblemDetails } from "@/lib/types";
+import { setSession } from "@/lib/session";
+import type { LoginResponse, ProblemDetails } from "@/lib/types";
 
 // Anonim BFF ucu: davet kabulü. Proxy kullanılamaz (oturum şartı var) — davetli
-// henüz login OLAMAZ. Cookie yazılmaz; başarıda FE login'e yönlendirir.
+// henüz login OLAMAZ. Kabulden sonra aynı şifreyle oturum açılır: kişi az önce yazdığı
+// şifreyi bir daha yazmasın (kayıt ucuyla aynı desen).
 export async function POST(req: Request) {
   const body = await req.json().catch(() => null);
   if (!body?.token || !body?.password) {
@@ -25,6 +27,15 @@ export async function POST(req: Request) {
     );
   }
 
-  // { email } — login formunu doldurmak için (token içermez, sızdırma yok).
-  return NextResponse.json(await res.json());
+  const { email } = (await res.json()) as { email: string };
+  // Oturum açılamazsa hesap yine açıktır; sayfa kişiyi girişe yollar.
+  const loginRes = await fetch(`${API_BASE_URL}/api/auth/login`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...clientHeaders(req.headers) },
+    body: JSON.stringify({ email, password: body.password }),
+    cache: "no-store",
+  }).catch(() => null);
+  if (!loginRes?.ok) return NextResponse.json({ signedIn: false });
+  await setSession((await loginRes.json()) as LoginResponse); // token gövdeye konmaz
+  return NextResponse.json({ signedIn: true });
 }

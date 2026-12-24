@@ -3,7 +3,7 @@
 import { useState } from "react";
 import type { OvertimeSettingsDto, TimeClockDto } from "@/lib/types";
 import { approveTimeClock, clockIn, clockOut, scanClock, ApiClientError } from "@/lib/api-client";
-import { ChevronLeft, ChevronRight, LogIn, LogOut, Clock, QrCode, ScanQrCode, ShieldCheck } from "lucide-react";
+import { ChevronLeft, ChevronRight, LogIn, LogOut, Clock, Pencil, QrCode, ScanQrCode, ShieldCheck } from "lucide-react";
 import ClockQrModal from "./ClockQrModal";
 import ClockScanner from "./ClockScanner";
 import CorrectTimeClockModal from "./CorrectTimeClockModal";
@@ -16,6 +16,7 @@ import {
   ButtonLink,
   Card,
   EmptyState,
+  IconButton,
   PageHeader,
   PeriodLabel,
   PeriodNav,
@@ -30,11 +31,14 @@ import {
 import { formatDayShort, formatMonthYear, formatTime, thisMondayIso, todayIso } from "@/lib/date";
 import { shiftMonth } from "@/lib/hours";
 import { formatDuration } from "@/lib/format";
+import { useReveal } from "@/lib/use-reveal";
 import type { ClockQrCode } from "@/lib/clock-qr";
 
 const hrefFor = (month: string) => `/timeclock?month=${month}`;
 
 type Period = "today" | "week" | "month";
+
+const METHOD: Record<string, string> = { QR: "QR", PIN: "PIN", Manual: "Uygulama" };
 
 // Puantaj (yönetici görünümü). Listede şubenin seçilen aydaki kayıtları. Giriş/Çıkış butonu
 // GİRİŞ YAPAN KULLANICIYI (token, meId) damgalar — backend clock-in token-user'dır.
@@ -71,6 +75,7 @@ export default function TimeClockBoard({
   const [approvingId, setApprovingId] = useState<string | null>(null);
   const [loading, setLoading] = useState<"in" | "out" | "scan" | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const errorRef = useReveal(error);
   const [period, setPeriod] = useState<Period>("month");
 
   // Dönem süzgeci: giriş saatinin günü (duvar saati) üzerinden.
@@ -146,6 +151,119 @@ export default function TimeClockBoard({
     } finally {
       setLoading(null);
     }
+  }
+
+  function row(clock: TimeClockDto) {
+    const fixable = decidableIds.includes(clock.userId);
+    const busy = approvingId === clock.id;
+    const day = formatDayShort(clock.checkInTime);
+    const hours = `${formatTime(clock.checkInTime)} – ${clock.checkOutTime ? formatTime(clock.checkOutTime) : "…"}`;
+    const method = METHOD[clock.method] ?? clock.method;
+    const paid = clock.paidMinutes != null ? formatDuration(clock.paidMinutes) : "—";
+    const paidDiffers =
+      clock.paidMinutes != null && clock.workedMinutes != null && Math.round(clock.paidMinutes) !== Math.round(clock.workedMinutes);
+    const breakNote = clock.breakMinutes > 0 && `−${clock.breakMinutes} dk mola`;
+
+    // Tolerans aşıldıysa ve henüz onaylanmadıysa satırda onay düğmesi çıkar.
+    const planned = fixable && clock.checkOutTime && clock.scheduledStart && clock.scheduledEnd;
+    const lateMin = planned ? (Date.parse(clock.checkInTime) - Date.parse(clock.scheduledStart!)) / 60000 : 0;
+    const earlyMin = planned ? (Date.parse(clock.scheduledEnd!) - Date.parse(clock.checkOutTime!)) / 60000 : 0;
+    const needLate = planned && !clock.lateApproved && lateMin > settings.lateGraceMinutes;
+    const needEarly = planned && !clock.earlyLeaveApproved && earlyMin > settings.earlyLeaveGraceMinutes;
+    const approved = planned && (clock.lateApproved || clock.earlyLeaveApproved);
+
+    const badges = [
+      !clock.checkOutTime && <Badge key="in" tone="warning" dot>İçeride</Badge>,
+      clock.corrected && <Badge key="fix" tone="info">Düzeltildi</Badge>,
+      clock.isLate && <Badge key="late" tone="danger">Geç kaldı</Badge>,
+      clock.lateApproved && <Badge key="late-ok" tone="success">Geç giriş onaylı</Badge>,
+      clock.earlyLeaveApproved && <Badge key="early-ok" tone="success">Erken çıkış onaylı</Badge>,
+    ].filter(Boolean);
+    const approvals = [
+      needLate && (
+        <Button key="late" type="button" size="sm" variant="secondary" leftIcon={<ShieldCheck />} disabled={busy}
+          onClick={() => handleApprove(clock, { lateApproved: true })}>
+          Geç girişi onayla
+        </Button>
+      ),
+      needEarly && (
+        <Button key="early" type="button" size="sm" variant="secondary" leftIcon={<ShieldCheck />} disabled={busy}
+          onClick={() => handleApprove(clock, { earlyLeaveApproved: true })}>
+          Erken çıkışı onayla
+        </Button>
+      ),
+      approved && (
+        <Button key="undo" type="button" size="sm" variant="ghost" disabled={busy}
+          onClick={() => handleApprove(clock, { lateApproved: false, earlyLeaveApproved: false })}>
+          Onayı kaldır
+        </Button>
+      ),
+    ].filter(Boolean);
+    const edit = fixable && (
+      <IconButton type="button" label={`Saati düzelt: ${clock.userFullName}, ${day}`} onClick={() => setCorrecting(clock)}>
+        <Pencil />
+      </IconButton>
+    );
+    const original = clock.corrected && (
+      <p className="text-xs text-muted">
+        Orijinal {formatTime(clock.originalCheckInTime ?? clock.checkInTime)} –{" "}
+        {clock.originalCheckOutTime ? formatTime(clock.originalCheckOutTime) : "…"}
+        {clock.correctionNote ? `: ${clock.correctionNote}` : ""}
+      </p>
+    );
+    const status = (badges.length > 0 || approvals.length > 0) && (
+      <div className="flex flex-wrap items-center gap-1.5">
+        {badges}
+        {approvals}
+      </div>
+    );
+
+    return (
+      <TR key={clock.id}>
+        <TD className="max-xl:align-top max-sm:pr-2!">
+          <div className="flex items-center gap-2.5 max-xl:items-start">
+            <Avatar name={clock.userFullName} size="sm" className="max-sm:hidden" />
+            <div className="min-w-0">
+              <p className="font-medium text-ink">{clock.userFullName}</p>
+              <div className="mt-0.5 space-y-1.5 xl:hidden">
+                <p className="text-[13px] tabular-nums text-muted">
+                  {day}, <span className="whitespace-nowrap">{hours}</span>
+                  {method && <>, {method}</>}
+                </p>
+                {status}
+                {original}
+              </div>
+            </div>
+          </div>
+        </TD>
+        <TD className="whitespace-nowrap text-muted max-xl:hidden">{day}</TD>
+        <TD className="whitespace-nowrap tabular-nums max-xl:hidden">
+          {hours}
+          {method && <span className="block text-xs text-muted">{method}</span>}
+        </TD>
+        <TD align="right" className="whitespace-nowrap text-ink-soft max-xl:align-top max-xl:pl-0!">
+          {clock.workedMinutes != null ? formatDuration(clock.workedMinutes) : "—"}
+          <span className="block whitespace-normal text-xs text-muted xl:hidden">
+            {paidDiffers && <span className="block">ücrete esas <span className="whitespace-nowrap">{paid}</span></span>}
+            {breakNote && <span className="block whitespace-nowrap">{breakNote}</span>}
+          </span>
+          {edit && <span className="-mb-2 -mr-2.5 mt-0.5 block sm:hidden">{edit}</span>}
+        </TD>
+        <TD align="right" className="whitespace-nowrap max-xl:hidden">
+          <span className={paidDiffers ? "font-medium text-ink" : "text-muted"}>{paid}</span>
+          {breakNote && <span className="block text-xs text-muted">{breakNote}</span>}
+        </TD>
+        <TD className="max-xl:hidden">
+          <div className="space-y-1.5">
+            {status || <Badge quiet>Tamamlandı</Badge>}
+            {original}
+          </div>
+        </TD>
+        <TD className="w-px py-1.5! pl-0! pr-3! max-xl:align-top max-sm:hidden">
+          {edit}
+        </TD>
+      </TR>
+    );
   }
 
   return (
@@ -224,7 +342,7 @@ export default function TimeClockBoard({
 
       <div className="space-y-4">
         {error && (
-          <Alert tone="danger" title="İşlem yapılamadı" onDismiss={() => setError(null)}>
+          <Alert ref={errorRef} tone="danger" title="İşlem yapılamadı" onDismiss={() => setError(null)}>
             {error}
           </Alert>
         )}
@@ -264,117 +382,20 @@ export default function TimeClockBoard({
                 Geç giriş <strong className="font-semibold tabular-nums text-ink">{lateCount}</strong>
               </span>
             </p>
-            <Table className="min-w-[52rem] whitespace-nowrap">
+            {/* Geniş ekranda sütunlar; dar ekranda tarih, saat ve durum adın altında durur, yana kayma olmaz. */}
+            <Table>
               <THead>
                 <TR className="hover:bg-transparent">
                   <TH>Personel</TH>
-                  <TH>Tarih</TH>
-                  <TH>Giriş</TH>
-                  <TH>Çıkış</TH>
-                  <TH>Yöntem</TH>
+                  <TH className="max-xl:hidden">Tarih</TH>
+                  <TH className="max-xl:hidden">Giriş ve çıkış</TH>
                   <TH align="right">Süre</TH>
-                  <TH align="right">Ücrete esas</TH>
-                  <TH>Durum</TH>
+                  <TH align="right" className="max-xl:hidden">Ücrete esas</TH>
+                  <TH className="max-xl:hidden">Durum</TH>
+                  <TH className="w-px pl-0! pr-3! max-sm:hidden"><span className="sr-only">Düzelt</span></TH>
                 </TR>
               </THead>
-              <TBody>
-                {visible.map((clock) => (
-                  <TR key={clock.id}>
-                    <TD>
-                      <div className="flex items-center gap-2.5">
-                        <Avatar name={clock.userFullName} size="sm" />
-                        <span className="font-medium text-ink">{clock.userFullName}</span>
-                      </div>
-                    </TD>
-                    <TD className="text-muted">{formatDayShort(clock.checkInTime)}</TD>
-                    <TD className="tabular-nums">{formatTime(clock.checkInTime)}</TD>
-                    <TD className="tabular-nums">{clock.checkOutTime ? formatTime(clock.checkOutTime) : "—"}</TD>
-                    <TD className="text-xs text-muted">{clock.method || "—"}</TD>
-                    <TD align="right" className="text-muted">
-                      {clock.workedMinutes != null ? formatDuration(clock.workedMinutes) : "—"}
-                    </TD>
-                    <TD align="right" className="text-muted">
-                      {clock.paidMinutes != null ? (
-                        <span className={clock.workedMinutes != null && Math.round(clock.paidMinutes) !== Math.round(clock.workedMinutes) ? "font-medium text-ink" : undefined}>
-                          {formatDuration(clock.paidMinutes)}
-                        </span>
-                      ) : (
-                        "—"
-                      )}
-                      {clock.breakMinutes > 0 && (
-                        <span className="block text-xs font-normal text-muted">−{clock.breakMinutes} dk mola</span>
-                      )}
-                    </TD>
-                    <TD>
-                      <div className="flex items-center gap-1.5">
-                        {clock.checkOutTime ? (
-                          <Badge quiet>Tamamlandı</Badge>
-                        ) : (
-                          <Badge tone="warning" dot>
-                            İçeride
-                          </Badge>
-                        )}
-                        {clock.corrected && (
-                          <Badge tone="info">
-                            Düzeltildi
-                          </Badge>
-                        )}
-                        {clock.isLate && <Badge tone="danger">Geç kaldı</Badge>}
-                        {clock.lateApproved && <Badge tone="success">Geç giriş onaylı</Badge>}
-                        {clock.earlyLeaveApproved && <Badge tone="success">Erken çıkış onaylı</Badge>}
-                        {decidableIds.includes(clock.userId) && clock.checkOutTime && clock.scheduledStart && clock.scheduledEnd && (() => {
-                          const lateMin = (Date.parse(clock.checkInTime) - Date.parse(clock.scheduledStart)) / 60000;
-                          const earlyMin = (Date.parse(clock.scheduledEnd) - Date.parse(clock.checkOutTime)) / 60000;
-                          const needLate = !clock.lateApproved && lateMin > settings.lateGraceMinutes;
-                          const needEarly = !clock.earlyLeaveApproved && earlyMin > settings.earlyLeaveGraceMinutes;
-                          if (!needLate && !needEarly && !clock.lateApproved && !clock.earlyLeaveApproved) return null;
-                          const busy = approvingId === clock.id;
-                          return (
-                            <>
-                              {needLate && (
-                                <Button type="button" size="sm" variant="ghost" leftIcon={<ShieldCheck />} disabled={busy}
-                                  onClick={() => handleApprove(clock, { lateApproved: true })}>
-                                  Geç girişi onayla
-                                </Button>
-                              )}
-                              {needEarly && (
-                                <Button type="button" size="sm" variant="ghost" leftIcon={<ShieldCheck />} disabled={busy}
-                                  onClick={() => handleApprove(clock, { earlyLeaveApproved: true })}>
-                                  Erken çıkışı onayla
-                                </Button>
-                              )}
-                              {(clock.lateApproved || clock.earlyLeaveApproved) && (
-                                <Button type="button" size="sm" variant="ghost" disabled={busy}
-                                  onClick={() => handleApprove(clock, { lateApproved: false, earlyLeaveApproved: false })}>
-                                  Onayı kaldır
-                                </Button>
-                              )}
-                            </>
-                          );
-                        })()}
-                        {decidableIds.includes(clock.userId) && (
-                          <Button
-                            type="button"
-                            size="sm"
-                            variant="ghost"
-                            className="ml-auto text-faint! group-hover/row:text-muted! hover:text-ink! lg:-mr-2.5"
-                            onClick={() => setCorrecting(clock)}
-                          >
-                            Saati düzelt
-                          </Button>
-                        )}
-                      </div>
-                      {clock.corrected && (
-                        <p className="mt-1 max-w-72 truncate text-xs text-muted">
-                          Orijinal {formatTime(clock.originalCheckInTime ?? clock.checkInTime)}–
-                          {clock.originalCheckOutTime ? formatTime(clock.originalCheckOutTime) : "—"}
-                          {clock.correctionNote ? `: ${clock.correctionNote}` : ""}
-                        </p>
-                      )}
-                    </TD>
-                  </TR>
-                ))}
-              </TBody>
+              <TBody>{visible.map(row)}</TBody>
             </Table>
           </Card>
         )}

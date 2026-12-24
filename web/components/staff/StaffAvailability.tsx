@@ -7,6 +7,7 @@ import { requestAvailability, withdrawAvailability } from "@/lib/api-client";
 import { DAY_LABELS, WEEK, byWeekday, formatHoursOff } from "@/lib/availability";
 import { cn } from "@/lib/cn";
 import { AVAILABILITY_STATUS, metaOr } from "@/lib/status";
+import { useReveal } from "@/lib/use-reveal";
 import { Alert, Badge, Button, Card, CardBody, CardHeader, Checkbox, EmptyState, Field, Input } from "@/components/ui";
 import { AvailabilityStatus, type AvailabilityDto } from "@/lib/types";
 
@@ -23,6 +24,7 @@ export default function StaffAvailability({ items }: { items: AvailabilityDto[] 
   const [reason, setReason] = useState("");
   const [busy, setBusy] = useState<string | null>(null);
   const [msg, setMsg] = useState<{ kind: "ok" | "err"; text: string } | null>(null);
+  const msgRef = useReveal(msg);
 
   async function run(key: string, fn: () => Promise<void>, okText: string) {
     setBusy(key);
@@ -66,7 +68,7 @@ export default function StaffAvailability({ items }: { items: AvailabilityDto[] 
   return (
     <div className="space-y-6">
       {msg && (
-        <Alert tone={msg.kind === "ok" ? "success" : "danger"} onDismiss={() => setMsg(null)}>
+        <Alert ref={msgRef} tone={msg.kind === "ok" ? "success" : "danger"} onDismiss={() => setMsg(null)}>
           {msg.text}
         </Alert>
       )}

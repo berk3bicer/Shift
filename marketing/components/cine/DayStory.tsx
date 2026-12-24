@@ -74,7 +74,7 @@ export default function DayStory() {
     <section id="gun" aria-labelledby="gun-baslik" className="scroll-mt-16">
       <Container className="pb-8 pt-14 sm:pb-10 sm:pt-24">
         <div id="gun-baslik">
-          <SectionHeading title="Bir kafe günü, baştan sona" lead="Kaydır, saat ilerlesin: Shiftle'ın günün neresinde devreye girdiğini izle." />
+          <SectionHeading title="Bir kafe günü, baştan sona" lead="Kaydır, saat ilerlesin: Shiftle'nin günün neresinde devreye girdiğini izle." />
         </div>
       </Container>
 

@@ -6,6 +6,7 @@ import { CalendarPlus } from "lucide-react";
 import { createTimeOffRequest, withdrawTimeOffRequest } from "@/lib/api-client";
 import { formatDayRange } from "@/lib/date";
 import { TIME_OFF_STATUS, TIME_OFF_TYPE, metaOr } from "@/lib/status";
+import { useReveal } from "@/lib/use-reveal";
 import { Alert, Badge, Button, Card, CardBody, CardHeader, EmptyState, Field, Input, Select, Textarea } from "@/components/ui";
 import { TimeOffStatus, TimeOffType, type TimeOffRequestDto } from "@/lib/types";
 
@@ -23,7 +24,8 @@ export default function StaffTimeOff({
   const [endDate, setEndDate] = useState("");
   const [type, setType] = useState<number>(TimeOffType.Annual);
   const [note, setNote] = useState("");
-  const [error, setError] = useState<string | null>(null);
+  const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
+  const msgRef = useReveal(msg);
   const [loading, setLoading] = useState(false);
   const [withdrawing, setWithdrawing] = useState<string | null>(null);
   const [listError, setListError] = useState<string | null>(null);
@@ -43,13 +45,13 @@ export default function StaffTimeOff({
 
   async function onSubmit(e: React.FormEvent) {
     e.preventDefault();
-    setError(null);
+    setMsg(null);
     if (!startDate || !endDate) {
-      setError("Başlangıç ve bitiş tarihi gerekli.");
+      setMsg({ ok: false, text: "Başlangıç ve bitiş tarihi gerekli." });
       return;
     }
     if (endDate < startDate) {
-      setError("Bitiş, başlangıçtan önce olamaz.");
+      setMsg({ ok: false, text: "Bitiş, başlangıçtan önce olamaz." });
       return;
     }
     setLoading(true);
@@ -59,9 +61,10 @@ export default function StaffTimeOff({
       setEndDate("");
       setNote("");
       setType(TimeOffType.Annual);
+      setMsg({ ok: true, text: "Talebin yöneticiye gitti. Karar verilince bildirim alırsın." });
       router.refresh(); // geçmişi DB'den tazele (kalıcılık kaynağı)
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Talep oluşturulamadı.");
+      setMsg({ ok: false, text: err instanceof Error ? err.message : "Talep oluşturulamadı." });
     } finally {
       setLoading(false);
     }
@@ -73,7 +76,7 @@ export default function StaffTimeOff({
         <CardHeader title="Yeni izin talebi" />
         <CardBody>
           <form onSubmit={onSubmit} className="space-y-4">
-            {error && <Alert tone="danger">{error}</Alert>}
+            {msg && <Alert ref={msgRef} tone={msg.ok ? "success" : "danger"} onDismiss={() => setMsg(null)}>{msg.text}</Alert>}
             <Field label="Tür" htmlFor="to-type">
               <Select
                 id="to-type"

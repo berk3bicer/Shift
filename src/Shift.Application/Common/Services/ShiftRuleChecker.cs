@@ -9,10 +9,12 @@ namespace Shift.Application.Common.Services;
 public class ShiftRuleChecker : IShiftRuleChecker
 {
     private readonly IShiftDbContext _db;
+    private readonly ICurrentUserProvider? _currentUser;
 
-    public ShiftRuleChecker(IShiftDbContext db)
+    public ShiftRuleChecker(IShiftDbContext db, ICurrentUserProvider? currentUser = null)
     {
         _db = db;
+        _currentUser = currentUser;
     }
 
     public async Task<IReadOnlyList<string>> CheckAsync(
@@ -43,8 +45,10 @@ public class ShiftRuleChecker : IShiftRuleChecker
             && s.EndTime > startTime, ct);
 
         if (hasConflict)
-            throw new InvalidOperationException(
-                "Bu personelin bu saat aralığında zaten bir vardiyası var (çakışma).");
+            // Havuzdan alan ya da çağrıyı kabul eden kişi kendi vardiyasıyla çakışır: ona "sen" denir.
+            throw new InvalidOperationException(_currentUser?.GetUserId() == uid
+                ? "Bu saatlerde zaten bir vardiyan var."
+                : "Bu kişinin bu saatlerde zaten bir vardiyası var.");
 
         // ── İş Kanunu sınırları (UYARI) ──
         // Kurallar LaborRules'ta, çizelge ve yayınlama ile ortak. Yalnız sıkı denetimde her kayıtta

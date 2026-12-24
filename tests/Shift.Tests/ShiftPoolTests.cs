@@ -101,10 +101,12 @@ public class ShiftPoolTests
         => new(_db, new FakeCurrentUserProvider { CurrentUserId = callerId });
 
     private TakeShiftHandler TakeHandler(Guid callerId)
-        => new(_db, new FakeCurrentUserProvider { CurrentUserId = callerId }, new ShiftRuleChecker(_db));
+        => new(_db, new FakeCurrentUserProvider { CurrentUserId = callerId },
+            new ShiftRuleChecker(_db, new FakeCurrentUserProvider { CurrentUserId = callerId }));
 
     private DecideShiftSwapHandler DecideHandler(Guid callerId)
-        => new(_db, new FakeCurrentUserProvider { CurrentUserId = callerId }, new ShiftRuleChecker(_db));
+        => new(_db, new FakeCurrentUserProvider { CurrentUserId = callerId },
+            new ShiftRuleChecker(_db, new FakeCurrentUserProvider { CurrentUserId = callerId }));
 
     // ─────────────────────────── GIVE ───────────────────────────
 
@@ -236,8 +238,9 @@ public class ShiftPoolTests
         // Havuzdaki vardiya 11–15 → çakışır.
         var poolShiftId = await AddShiftAsync(_giver, _baristaPositionId, ShiftStatus.UpForGrabs, D(7, 11), D(7, 15));
 
-        await Assert.ThrowsAsync<InvalidOperationException>(() =>
+        var error = await Assert.ThrowsAsync<InvalidOperationException>(() =>
             TakeHandler(_peer).Handle(new TakeShiftCommand(poolShiftId), CancellationToken.None));
+        Assert.Equal("Bu saatlerde zaten bir vardiyan var.", error.Message);   // alan kişiye "sen" denir
 
         var savedShift = await _db.Shifts.FirstAsync(s => s.Id == poolShiftId);
         Assert.Equal(ShiftStatus.UpForGrabs, savedShift.Status);   // değişmedi
@@ -336,9 +339,10 @@ public class ShiftPoolTests
         await AddShiftAsync(_peer, _baristaPositionId, ShiftStatus.Published, D(11, 9), D(11, 13));
 
         // Onay → re-check çakışmayı yakalar → hata.
-        await Assert.ThrowsAsync<InvalidOperationException>(() =>
+        var error = await Assert.ThrowsAsync<InvalidOperationException>(() =>
             DecideHandler(_managerId).Handle(
                 new DecideShiftSwapCommand(take.Id, SwapDecision.Approve), CancellationToken.None));
+        Assert.Equal("Bu kişinin bu saatlerde zaten bir vardiyası var.", error.Message);
 
         // Onay uygulanmadı: swap hâlâ Pending, havuz vardiyası hâlâ UpForGrabs (giver'da).
         var savedSwap = await _db.ShiftSwaps.FirstAsync(s => s.Id == take.Id);

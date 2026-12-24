@@ -1,5 +1,6 @@
 using Microsoft.Extensions.Logging;
 using Shift.Application.Common.Interfaces;
+using Shift.Application.Common.Services;
 
 namespace Shift.Infrastructure.Email;
 
@@ -14,11 +15,11 @@ public class ConsoleEmailSender : IEmailSender
         _logger = logger;
     }
 
-    public Task SendAsync(string toEmail, string subject, string htmlBody, CancellationToken ct)
+    public Task SendAsync(string toEmail, string subject, EmailContent body, CancellationToken ct)
     {
         _logger.LogInformation(
             "[DEV E-POSTA] Kime: {To} | Konu: {Subject}\n{Body}",
-            toEmail, subject, htmlBody);
+            toEmail, subject, body.Text);
         return Task.CompletedTask;
     }
 }

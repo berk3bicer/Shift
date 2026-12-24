@@ -4,6 +4,7 @@ import { ClipboardCheck, Play } from "lucide-react";
 import type { ChecklistDto, ChecklistRunDto } from "@/lib/types";
 import { runsOn } from "@/lib/checklist";
 import { CHECKLIST_TYPE, metaOr } from "@/lib/status";
+import { useReveal } from "@/lib/use-reveal";
 import ChecklistRunCard from "@/components/checklists/ChecklistRunCard";
 import { useChecklistRuns } from "@/components/checklists/useChecklistRuns";
 import { Alert, Badge, Button, Card, EmptyState } from "@/components/ui";
@@ -26,6 +27,7 @@ export default function StaffChecklists({
 }) {
   const { runs, error, setError, startingId, start, uploadingItemId, save, correct, addPhoto } =
     useChecklistRuns(initialRuns, branchId, today);
+  const errorRef = useReveal(error);
 
   const late = runs.filter((r) => r.runDate < today);
   const current = runs.filter((r) => r.runDate >= today);
@@ -55,7 +57,7 @@ export default function StaffChecklists({
   return (
     <div className="space-y-6">
       {error && (
-        <Alert tone="danger" onDismiss={() => setError(null)}>
+        <Alert ref={errorRef} tone="danger" onDismiss={() => setError(null)}>
           {error}
         </Alert>
       )}

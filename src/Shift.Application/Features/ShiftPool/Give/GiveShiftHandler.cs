@@ -31,7 +31,7 @@ public class GiveShiftHandler : IRequestHandler<GiveShiftCommand, ShiftSwapDto>
 
         // Sahiplik kontrolü — başkasının vardiyasını sunamaz (IDOR/yetki, 403).
         if (shift.UserId != userId.Value)
-            throw new ForbiddenAccessException("Yalnızca kendi vardiyanızı havuza sunabilirsiniz.");
+            throw new ForbiddenAccessException("Yalnızca kendi vardiyanı havuza sunabilirsin.");
 
         // ── STATE MACHINE ──
         // Yalnızca yayınlanmış bir vardiya sunulabilir (Draft henüz personele

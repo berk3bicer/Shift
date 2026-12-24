@@ -62,7 +62,7 @@ export default function StaffClock({
               {open ? (
                 <>
                   <Badge tone="success" dot>
-                    İçeridesin · {formatTime(open.checkInTime)}&apos;den beri
+                    İçeridesin, giriş {formatTime(open.checkInTime)}
                   </Badge>
                   {open.isLate && <p className="text-sm text-warning-ink">Geç giriş olarak kaydedildi.</p>}
                   <p className="text-sm text-muted">Vardiyan bitince çıkış yapmayı unutma.</p>

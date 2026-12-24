@@ -31,7 +31,7 @@ public class CloseOvertimePeriodHandler
         // Süren dönem kapanmaz: kapanıştan sonraki giriş-çıkışlar hiçbir bordroya girmezdi.
         if (request.To >= DateOnly.FromDateTime(BusinessTime.Now()))
             throw new InvalidOperationException(
-                $"Dönem henüz bitmedi. {request.To:dd.MM.yyyy} gününden sonra kapatabilirsiniz.");
+                $"Dönem henüz bitmedi. {request.To:dd.MM.yyyy} gününden sonra kapatabilirsin.");
 
         // ── 1) Aynı dönem kaydı var mı? Varsa kilit durumuna göre davran ──
         //   - Kilitli kayıt varsa  → HATA (önce unlock gerekir; bordro korunur).

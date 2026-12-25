@@ -83,7 +83,7 @@ public class GiveShiftHandler : IRequestHandler<GiveShiftCommand, ShiftSwapDto>
             // ApprovalRequired modunda Shift DEĞİŞMEZ, Published kalır — onay
             // yalnızca havuza düşmeyi tetikler. Yöneticiye onay bildirimi.
             await Notifier.AddToApproversAsync(
-                _db, [shift.BranchId], [userId.Value],
+                _db, shift.BranchId, [userId.Value],
                 Permission.ShiftRequests, NotificationType.ShiftPoolActionRequested,
                 $"{requester.FullName} {when} vardiyasını bırakmak istiyor.",
                 swap.Id, ct);

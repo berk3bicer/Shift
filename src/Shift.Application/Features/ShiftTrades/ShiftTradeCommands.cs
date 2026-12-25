@@ -93,7 +93,7 @@ public class ShiftTradeHandlers :
         _db.ShiftTrades.Add(trade);
         var myName = await NameAsync(me, ct);
         Notifier.Add(_db, target.Id, NotificationType.TradeRequested,
-            $"{myName} seninle {ShiftTradeRules.Describe(trade, fa)} için takas önerdi.", trade.Id);
+            $"{myName} seninle {ShiftTradeRules.Describe(trade, fa)} için takas önerdi.", trade.Id, branchId: trade.BranchId);
         await _db.SaveChangesAsync(ct);
         return trade.Id;
     }
@@ -116,7 +116,7 @@ public class ShiftTradeHandlers :
         {
             trade.Status = TradeStatus.Rejected;
             Notifier.Add(_db, trade.RequesterUserId, NotificationType.TradeRejected,
-                $"{myName} takas teklifini kabul etmedi.", trade.Id);
+                $"{myName} takas teklifini kabul etmedi.", trade.Id, branchId: trade.BranchId);
             await _db.SaveChangesAsync(ct);
             return;
         }
@@ -127,8 +127,8 @@ public class ShiftTradeHandlers :
         trade.Status = TradeStatus.AwaitingManager;
         var reqName = await NameAsync(trade.RequesterUserId, ct);
         Notifier.Add(_db, trade.RequesterUserId, NotificationType.TradeNeedsApproval,
-            $"{myName} takas teklifini kabul etti. Yönetici onayı bekleniyor.", trade.Id);
-        await Notifier.AddToApproversAsync(_db, [trade.BranchId], [trade.RequesterUserId, trade.TargetUserId], Permission.ShiftRequests, NotificationType.TradeNeedsApproval,
+            $"{myName} takas teklifini kabul etti. Yönetici onayı bekleniyor.", trade.Id, branchId: trade.BranchId);
+        await Notifier.AddToApproversAsync(_db, trade.BranchId, [trade.RequesterUserId, trade.TargetUserId], Permission.ShiftRequests, NotificationType.TradeNeedsApproval,
             $"{reqName} ve {myName} vardiya takası için onayını bekliyor ({ShiftTradeRules.Describe(trade, fa)}).", trade.Id, ct);
         await _db.SaveChangesAsync(ct);
     }
@@ -146,7 +146,7 @@ public class ShiftTradeHandlers :
         trade.Status = TradeStatus.Cancelled;
         trade.UpdatedAt = DateTime.UtcNow;
         Notifier.Add(_db, trade.TargetUserId, NotificationType.TradeRejected,
-            $"{await NameAsync(me, ct)} takas teklifinden vazgeçti.", trade.Id);
+            $"{await NameAsync(me, ct)} takas teklifinden vazgeçti.", trade.Id, branchId: trade.BranchId);
         await _db.SaveChangesAsync(ct);
     }
 
@@ -169,7 +169,7 @@ public class ShiftTradeHandlers :
         {
             trade.Status = TradeStatus.Rejected;
             foreach (var u in new[] { trade.RequesterUserId, trade.TargetUserId })
-                Notifier.Add(_db, u, NotificationType.TradeRejected, "Vardiya takas talebi yönetici tarafından reddedildi.", trade.Id);
+                Notifier.Add(_db, u, NotificationType.TradeRejected, "Vardiya takas talebi yönetici tarafından reddedildi.", trade.Id, branchId: trade.BranchId);
             await _db.SaveChangesAsync(ct);
             return;
         }
@@ -190,9 +190,9 @@ public class ShiftTradeHandlers :
         var tgtName = await NameAsync(trade.TargetUserId, ct);
         var what = ShiftTradeRules.Describe(trade, fa);
         Notifier.Add(_db, trade.RequesterUserId, NotificationType.TradeApproved,
-            $"{tgtName} ile takasın onaylandı ({what}).", trade.Id);
+            $"{tgtName} ile takasın onaylandı ({what}).", trade.Id, branchId: trade.BranchId);
         Notifier.Add(_db, trade.TargetUserId, NotificationType.TradeApproved,
-            $"{reqName} ile takasın onaylandı ({what}).", trade.Id);
+            $"{reqName} ile takasın onaylandı ({what}).", trade.Id, branchId: trade.BranchId);
         await _db.SaveChangesAsync(ct);
     }
 }

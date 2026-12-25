@@ -62,13 +62,13 @@ public class UpdateShiftHandler : IRequestHandler<UpdateShiftCommand, UpdateShif
             var when = $"{shift.StartTime:dd.MM HH:mm}–{shift.EndTime:HH:mm}";
             if (oldUserId.HasValue && oldUserId != shift.UserId)
                 Notifier.Add(_db, oldUserId.Value, NotificationType.ShiftCancelled,
-                    $"{oldStart:dd.MM HH:mm} vardiyan başka birine verildi.", shift.Id);
+                    $"{oldStart:dd.MM HH:mm} vardiyan başka birine verildi.", shift.Id, branchId: shift.BranchId);
             if (shift.UserId.HasValue && shift.UserId != oldUserId)
                 Notifier.Add(_db, shift.UserId.Value, NotificationType.ShiftChanged,
-                    $"Sana yeni bir vardiya atandı: {when}.", shift.Id);
+                    $"Sana yeni bir vardiya atandı: {when}.", shift.Id, branchId: shift.BranchId);
             else if (shift.UserId.HasValue && (oldStart != shift.StartTime || oldEnd != shift.EndTime))
                 Notifier.Add(_db, shift.UserId.Value, NotificationType.ShiftChanged,
-                    $"Vardiyan güncellendi: {when}.", shift.Id);
+                    $"Vardiyan güncellendi: {when}.", shift.Id, branchId: shift.BranchId);
         }
 
         await _db.SaveChangesAsync(ct);

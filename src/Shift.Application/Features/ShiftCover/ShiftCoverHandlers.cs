@@ -128,7 +128,7 @@ public class ShiftCoverHandlers :
         {
             _db.CoverOffers.Add(new CoverOffer { RequestId = request.Id, UserId = c.Dto.UserId, KnownRules = c.KnownRules });
             Notifier.Add(_db, c.Dto.UserId, NotificationType.CoverRequested,
-                $"{shift.Branch.Name}: {CoverRules.When(shift.StartTime, shift.EndTime)} {shift.Position.Name} vardiyasına gelebilir misin?", shift.Id);
+                $"{shift.Branch.Name}: {CoverRules.When(shift.StartTime, shift.EndTime)} {shift.Position.Name} vardiyasına gelebilir misin?", shift.Id, branchId: shift.BranchId);
         }
         await _db.SaveChangesAsync(ct);
         return picked.Count;
@@ -164,7 +164,7 @@ public class ShiftCoverHandlers :
             if (request.Offers.All(o => o.Id == offer.Id || o.Answer == CoverAnswer.Declined))
                 Notifier.Add(_db, request.CreatedByUserId, NotificationType.CoverAnswered, request.Offers.Count == 1
                     ? $"Sorduğun kişi {CoverRules.When(shift.StartTime, shift.EndTime)} vardiyasına gelemiyor."
-                    : $"Sorduğun {request.Offers.Count} kişi de {CoverRules.When(shift.StartTime, shift.EndTime)} vardiyasına gelemiyor.", shift.Id);
+                    : $"Sorduğun {request.Offers.Count} kişi de {CoverRules.When(shift.StartTime, shift.EndTime)} vardiyasına gelemiyor.", shift.Id, branchId: shift.BranchId);
             await _db.SaveChangesAsync(ct);
             return;
         }
@@ -190,10 +190,10 @@ public class ShiftCoverHandlers :
         shift.UpdatedAt = DateTime.UtcNow;
 
         if (from is { } previous)
-            Notifier.Add(_db, previous, NotificationType.ShiftCancelled, $"{original} vardiyanı {myName} aldı.", shift.Id);
+            Notifier.Add(_db, previous, NotificationType.ShiftCancelled, $"{original} vardiyanı {myName} aldı.", shift.Id, branchId: shift.BranchId);
         var told = await ManagerIdsAsync(shift.BranchId, ct);
         foreach (var id in told.Append(request.CreatedByUserId).Distinct().Where(id => id != me && id != from))
-            Notifier.Add(_db, id, NotificationType.CoverAnswered, $"{myName} {original} vardiyasını aldı{late}.", shift.Id);
+            Notifier.Add(_db, id, NotificationType.CoverAnswered, $"{myName} {original} vardiyasını aldı{late}.", shift.Id, branchId: shift.BranchId);
         await _db.SaveChangesAsync(ct);
     }
 

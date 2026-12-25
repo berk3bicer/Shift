@@ -137,8 +137,10 @@ public class TrainingHandlers :
             if (leads.Count == 0)
                 leads = await _db.UserRoles.Where(x => x.Role.Type == RoleType.Owner).Select(x => x.UserId).ToListAsync(ct);
             var name = await _db.Users.Where(u => u.Id == me).Select(u => u.FullName).FirstAsync(ct);
+            // Kart bütün şubelere açıksa kişinin tek şubesi; birden çok şubede çalışanınki belirsizdir.
+            var branchId = card.BranchId ?? (branches is [var only] ? only : (Guid?)null);
             foreach (var id in leads.Where(id => id != me))
-                Notifier.Add(_db, id, NotificationType.TrainingReady, $"{name}, \"{card.Title}\" işini göstermeye hazır.", card.Id);
+                Notifier.Add(_db, id, NotificationType.TrainingReady, $"{name}, \"{card.Title}\" işini göstermeye hazır.", card.Id, branchId: branchId);
         }
         await _db.SaveChangesAsync(ct);
     }
@@ -157,7 +159,7 @@ public class TrainingHandlers :
             if (p.ReadyAt != null)
             {
                 var name = await _db.Users.Where(u => u.Id == me).Select(u => u.FullName).FirstAsync(ct);
-                Notifier.Add(_db, r.UserId, NotificationType.TrainingApproved, $"{name} onayladı: \"{card.Title}\" artık senin de işin.", card.Id);
+                Notifier.Add(_db, r.UserId, NotificationType.TrainingApproved, $"{name} onayladı: \"{card.Title}\" artık senin de işin.", card.Id, branchId: card.BranchId);
             }
         }
         else (p.ApprovedAt, p.ApprovedByUserId, p.ReadyAt) = (null, null, null);

@@ -67,7 +67,7 @@ public class AddTimeClockHandler(IShiftDbContext db, ICurrentUserProvider curren
         db.TimeClocks.Add(record);
 
         Notifier.Add(db, user.Id, NotificationType.ClockCorrected,
-            $"Puantajına kayıt eklendi: {checkIn:dd.MM} {checkIn:HH:mm}" + (checkOut is { } o ? $"–{o:HH:mm}" : " giriş") + $". Neden: {record.CorrectionNote}", record.Id);
+            $"Puantajına kayıt eklendi: {checkIn:dd.MM} {checkIn:HH:mm}" + (checkOut is { } o ? $"–{o:HH:mm}" : " giriş") + $". Neden: {record.CorrectionNote}", record.Id, branchId: record.BranchId);
         await db.SaveChangesAsync(ct);
         return record.Id;
     }

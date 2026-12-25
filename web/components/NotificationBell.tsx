@@ -26,7 +26,8 @@ import { markAllNotificationsAsRead, markNotificationAsRead, fetchNotifications 
 import { NEWS_EVENT } from "@/components/shell/RefreshOnReturn";
 import { Button } from "@/components/ui/Button";
 import { cn } from "@/lib/cn";
-import { notificationTarget } from "@/lib/notification-target";
+import { rememberBranch } from "@/lib/branchCookie";
+import { notificationBranch, notificationTarget } from "@/lib/notification-target";
 import type { Access } from "@/lib/roles";
 import { MARKETING_URL } from "@/lib/config";
 import {
@@ -242,7 +243,11 @@ export default function NotificationBell({
 
     setIsOpen(false);
 
-    router.push(notificationTarget(notif.type, me));
+    const target = notificationTarget(notif.type, me);
+    const branch = notificationBranch(target, notif.branchId);
+    if (branch) rememberBranch(branch);
+    router.push(target);
+    if (branch) router.refresh(); // menüdeki şube adı ve açık sayfa da yeni şubeyle çizilsin
   };
 
   return (
@@ -411,7 +416,10 @@ export default function NotificationBell({
                           <span className="mt-0.5 line-clamp-2 block text-[13px] leading-5 text-muted">
                             {notif.message}
                           </span>
-                          <span className="mt-1 block text-xs text-faint">{relativeTime(notif.createdAt)}</span>
+                          <span className="mt-1 block text-xs text-faint">
+                            {notif.branchName && <span className="text-muted">{notif.branchName} · </span>}
+                            {relativeTime(notif.createdAt)}
+                          </span>
                         </span>
                       </button>
                     </li>

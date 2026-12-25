@@ -23,7 +23,7 @@ public class DeleteShiftHandler : IRequestHandler<DeleteShiftCommand, Unit>
 
         if (ShiftMatcher.Assigned.Contains(shift.Status) && shift.UserId.HasValue)
             Notifier.Add(_db, shift.UserId.Value, Shift.Domain.Entities.NotificationType.ShiftCancelled,
-                $"{shift.StartTime:dd.MM HH:mm} vardiyan iptal edildi.", null);
+                $"{shift.StartTime:dd.MM HH:mm} vardiyan iptal edildi.", null, branchId: shift.BranchId);
 
         _db.Shifts.Remove(shift);
         await _db.SaveChangesAsync(ct);

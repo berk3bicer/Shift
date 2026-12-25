@@ -60,7 +60,7 @@ public class ApproveTimeClockHandler : IRequestHandler<ApproveTimeClockCommand>
             Notifier.Add(_db, record.UserId, Shift.Domain.Entities.NotificationType.ClockApproved,
                 $"{record.CheckInTime:dd.MM} tarihli puantajındaki " +
                 (request.LateApproved && request.EarlyLeaveApproved ? "geç giriş ve erken çıkış" : request.LateApproved ? "geç giriş" : "erken çıkış") +
-                " onaylandı, ücretinden kesilmeyecek.", record.Id);
+                " onaylandı, ücretinden kesilmeyecek.", record.Id, branchId: record.BranchId);
         await _db.SaveChangesAsync(ct);
     }
 }

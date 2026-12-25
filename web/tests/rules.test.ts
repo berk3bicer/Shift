@@ -7,7 +7,7 @@ import { unavailabilityFor } from "@/lib/availability";
 import { buildDayTimeline, minuteOfDay, timelineStatus, timelineTicks } from "@/lib/day-timeline";
 import { againstShift, isPendingClock, lateLeaveMinutes, lateLeaveText } from "@/lib/clock-source";
 import { dayWork, tomorrowText } from "@/lib/day-work";
-import { notificationTarget } from "@/lib/notification-target";
+import { notificationBranch, notificationTarget } from "@/lib/notification-target";
 import { doneRate, formatAmount, isLate, isOut, limitLabel, parseAmount, repeatLabel, runsOn } from "@/lib/checklist";
 import { arrivalOptions } from "@/lib/cover";
 import { estimateLaborCost } from "@/lib/labor-cost";
@@ -44,7 +44,7 @@ import { NoteCategory, RoleType, SubscriptionState, TimeOffStatus, TimeOffType, 
 import { readScreen } from "@/lib/screen-cookie";
 import { canOpen, footerNavFor, navFor, roleLabel } from "@/components/shell/nav";
 
-const TYPES = Array.from({ length: 48 }, (_, i) => i);
+const TYPES = Array.from({ length: 50 }, (_, i) => i);
 // Sunucunun /me yanıtı: hazır rolün izinleri ya da özel rolde seçilenler.
 const as = (role: string, permissions?: number): Access => ({
   roles: [role],
@@ -84,6 +84,16 @@ test("bildirim: yönetici onay işini panelde, kendi vardiyasını kendi ekranı
   assert.equal(notificationTarget(10, as("Manager")), "/timeoff");
   assert.equal(notificationTarget(28, as("Manager")), "/dashboard");
   assert.equal(notificationTarget(13, as("Manager")), "/today/shifts");
+});
+
+test("bildirim: panel sayfası bildirimin şubesiyle açılır, personel ekranında seçim değişmez", () => {
+  const open = (type: number, role: string, branchId: string | null | undefined) => notificationBranch(notificationTarget(type, as(role)), branchId);
+  assert.equal(open(48, "Owner", "moda"), "moda"); // geç çıkış onayı → Puantaj
+  assert.equal(open(46, "Manager", "moda"), "moda");
+  assert.equal(open(13, "Manager", "moda"), null); // kendi vardiyası → kendi ekranı
+  assert.equal(open(0, "Staff", "moda"), null);
+  // Tek şubesi olana ve şubesi yazılmamış eski bildirimde sunucu boş yollar: seçili şube kalır.
+  for (const none of [null, undefined]) assert.equal(open(48, "Owner", none), null);
 });
 
 const busy = (dayOfWeek: number, startTime: string, endTime: string) =>

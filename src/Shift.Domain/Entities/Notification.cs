@@ -23,6 +23,10 @@ public class Notification : BaseEntity, ITenantEntity
     // Tipi Type'a göre yorumlanır (polimorfik referans).
     public Guid? RelatedEntityId { get; set; }
 
+    // Olayın geçtiği şube (vardiya, giriş, görev...). Birden çok şubesi olan alıcı bildirime dokununca
+    // bu şube açılır. Şubesi olmayan olayda (izin, bordro, bütün şubelere duyuru) boştur.
+    public Guid? BranchId { get; set; }
+
     public bool IsRead { get; set; } = false;
 }
 

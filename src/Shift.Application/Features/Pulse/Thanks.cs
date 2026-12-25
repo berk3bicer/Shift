@@ -51,7 +51,7 @@ public class ThanksHandlers : IRequestHandler<SayThanksCommand>, IRequestHandler
         var thanks = new ShiftThanks { BranchId = request.BranchId, FromUserId = me, ToUserId = request.UserId, WorkDate = request.WorkDate, Message = message };
         _db.ShiftThanks.Add(thanks);
         var from = await _db.Users.Where(u => u.Id == me).Select(u => u.FullName).FirstAsync(ct);
-        Notifier.Add(_db, request.UserId, NotificationType.ThanksReceived, $"{from}: {message}", thanks.Id);
+        Notifier.Add(_db, request.UserId, NotificationType.ThanksReceived, $"{from}: {message}", thanks.Id, branchId: thanks.BranchId);
         await _db.SaveChangesAsync(ct);
     }
 

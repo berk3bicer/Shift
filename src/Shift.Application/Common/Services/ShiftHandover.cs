@@ -24,7 +24,7 @@ public static class ShiftHandover
             s.UpdatedAt = now;
             if (s.Type == SwapType.Take && !granted)
                 Notifier.Add(db, s.RequestedByUserId, NotificationType.ShiftPoolRejected,
-                    $"Almak istediğin {shift.StartTime:dd.MM HH:mm} vardiyası artık açık değil.", shift.Id);
+                    $"Almak istediğin {shift.StartTime:dd.MM HH:mm} vardiyası artık açık değil.", shift.Id, branchId: shift.BranchId);
         }
         await CancelCoverAsync(db, shift.Id, ct);
     }

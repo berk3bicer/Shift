@@ -68,7 +68,8 @@ public class PublishWeekHandler
                 UserId = person.Key,
                 Type = NotificationType.ShiftPublished,
                 Message = $"{week}: {person.Count()} vardiyan yayınlandı.",
-                RelatedEntityId = request.BranchId,  // hangi şube → frontend yönlendirir
+                RelatedEntityId = request.BranchId,
+                BranchId = request.BranchId,
                 IsRead = false
             });
         }

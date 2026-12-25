@@ -53,6 +53,7 @@ public class DecideShiftSwapHandler : IRequestHandler<DecideShiftSwapCommand, De
                 Type = NotificationType.ShiftPoolRejected,
                 Message = $"{ask} reddedildi.",
                 RelatedEntityId = shift.Id,
+                BranchId = shift.BranchId,
                 IsRead = false
             });
 
@@ -114,6 +115,7 @@ public class DecideShiftSwapHandler : IRequestHandler<DecideShiftSwapCommand, De
             Type = NotificationType.ShiftPoolApproved,
             Message = $"{ask} onaylandı.",
             RelatedEntityId = shift.Id,
+            BranchId = shift.BranchId,
             IsRead = false
         });
 

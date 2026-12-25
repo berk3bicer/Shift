@@ -8,6 +8,7 @@ public record EmailContent(string Html, string Text);
 
 // Uygulamadan çıkan her e-postanın ortak kalıbı: logo, başlık, metin, tek düğme, dipnot.
 // E-posta programları <style> ve flex desteklemez: düzen tabloyla, stil satır içinde yazılır.
+// name yoksa (kendimize giden haber) selam ve "yanıtlayabilirsin" satırı yazılmaz.
 // Renkler web/app/globals.css ile aynı. Parametreler DÜZ METİNDİR, kaçış burada yapılır.
 public static class EmailLayout
 {
@@ -17,11 +18,11 @@ public static class EmailLayout
     private const string Reply = "Takıldığın bir yer olursa bu e-postayı yanıtlayabilirsin.";
 
     public static EmailContent Build(
-        AppUrlOptions app, string title, string name, IReadOnlyList<string> paragraphs,
+        AppUrlOptions app, string title, string? name, IReadOnlyList<string> paragraphs,
         string button, string link, string note)
     {
-        var lines = new List<string> { $"Merhaba {EmailText.Name(name)}," };
-        lines.AddRange(paragraphs);
+        List<string> lines = name is null ? [.. paragraphs] : [$"Merhaba {EmailText.Name(name)},", .. paragraphs];
+        var reply = name is null ? "" : Reply;
         var body = string.Concat(lines.Select(p =>
             $"""<p style="margin:0 0 16px;{Font};font-size:16px;line-height:25px;color:{InkSoft}">{T(p)}</p>"""));
 
@@ -55,7 +56,7 @@ public static class EmailLayout
             <p style="margin:0 0 20px;{Font};font-size:14px;line-height:21px;color:{Muted}">{T(note)}</p>
             <p style="margin:0;padding-top:20px;border-top:1px solid {Line};{Font};font-size:13px;line-height:20px;color:{Muted}">Düğme çalışmazsa bu adresi tarayıcına yapıştır:<br><a href="{E(link)}" style="color:{Muted};word-break:break-all">{E(link)}</a></p>
             </td></tr>
-            <tr><td style="padding:20px 4px 0;{Font};font-size:13px;line-height:20px;color:{Muted}">{T(Reply)}</td></tr>
+            <tr><td style="padding:20px 4px 0;{Font};font-size:13px;line-height:20px;color:{Muted}">{T(reply)}</td></tr>
             </table>
             </td></tr>
             </table>
@@ -63,7 +64,7 @@ public static class EmailLayout
             </html>
             """;
 
-        var text = $"{title}\n\n{string.Join("\n\n", lines)}\n\n{button}:\n{link}\n\n{note}\n\n{Reply}\n\nShiftle\n";
+        var text = $"{title}\n\n{string.Join("\n\n", lines)}\n\n{button}:\n{link}\n\n{note}\n\n{(name is null ? "" : $"{Reply}\n\n")}Shiftle\n";
         return new EmailContent(html, text);
     }
 

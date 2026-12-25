@@ -88,7 +88,7 @@ openssl rand -base64 48
 | `Email__Host`, `Email__Port`, `Email__User`, `Email__Pass`, `Email__FromAddress` | önerilir | Verilmezse davet ve şifre e-postaları **gönderilmez**, linkleri günlüğe yazılır. Yeni sahip e-postasını doğrulayamaz, ekibini davet edemez |
 | `Admin__Email`, `Admin__PasswordHash` | önerilir | Yönetim ekranının (`/yonetim`) girişi. Verilmezse ekran kapalı kalır, süre ve ödeme işlenemez |
 | `Billing__AccountName`, `Billing__Iban` | önerilir | Sahibin **Abonelik** sayfasında görünen havale bilgisi |
-| `Billing__ContactEmail`, `Billing__ContactPhone` | önerilir | Aynı sayfadaki iletişim bilgisi. En az biri olmalı |
+| `Billing__ContactEmail`, `Billing__ContactPhone` | önerilir | Aynı sayfadaki iletişim bilgisi. En az biri olmalı. Yeni bir işletme kaydolunca haber e-postası da `ContactEmail` adresine gider; boşsa gitmez |
 
 `Admin__PasswordHash` şifrenin kendisi değil, özetidir. Şifreyi soran şu komut üretir (en az 12
 karakter); çıktıda `$` olduğu için ortam dosyasında **tek tırnak** içinde yazın:

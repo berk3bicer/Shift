@@ -49,7 +49,7 @@ public class ConsentRecordTests
     public async Task Sahibin_Onayi_Kayitla_Birlikte_Yazilir()
     {
         var db = NewDb(null);
-        var r = await new RegisterHandler(db, new EmailVerificationService(db, new FakeEmailSender(), new AppUrlOptions("http://x")), NullLogger<RegisterHandler>.Instance)
+        var r = await new RegisterHandler(db, new EmailVerificationService(db, new FakeEmailSender(), new AppUrlOptions("http://x")), SubscriptionTests.Notice(new FakeEmailSender()), NullLogger<RegisterHandler>.Instance)
             .Handle(new RegisterCommand("Kafe", 0, "Sahip", "s@x.com", "uzun-sifre", KvkkText.Version) { ClientIp = "10.0.0.7" }, default);
         var c = await db.ConsentRecords.IgnoreQueryFilters().SingleAsync();
         Assert.Equal((r.TenantId, r.UserId, KvkkText.Version, ConsentSource.Register, "10.0.0.7"), (c.TenantId, c.UserId, c.TextVersion, c.Source, c.IpAddress));

@@ -13,6 +13,7 @@ using Shift.Application.Common.Exceptions;
 using Shift.Application.Common.Interfaces;
 using Shift.Application.Common.Services;
 using Shift.Application.Features.Admin;
+using Shift.Application.Features.Subscription;
 using Shift.Application.Features.Auth.Register;
 using Shift.Application.Features.Auth.VerifyEmail;
 using Shift.Application.Features.Feedbacks;
@@ -107,11 +108,34 @@ public class SubscriptionTests
 
     // ── Kayıt ve e-posta doğrulama ──
 
+    internal static NewSignupNotice Notice(IEmailSender mail, string? to = null)
+        => new(mail, new AppUrlOptions("http://x"), new BillingInfo(null, null, to, null), NullLogger<NewSignupNotice>.Instance);
+
+    [Fact]
+    public async Task Yeni_Kayit_Haberi_Bize_Gider_Iletisim_Bilgisi_Tasimaz()
+    {
+        var db = NewDb();
+        var mail = new FakeEmailSender();
+        await new RegisterHandler(db, new EmailVerificationService(db, mail, new AppUrlOptions("http://x")), Notice(mail, "biz@ornek.test"), NullLogger<RegisterHandler>.Instance)
+            .Handle(new RegisterCommand("Köşe\r\nBcc: x kotu.com", 1, "Ayşe Yılmaz", "s@x.com", "uzun-sifre", KvkkText.Version, "05321234567"), default);
+
+        Assert.Equal(2, mail.Sent.Count); // müşteriye doğrulama, bize haber
+        var notice = Assert.Single(mail.Sent, m => m.To == "biz@ornek.test");
+        Assert.Equal("Yeni kayıt: Köşe Bcc: x kotu. com", notice.Subject); // satır sonu ve bağlantı temizlendi
+        Assert.Contains("Ayşe Yılmaz", notice.TextBody);
+        Assert.Contains("(restoran)", notice.TextBody);
+        Assert.Contains("http://x/yonetim/isletmeler", notice.TextBody);
+        Assert.DoesNotContain("s@x.com", notice.TextBody + notice.HtmlBody);
+        Assert.DoesNotContain("532", notice.TextBody + notice.HtmlBody);
+        Assert.DoesNotContain("Merhaba", notice.TextBody);
+        Assert.DoesNotContain("yanıtlayabilirsin", notice.TextBody + notice.HtmlBody);
+    }
+
     private static async Task<(ShiftDbContext Db, FakeEmailSender Mail, User Owner)> RegisterAsync()
     {
         var db = NewDb();
         var mail = new FakeEmailSender();
-        await new RegisterHandler(db, new EmailVerificationService(db, mail, new AppUrlOptions("http://x")), NullLogger<RegisterHandler>.Instance)
+        await new RegisterHandler(db, new EmailVerificationService(db, mail, new AppUrlOptions("http://x")), Notice(mail), NullLogger<RegisterHandler>.Instance)
             .Handle(new RegisterCommand("Kafe", 0, "Sahip", "s@x.com", "uzun-sifre", KvkkText.Version), default);
         return (db, mail, await db.Users.IgnoreQueryFilters().SingleAsync());
     }
@@ -138,7 +162,7 @@ public class SubscriptionTests
     public async Task Eposta_Gitmezse_Kayit_Bozulmaz()
     {
         var db = NewDb();
-        await new RegisterHandler(db, new EmailVerificationService(db, new BrokenEmailSender(), new AppUrlOptions("http://x")), NullLogger<RegisterHandler>.Instance)
+        await new RegisterHandler(db, new EmailVerificationService(db, new BrokenEmailSender(), new AppUrlOptions("http://x")), Notice(new BrokenEmailSender(), "biz@ornek.test"), NullLogger<RegisterHandler>.Instance)
             .Handle(new RegisterCommand("Kafe", 0, "Sahip", "s@x.com", "uzun-sifre", KvkkText.Version), default);
         Assert.Equal(1, await db.Users.IgnoreQueryFilters().CountAsync());
     }

@@ -11,12 +11,14 @@ public class RegisterHandler : IRequestHandler<RegisterCommand, RegisterResult>
 {
     private readonly IShiftDbContext _db;
     private readonly EmailVerificationService _verification;
+    private readonly NewSignupNotice _notice;
     private readonly ILogger<RegisterHandler> _log;
 
-    public RegisterHandler(IShiftDbContext db, EmailVerificationService verification, ILogger<RegisterHandler> log)
+    public RegisterHandler(IShiftDbContext db, EmailVerificationService verification, NewSignupNotice notice, ILogger<RegisterHandler> log)
     {
         _db = db;
         _verification = verification;
+        _notice = notice;
         _log = log;
     }
 
@@ -67,6 +69,9 @@ public class RegisterHandler : IRequestHandler<RegisterCommand, RegisterResult>
 
         await _db.SaveChangesAsync(ct);
 
+        // İki e-posta aynı anda gider: kayıt olan ikincisini ayrıca beklemesin.
+        var notice = _notice.SendAsync(tenant, user.FullName, ct);
+
         // Hesap açıldı: e-posta sunucusu yanıt vermezse kayıt bozulmasın, panelden yeniden gönderilir.
         try
         {
@@ -77,6 +82,7 @@ public class RegisterHandler : IRequestHandler<RegisterCommand, RegisterResult>
             _log.LogError(ex, "Doğrulama e-postası gönderilemedi: {UserId}", user.Id);
         }
 
+        await notice;
         return new RegisterResult(tenant.Id, user.Id);
     }
 }

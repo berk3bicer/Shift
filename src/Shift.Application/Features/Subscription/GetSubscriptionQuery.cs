@@ -14,7 +14,7 @@ public record SubscriptionDto(
 
 public record BranchPriceDto(Guid Id, string Name, int People, decimal Monthly);
 
-// Ödeme bilgisi (Billing ayarları). Boş alan gösterilmez.
+// Ödeme bilgisi (Billing ayarları). Boş alan gösterilmez. ContactEmail'e yeni kayıt haberi de gider (NewSignupNotice).
 public record BillingInfo(string? AccountName, string? Iban, string? ContactEmail, string? ContactPhone);
 
 public class GetSubscriptionHandler : IRequestHandler<GetSubscriptionQuery, SubscriptionDto>

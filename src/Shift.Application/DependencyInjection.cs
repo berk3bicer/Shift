@@ -39,6 +39,7 @@ public static class DependencyInjection
 
         // E-posta doğrulama bağlantısı — kayıt ve "yeniden gönder" paylaşır.
         services.AddScoped<Common.Services.EmailVerificationService>();
+        services.AddScoped<Common.Services.NewSignupNotice>();
 
         // Kurucunun yönetim ekranı (işletme oturumundan ayrı).
         services.AddScoped<Features.Admin.TenantAdminService>();

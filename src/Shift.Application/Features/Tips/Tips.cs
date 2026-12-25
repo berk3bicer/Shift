@@ -171,7 +171,7 @@ public class TipHandlers :
         // Tutar bildirimde yazmaz: telefonun kilit ekranında görünür.
         var period = DateText.Days(r.From, r.To);
         foreach (var s in pool.Shares.Where(s => s.Amount > 0 && s.UserId != me))
-            Notifier.Add(_db, s.UserId, NotificationType.TipShared, $"{period} bahşişinden payın belli oldu.", pool.Id);
+            Notifier.Add(_db, s.UserId, NotificationType.TipShared, $"{period} bahşişinden payın belli oldu.", pool.Id, branchId: pool.BranchId);
         await _db.SaveChangesAsync(ct);
         return pool.Id;
     }

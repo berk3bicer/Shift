@@ -50,6 +50,7 @@ public class ReplyTaskHandler : IRequestHandler<ReplyTaskCommand>
                 Type = NotificationType.TaskCompleted,
                 Message = $"{name} \"{task.Title}\" görevine cevap yazdı: {Short(text)}",
                 RelatedEntityId = task.Id,
+                BranchId = task.BranchId,
             });
         }
 

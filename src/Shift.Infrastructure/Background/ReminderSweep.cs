@@ -46,11 +46,11 @@ public static class ReminderSweep
             .Where(n => n.Type == type && n.RelatedEntityId != null && ids.Contains(n.RelatedEntityId.Value))
             .Select(n => n.RelatedEntityId!.Value).ToListAsync(ct)).ToHashSet();
 
-    private static void Add(ShiftDbContext db, Guid tenantId, Guid userId, NotificationType type, string message, Guid related)
+    private static void Add(ShiftDbContext db, Guid tenantId, Guid userId, NotificationType type, string message, Guid related, Guid? branchId)
         => db.Notifications.Add(new Notification
         {
             TenantId = tenantId, UserId = userId, Type = type, Message = message,
-            RelatedEntityId = related, IsRead = false
+            RelatedEntityId = related, BranchId = branchId, IsRead = false
         });
 
     // Notifier.Holders + sahipler, oturumsuz (süpürme bütün işletmelerde çalışır).
@@ -72,14 +72,14 @@ public static class ReminderSweep
         var shifts = await db.Shifts.IgnoreQueryFilters()
             .Where(s => ShiftMatcher.Assigned.Contains(s.Status) && s.UserId != null
                      && s.StartTime > now && s.StartTime <= now.AddMinutes(ReminderLeadMinutes))
-            .Select(s => new { s.Id, s.TenantId, UserId = s.UserId!.Value, s.StartTime, s.EndTime }).ToListAsync(ct);
+            .Select(s => new { s.Id, s.TenantId, s.BranchId, UserId = s.UserId!.Value, s.StartTime, s.EndTime }).ToListAsync(ct);
         if (shifts.Count == 0) return 0;
         var done = await AlreadyNotifiedAsync(db, NotificationType.ShiftReminder, shifts.Select(s => TurnKey(s.Id, s.UserId, s.StartTime)).ToList(), ct);
         var n = 0;
         foreach (var s in shifts.Where(s => !done.Contains(TurnKey(s.Id, s.UserId, s.StartTime))))
         {
             Add(db, s.TenantId, s.UserId, NotificationType.ShiftReminder,
-                $"{s.StartTime:HH:mm}–{s.EndTime:HH:mm} arası çalışıyorsun.", TurnKey(s.Id, s.UserId, s.StartTime));
+                $"{s.StartTime:HH:mm}–{s.EndTime:HH:mm} arası çalışıyorsun.", TurnKey(s.Id, s.UserId, s.StartTime), s.BranchId);
             n++;
         }
         return n;
@@ -114,7 +114,7 @@ public static class ReminderSweep
             foreach (var m in await ManagersAsync(db, s.TenantId, s.BranchId, Permission.TimeClock, ct))
             {
                 Add(db, s.TenantId, m, NotificationType.NoShow,
-                    $"{name} {s.StartTime:HH:mm} vardiyasına henüz giriş yapmadı.", TurnKey(s.Id, s.UserId, s.StartTime));
+                    $"{name} {s.StartTime:HH:mm} vardiyasına henüz giriş yapmadı.", TurnKey(s.Id, s.UserId, s.StartTime), s.BranchId);
                 n++;
             }
         }
@@ -181,14 +181,14 @@ public static class ReminderSweep
                 foreach (var a in plan.Assignees)
                 {
                     Add(db, r.TenantId, a.UserId, NotificationType.ChecklistDue,
-                        $"{r.ChecklistName}: {r.Left} madde kaldı. Bitirme saati {plan.DueAt:HH:mm}.", r.Id);
+                        $"{r.ChecklistName}: {r.Left} madde kaldı. Bitirme saati {plan.DueAt:HH:mm}.", r.Id, r.BranchId);
                     n++;
                 }
             if (r.Checklist.NotifyMissed && !missed.Contains(r.Id) && now >= plan.MissedAt && now < plan.MissedAt.AddHours(6))
                 foreach (var m in await ManagersAsync(db, r.TenantId, r.BranchId, Permission.Checklists, ct))
                 {
                     Add(db, r.TenantId, m, NotificationType.ChecklistMissed,
-                        $"{r.Branch}: {r.ChecklistName} bitmedi, {r.Left} madde açık kaldı (bitirme saati {plan.DueAt:HH:mm}).", r.Id);
+                        $"{r.Branch}: {r.ChecklistName} bitmedi, {r.Left} madde açık kaldı (bitirme saati {plan.DueAt:HH:mm}).", r.Id, r.BranchId);
                     n++;
                 }
         }
@@ -242,7 +242,7 @@ public static class ReminderSweep
                 + (week.Count > 0 ? $"{week.Count} taslak bekliyor." : "Çizelge boş.");
             foreach (var m in await ManagersAsync(db, d.TenantId, d.BranchId, Permission.Schedule, ct))
             {
-                Add(db, d.TenantId, m, NotificationType.PublishReminder, message, d.Key);
+                Add(db, d.TenantId, m, NotificationType.PublishReminder, message, d.Key, d.BranchId);
                 n++;
             }
         }
@@ -281,7 +281,7 @@ public static class ReminderSweep
             foreach (var m in managers.Count > 0 ? managers : all)
             {
                 Add(db, w.TenantId, m, NotificationType.ThanksReminder,
-                    $"{w.Branch}: ekip bu hafta {w.Count} vardiya bitirdi, henüz kimseye teşekkür edilmedi.", w.Key);
+                    $"{w.Branch}: ekip bu hafta {w.Count} vardiya bitirdi, henüz kimseye teşekkür edilmedi.", w.Key, w.BranchId);
                 n++;
             }
         }
@@ -298,7 +298,8 @@ public static class ReminderSweep
         // Tarih yenilenince anahtar değişir; yeni tarih için yeniden hatırlatılır.
         var due = (await db.StaffDocuments.IgnoreQueryFilters()
             .Where(d => d.ExpiresOn != null && d.ExpiresOn >= today && d.ExpiresOn <= limit && d.Type.IsActive && d.User.IsActive)
-            .Select(d => new { d.Id, d.TenantId, d.UserId, ExpiresOn = d.ExpiresOn!.Value, Type = d.Type.Name, d.User.FullName }).ToListAsync(ct))
+            .Select(d => new { d.Id, d.TenantId, d.UserId, ExpiresOn = d.ExpiresOn!.Value, Type = d.Type.Name, d.User.FullName,
+                Branches = db.UserBranches.IgnoreQueryFilters().Where(ub => ub.UserId == d.UserId).Select(ub => ub.BranchId).ToList() }).ToListAsync(ct))
             .Select(d => (Doc: d, Key: WeekKey(d.Id, d.ExpiresOn.ToDateTime(default)))).ToList();
         if (due.Count == 0) return 0;
         var open = await WritableAsync(db, due.Select(d => d.Doc.TenantId).Distinct().ToList(), ct);
@@ -307,10 +308,12 @@ public static class ReminderSweep
         foreach (var (doc, key) in due.Where(d => open.Contains(d.Doc.TenantId) && !done.Contains(d.Key)))
         {
             var day = doc.ExpiresOn.ToString("d MMMM", Turkish);
+            // Belge kişinindir; tek şubede çalışıyorsa Belgeler o şubeyle açılır.
+            var branchId = doc.Branches is [var only] ? only : (Guid?)null;
             var owners = await db.UserRoles.IgnoreQueryFilters().Where(r => r.TenantId == doc.TenantId && r.Role.Type == RoleType.Owner)
                 .Select(r => r.UserId).ToListAsync(ct);
-            foreach (var o in owners) Add(db, doc.TenantId, o, NotificationType.DocumentExpiring, $"{doc.FullName}: {doc.Type} {day} günü doluyor.", key);
-            Add(db, doc.TenantId, doc.UserId, NotificationType.DocumentExpiring, $"{doc.Type} belgenin süresi {day} günü doluyor. Yenisini işletmene ver.", key);
+            foreach (var o in owners) Add(db, doc.TenantId, o, NotificationType.DocumentExpiring, $"{doc.FullName}: {doc.Type} {day} günü doluyor.", key, branchId);
+            Add(db, doc.TenantId, doc.UserId, NotificationType.DocumentExpiring, $"{doc.Type} belgenin süresi {day} günü doluyor. Yenisini işletmene ver.", key, branchId);
             n += owners.Count + 1;
         }
         return n;
@@ -343,12 +346,12 @@ public static class ReminderSweep
             if (now < due) continue;
             var name = await db.Users.IgnoreQueryFilters().Where(u => u.Id == o.UserId).Select(u => u.FullName).FirstOrDefaultAsync(ct);
             Add(db, o.TenantId, o.UserId, NotificationType.ForgotClockOut,
-                "Vardiyan bitti ama çıkış yapmadın. Çıkışını yap ya da yöneticine haber ver.", o.Id);
+                "Vardiyan bitti ama çıkış yapmadın. Çıkışını yap ya da yöneticine haber ver.", o.Id, o.BranchId);
             n++;
             foreach (var m in (await ManagersAsync(db, o.TenantId, o.BranchId, Permission.ClockFix, ct)).Where(m => m != o.UserId))
             {
                 Add(db, o.TenantId, m, NotificationType.ForgotClockOut,
-                    $"{name} çıkış yapmadı (giriş {o.CheckInTime:dd.MM HH:mm}). Saati Puantaj'dan düzeltebilirsin.", o.Id);
+                    $"{name} çıkış yapmadı (giriş {o.CheckInTime:dd.MM HH:mm}). Saati Puantaj'dan düzeltebilirsin.", o.Id, o.BranchId);
                 n++;
             }
         }

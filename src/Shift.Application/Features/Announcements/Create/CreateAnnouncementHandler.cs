@@ -73,6 +73,7 @@ public class CreateAnnouncementHandler
                 Type = NotificationType.AnnouncementPosted,
                 Message = announcement.Title,          // inbox'ta başlık görünür
                 RelatedEntityId = announcement.Id,     // tıkla → duyuruya git
+                BranchId = announcement.BranchId,
                 IsRead = false
             });
         }

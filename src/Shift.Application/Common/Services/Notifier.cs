@@ -9,12 +9,12 @@ namespace Shift.Application.Common.Services;
 public static class Notifier
 {
     public static void Add(IShiftDbContext db, Guid userId, NotificationType type,
-        string message, Guid? relatedId = null, Guid? tenantId = null)
+        string message, Guid? relatedId = null, Guid? tenantId = null, Guid? branchId = null)
     {
         var n = new Notification
         {
             UserId = userId, Type = type, Message = message,
-            RelatedEntityId = relatedId, IsRead = false
+            RelatedEntityId = relatedId, BranchId = branchId, IsRead = false
         };
         if (tenantId.HasValue) n.TenantId = tenantId.Value; // oturumsuz akışlar (davet kabulü) için
         db.Notifications.Add(n);
@@ -33,7 +33,17 @@ public static class Notifier
     // Bir talebe KARAR VEREBİLECEK kişiler: şubede o işe bakanlar + sahipler, talep edenler hariç.
     // Kural AccessScope.SubordinateIds ile aynıdır: yönetici, eğitmen ve sahibe bağlı özel rol için yalnız sahipler;
     // yöneticiye bağlı özel rol için şube yöneticileri (özel roldekiler birbirine karar veremez).
-    public static async Task AddToApproversAsync(IShiftDbContext db, IReadOnlyCollection<Guid> branchIds,
+    // Talep tek şubede geçiyorsa (giriş, vardiya) bildirim o şubeyi taşır.
+    public static Task AddToApproversAsync(IShiftDbContext db, Guid branchId,
+        Guid[] requesterIds, Permission permission, NotificationType type, string message, Guid? relatedId, CancellationToken ct)
+        => AddToApproversAsync(db, [branchId], branchId, requesterIds, permission, type, message, relatedId, ct);
+
+    // Talep kişinin kendisiyle ilgiliyse (izin, müsaitlik) çalıştığı bütün şubelerin yöneticileri bakar.
+    public static Task AddToApproversAsync(IShiftDbContext db, IReadOnlyCollection<Guid> branchIds,
+        Guid[] requesterIds, Permission permission, NotificationType type, string message, Guid? relatedId, CancellationToken ct)
+        => AddToApproversAsync(db, branchIds, null, requesterIds, permission, type, message, relatedId, ct);
+
+    private static async Task AddToApproversAsync(IShiftDbContext db, IReadOnlyCollection<Guid> branchIds, Guid? branchId,
         Guid[] requesterIds, Permission permission, NotificationType type, string message, Guid? relatedId, CancellationToken ct)
     {
         var ownersOnly = await db.UserRoles.AnyAsync(ur => requesterIds.Contains(ur.UserId)
@@ -44,7 +54,7 @@ public static class Notifier
         if (!ownersOnly)
             ids.AddRange(await Holders(db, branchIds, managersOnly ? Permission.None : permission).ToListAsync(ct));
         foreach (var id in ids.Distinct().Where(id => !requesterIds.Contains(id)))
-            Add(db, id, type, message, relatedId);
+            Add(db, id, type, message, relatedId, branchId: branchId);
     }
 
     // Şubede o işe bakanlar + sahipler (bir şubeyle ilgili olaylar).
@@ -54,6 +64,6 @@ public static class Notifier
         var ids = await OwnersAsync(db, ct);
         ids.AddRange(await Holders(db, [branchId], permission).ToListAsync(ct));
         foreach (var id in ids.Distinct().Where(id => id != excludeUserId))
-            Add(db, id, type, message, relatedId);
+            Add(db, id, type, message, relatedId, branchId: branchId);
     }
 }

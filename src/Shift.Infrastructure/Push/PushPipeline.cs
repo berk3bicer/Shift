@@ -13,7 +13,7 @@ using WebPush;
 
 namespace Shift.Infrastructure.Push;
 
-public record PushJob(Guid UserId, NotificationType Type, string Message, Guid NotificationId);
+public record PushJob(Guid UserId, NotificationType Type, string Message, Guid NotificationId, Guid? BranchId = null);
 
 // Bildirim kaydı kalıcılaşınca gönderim kuyruğuna atılır (istek, push servisini beklemez).
 public class PushQueue
@@ -40,7 +40,7 @@ public class PushNotificationInterceptor : SaveChangesInterceptor, IDbTransactio
         _pending.Clear();
         if (eventData.Context is not null)
             foreach (var e in eventData.Context.ChangeTracker.Entries<Notification>().Where(e => e.State == EntityState.Added))
-                _pending.Add(new PushJob(e.Entity.UserId, e.Entity.Type, e.Entity.Message, e.Entity.Id));
+                _pending.Add(new PushJob(e.Entity.UserId, e.Entity.Type, e.Entity.Message, e.Entity.Id, e.Entity.BranchId));
         return base.SavingChangesAsync(eventData, result, ct);
     }
 
@@ -111,12 +111,16 @@ public class PushDispatcher
         var (title, url) = NotificationText.For(job.Type);
         // Bildirimin kimliği adreste gider: dokunulunca okundu sayılır.
         var path = $"{url}?b={job.NotificationId}";
+        // Birden çok şubesi olan, haberin hangisinden geldiğini kilit ekranında görür.
+        var body = job.BranchId is { } branchId
+            && (await RecipientBranches.LoadAsync(db, job.UserId, ct)).TryGetValue(branchId, out var branch)
+            && !RecipientBranches.Names(job.Message, branch) ? $"{branch} · {job.Message}" : job.Message;
         // "web_push" + "notification" iPhone'un kendi biçimidir (Declarative Web Push): service worker
         // bir nedenle gösteremezse telefon bildirimi kendisi gösterir. Diğerleri sw.js'te okunur.
         var payload = System.Text.Json.JsonSerializer.Serialize(new
         {
             web_push = 8030,
-            notification = new { title, body = job.Message, navigate = _appUrl.Page(path), lang = "tr", dir = "ltr", app_badge = unread.ToString() },
+            notification = new { title, body, navigate = _appUrl.Page(path), lang = "tr", dir = "ltr", app_badge = unread.ToString() },
             path,
             unread,
             id = job.NotificationId

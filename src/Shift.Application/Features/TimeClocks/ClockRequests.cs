@@ -27,7 +27,7 @@ public static class ClockRequests
     {
         var name = await db.Users.Where(u => u.Id == record.UserId).Select(u => u.FullName).FirstOrDefaultAsync(ct);
         note = note?.Trim();
-        await Notifier.AddToApproversAsync(db, [record.BranchId], [record.UserId], Permission.ClockFix, NotificationType.ClockRequested,
+        await Notifier.AddToApproversAsync(db, record.BranchId, [record.UserId], Permission.ClockFix, NotificationType.ClockRequested,
             $"{name} kod okutmadan {what} Onayını bekliyor." + (string.IsNullOrEmpty(note) ? "" : $" Not: {note}"), record.Id, ct);
     }
 }

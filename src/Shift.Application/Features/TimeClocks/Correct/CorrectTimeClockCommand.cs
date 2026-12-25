@@ -90,7 +90,7 @@ public class CorrectTimeClockHandler : IRequestHandler<CorrectTimeClockCommand>
         record.CorrectionNote = request.Note.Trim();
         record.UpdatedAt = DateTime.UtcNow;
         Notifier.Add(_db, record.UserId, NotificationType.ClockCorrected,
-            $"{checkIn:dd.MM} tarihli puantaj kaydın düzeltildi: {record.CorrectionNote}", record.Id);
+            $"{checkIn:dd.MM} tarihli puantaj kaydın düzeltildi: {record.CorrectionNote}", record.Id, branchId: record.BranchId);
         await _db.SaveChangesAsync(ct);
     }
 }

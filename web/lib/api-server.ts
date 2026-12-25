@@ -117,7 +117,7 @@ export const getMyAnnouncements = () => apiFetch<AnnouncementDto[]>(`/api/announ
 export const getNotifications = () =>
   apiFetch<NotificationDto[]>(`/api/notifications`);
 export const markNotificationRead = (id: string) =>
-  apiFetch<void>(`/api/notifications/${encodeURIComponent(id)}/read`, { method: "POST" });
+  apiFetch<{ branchId: string | null }>(`/api/notifications/${encodeURIComponent(id)}/read`, { method: "POST" });
 
 export function getShifts(branchId: string, rangeStartIso: string, rangeEndIso: string) {
   const qs = new URLSearchParams({

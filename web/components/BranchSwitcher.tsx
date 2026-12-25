@@ -4,13 +4,8 @@ import { useEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent }
 import { useRouter } from "next/navigation";
 import { Check, ChevronsUpDown, Store } from "lucide-react";
 import type { BranchDto } from "@/lib/types";
-import { BRANCH_COOKIE } from "@/lib/branchCookie";
+import { rememberBranch } from "@/lib/branchCookie";
 import { cn } from "@/lib/cn";
-
-// Seçimi 1 yıllık cookie'ye yazar (modül düzeyinde: bileşen gövdesinde global mutasyon yok).
-function rememberBranch(id: string) {
-  document.cookie = `${BRANCH_COOKIE}=${id}; path=/; max-age=31536000`;
-}
 
 // Şube seçici: kenar menünün tepesindeki "çalışma alanı" kartı, telefonda üst şeritteki ad. Seçimi cookie'ye
 // yazar (1 yıl) + sayfayı yeniler → tüm server component'ler yeni şubeyle render olur.

@@ -58,7 +58,7 @@ public static class LateLeave
     public static async Task NotifyAsync(IShiftDbContext db, TimeClock record, CancellationToken ct)
     {
         var name = await db.Users.Where(u => u.Id == record.UserId).Select(u => u.FullName).FirstOrDefaultAsync(ct);
-        await Notifier.AddToApproversAsync(db, [record.BranchId], [record.UserId], Permission.ClockFix, NotificationType.LateLeft,
+        await Notifier.AddToApproversAsync(db, record.BranchId, [record.UserId], Permission.ClockFix, NotificationType.LateLeft,
             $"{name} {record.LateLeaveFrom:HH:mm} biten vardiyasından {Duration(Minutes(record.LateLeaveFrom!.Value, record.CheckOutTime!.Value))} geç çıktı. "
             + "Onaylarsan bu süre ücrete girer.", record.Id, ct);
     }

@@ -41,7 +41,7 @@ internal static class StaffRelease
             t.Status = TradeStatus.Cancelled;
             t.UpdatedAt = DateTime.UtcNow;
             Notifier.Add(db, t.RequesterUserId == user.Id ? t.TargetUserId : t.RequesterUserId, NotificationType.TradeRejected,
-                $"{user.FullName} ile takasın iptal oldu.", t.Id);
+                $"{user.FullName} ile takasın iptal oldu.", t.Id, branchId: t.BranchId);
         }
         return shifts.Count;
     }

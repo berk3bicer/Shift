@@ -336,7 +336,7 @@ public class ShiftDbContext : DbContext, IShiftDbContext
             .HasIndex(n => new { n.UserId, n.IsRead });
 
         // RelatedEntityId'ye FK YOK — bilinçli. Bildirim, işaret ettiği kayıt
-        // (vardiya vb.) silinse bile durabilmeli (geçmiş bildirim anlamlı kalır).
+        // (vardiya vb.) silinse bile durabilmeli (geçmiş bildirim anlamlı kalır). BranchId de öyle.
 
         // Notification tenant'a ait -> global filtre
         modelBuilder.Entity<Notification>().HasQueryFilter(

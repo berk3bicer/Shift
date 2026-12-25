@@ -74,6 +74,7 @@ public class WithdrawShiftHandler : IRequestHandler<WithdrawShiftCommand, Unit>
                     Type = NotificationType.ShiftPoolRejected,
                     Message = $"Almak istediğin {shift.StartTime:dd.MM HH:mm} vardiyası havuzdan geri çekildi.",
                     RelatedEntityId = shift.Id,
+                    BranchId = shift.BranchId,
                     IsRead = false
                 });
             }

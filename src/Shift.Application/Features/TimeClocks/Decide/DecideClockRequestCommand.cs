@@ -44,7 +44,7 @@ public class DecideClockRequestHandler(IShiftDbContext db, ICurrentUserProvider 
             record.RejectedByUserId = currentUser.GetUserId();
             record.RejectNote = request.Note!.Trim();
             Notifier.Add(db, record.UserId, NotificationType.ClockRequestDecided,
-                $"{day} {record.CheckInTime:HH:mm} girişin onaylanmadı, saatlerine sayılmayacak. Neden: {record.RejectNote}", record.Id);
+                $"{day} {record.CheckInTime:HH:mm} girişin onaylanmadı, saatlerine sayılmayacak. Neden: {record.RejectNote}", record.Id, branchId: record.BranchId);
         }
         else if (!request.Approve && !lateLeave)
         {
@@ -68,9 +68,9 @@ public class DecideClockRequestHandler(IShiftDbContext db, ICurrentUserProvider 
                     + (request.Approve ? "ücretine giriyor." : $"ücretine eklenmedi. Neden: {record.LateLeaveNote}");
             }
             if (codeless is not null)
-                Notifier.Add(db, record.UserId, NotificationType.ClockRequestDecided, $"{day} {codeless} onaylandı. {extra}".TrimEnd(), record.Id);
+                Notifier.Add(db, record.UserId, NotificationType.ClockRequestDecided, $"{day} {codeless} onaylandı. {extra}".TrimEnd(), record.Id, branchId: record.BranchId);
             else
-                Notifier.Add(db, record.UserId, NotificationType.LateLeaveDecided, $"{day}: {extra}", record.Id);
+                Notifier.Add(db, record.UserId, NotificationType.LateLeaveDecided, $"{day}: {extra}", record.Id, branchId: record.BranchId);
         }
         record.UpdatedAt = DateTime.UtcNow;
         await db.SaveChangesAsync(ct);

@@ -28,6 +28,7 @@ internal static class ShiftPoolNotifications
                 Type = type,
                 Message = message,
                 RelatedEntityId = relatedEntityId,
+                BranchId = branchId,
                 IsRead = false
             });
         }

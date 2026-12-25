@@ -65,3 +65,9 @@ export function notificationTarget(type: number, me: Access): string {
   if (!t) return homePathFor(me);
   return (t.audience === "self" ? isOwner(me.roles) : can(me, t.audience)) ? t.panel : t.staff;
 }
+
+// Açılacak sayfa için seçilecek şube; yoksa seçim olduğu gibi kalır. Sunucu şubeyi yalnız birden çok şubesi
+// olana ve açabildiği şube için yollar. Personel ekranları seçili şubeye bakmaz, orada seçim değişmez.
+export function notificationBranch(target: string, branchId: string | null | undefined): string | null {
+  return branchId && !target.startsWith("/today") ? branchId : null;
+}

@@ -61,6 +61,7 @@ public class MoveTaskHandler : IRequestHandler<MoveTaskCommand, MoveTaskResult>
                     Message = $"{name} \"{task.Title}\" görevini tamamladı."
                         + (task.Reply is { } reply ? $" Cevabı: {ReplyTaskHandler.Short(reply)}" : ""),
                     RelatedEntityId = task.Id,
+                    BranchId = task.BranchId,
                     IsRead = false
                 });
             }

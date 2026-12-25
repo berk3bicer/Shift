@@ -51,6 +51,7 @@ public class PublishShiftHandler
                 Type = NotificationType.ShiftPublished,
                 Message = $"Yeni vardiyan: {DateText.Shift(shift.StartTime, shift.EndTime)}.",
                 RelatedEntityId = shift.Id,   // hangi vardiya
+                BranchId = shift.BranchId,
                 IsRead = false
             });
         }

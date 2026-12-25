@@ -1,6 +1,7 @@
 using MediatR;
 using Microsoft.EntityFrameworkCore;
 using Shift.Application.Common.Interfaces;
+using Shift.Application.Common.Services;
 
 namespace Shift.Application.Features.Notifications.MarkRead;
 
@@ -42,6 +43,8 @@ public class MarkNotificationReadHandler
 
         await _db.SaveChangesAsync(ct);
 
-        return new MarkNotificationReadResult(notification.Id, notification.IsRead);
+        var opens = notification.BranchId is { } branchId
+            && (await RecipientBranches.LoadAsync(_db, userId.Value, ct)).ContainsKey(branchId);
+        return new MarkNotificationReadResult(notification.Id, notification.IsRead, opens ? notification.BranchId : null);
     }
 }

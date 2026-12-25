@@ -12,5 +12,9 @@ public record NotificationListItem(
     string Message,
     Guid? RelatedEntityId,
     bool IsRead,
-    DateTime CreatedAt
+    DateTime CreatedAt,
+    // Yalnız birden çok şubesi olan alıcıda dolu: dokununca seçilecek şube ve satırda yazacak adı
+    // (metin şubeyi zaten söylüyorsa ad boştur).
+    Guid? BranchId,
+    string? BranchName
 );

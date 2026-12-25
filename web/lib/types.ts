@@ -782,6 +782,9 @@ export interface NotificationDto {
   relatedEntityId: string | null; // Tıklayınca gidilecek hedef (Örn: announcement id)
   isRead: boolean;
   createdAt: string;
+  // Yalnız birden çok şubesi olanda dolu. Metin şubeyi zaten söylüyorsa ad gelmez.
+  branchId: string | null;
+  branchName: string | null;
 }
 
 

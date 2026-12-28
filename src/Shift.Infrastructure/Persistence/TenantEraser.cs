@@ -7,7 +7,7 @@ using Shift.Domain.Entities;
 
 namespace Shift.Infrastructure.Persistence;
 
-// Bir işletmeyi bütün kayıtları ve fotoğraflarıyla siler (kurucunun yönetim ekranı). Geri alınamaz.
+// Bir işletmeyi bütün kayıtları ve fotoğraf ve belge dosyalarıyla siler (kurucunun yönetim ekranı). Geri alınamaz.
 // Tablo listesi elle tutulmaz, modelden çıkar: yeni bir ITenantEntity eklenince o da silinir.
 public class TenantEraser
 {
@@ -15,8 +15,11 @@ public class TenantEraser
     private readonly IFileStorage _files;
     private readonly ILogger<TenantEraser> _log;
 
-    public TenantEraser(ShiftDbContext db, IFileStorage files, ILogger<TenantEraser> log)
+    private readonly IDocumentStore _documents;
+
+    public TenantEraser(ShiftDbContext db, IFileStorage files, IDocumentStore documents, ILogger<TenantEraser> log)
     {
+        _documents = documents;
         _db = db;
         _files = files;
         _log = log;
@@ -37,6 +40,7 @@ public class TenantEraser
             throw new InvalidOperationException("Yazdığın ad işletmenin adıyla aynı değil.");
 
         var photos = await _db.Attachments.IgnoreQueryFilters().Where(a => a.TenantId == tenantId).Select(a => a.StorageKey).ToListAsync(ct);
+        var documents = await _db.DocumentFiles.IgnoreQueryFilters().Where(f => f.TenantId == tenantId).Select(f => f.StorageKey).ToListAsync(ct);
         foreach (var table in Tables(_db.Model))
         {
             // Tablo adı modelden gelir, dışarıdan değil; değer yine parametredir.
@@ -54,7 +58,12 @@ public class TenantEraser
             try { await _files.DeleteAsync(key, CancellationToken.None); }
             catch (Exception ex) { _log.LogError(ex, "Silinen işletmenin dosyası silinemedi: {Key}", key); }
         }
-        _log.LogInformation("İşletme silindi: {TenantId}, {Photos} dosya.", tenantId, photos.Count);
+        foreach (var key in documents)
+        {
+            try { await _documents.DeleteAsync(key, CancellationToken.None); }
+            catch (Exception ex) { _log.LogError(ex, "Silinen işletmenin belge dosyası silinemedi: {Key}", key); }
+        }
+        _log.LogInformation("İşletme silindi: {TenantId}, {Photos} dosya.", tenantId, photos.Count + documents.Count);
     }
 
     // İşletme tabloları, bağlı olan önce: bir satır silinirken onu gösteren satır kalmamış olur.

@@ -18,5 +18,7 @@ public record AnnouncementDto(
     int? TargetRole,
     Guid? CreatedByUserId,
     string? CreatedByUserName,
-    DateTime CreatedAt
+    DateTime CreatedAt,
+    DateTime? UpdatedAt,        // doluysa "düzenlendi"
+    bool CanEdit                // düzenleyebilir ve silebilir
 );

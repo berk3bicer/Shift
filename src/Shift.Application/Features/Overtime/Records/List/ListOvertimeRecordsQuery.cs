@@ -33,5 +33,10 @@ public record OvertimeRecordListItem(
     decimal? GrossAmount,
     bool IsLocked,
     DateTime? LockedAt,
-    DateTime? UnlockedAt
+    DateTime? UnlockedAt,
+    // O ayın geçerli ek ödeme, avans ve kesintisi; Payable = brüt + ek − avans − kesinti (brüt yoksa null).
+    decimal Bonus = 0,
+    decimal Advance = 0,
+    decimal Deduction = 0,
+    decimal? Payable = null
 );

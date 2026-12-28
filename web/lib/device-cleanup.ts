@@ -1,6 +1,6 @@
 import { disablePush, setBadge, syncPush } from "./push-client";
 
-// Ortak cihaz (kafedeki tablet, ödünç telefon): önceki kişinin sayfaları ve bildirimleri kalmasın.
+// Ortak cihaz (şubedeki tablet, ödünç telefon): önceki kişinin sayfaları ve bildirimleri kalmasın.
 
 // Çevrimdışı kullanım için saklanan sayfaları siler; /offline ve değişmeyen dosyalar kalır.
 async function clearCachedPages(): Promise<void> {

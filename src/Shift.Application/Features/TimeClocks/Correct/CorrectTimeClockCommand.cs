@@ -64,6 +64,15 @@ public class CorrectTimeClockHandler : IRequestHandler<CorrectTimeClockCommand>
             throw new InvalidOperationException("Kişinin zaten başka açık kaydı var.");
         await ClockTimes.EnsureFreeAsync(_db, record.UserId, record.Id, checkIn, checkOut, ct);
 
+        // Molalar kaydın içinde kalmalı; çıkış yazılınca yanıtsız istek düşer, bekleyen dönüş onayı yerinde kalır.
+        var breaks = await _db.ClockBreaks.Where(b => b.TimeClockId == record.Id && b.RejectedAt == null).ToListAsync(ct);
+        if (checkOut is not null && breaks.Any(b => b.StartTime != null && b.EndTime == null))
+            throw new InvalidOperationException("Moladan dönüşü yazılmamış. Önce mola saatini düzelt.");
+        if (breaks.Any(b => b.StartTime is { } s && (ClockTimes.Minute(s) < ClockTimes.Minute(checkIn)
+                || (checkOut is { } o && ClockTimes.Minute(b.EndTime ?? s) > o))))
+            throw new InvalidOperationException("Bu kaydın molası yeni saatlerin dışında kalıyor. Önce molayı düzelt.");
+        if (checkOut is not null) _db.ClockBreaks.RemoveRange(breaks.Where(b => b.StartTime == null));
+
         // İlk düzeltmede orijinali sakla (sonraki düzeltmeler orijinali ezmez).
         if (record.CorrectedAt is null)
         {

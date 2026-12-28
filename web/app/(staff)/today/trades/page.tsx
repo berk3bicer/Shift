@@ -32,7 +32,7 @@ export default async function StaffTradesPage() {
         variant="ghost"
         size="sm"
         leftIcon={<ChevronLeft />}
-        className="-ml-2 mb-2"
+        className="-ml-2 mb-2 panel:hidden!"
       >
         Vardiyalar
       </ButtonLink>

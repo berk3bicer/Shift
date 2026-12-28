@@ -35,7 +35,7 @@ public class DeletionTests : IClassFixture<PostgresFixture>
     private Task SendAsync(Guid tenant, Guid user, IRequest request)
         => AsAsync(tenant, user, async sp => { await sp.GetRequiredService<IMediator>().Send(request); return 0; });
 
-    private sealed record Kafe(Guid Tenant, Guid Owner, Guid Person, string PhotoKey);
+    private sealed record Kafe(Guid Tenant, Guid Owner, Guid Person, string PhotoKey, string DocumentKey);
 
     // Her tabloya bir satır yazar, bütün bağlantıları kurar. Yeni bir tablo eklenince o da kendiliğinden dolar.
     private Task<Kafe> FillAsync(string name) => AsAsync(null, null, async sp =>
@@ -65,7 +65,7 @@ public class DeletionTests : IClassFixture<PostgresFixture>
             if (row is ITenantEntity t) t.TenantId = tenant.Id;
             db.Add(row);
         }
-        foreach (var type in db.Model.GetEntityTypes().Where(t => !t.IsOwned() && t.ClrType != typeof(DeletionRecord))) Make(type);
+        foreach (var type in db.Model.GetEntityTypes().Where(t => !t.IsOwned() && t.ClrType != typeof(DeletionRecord) && t.ClrType != typeof(CardCode))) Make(type); // kart kodu işletme tablosu değil
 
         var person = (User)made[typeof(User)];
         (person.FullName, person.Email, person.PhoneNumber, person.IsActive) = (Name, $"{Guid.NewGuid():N}@x.com", "0555", false);
@@ -84,9 +84,13 @@ public class DeletionTests : IClassFixture<PostgresFixture>
         var photo = (Attachment)made[typeof(Attachment)];
         photo.StorageKey = $"task/{Guid.NewGuid():N}/a.jpg";
         ((TimeClock)made[typeof(TimeClock)]).RejectedAt = DateTime.UtcNow;
+        ((PayrollLayout)made[typeof(PayrollLayout)]).Settings = "{}";   // jsonb
+        ((ClockBreak)made[typeof(ClockBreak)]).StartTime = DateTime.UtcNow; // yanıtsız istek değil, mola
+        var documentKey = await sp.GetRequiredService<IDocumentStore>().SaveAsync(tenant.Id, "%PDF-1.7"u8.ToArray(), default);
+        ((DocumentFile)made[typeof(DocumentFile)]).StorageKey = documentKey;
         await db.SaveChangesAsync();
         await sp.GetRequiredService<LocalFileStorage>().SaveAsync(photo.StorageKey, AttachmentTests.Jpeg(1), default);
-        return new Kafe(tenant.Id, owner.Id, person.Id, photo.StorageKey);
+        return new Kafe(tenant.Id, owner.Id, person.Id, photo.StorageKey, documentKey);
     });
 
     // İşletmenin tablolarındaki satır sayıları.
@@ -132,6 +136,8 @@ public class DeletionTests : IClassFixture<PostgresFixture>
         Assert.Equal(before, await CountAsync(stays.Tenant));
         Assert.False(HasFile(gone.PhotoKey));
         Assert.True(HasFile(stays.PhotoKey));
+        Assert.False(File.Exists(Path.Combine(_pg.Documents, gone.DocumentKey)));
+        Assert.True(File.Exists(Path.Combine(_pg.Documents, stays.DocumentKey)));
         await AsAsync(null, null, async sp =>
         {
             var db = sp.GetRequiredService<ShiftDbContext>();
@@ -148,8 +154,9 @@ public class DeletionTests : IClassFixture<PostgresFixture>
         await SendAsync(k.Tenant, k.Owner, new EraseStaffCommand(k.Person));
 
         var left = await CountAsync(k.Tenant);
-        string[] gone = ["Availabilities", "TimeOffRequests", "StaffDocuments", "TrainingProgresses", "ShiftPulses", "ShiftThanks",
-            "ShiftNoteReads", "CoverOffers", "Feedbacks", "ConsentRecords", "PushSubscriptions", "RefreshTokens", "OneTimeTokens"];
+        string[] gone = ["Availabilities", "TimeOffRequests", "LeaveEntries", "StaffDocuments", "TrainingProgresses", "ShiftPulses", "ShiftThanks",
+            "ShiftNoteReads", "CoverOffers", "Feedbacks", "ConsentRecords", "PushSubscriptions", "RefreshTokens", "OneTimeTokens",
+            "DocumentFiles", "StaffLists", "StaffListSteps"];
         Assert.All(gone, t => Assert.True(left[t] == 0, $"{t} silinmedi."));
         Assert.All(left.Where(t => !gone.Contains(t.Key)), t => Assert.True(t.Value > 0, $"{t.Key} silinmemeliydi."));
 
@@ -167,6 +174,9 @@ public class DeletionTests : IClassFixture<PostgresFixture>
             var clock = await db.TimeClocks.IgnoreQueryFilters([TimeClock.RejectedFilter]).SingleAsync();
             Assert.Equal((null, null, null, true), (clock.CorrectionNote, clock.RequestNote, clock.RejectNote, clock.RejectedAt is not null));
             Assert.Null((await db.ShiftTrades.SingleAsync()).Note);
+            // Mola saat gibi durur, yazılan metinler gider.
+            var rest = await db.ClockBreaks.SingleAsync();
+            Assert.Equal((null, null, null, true), (rest.RequestNote, rest.RejectNote, rest.CorrectionNote, rest.StartTime is not null));
             Assert.Equal((DeletionKind.Person, k.Person, k.Owner),
                 await db.DeletionRecords.Where(d => d.TenantId == k.Tenant).Select(d => new ValueTuple<DeletionKind, Guid, Guid>(d.Kind, d.PersonId!.Value, d.ByUserId!.Value)).SingleAsync());
             // Davet bekliyor sanılmaz, geri de açılamaz.

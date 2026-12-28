@@ -15,7 +15,8 @@ const nextConfig: NextConfig = {
   headers: async () => [
     { source: "/:path*", headers: securityHeaders },
     // Sayfaların içerik kuralı istek başına üretilir (proxy.ts); buradakiler proxy'den geçmeyenler.
-    { source: "/api/:path*", headers: [{ key: "Content-Security-Policy", value: "default-src 'none'; frame-ancestors 'none'" }] },
+    // Belge dosyası hariç: onun kuralını API türüne göre verir; bu satır eklenirse PDF görüntüleyici açılmaz.
+    { source: "/api/:path((?!proxy/api/documents/files/).*)", headers: [{ key: "Content-Security-Policy", value: "default-src 'none'; frame-ancestors 'none'" }] },
     { source: "/offline", headers: [{ key: "Content-Security-Policy", value: contentSecurityPolicy(null) }] },
   ],
   poweredByHeader: false,

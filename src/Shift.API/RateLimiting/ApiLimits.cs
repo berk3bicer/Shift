@@ -40,7 +40,7 @@ public static class ApiFlood
     }
 }
 
-// Fotoğraf yükleme hakkı: bir hesap sunucunun diskini dolduramasın. Oturum doğrulandıktan sonra
+// Fotoğraf ve belge yükleme hakkı: bir hesap sunucunun diskini dolduramasın. Oturum doğrulandıktan sonra
 // çalışır (süzgeç), sayaç işletme ve kişi başınadır.
 public sealed class UploadLimitFilter : IAsyncActionFilter
 {
@@ -69,8 +69,33 @@ public sealed class UploadLimitFilter : IAsyncActionFilter
         }
         context.Result = new ObjectResult(new ProblemDetails
         {
-            Status = StatusCodes.Status429TooManyRequests, Title = "Çok fazla fotoğraf",
-            Detail = "Kısa sürede çok fazla fotoğraf yüklendi. Biraz sonra tekrar dene."
+            Status = StatusCodes.Status429TooManyRequests, Title = "Çok fazla yükleme",
+            Detail = "Kısa sürede çok fazla dosya yüklendi. Biraz sonra tekrar dene."
+        }) { StatusCode = StatusCodes.Status429TooManyRequests };
+    }
+}
+
+// Kart kodu deneme hakkı: kod kısa, betikle tahmin edilemesin. Sayaç işletme başınadır.
+public sealed class CardCodeLimitFilter : IAsyncActionFilter
+{
+    public const int PerBusiness = 10;
+
+    private readonly PartitionedRateLimiter<string> _business = PartitionedRateLimiter.Create<string, string>(key =>
+        RateLimitPartition.GetFixedWindowLimiter(key, _ => new FixedWindowRateLimiterOptions
+            { PermitLimit = PerBusiness, Window = TimeSpan.FromMinutes(15), QueueLimit = 0 }));
+
+    public async Task OnActionExecutionAsync(ActionExecutingContext context, ActionExecutionDelegate next)
+    {
+        using var lease = _business.AttemptAcquire(context.HttpContext.User.FindFirst("tenantId")?.Value ?? "");
+        if (lease.IsAcquired)
+        {
+            await next();
+            return;
+        }
+        context.Result = new ObjectResult(new ProblemDetails
+        {
+            Status = StatusCodes.Status429TooManyRequests, Title = "Çok fazla deneme",
+            Detail = "Kısa sürede çok fazla kod denendi. 15 dakika sonra tekrar dene."
         }) { StatusCode = StatusCodes.Status429TooManyRequests };
     }
 }

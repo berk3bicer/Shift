@@ -1,5 +1,6 @@
 using MediatR;
 using Microsoft.EntityFrameworkCore;
+using Shift.Application.Features.TimeClocks;
 using Shift.Application.Common.Interfaces;
 using Shift.Application.Common.Services;
 using Shift.Application.Common.Services.Overtime;
@@ -73,14 +74,14 @@ public class CloseOvertimePeriodHandler
 
         // Kod okutulmadan yapılan giriş/çıkışa ve geç çıkışa karar verilmeden saatler kesin değildir.
         var undecided = await _db.TimeClocks
-            .Where(t => t.UserId == request.UserId && (t.CheckInPending || t.CheckOutPending || (t.LateLeaveFrom != null && t.LateLeaveApproved == null))
-                     && t.CheckInTime >= openFrom && t.CheckInTime < openTo)
+            .Where(t => t.UserId == request.UserId && t.CheckInTime >= openFrom && t.CheckInTime < openTo)
+            .Where(ClockPending.Undecided)
             .OrderBy(t => t.CheckInTime)
             .Select(t => t.CheckInTime)
             .ToListAsync(ct);
         if (undecided.Count > 0)
             throw new InvalidOperationException(
-                $"Onay bekleyen giriş-çıkış var ({string.Join(", ", undecided.Select(d => d.ToString("dd.MM")).Distinct())}). Önce Puantaj'dan karar ver.");
+                $"Onay bekleyen giriş-çıkış ya da mola var ({string.Join(", ", undecided.Select(d => d.ToString("dd.MM")).Distinct())}). Önce Puantaj'dan karar ver.");
 
         // ── 2) Mesaiyi hesapla (saf servis) ──
         // Calculator personeli bulamazsa "Personel bulunamadı" fırlatır → 400.

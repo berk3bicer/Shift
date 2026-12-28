@@ -15,7 +15,7 @@ public class CustomRole : BaseEntity, ITenantEntity
 }
 
 // Bir rolün açabildiği işler (menüdeki modüller). Sayılar DB'de durur: değiştirme, yenisini sona ekle.
-// Burada olmayan işler (şube, rol, saat ücreti, bordro kapatma, belgeler, ayarlar, abonelik) yalnız sahibindir.
+// Burada olmayan işler (şube, rol, saat ücreti, bordro kapatma, istenen belge türleri, ayarlar, abonelik) yalnız sahibindir.
 [Flags]
 public enum Permission
 {
@@ -37,17 +37,21 @@ public enum Permission
     ManagerNotes = 1 << 14,   // Yöneticilere yazılan notları görür, her notu siler
     Announcements = 1 << 15,  // Duyuru yazar
     Pulse = 1 << 16,          // Vardiya nabzını görür, teşekkür eder
+    ClockSettings = 1 << 17,  // Giriş-çıkış yöntemini ve mola kaydını ayarlar (TimeClock'u da açar)
+    DayClose = 1 << 18,       // Günün açıklarını görür, günü kapatır
+    Documents = 1 << 19,      // Ekibin belgelerini ve dosyalarını görür, ekler
 }
 
 public static class Permissions
 {
-    public const Permission All = (Permission)((1 << 17) - 1);
+    public const Permission All = (Permission)((1 << 20) - 1);
 
     // Hazır rollerin izinleri. Yöneticide Pay'i sahip kişi kişi kapatabilir (User.PayHidden).
     public static Permission Of(RoleType role) => role switch
     {
-        RoleType.Owner or RoleType.Manager => All,
-        RoleType.AssistantManager => Permission.Schedule | Permission.TimeClock | Permission.Tasks | Permission.Training | Permission.Hygiene,
+        RoleType.Owner => All,
+        RoleType.Manager => All & ~(Permission.ClockSettings | Permission.Documents), // sahip kendi rolünde açar
+        RoleType.AssistantManager => Permission.Schedule | Permission.TimeClock | Permission.Tasks | Permission.Training | Permission.Hygiene | Permission.DayClose,
         RoleType.Trainer => Permission.Tasks | Permission.Training | Permission.TrainingCards | Permission.Hygiene,
         _ => Permission.None
     };
@@ -55,7 +59,7 @@ public static class Permissions
     // Biri diğeri olmadan çalışmayan izinleri tamamlar.
     public static Permission Complete(this Permission p)
     {
-        if (p.HasFlag(Permission.ClockFix)) p |= Permission.TimeClock;
+        if ((p & (Permission.ClockFix | Permission.ClockSettings)) != 0) p |= Permission.TimeClock;
         if (p.HasFlag(Permission.TrainingCards)) p |= Permission.Training;
         return p & All;
     }

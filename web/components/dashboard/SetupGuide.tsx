@@ -32,7 +32,7 @@ export default function SetupGuide({
     setError(null);
     setAdding(true);
     try {
-      for (const p of PRESETS.slice(0, 2)) // kafe açılışı ve kapanışı
+      for (const p of PRESETS.slice(0, 2)) // açılış ve kapanış
         await createChecklist({
           name: p.name, type: p.type, items: p.items, days: EVERY_DAY,
           branchId: null, positionId: null, dueTime: null, notifyMissed: false, inLogbook: false,

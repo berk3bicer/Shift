@@ -32,6 +32,8 @@ public class AdminController : ControllerBase
     public record TalkBody(string? Text, DateOnly? CallBackOn);
     public record PhoneBody(string? Phone);
     public record DeleteBody(string? Name);
+    public record SeenBody(List<Guid>? Ids);
+    public record HandledBody(bool Handled);
 
     private string Me => User.FindFirstValue(ClaimTypes.Email)!;
 
@@ -57,6 +59,33 @@ public class AdminController : ControllerBase
     public async Task<IActionResult> HandleMessage(Guid id, CancellationToken ct)
     {
         await _admin.HandleMessageAsync(id, ct);
+        return NoContent();
+    }
+
+    [HttpGet("price-requests")]
+    public async Task<IActionResult> PriceRequests(CancellationToken ct) => Ok(await _admin.PriceRequestsAsync(ct));
+
+    [HttpPost("price-requests/{id:guid}/handled")]
+    public async Task<IActionResult> HandlePriceRequest(Guid id, [FromBody] HandledBody body, CancellationToken ct)
+    {
+        await _admin.SetPriceRequestHandledAsync(id, body.Handled, ct);
+        return NoContent();
+    }
+
+    [HttpPost("price-requests/{id:guid}/delete")]
+    public async Task<IActionResult> DeletePriceRequest(Guid id, CancellationToken ct)
+    {
+        await _admin.DeletePriceRequestAsync(id, ct);
+        return NoContent();
+    }
+
+    [HttpGet("card-codes")]
+    public async Task<IActionResult> CardCodes(CancellationToken ct) => Ok(await _admin.CardCodesAsync(ct));
+
+    [HttpPost("card-codes/seen")]
+    public async Task<IActionResult> CardCodesSeen([FromBody] SeenBody body, CancellationToken ct)
+    {
+        await _admin.MarkCardCodesSeenAsync(body.Ids, ct);
         return NoContent();
     }
 

@@ -79,7 +79,7 @@ const ogSvg = Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 
     <path d="${WORDMARK_BODY_D}" fill="#2a2521"/>
     <path d="${WORDMARK_DOT_D}" fill="#f59e0b"/>
   </g>
-  <text x="444" y="392" font-family="Helvetica, Arial, sans-serif" font-size="40" font-weight="500" fill="#5f5e5a">Kafe &amp; Restoran Operasyonu</text>
+  <text x="444" y="392" font-family="Helvetica, Arial, sans-serif" font-size="40" font-weight="500" fill="#5f5e5a">Vardiyalı ekipler için</text>
 </svg>`);
 
 // SVG'yi yüksek yoğunlukta rasterle → keskin küçük ikon (viewBox 96 birim, density px sağlar).

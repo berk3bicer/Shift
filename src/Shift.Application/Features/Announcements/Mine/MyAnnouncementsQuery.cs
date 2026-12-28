@@ -32,9 +32,7 @@ public class MyAnnouncementsHandler : IRequestHandler<MyAnnouncementsQuery, IRea
                      && (a.TargetRole == null || a.TargetRole == role))
             .OrderByDescending(a => a.CreatedAt)
             .Take(50)
-            .Select(a => new AnnouncementDto(
-                a.Id, a.Title, a.Body, a.BranchId, (int?)a.TargetRole, a.CreatedByUserId,
-                a.CreatedByUser != null ? a.CreatedByUser.FullName : null, a.CreatedAt))
+            .ToDtos(me)
             .ToListAsync(ct);
     }
 }

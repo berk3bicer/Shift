@@ -84,7 +84,7 @@ public class LateLeaveTests
         Assert.Equal(480, await Paid());
         Assert.Single(await List(pending: true));
         var sent = await Sent(NotificationType.LateLeft);
-        Assert.Equal(new[] { _id["sahip"], _id["mudur"] }.Order(), sent.Select(n => n.UserId).Order());
+        Assert.Equal(new[] { _id["mudur"] }, sent.Select(n => n.UserId));
         Assert.All(sent, n => Assert.Matches(@"^elif \d\d:\d\d biten vardiyasından 45 dakika geç çıktı\. Onaylarsan bu süre ücrete girer\.$", n.Message));
 
         await Decide(t, true);
@@ -115,7 +115,7 @@ public class LateLeaveTests
     }
 
     [Fact]
-    public async Task Kapaliyken_Vardiyasizken_Ve_Sahipte_Beklemez_Yoneticininki_Yalniz_Sahibe_Gider()
+    public async Task Kapaliyken_Vardiyasizken_Ve_Sahipte_Beklemez_Yoneticininki_Sahibe_Yalniz_Secerse_Gider()
     {
         await Inside("sahip", 90);
         await Out("sahip");
@@ -125,6 +125,14 @@ public class LateLeaveTests
         await Out("elif");
         Assert.All(await _db.TimeClocks.ToListAsync(), t => Assert.Null(t.LateLeaveFrom));
 
+        var quiet = await Inside("mudur", 90);
+        await Out("mudur");
+        Assert.NotNull(quiet.LateLeaveFrom);                    // süre yine onay bekler
+        Assert.Empty(await Sent(NotificationType.LateLeft));    // ama sahip günlük işi yürütmüyor
+        (await _db.Users.SingleAsync(u => u.Id == _id["sahip"])).RunsDailyWork = true;
+        await _db.SaveChangesAsync();
+        quiet.CheckInTime = quiet.CheckInTime.AddDays(-2);
+        quiet.CheckOutTime = quiet.CheckOutTime!.Value.AddDays(-2);
         await Inside("mudur", 90);
         await Out("mudur");
         var sent = Assert.Single(await Sent(NotificationType.LateLeft));

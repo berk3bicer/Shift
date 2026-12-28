@@ -55,6 +55,7 @@ using Shift.Application.Features.Staff.Erase;
 using Shift.Application.Features.Staff.List;
 using Shift.Application.Features.Staff.SetRate;
 using Shift.Application.Features.Staff.UpdateAccess;
+using Shift.Application.Features.Subscription;
 using Shift.Application.Features.Tasks.Create;
 using Shift.Application.Features.Tasks.List;
 using Shift.Application.Features.Training;
@@ -157,6 +158,15 @@ public class AccessPolicyTests
         Assert.Empty(missing);
     }
 
+    [Fact]
+    public async Task Kart_Kodunu_Yalniz_Sahip_Kullanir()
+    {
+        var w = await SetupAsync();
+        await w.As("sahip").Check(new RedeemCodeCommand("x"));
+        foreach (var who in new[] { "yonetici", "kidemli", "personel" })
+            await w.As(who).Denied(new RedeemCodeCommand("x"));
+    }
+
     private sealed record UnknownRequest : IRequest;
 
     [Fact]
@@ -237,8 +247,8 @@ public class AccessPolicyTests
     }
 
     [Theory]
-    [InlineData("personel", new[] { "sahip", "yonetici", "yonetici2" })]
-    [InlineData("kidemli", new[] { "sahip", "yonetici", "yonetici2" })]
+    [InlineData("personel", new[] { "yonetici", "yonetici2" })]
+    [InlineData("kidemli", new[] { "yonetici", "yonetici2" })]
     [InlineData("yonetici", new[] { "sahip" })]
     public async Task Izin_Bildirimi_Karar_Verebilenlere_Gider(string requester, string[] expected)
     {

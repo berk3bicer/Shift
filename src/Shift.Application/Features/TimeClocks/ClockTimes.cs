@@ -14,6 +14,9 @@ public static class ClockTimes
     // Saatler işletme duvar saatidir; saat dilimi dönüşümü yapılmaz.
     public static DateTime Wall(DateTime t) => DateTime.SpecifyKind(t, DateTimeKind.Utc);
 
+    // Yönetici dakika yazar; kayıtlı saatlerin saniyesi karşılaştırmayı bozmasın.
+    public static DateTime Minute(DateTime t) => new(t.Ticks - t.Ticks % TimeSpan.TicksPerMinute, t.Kind);
+
     public static void EnsureNotFuture(DateTime checkIn, DateTime? checkOut)
     {
         var limit = BusinessTime.Now().AddMinutes(5);

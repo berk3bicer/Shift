@@ -1,6 +1,6 @@
 import { Permission } from "@/lib/permissions";
 import { requireAccess } from "@/lib/require-access";
-import { getOvertimeRecords, getOvertimeSettings, getOvertimeSummary, getStaff } from "@/lib/api-server";
+import { getOvertimeRecords, getOvertimeSettings, getOvertimeSummary, getPayItems, getReadiness, getStaff } from "@/lib/api-server";
 import PayrollBoard from "@/components/payroll/PayrollBoard";
 import { can, canSeePay, isOwner } from "@/lib/roles";
 import type { OvertimeSummaryDto } from "@/lib/types";
@@ -35,6 +35,11 @@ export default async function PayrollPage({ searchParams }: { searchParams: Prom
   const summaries = (await Promise.all(live.map((s) => getOvertimeSummary(s.id, from, to).catch(() => null))))
     .filter((r): r is OvertimeSummaryDto => r !== null);
 
+  const [payData, readiness] = await Promise.all([
+    getPayItems(summaryMonth).catch(() => null),
+    getReadiness(summaryMonth).catch(() => null),
+  ]);
+
   return (
     <PayrollBoard
       initialRecords={records}
@@ -44,6 +49,9 @@ export default async function PayrollPage({ searchParams }: { searchParams: Prom
       requireOvertimeApproval={requireOvertimeApproval}
       summaries={summaries}
       summaryMonth={summaryMonth}
+      payData={payData}
+      readiness={readiness}
+      canFixHours={can(me, Permission.TimeClock)}
     />
   );
 }

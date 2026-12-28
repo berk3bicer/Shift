@@ -55,5 +55,29 @@ public record TimeClockDto(
     // Geç çıkış: planın bittiği an (null: kural işlemedi), karar (null: bekliyor) ve eklenmeme nedeni.
     DateTime? LateLeaveFrom,
     bool? LateLeaveApproved,
-    string? LateLeaveNote
+    string? LateLeaveNote,
+    IReadOnlyList<ClockBreakDto> Breaks
+);
+
+// Waiting: onay bekleyen mola isteği (henüz başlamadı). EndPending: dönüş onay bekliyor.
+public record ClockBreakDto(
+    Guid Id,
+    DateTime? RequestedAt,
+    DateTime? StartTime,
+    DateTime? EndTime,
+    string StartMethod,
+    string? EndMethod,
+    bool EndPending,
+    bool Waiting,
+    string? RequestNote,
+    bool Rejected,
+    string? RejectNote,
+    bool Corrected,
+    string? CorrectionNote,
+    // Seçilen türün molaya yazılan kopyası; DeductedMinutes bu molanın fiilen düşen dakikası.
+    Guid? TypeId,
+    string TypeName,
+    int PlannedMinutes,
+    Shift.Domain.Entities.BreakDeduction Deduction,
+    int DeductedMinutes
 );

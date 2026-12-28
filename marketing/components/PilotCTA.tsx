@@ -19,7 +19,7 @@ export default function PilotCTA() {
   const [phone, setPhone] = useState("");
 
   function buildMailto() {
-    const subject = encodeURIComponent(`Ücretsiz pilot talebi — ${cafe || "Kafe"}`);
+    const subject = encodeURIComponent(`Ücretsiz pilot talebi — ${cafe || "İşletme"}`);
     const body = encodeURIComponent(
       `Merhaba,\n\nShiftle ücretsiz pilotuna katılmak istiyorum.\n\n` +
         `Ad Soyad: ${name}\nİşletme: ${cafe}\nE-posta: ${email}\nTelefon: ${phone || "—"}\n`,
@@ -32,9 +32,9 @@ export default function PilotCTA() {
       <Container>
         <div className="grid gap-12 lg:grid-cols-[1.1fr_1fr] lg:gap-16">
           <div>
-            <h2 className="font-display max-w-[18ch] text-h2 text-milk">Tanıdık kafelerle ücretsiz pilot başlıyoruz.</h2>
+            <h2 className="font-display max-w-[18ch] text-h2 text-milk">Tanıdık işletmelerle ücretsiz pilot başlıyoruz.</h2>
             <p className="mt-5 max-w-[52ch] text-lead text-foam-ink">
-              İlk kafelerle birebir çalışıyoruz: kurulumdan ilk vardiyaya kadar yanındayız. Ücretsiz, taahhütsüz.
+              İlk işletmelerle birebir çalışıyoruz: kurulumdan ilk vardiyaya kadar yanındayız. Ücretsiz, taahhütsüz.
             </p>
           </div>
 
@@ -43,7 +43,7 @@ export default function PilotCTA() {
               <div className="flex h-full flex-col justify-center">
                 <h3 className="font-display text-h3 text-milk">Pilot başvuruları yakında</h3>
                 <p className="mt-3 text-base text-foam-ink">
-                  İlk kafelerle birebir çalışmaya hazırlanıyoruz. Şimdiden denemek istersen panelden ücretsiz hesap açabilirsin.
+                  İlk işletmelerle birebir çalışmaya hazırlanıyoruz. Şimdiden denemek istersen panelden ücretsiz hesap açabilirsin.
                 </p>
                 <div className="mt-6">
                   <ButtonLink href={REGISTER_URL} variant="on-dark" size="md">
@@ -80,8 +80,8 @@ export default function PilotCTA() {
                 className="space-y-4"
               >
                 <Field id="pilot-name" label="Ad soyad" value={name} onChange={setName} required placeholder="Berke Biçer" />
-                <Field id="pilot-cafe" label="İşletme adı" value={cafe} onChange={setCafe} required placeholder="Berke Kahve" />
-                <Field id="pilot-email" label="E-posta" value={email} onChange={setEmail} required type="email" placeholder="ornek@kafe.com" />
+                <Field id="pilot-cafe" label="İşletme adı" value={cafe} onChange={setCafe} required placeholder="İşletmenin adı" />
+                <Field id="pilot-email" label="E-posta" value={email} onChange={setEmail} required type="email" placeholder="ad@isletme.com" />
                 <Field id="pilot-phone" label="Telefon (opsiyonel)" value={phone} onChange={setPhone} type="tel" placeholder="05xx xxx xx xx" />
                 <button type="submit" className={buttonClass({ variant: "on-dark", size: "lg", className: "w-full" })}>
                   Ücretsiz pilot iste

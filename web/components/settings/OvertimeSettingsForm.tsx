@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import type { LaborCheckSettingsDto, OvertimeSettingsDto, PulseSettingsDto } from "@/lib/types";
+import type { BreakTypeDto, DailyWorkDto, LaborCheckSettingsDto, OvertimeSettingsDto, PulseSettingsDto } from "@/lib/types";
 import { updateOvertimeSettings, updateShiftPoolSettings, ApiClientError } from "@/lib/api-client";
 import {
   Alert,
@@ -21,6 +21,8 @@ import { useRouter } from "next/navigation";
 import LaborCheckForm from "./LaborCheckForm";
 import PublishReminderForm from "./PublishReminderForm";
 import PulseSettingsForm from "./PulseSettingsForm";
+import ClockModeForm from "./ClockModeForm";
+import DailyWorkForm from "./DailyWorkForm";
 import StaffPayForm from "./StaffPayForm";
 
 export default function OvertimeSettingsForm({
@@ -31,6 +33,9 @@ export default function OvertimeSettingsForm({
   showPay,
   poolMode,
   canEditPool,
+  canEditClock,
+  breakTypes,
+  dailyWork,
 }: {
   initialSettings: OvertimeSettingsDto;
   laborCheck: LaborCheckSettingsDto;
@@ -39,6 +44,9 @@ export default function OvertimeSettingsForm({
   showPay: boolean;
   poolMode: number;
   canEditPool: boolean;
+  canEditClock: boolean; // giriş-çıkış yöntemi: sahip ya da izin verdiği rol
+  breakTypes: BreakTypeDto[];
+  dailyWork: DailyWorkDto | null; // yalnız sahibe gelir
 }) {
   const router = useRouter();
   const [formData, setFormData] = useState<OvertimeSettingsDto>(initialSettings);
@@ -109,6 +117,10 @@ export default function OvertimeSettingsForm({
             Mesai ve ücret kurallarını yalnız işletme sahibi değiştirir. Burada görüntüleyebilirsin.
           </Alert>
         )}
+
+        {dailyWork && <DailyWorkForm initial={dailyWork} />}
+
+        <ClockModeForm requireQr={initialSettings.requireQrClock} trackBreaks={initialSettings.trackBreaks} breakTypes={breakTypes} canEdit={canEditClock} />
 
         <form onSubmit={onSubmit}>
           <fieldset disabled={!canEditPool} className="min-w-0 space-y-8 lg:space-y-9">
@@ -275,7 +287,7 @@ export default function OvertimeSettingsForm({
               </Card>
             </FormSection>
 
-            <FormSection title="Giriş-çıkış esnekliği" description="Geç kalma, erken ve geç çıkma payı, QR ile giriş.">
+            <FormSection title="Giriş-çıkış esnekliği" description="Geç kalma, erken ve geç çıkma payı, mola.">
               <Card>
                 <CardBody className="space-y-6">
                   <div className="grid gap-4 sm:grid-cols-2">
@@ -432,26 +444,6 @@ export default function OvertimeSettingsForm({
                     </Field>
                   </div>
 
-                  <label className="flex cursor-pointer items-start gap-3 border-t border-line pt-6">
-                    <Checkbox
-                      className="mt-0.5"
-                      checked={formData.requireQrClock}
-                      onChange={(e) =>
-                        setFormData({
-                          ...formData,
-                          requireQrClock: e.target.checked,
-                        })
-                      }
-                    />
-                    <span>
-                      <span className="block text-sm font-medium text-ink">Giriş ve çıkış yalnızca QR ile yapılsın</span>
-                      <span className="block text-[13px] text-muted">
-                        Açıkken personel şubedeki ekranda dönen QR kodu (20 saniyede bir değişir) telefonuyla okutmak
-                        zorundadır; uygulamadaki Giriş yap / Çıkış yap düğmeleri çalışmaz. Kodu okutamayan kişi istek
-                        gönderir, saati onayına düşer. Kodu gösterecek cihazı menüdeki Şube Ekranı sayfasından kurarsın.
-                      </span>
-                    </span>
-                  </label>
                 </CardBody>
                 {canEditPool && (
                   <CardFooter>

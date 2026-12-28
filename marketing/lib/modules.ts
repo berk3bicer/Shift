@@ -31,7 +31,7 @@ export type ModulePage = {
   /** Sayfadaki küçük sahne: aynı an, bugün ve Shiftle ile. Temsili anlatı, müşteri hikâyesi değil. */
   story: { when: string; before: string; after: string };
   /** FeatureMocks / ShiftGrid görsel anahtarı */
-  visual: "shiftgrid" | "kanban" | "timeclock" | "pool" | "stock" | "hygiene" | "training" | "documents" | "pulse" | "reports";
+  visual: "shiftgrid" | "kanban" | "timeclock" | "monthend" | "leave" | "pool" | "stock" | "hygiene" | "training" | "documents" | "pulse" | "reports";
 };
 
 export const MODULE_PAGES: ModulePage[] = [
@@ -45,7 +45,7 @@ export const MODULE_PAGES: ModulePage[] = [
     sub: "Vardiya WhatsApp gruplarında ve kâğıtta dönmesin. Haftayı tek takvimde kur, tek tuşla yayınla; ekibe bildirim gider.",
     features: [
       { title: "Sürükle-bırak haftalık takvim", desc: "Satırlar kişi, sütunlar gün. Vardiyayı başka güne ya da başka birine sürükle, saati ve pozisyonu tek pencereden değiştir.", tag: "MVP" },
-      { title: "Pozisyon bazlı renk kodu", desc: "Barista, garson, kasiyer, komi: her pozisyon kendi renginde. O gün kaç komi var, saymadan görürsün.", tag: "MVP" },
+      { title: "Pozisyon bazlı renk kodu", desc: "Satış, kasa, depo, karşılama: her pozisyon kendi renginde. O gün depoda kaç kişi var, saymadan görürsün.", tag: "MVP" },
       { title: "Sonraki haftaya aktar", desc: "Bu haftanın vardiyalarını sonraki haftaya taslak olarak kopyala; düzelt, sonra yayınla.", tag: "MVP" },
       { title: "Hafta şablonları", desc: "Düzenini şablon olarak kaydet, istediğin haftaya taslak olarak aç. İzinli kişinin vardiyası açık bırakılır.", tag: "MVP" },
       { title: "Yazdır ya da paylaş", desc: "Haftayı mutfağa asmak için yazdır, gruba atmak için görsel olarak paylaş. İstersen taslakları dışarıda bırak.", tag: "MVP" },
@@ -81,9 +81,9 @@ export const MODULE_PAGES: ModulePage[] = [
     features: [
       { title: "Kanban görev panosu", desc: "Yapılacak → Devam Ediyor → Tamamlandı. Görevler sürükle-bırak ilerler; öncelik ve son tarih üzerinde.", tag: "MVP" },
       { title: "Fotoğraf ve sayı kanıtı", desc: "Tamamlanan göreve fotoğraf eklenir. Listedeki maddeyi istersen fotoğrafla, istersen kasa tutarı gibi bir sayıyla kapattırırsın.", tag: "MVP" },
-      { title: "Kişiye ya da pozisyona atama", desc: "Tek kişiye ya da \"tüm baristalar\" gibi pozisyona ata; vardiyadaki herkes görevini bilir.", tag: "MVP" },
+      { title: "Kişiye ya da pozisyona atama", desc: "Tek kişiye ya da \"tüm kasiyerler\" gibi pozisyona ata; vardiyadaki herkes görevini bilir.", tag: "MVP" },
       { title: "Vardiyaya bağlı listeler", desc: "Açılış, kapanış ve gün içi listeni bir kez hazırla. Seçtiğin günlerde açılır, o vardiyadaki kişiye düşer. Bitmezse sana haber gelir.", tag: "MVP" },
-      { title: "Vardiya notları", desc: "\"Badem sütü bitti, 14:00 rezervasyon var\" — bir vardiyadan diğerine operasyonel not bırak.", tag: "MVP" },
+      { title: "Vardiya notları", desc: "\"Poşet bitti, 14:00'te teslimat var\" — bir vardiyadan diğerine operasyonel not bırak.", tag: "MVP" },
       { title: "Tekrarlayan görevler", desc: "Günlük, haftalık, aylık görevler otomatik oluşur — her sabah elle girmezsin.", tag: "Faz 2" },
     ],
     how: [
@@ -92,12 +92,12 @@ export const MODULE_PAGES: ModulePage[] = [
       { title: "Sen anında görürsün", desc: "Tamamlanma bildirimi atayan yöneticiye düşer; tamamlayan kişi ve saat otomatik kayıtlı." },
     ],
     tr: {
-      title: "Listeler kendi kafenin diliyle",
-      body: "Açılış ve kapanış listelerini kendi cümlelerinle bir kez yazarsın: vitrin hazırlığı, süt stoğu, kasa açılışı, makine temizliği. Sonra liste seçtiğin günlerde kendiliğinden açılır.",
+      title: "Listeler kendi işletmenin diliyle",
+      body: "Açılış ve kapanış listelerini kendi cümlelerinle bir kez yazarsın: vitrin hazırlığı, depo sayımı, kasa açılışı, cihaz temizliği. Sonra liste seçtiğin günlerde kendiliğinden açılır.",
     },
     story: {
       when: "Sabah 07:10, açılış",
-      before: "Süt siparişi verildi mi, makine temizlendi mi belli değil. “Ben yaptım sanıyordum” cümlesi kapı açılmadan geliyor.",
+      before: "Sipariş verildi mi, cihazlar temizlendi mi belli değil. “Ben yaptım sanıyordum” cümlesi kapı açılmadan geliyor.",
       after: "Açılış listesi, açılışı yapan kişinin telefonunda hazır. İşaretlenen her madde kimin, ne zaman yaptığını yazıyor; istersen fotoğraf da ekleniyor.",
     },
     visual: "kanban",
@@ -113,7 +113,7 @@ export const MODULE_PAGES: ModulePage[] = [
     features: [
       { title: "Telefondan giriş-çıkış", desc: "Personel şubedeki kodu kendi telefonuyla okutur, giriş ve çıkış o anki saatle kaydolur.", tag: "MVP" },
       { title: "Şube ekranı", desc: "İşletmendeki bir bilgisayar ya da tablet kodu gösterir, özel donanım gerekmez. Personel bu cihazda hesabına girmez, yalnız telefonuyla okutur.", tag: "MVP" },
-      { title: "QR ile giriş-çıkış", desc: "Kod 20 saniyede bir yenilenir, eski kod okunmaz. Şubede olmayan giriş yapamasın diye baştan açık gelir, istersen kapatırsın.", tag: "MVP" },
+      { title: "QR ile giriş-çıkış", desc: "Kod 10 saniyede bir yenilenir, eski kod okunmaz. Şubede olmayan giriş yapamasın diye baştan açık gelir, istersen kapatırsın.", tag: "MVP" },
       { title: "Kodu okutamayan beklemez", desc: "Kod okunmazsa personel nedenini seçer, girişi o anki saatle yazılır. Sen onaylar, saati düzeltir ya da reddedersin.", tag: "MVP" },
       { title: "Kaydı elle ekle", desc: "Girişi unutanın ya da telefonu bozulanın kaydını sen eklersin. Elle eklendiği ve nedeni kayıtta yazar.", tag: "MVP" },
       { title: "Kayıt nereden geldi, belli", desc: "Şube ekranı, uygulama ya da elle ekleme: nasıl yapıldığı her giriş ve çıkışın altında durur.", tag: "MVP" },
@@ -122,12 +122,12 @@ export const MODULE_PAGES: ModulePage[] = [
       { title: "Haftalık 45 saat üzeri %50 zamlı", desc: "Fazla mesai İş Kanunu'na göre otomatik işaretlenir ve %50 zamlı hesaplanır.", tag: "TR" },
       { title: "Gece ve hafta sonu çarpanı", desc: "Gece penceresi ve çarpanlar işletme bazında tanımlanır.", tag: "TR" },
       { title: "Resmi tatil çarpanı", desc: "Resmi tatiller ve dini bayramlar tanınır, arifede öğleden sonrası sayılır. Çarpanı sen belirlersin.", tag: "TR" },
-      { title: "Bordro özetini dışa aktarma", desc: "Onaylanan dönemin mesai özetini CSV olarak indir.", tag: "MVP" },
+      { title: "Ay sonuna hazır gelir", desc: "Biriken saatler puantaj cetveline ve bordroya kendiliğinden geçer. Ayı oradan kapatırsın.", tag: "MVP" },
     ],
     how: [
       { title: "Kodu okut", desc: "Vardiyaya gelen personel şube ekranındaki kodu telefonuyla okutur." },
       { title: "Puantaj kendiliğinden oluşur", desc: "Her giriş-çıkış zaman damgalı kaydedilir; günlük ve haftalık toplamlar otomatik." },
-      { title: "Ay sonu bordroya hazır", desc: "Dönemi onayla; normal saat, fazla mesai ve çarpanlar CSV olarak iner." },
+      { title: "Ay sonu bordroya hazır", desc: "Normal saat, fazla mesai ve çarpanlar ayrılmış gelir. Ekip onaylar, ayı kapatırsın." },
     ],
     tr: {
       title: "4857 sayılı İş Kanunu'na göre hesap",
@@ -136,9 +136,45 @@ export const MODULE_PAGES: ModulePage[] = [
     story: {
       when: "Ayın son günü",
       before: "Defterdeki saatler, mesajlardaki “geç çıktım”lar ve hesap makinesi. Bir rakam tutmayınca herkes hafızasına güveniyor.",
-      after: "Her giriş ve çıkış zaten kayıtlı. 45 saati aşan kısım ayrılmış; dönemi onaylayıp CSV dosyasını indiriyorsun.",
+      after: "Her giriş ve çıkış zaten kayıtlı. 45 saati aşan kısım ayrılmış; eksik kalan tek çıkışı düzeltip ayı kapatıyorsun.",
     },
     visual: "timeclock",
+  },
+  {
+    slug: "ay-sonu",
+    name: "Ay Sonu & Bordro",
+    short: "Puantaj cetveli, saat onayı, avans ve ay kapanışı.",
+    icon: "Wallet",
+    accent: "barista",
+    headline: "Ay sonunu dört adımda kapat.",
+    sub: "Saatler giriş-çıkıştan gelir, ekip telefonundan onaylar, avans ve kesinti hesaptan düşer. Kapatmadan önce neyin eksik kaldığını tek ekranda görürsün.",
+    features: [
+      { title: "Eksik kayıt adıyla çıkar", desc: "Çıkışı girilmemiş ya da onayını bekleyen kayıt, kişinin adıyla en başta yazar. Hangi gün olduğu cetvelde işaretlidir, hesabı bozmadan düzeltirsin.", tag: "MVP" },
+      { title: "Personel kendi saatini onaylar", desc: "Ay bitince saatleri tek düğmeyle gönderirsin. Herkes gün gün bakar, telefonundan onaylar. Onaylamayan ayı durdurmaz.", tag: "MVP" },
+      { title: "Yanlışı günüyle söyler", desc: "Günü seçer, ne olduğunu yazar. İtirazı cetvelde adının altında görür, düzeltip yeniden gönderirsin.", tag: "MVP" },
+      { title: "Kişi kişi, gün gün cetvel", desc: "Çalışılan saat, izin, rapor ve resmî tatil tek tabloda. Excel'e iner, yatay A4'e yazdırılır.", tag: "MVP" },
+      { title: "Avans isteği telefondan", desc: "Personel tutarı ve nedenini yazar. Tutarı değiştirip onaylar ya da nedeniyle reddedersin. İstemezsen isteği kapatırsın.", tag: "MVP" },
+      { title: "Taksitler ayını bilir", desc: "Avansı aylara böl, her taksit kendi ayının hesabına kendiliğinden düşsün.", tag: "MVP" },
+      { title: "Kesintinin nedeni yazar", desc: "Neden yazılmadan kesinti eklenmez. Prim ve ek ödeme de aynı yerde, tarihiyle durur.", tag: "MVP" },
+      { title: "Yazdırılan hesap pusulası", desc: "Brüt, ekler, kesintiler ve ödenecek tutar tek kâğıtta, imza yerleriyle.", tag: "MVP" },
+      { title: "Parayı yalnız sahip yazar", desc: "Avans, kesinti ve ek ödemeyi yalnız işletme sahibi ekler. Personel yalnız kendi hesabını görür.", tag: "MVP" },
+    ],
+    how: [
+      { title: "Eksikleri gör", desc: "Bordro'yu aç. Hangi kayıt kimde kalmış, bekleyen avans var mı, en başta yazar." },
+      { title: "Saatleri ekibe gönder", desc: "Herkes kendi ayına telefonundan bakar, onaylar ya da yanlış günü yazar." },
+      { title: "Avanslara karar ver", desc: "Bekleyen istek kaldıysa onayla ya da reddet. Onaylanan kendi ayının hesabından düşer." },
+      { title: "Ayı kapat", desc: "Cetveli Excel'e indir, isteyene pusulasını yazdır. Unuttuğun bir şey çıkarsa ayı yeniden açarsın." },
+    ],
+    tr: {
+      title: "Mali müşavirine hazır bir ay",
+      body: "Ödenecek tutar, saatlerden çıkan brüte ek ödemeyi ekler, avansı ve kesintiyi düşer. Vergi, SGK ve yıllık izin ücreti bu hesapta yok; resmî bordroyu yine mali müşavirin hazırlar. Sen ona toplanmamış saatler değil, dökümü hazır bir ay verirsin.",
+    },
+    story: {
+      when: "Ayın biri, sabah",
+      before: "Senin defterinde 172 saat yazıyor, onun notunda 178. Geçen hafta elden verdiğin avansı ikiniz de farklı hatırlıyorsunuz.",
+      after: "Saatine ay kapanmadan telefonundan baktı, yanlış günü yazdı, düzelttin. Avansı pusulada tarihiyle duruyor. Konuşacak bir şey kalmıyor.",
+    },
+    visual: "monthend",
   },
   {
     slug: "vardiya-havuzu",
@@ -151,7 +187,7 @@ export const MODULE_PAGES: ModulePage[] = [
     features: [
       { title: "Vardiya Sun (Give)", desc: "Personel yapamayacağı vardiyayı tek dokunuşla havuza koyar — \"kapılmaya açık\".", tag: "MVP" },
       { title: "Vardiya Kap (Take)", desc: "Açık ya da sunulmuş vardiyayı uygun roldeki personel üstlenir.", tag: "MVP" },
-      { title: "Rol bazlı görünürlük", desc: "Barista yalnızca barista vardiyalarını görür — yanlış role vardiya kapılamaz.", tag: "MVP" },
+      { title: "Rol bazlı görünürlük", desc: "Kasiyer yalnızca kasiyer vardiyalarını görür — yanlış role vardiya kapılamaz.", tag: "MVP" },
       { title: "Onay modu sen seçersin", desc: "Açık (ekip kendi arasında halleder), Onay Gerekli (her devir senden geçer) ya da Kapalı — kontrol seviyesi işletmenin kararı.", tag: "MVP" },
       { title: "Onay bekleyene bildirim", desc: "Havuzda onay bekleyen bir devir olduğunda yöneticiye bildirim düşer.", tag: "MVP" },
       { title: "Yerine kişi bul", desc: "Vardiyaya gelebilecekleri uygunluğa ve o haftaki saatine göre sıralar, nedenini yazar. Seçtiklerine sor, ilk kabul eden alsın.", tag: "MVP" },
@@ -174,6 +210,41 @@ export const MODULE_PAGES: ModulePage[] = [
     visual: "pool",
   },
   {
+    slug: "izin",
+    name: "İzin & Müsaitlik",
+    short: "Kalan izin, talepler ve kim ne zaman gelemiyor.",
+    icon: "Palmtree",
+    accent: "kasiyer",
+    headline: "İzni verirken kalan günü gör.",
+    sub: "Talep telefondan gelir. Kaç gün düşeceğini, geriye ne kalacağını ve o günlerde başka kimin izinli olduğunu görerek karar verirsin.",
+    features: [
+      { title: "Yıllık hak kendiliğinden eklenir", desc: "İşe giriş tarihini bir kez yaz. Her yıl dönümünde 14, 20 ya da 26 gün hesabına eklenir.", tag: "TR" },
+      { title: "Tatil günü izinden düşmez", desc: "Hafta tatili ve resmî tatiller sayılmaz. Sayıyı değiştirmek istersen onaylarken yazarsın.", tag: "TR" },
+      { title: "Karar verirken hepsi önünde", desc: "Düşecek gün, kalan gün ve aynı tarihlerde izinli olanlar tek pencerede.", tag: "MVP" },
+      { title: "Yetmezse uyarır, durdurmaz", desc: "İzni yetmeyen kişinin talebi işaretlenir. Vermek istersen yine verirsin, bakiye eksiye düşer.", tag: "MVP" },
+      { title: "Kalanını telefonunda görür", desc: "Personel talebi yazarken kaç gün kullanacağını ve kaç günü kalacağını görür, sana sormaz.", tag: "MVP" },
+      { title: "Kişinin izin kartı", desc: "Kazandığı, kullandığı ve düzelttiğin günler tarih sırasıyla. İzin belgesini yazdırıp imzalatırsın.", tag: "MVP" },
+      { title: "Eski izinlerle başla", desc: "Bugüne kadar kalan günü yaz, Shiftle oradan devam etsin. Geçmişi baştan girmezsin.", tag: "MVP" },
+      { title: "Okul günü izin değildir", desc: "“Salı günleri dersim var” gibi tekrar eden saatler müsaitlikte durur, sen onaylayınca çizelgede uyarı olarak çıkar.", tag: "MVP" },
+      { title: "Çizelge izni bilir", desc: "Onaylanan izin çizelgede görünür. Haftayı aktarırken izinli kişinin vardiyası açık kalır.", tag: "MVP" },
+    ],
+    how: [
+      { title: "İşe giriş tarihini yaz", desc: "Kalan günü de ekle. Bundan sonraki haklar kendiliğinden eklenir." },
+      { title: "Talep telefondan gelsin", desc: "Personel tarihi seçer, kaç günü kalacağını görüp gönderir." },
+      { title: "Tek pencerede karar ver", desc: "Kalan güne ve o hafta kimlerin olmadığına bak, onayla. Çizelge haberdar olur." },
+    ],
+    tr: {
+      title: "Hak kanundan, karar senden",
+      body: "4857 sayılı İş Kanunu'na göre yıllık izin, beş yıla kadar çalışanda en az 14, beş yılı geçende 20, on beş yılı dolduranda 26 gündür. Shiftle hakkı işe giriş tarihinden hesaplar; sözleşmende daha fazlası varsa düzeltme olarak eklersin.",
+    },
+    story: {
+      when: "Temmuz, yoğun bir öğle",
+      before: "“Benim kaç günüm kalmıştı?” Cevap bir defterde, defter çekmecede. O hafta bir başkasına da söz verdiğini akşam hatırlıyorsun.",
+      after: "Talepte yazıyor: altı gün düşecek, sekiz gün kalacak. Aynı hafta Hakan da izinli. Tarihi o an birlikte kaydırıyorsunuz.",
+    },
+    visual: "leave",
+  },
+  {
     slug: "hijyen",
     name: "Hijyen Defteri",
     short: "Dolap sıcaklıkları ve hijyen listeleri, yazdırılabilir kayıtla.",
@@ -182,7 +253,7 @@ export const MODULE_PAGES: ModulePage[] = [
     headline: "Denetime her an hazır.",
     sub: "Dolap sıcaklığı telefondan yazılır, sınırın dışına çıkarsa haberin olur. Ay sonunda kaydı tek düğmeyle yazdırırsın.",
     features: [
-      { title: "Sınırı sen koyarsın", desc: "Her dolap ve vitrin için en az ve en çok değeri yaz. Shiftle değer dayatmaz; doğrusunu sen ya da gıda danışmanın belirler.", tag: "MVP" },
+      { title: "Sınırı sen koyarsın", desc: "Her dolap ve vitrin için en az ve en çok değeri yaz. Shiftle değer dayatmaz; doğrusunu sen ya da danışmanın belirler.", tag: "MVP" },
       { title: "Sınır aşılınca haber", desc: "Ölçüm sınırın dışına çıkarsa yöneticiye bildirim gider. Personelin işi durmaz, liste tamamlanır.", tag: "MVP" },
       { title: "Ne yaptın, yeniden ölç", desc: "“Kapı aralıktı, kapattım.” Düzeltme notu ve ikinci ölçüm ilk değerin yanında durur.", tag: "MVP" },
       { title: "Silinmeyen ölçüm", desc: "Yazılan her değer saati ve adıyla kalır. Dünden eski güne kayıt eklenemez, geçmiş kayıt değiştirilemez.", tag: "MVP" },
@@ -196,7 +267,7 @@ export const MODULE_PAGES: ModulePage[] = [
     ],
     tr: {
       title: "Kâğıt çizelgenin yerine",
-      body: "Gıda Hijyeni Yönetmeliği, işletmelerden büyüklüklerine uygun kayıt tutmasını istiyor. Shiftle bu kaydı düzenli tutmana yardım eder; hangi kayıtların ve değerlerin gerektiğini gıda danışmanınla netleştir.",
+      body: "Gıda satıyor ya da sunuyorsan, Gıda Hijyeni Yönetmeliği senden büyüklüğüne uygun kayıt tutmanı istiyor. Shiftle bu kaydı düzenli tutmana yardım eder; hangi kayıtların ve değerlerin gerektiğini gıda danışmanınla netleştir.",
     },
     story: {
       when: "Denetim günü",
@@ -212,11 +283,11 @@ export const MODULE_PAGES: ModulePage[] = [
     icon: "GraduationCap",
     accent: "barista",
     headline: "Yeni gelen işi karttan öğrensin.",
-    sub: "Espresso nasıl çekilir, kapanışta ne yapılır: bir kez yaz, her yeni gelen aynı karttan öğrensin. Kimin neyi yapabildiği tek tabloda.",
+    sub: "Müşteri nasıl karşılanır, kapanışta ne yapılır: bir kez yaz, her yeni gelen aynı karttan öğrensin. Kimin neyi yapabildiği tek tabloda.",
     features: [
       { title: "Adım adım iş kartı", desc: "İşi kısa adımlara böl, fotoğraf ekle, istersen video bağlantısı koy. Ekip telefonundan açar.", tag: "MVP" },
-      { title: "Hazır kartlarla başla", desc: "El yıkama, espresso çekme, süt köpürtme, alerjen sorusu, kapanış hazır gelir. Kendi dükkânına göre değiştirirsin.", tag: "MVP" },
-      { title: "İlk iki haftanın planı", desc: "Karta gün ver: dükkânı tanımak birinci gün, kapanış ikinci hafta. Yeni başlayan sırayla ilerler, sen nerede kaldığını görürsün.", tag: "MVP" },
+      { title: "Hazır kartlarla başla", desc: "İlk gün, müşteri karşılama, kasa, teslimat alma, kapanış hazır gelir. Kendi işletmene göre değiştirirsin.", tag: "MVP" },
+      { title: "İlk iki haftanın planı", desc: "Karta gün ver: işletmeyi tanımak birinci gün, kapanış ikinci hafta. Yeni başlayan sırayla ilerler, sen nerede kaldığını görürsün.", tag: "MVP" },
       { title: "Göster, onaylansın", desc: "“Denedim, gösterebilirim” der. İşi bilen biri yaptırır, olduysa onaylar.", tag: "MVP" },
       { title: "Kim ne biliyor", desc: "Kişiler ve işler tek tabloda. Bir işi yalnız bir kişi biliyorsa öne çıkar; o kişi izne çıkmadan ikincisini yetiştirirsin.", tag: "MVP" },
       { title: "Yerine kişi ararken not", desc: "Vardiyada bilinmesi gereken işi işaretle. Yerine kişi ararken henüz onaylanmamış olan notuyla gelir; seçmek yine sana kalır.", tag: "MVP" },
@@ -228,7 +299,7 @@ export const MODULE_PAGES: ModulePage[] = [
     ],
     story: {
       when: "Yeni gelenin ilk günü",
-      before: "En iyi baristan bir gün boyunca öğretmenlik yapıyor. Haftaya bir başkası geliyor, aynı şeyler baştan anlatılıyor.",
+      before: "En iyi çalışanın bir gün boyunca öğretmenlik yapıyor. Haftaya bir başkası geliyor, aynı şeyler baştan anlatılıyor.",
       after: "İlk günün kartları telefonunda. Okuyor, deniyor, “gösterebilirim” diyor. Sen yalnız olup olmadığına bakıyorsun.",
     },
     visual: "training",
@@ -240,23 +311,24 @@ export const MODULE_PAGES: ModulePage[] = [
     icon: "FileCheck",
     accent: "komi",
     headline: "Eksik belgeyi denetimden önce gör.",
-    sub: "Sözleşme, işe giriş bildirgesi, hijyen eğitimi: kimde var, kimde eksik, hangisinin süresi doluyor, tek tabloda.",
+    sub: "Sözleşme, işe giriş bildirgesi, hijyen eğitimi: kimde var, kimde eksik, hangisinin süresi doluyor, tek tabloda. Dosyası da aynı yerde durur.",
     features: [
-      { title: "Kişi kişi tablo", desc: "Belgeyi teslim alınca kutusuna dokun. Eksik ve süresi dolan ilk bakışta ayrılır.", tag: "MVP" },
+      { title: "Kişi kişi tablo", desc: "Kutuya dokun: dosyayı ekle ya da elden aldığını işaretle. Eksik ve süresi dolan ilk bakışta ayrılır.", tag: "MVP" },
       { title: "Sık istenen beş belge", desc: "İş sözleşmesi, SGK işe giriş bildirgesi, hijyen eğitimi belgesi, KVKK aydınlatma metni imzası ve İSG eğitimiyle başla; listeyi kendine göre değiştir.", tag: "MVP" },
       { title: "Süresi dolmadan haber", desc: "Son geçerlilik tarihini yaz. 30 gün kala sana ve belgenin sahibine haber gider.", tag: "MVP" },
-      { title: "Dosya yüklenmez", desc: "Yalnız var mı yok mu işaretlenir. Kimlik ve sağlık bilgisi içeren kâğıtlar senin dosyanda kalır.", tag: "MVP" },
-      { title: "Tabloyu yalnız sahip açar", desc: "Bu sayfa yöneticilere de kapalı. Personel yalnız kendi eksiğini görür.", tag: "MVP" },
+      { title: "Kişi de gönderebilir", desc: "Telefondan fotoğrafını ya da PDF'ini gönderir, sen kabul eder ya da geri çevirirsin. Dosyalar şifreli saklanır.", tag: "MVP" },
+      { title: "Kimin göreceğine sen karar verirsin", desc: "Başta yalnız sahip açar; istersen kendi rolüne bu izni verirsin. Personel yalnız kendi belgelerini görür.", tag: "MVP" },
+      { title: "Giriş ve çıkış listesi", desc: "Davet ettiğin kişinin işe giriş listesi kendiliğinden açılır. Biri ayrılırken yapılacaklar da tek listede durur.", tag: "MVP" },
       { title: "Çizelgede küçük uyarı", desc: "İstediğin belge için aç: eksiği olan kişiyi planlayan da görür. Vardiyayı engellemez.", tag: "MVP" },
     ],
     how: [
       { title: "Belgeleri seç", desc: "Hazır listeyle başla, gerekmeyeni çıkar." },
-      { title: "Teslim aldıkça işaretle", desc: "Süresi olan belgeye son tarihini yaz." },
+      { title: "Yükle ya da işaretle", desc: "Süresi olan belgeye son tarihini yaz." },
       { title: "Haberi zamanında al", desc: "Tarih yaklaşınca sana ve kişiye bildirim gelir." },
     ],
     tr: {
       title: "Hangi belge gerekir?",
-      body: "Hazır listedeki belgeler Türkiye'deki kafelerde sık istenenlerdir. Senin işletmen için hangilerinin zorunlu olduğunu mali müşavirin ve iş güvenliği uzmanınla netleştir; Shiftle takibini kolaylaştırır.",
+      body: "Hazır listedeki belgeler Türkiye'deki işletmelerde sık istenenlerdir. Senin işletmen için hangilerinin zorunlu olduğunu mali müşavirin ve iş güvenliği uzmanınla netleştir; Shiftle takibini kolaylaştırır. Sağlık raporu ve sabıka kaydı yüklenmez.",
     },
     story: {
       when: "Kapıda denetim memuru",
@@ -328,18 +400,18 @@ export const MODULE_PAGES: ModulePage[] = [
     icon: "Package",
     accent: "komi",
     headline: "Göz kararı biter.",
-    sub: "Kahve çekirdeği, süt, şurup — stok göz kararı değil gerçek zamanlı takip edilir; kritik seviyede uyarı gelir, sipariş WhatsApp'ta değil onay akışında döner.",
+    sub: "Ürün, ambalaj, temizlik malzemesi: stok göz kararı değil gerçek zamanlı takip edilir; kritik seviyede uyarı gelir, sipariş WhatsApp'ta değil onay akışında döner.",
     phase: "Faz 2 — Yakında",
     features: [
       { title: "Ürün kataloğu + gerçek zamanlı stok", desc: "Hammadde, içecek ve sarf malzemesi kategorileriyle anlık stok seviyeleri.", tag: "Faz 2" },
-      { title: "PAR seviyesi uyarısı", desc: "Minimum stok seviyesini tanımla; altına düşünce otomatik uyarı gelir — \"süt bitmiş\" sabah sürprizi olmaz.", tag: "Faz 2" },
+      { title: "PAR seviyesi uyarısı", desc: "Minimum stok seviyesini tanımla; altına düşünce otomatik uyarı gelir — \"poşet bitmiş\" sabah sürprizi olmaz.", tag: "Faz 2" },
       { title: "Fire kaydı ve stok sayımı", desc: "Bozulan, dökülen, SKT'si geçen ürün kaydı; manuel sayım sistem stoğuyla karşılaştırılır.", tag: "Faz 2" },
-      { title: "Tedarikçi rehberi", desc: "Fırın, süt, sebze tedarikçilerin; iletişim, teslimat günleri ve anlaşmalı fiyatlar tek yerde.", tag: "Faz 2" },
+      { title: "Tedarikçi rehberi", desc: "Tedarikçilerin; iletişim, teslimat günleri ve anlaşmalı fiyatlar tek yerde.", tag: "Faz 2" },
       { title: "Dijital sipariş + onay akışı", desc: "Sipariş oluştur → yönetici onaylar → tedarikçiye iletilir. Durum takibi: Taslak / Bekliyor / Onaylandı / Yolda / Teslim.", tag: "Faz 2" },
-      { title: "Tekrarlayan sipariş şablonu", desc: "Haftalık süt ve kahve siparişini şablona kaydet, tek tıkla yinele.", tag: "Faz 2" },
+      { title: "Tekrarlayan sipariş şablonu", desc: "Haftalık siparişini şablona kaydet, tek tıkla yinele.", tag: "Faz 2" },
     ],
     how: [
-      { title: "PAR uyarısı gelir", desc: "Badem sütü kritik seviyenin altına düştü — bildirim sende." },
+      { title: "PAR uyarısı gelir", desc: "Poşet stoğu kritik seviyenin altına düştü — bildirim sende." },
       { title: "Tek tıkla sipariş", desc: "Tedarikçi şablonundan siparişi oluştur, onaya gönder." },
       { title: "Teslimatı kaydet", desc: "Gelen miktarı doğrula; stok otomatik güncellenir." },
     ],
@@ -349,7 +421,7 @@ export const MODULE_PAGES: ModulePage[] = [
     },
     story: {
       when: "Yoğun bir öğle arası",
-      before: "Süt bitmiş. Kim sipariş verecekti, verildi mi, ne zaman gelecek: üç ayrı telefon görüşmesi.",
+      before: "Poşet bitmiş. Kim sipariş verecekti, verildi mi, ne zaman gelecek: üç ayrı telefon görüşmesi.",
       after: "Bu modül yakında. Hedef: kritik seviyede uyarı, tek yerden sipariş ve teslimat kaydı.",
     },
     visual: "stock",
@@ -366,7 +438,6 @@ export const ROADMAP_MODULES = [
   { name: "Duyuru & Bildirim", desc: "Tek yönlü duyuru ve uygulama içi bildirim, çekirdekte bugün var.", tag: "Çekirdekte" },
   { name: "Mesajlaşma", desc: "Yönetici-personel birebir ve grup mesajlaşması.", tag: "Faz 2" },
   { name: "Devamsızlık ve operasyon özeti", desc: "Çalışma saatleri ve işçilik maliyeti bugün var; devamsızlık ve şube karşılaştırması sırada.", tag: "Faz 2–3" },
-  { name: "Dijital personel dosyası", desc: "Belge takibi bugün var; belgenin kendisini güvenle saklamak planlanıyor.", tag: "Faz 3" },
   { name: "Çok Şube", desc: "Şube seçici bugün hazır; merkezi yönetim, konsolide rapor ve şubeler arası transfer planlanıyor.", tag: "Faz 3" },
-  { name: "Entegrasyonlar", desc: "POS/adisyon, muhasebe ve e-Fatura entegrasyonları.", tag: "Faz 3–4" },
+  { name: "Entegrasyonlar", desc: "Kasa (POS), muhasebe ve e-Fatura entegrasyonları.", tag: "Faz 3–4" },
 ];

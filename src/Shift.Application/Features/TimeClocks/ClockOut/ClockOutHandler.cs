@@ -43,9 +43,9 @@ public class ClockOutHandler : IRequestHandler<ClockOutCommand, ClockOutResult>
         var settings = await _db.OvertimeSettings.FirstOrDefaultAsync(ct);
         var method = request.Request ? ClockMethod.Request : ClockMethod.Manual;
         Guid? codeUserId = null;
-        if (!string.IsNullOrEmpty(request.QrToken))
+        if (request.Code is not null || !string.IsNullOrEmpty(request.QrToken))
         {
-            var code = _qr.Read(openRecord.BranchId, request.QrToken)
+            var code = request.Code ?? _qr.Read(openRecord.BranchId, request.QrToken)
                 ?? throw new InvalidOperationException("QR kodunun süresi doldu. Ekrandaki güncel kodu okut.");
             codeUserId = code.OpenedBy;
             method = codeUserId is null ? ClockMethod.Screen : ClockMethod.QR;
@@ -67,19 +67,44 @@ public class ClockOutHandler : IRequestHandler<ClockOutCommand, ClockOutResult>
         openRecord.CheckOutTime = now;
         openRecord.CheckOutMethod = method;
         openRecord.CheckOutCodeUserId = codeUserId;
-        openRecord.CheckOutPending = method == ClockMethod.Request && await ClockRequests.NeedsApprovalAsync(_db, userId.Value, ct);
+        var needsApproval = await ClockRequests.NeedsApprovalAsync(_db, userId.Value, ct);
+        openRecord.CheckOutPending = ClockRequests.IsCodeless(method) && needsApproval;
         await LateLeave.CheckAsync(_db, openRecord, ct);
-        // Kodsuz çıkış geç de olsa tek bildirim gider.
+
+        // Yanıtsız mola isteği düşer; süren mola çıkış saatinde kapanır. Dönüşü unutmuş olabilir
+        // (QR ile çıksa bile): sahibinki dışında karar bekler.
+        var unfinished = await _db.ClockBreaks
+            .Where(b => b.TimeClockId == openRecord.Id && b.EndTime == null && b.RejectedAt == null)
+            .ToListAsync(ct);
+        _db.ClockBreaks.RemoveRange(unfinished.Where(b => b.StartTime == null));
+        var onBreak = unfinished.FirstOrDefault(b => b.StartTime != null);
+        if (onBreak is not null)
+        {
+            onBreak.EndTime = now;
+            onBreak.EndMethod = method;
+            onBreak.EndCodeUserId = codeUserId;
+            onBreak.EndPending = needsApproval;
+            onBreak.UpdatedAt = DateTime.UtcNow;
+        }
+        var breakText = onBreak is { EndPending: true } ? " Moladan dönüşü yazılmamış." : "";
+
+        // Tek işlem için tek bildirim.
         if (openRecord.CheckOutPending)
         {
             ClockRequests.AddNote(openRecord, request.Note);
-            await ClockRequests.NotifyAsync(_db, openRecord, $"çıkış yaptı, saat {now:HH:mm}."
-                + (openRecord.LateLeaveFrom is { } end ? $" Vardiyası {end:HH:mm} bitiyordu, {LateLeave.Duration(LateLeave.Minutes(end, now))} geç." : ""),
+            await ClockRequests.NotifyAsync(_db, openRecord, method, $"çıkış yaptı, saat {now:HH:mm}."
+                + (openRecord.LateLeaveFrom is { } end ? $" Vardiyası {end:HH:mm} bitiyordu, {LateLeave.Duration(LateLeave.Minutes(end, now))} geç." : "")
+                + breakText,
                 request.Note, ct);
         }
         else if (openRecord.LateLeaveFrom is not null)
         {
-            await LateLeave.NotifyAsync(_db, openRecord, ct);
+            await LateLeave.NotifyAsync(_db, openRecord, ct, breakText);
+        }
+        else if (onBreak is { EndPending: true })
+        {
+            await ClockRequests.ApproversAsync(_db, openRecord, NotificationType.BreakRequested,
+                $"çıkış yaptı, saat {now:HH:mm}.{breakText} Onayını bekliyor.", null, ct);
         }
         openRecord.UpdatedAt = DateTime.UtcNow;
 

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, type CSSProperties } from "react";
+import { useEffect, useState, type CSSProperties, type ReactNode } from "react";
 import { Clock } from "lucide-react";
 import { ButtonLink } from "@/components/ui";
 import { cn } from "@/lib/cn";
@@ -12,7 +12,12 @@ import { ShiftStatus, type ShiftDto } from "@/lib/types";
 
 // Personelin bugünkü vardiyası, görevinin renginde. Başlamadıysa ne kadar kaldığı, sürüyorsa çizgide
 // nerede olduğu görünür. Giriş kaydı varsa durumu altta yazar; saat vardiyaya, giriş kayda aittir.
-export default function TodayShift({ shift, checkedInAt, initialNow }: { shift: ShiftDto; checkedInAt: string | null; initialNow: string }) {
+export default function TodayShift({ shift, checkedInAt, resting, initialNow }: {
+  shift: ShiftDto;
+  checkedInAt: string | null;
+  resting?: ReactNode; // moladaysa kalan süre
+  initialNow: string;
+}) {
   const [now, setNow] = useState(initialNow);
   useEffect(() => {
     const timer = setInterval(() => setNow(nowWallClock()), 30_000);
@@ -44,7 +49,7 @@ export default function TodayShift({ shift, checkedInAt, initialNow }: { shift: 
       </div>
       <p className="mt-2 flex flex-wrap justify-between gap-x-3 text-[13px] tabular-nums">
         <span>{status}</span>
-        {checkedInAt && <span className="font-medium">İçeridesin, giriş {formatTime(checkedInAt)}</span>}
+        {resting ?? (checkedInAt && <span className="font-medium">İçeridesin, giriş {formatTime(checkedInAt)}</span>)}
       </p>
       {shift.status === ShiftStatus.UpForGrabs && <p className="mt-1 text-[13px]">Havuzda, alan olana kadar vardiya senin.</p>}
       <ButtonLink href="/today/clock" size="lg" fullWidth variant="secondary" className="mt-4 border-transparent!" leftIcon={<Clock />}>

@@ -14,7 +14,7 @@ export default async function StaffTipsPage() {
       {tips.length === 0 ? (
         <EmptyState bordered icon={<HandCoins />} title="Henüz bahşiş payın yok" description="Bahşiş dağıtılınca payın burada görünür." />
       ) : (
-        <ul className="space-y-3">
+        <ul className="space-y-3 panel:lg:grid panel:lg:grid-cols-2 panel:lg:gap-4 panel:lg:space-y-0">
           {tips.map((t) => (
             <li key={t.id}>
               <Card>

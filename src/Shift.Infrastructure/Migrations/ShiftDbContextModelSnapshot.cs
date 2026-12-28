@@ -193,6 +193,88 @@ namespace Shift.Infrastructure.Migrations
                     b.ToTable("Branches");
                 });
 
+            modelBuilder.Entity("Shift.Domain.Entities.BreakType", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int>("Deduction")
+                        .HasColumnType("integer");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("boolean");
+
+                    b.Property<int>("Minutes")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)");
+
+                    b.Property<int>("SortOrder")
+                        .HasColumnType("integer");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("TenantId");
+
+                    b.ToTable("BreakTypes");
+                });
+
+            modelBuilder.Entity("Shift.Domain.Entities.CardCode", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasDefaultValueSql("gen_random_uuid()");
+
+                    b.Property<string>("Code")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("timestamp with time zone")
+                        .HasDefaultValueSql("now()");
+
+                    b.Property<int>("Days")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasDefaultValue(30);
+
+                    b.Property<DateTime?>("SeenAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTime?>("UsedAt")
+                        .IsConcurrencyToken()
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("UsedByTenantId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Code")
+                        .IsUnique();
+
+                    b.ToTable("CardCodes");
+                });
+
             modelBuilder.Entity("Shift.Domain.Entities.Checklist", b =>
                 {
                     b.Property<Guid>("Id")
@@ -474,6 +556,102 @@ namespace Shift.Infrastructure.Migrations
                     b.ToTable("ChecklistRunItem", (string)null);
                 });
 
+            modelBuilder.Entity("Shift.Domain.Entities.ClockBreak", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid?>("BreakTypeId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime?>("CorrectedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("CorrectedByUserId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("CorrectionNote")
+                        .HasMaxLength(300)
+                        .HasColumnType("character varying(300)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("DecidedByUserId")
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("Deduction")
+                        .HasColumnType("integer");
+
+                    b.Property<Guid?>("EndCodeUserId")
+                        .HasColumnType("uuid");
+
+                    b.Property<int?>("EndMethod")
+                        .HasColumnType("integer");
+
+                    b.Property<bool>("EndPending")
+                        .HasColumnType("boolean");
+
+                    b.Property<DateTime?>("EndTime")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int>("PlannedMinutes")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("RejectNote")
+                        .HasMaxLength(300)
+                        .HasColumnType("character varying(300)");
+
+                    b.Property<DateTime?>("RejectedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("RequestNote")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<DateTime?>("RequestedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("StartCodeUserId")
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("StartMethod")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime?>("StartTime")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("TimeClockId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("TypeName")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("TimeClockId");
+
+                    b.HasIndex("UserId");
+
+                    b.HasIndex(new[] { "TimeClockId" }, "IX_ClockBreaks_OneUnfinished")
+                        .IsUnique()
+                        .HasFilter("\"EndTime\" IS NULL AND \"RejectedAt\" IS NULL");
+
+                    b.ToTable("ClockBreaks");
+                });
+
             modelBuilder.Entity("Shift.Domain.Entities.ClockScreen", b =>
                 {
                     b.Property<Guid>("Id")
@@ -674,6 +852,50 @@ namespace Shift.Infrastructure.Migrations
                     b.ToTable("CustomRoles");
                 });
 
+            modelBuilder.Entity("Shift.Domain.Entities.DayClose", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("BranchId")
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("CarriedCount")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime>("ClosedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("ClosedByUserId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateOnly>("Date")
+                        .HasColumnType("date");
+
+                    b.Property<string>("Note")
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ClosedByUserId");
+
+                    b.HasIndex("BranchId", "Date")
+                        .IsUnique();
+
+                    b.ToTable("DayCloses");
+                });
+
             modelBuilder.Entity("Shift.Domain.Entities.DeletionRecord", b =>
                 {
                     b.Property<Guid>("Id")
@@ -701,6 +923,82 @@ namespace Shift.Infrastructure.Migrations
                     b.HasKey("Id");
 
                     b.ToTable("DeletionRecords");
+                });
+
+            modelBuilder.Entity("Shift.Domain.Entities.DocumentFile", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("ContentHash")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<string>("ContentType")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("FileName")
+                        .IsRequired()
+                        .HasMaxLength(120)
+                        .HasColumnType("character varying(120)");
+
+                    b.Property<DateOnly?>("ProposedExpiresOn")
+                        .HasColumnType("date");
+
+                    b.Property<string>("RejectNote")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<DateTime?>("ReplacedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<long>("Size")
+                        .HasColumnType("bigint");
+
+                    b.Property<Guid>("StaffDocumentId")
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("Status")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("StorageKey")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("UploadedByUserId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("StaffDocumentId");
+
+                    b.HasIndex("StorageKey")
+                        .IsUnique();
+
+                    b.HasIndex("TenantId");
+
+                    b.HasIndex("UploadedByUserId");
+
+                    b.HasIndex("UserId");
+
+                    b.ToTable("DocumentFiles");
                 });
 
             modelBuilder.Entity("Shift.Domain.Entities.DocumentType", b =>
@@ -742,6 +1040,54 @@ namespace Shift.Infrastructure.Migrations
                     b.HasIndex("TenantId");
 
                     b.ToTable("DocumentTypes");
+                });
+
+            modelBuilder.Entity("Shift.Domain.Entities.FavoriteTask", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid?>("AssignedPositionId")
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("Category")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Description")
+                        .HasMaxLength(2000)
+                        .HasColumnType("character varying(2000)");
+
+                    b.Property<int>("Priority")
+                        .HasColumnType("integer");
+
+                    b.Property<bool>("RequiresPhoto")
+                        .HasColumnType("boolean");
+
+                    b.Property<int>("SortOrder")
+                        .HasColumnType("integer");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("AssignedPositionId");
+
+                    b.HasIndex("TenantId");
+
+                    b.ToTable("FavoriteTasks");
                 });
 
             modelBuilder.Entity("Shift.Domain.Entities.Feedback", b =>
@@ -833,6 +1179,52 @@ namespace Shift.Infrastructure.Migrations
                     b.ToTable("LaborRuleReasons");
                 });
 
+            modelBuilder.Entity("Shift.Domain.Entities.LeaveEntry", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("CreatedByUserId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateOnly>("Date")
+                        .HasColumnType("date");
+
+                    b.Property<decimal>("Days")
+                        .HasPrecision(5, 1)
+                        .HasColumnType("numeric(5,1)");
+
+                    b.Property<int>("Kind")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Note")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("UserId");
+
+                    b.HasIndex(new[] { "UserId" }, "IX_LeaveEntries_OneOpeningPerUser")
+                        .IsUnique()
+                        .HasFilter("\"Kind\" = 0");
+
+                    b.ToTable("LeaveEntries");
+                });
+
             modelBuilder.Entity("Shift.Domain.Entities.Notification", b =>
                 {
                     b.Property<Guid>("Id")
@@ -843,6 +1235,9 @@ namespace Shift.Infrastructure.Migrations
                         .HasColumnType("uuid");
 
                     b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTime?>("DismissedAt")
                         .HasColumnType("timestamp with time zone");
 
                     b.Property<bool>("IsRead")
@@ -1042,6 +1437,9 @@ namespace Shift.Infrastructure.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uuid");
 
+                    b.Property<bool>("AllowAdvanceRequests")
+                        .HasColumnType("boolean");
+
                     b.Property<decimal>("AutoBreakAfterHours")
                         .HasPrecision(5, 2)
                         .HasColumnType("numeric(5,2)");
@@ -1118,6 +1516,9 @@ namespace Shift.Infrastructure.Migrations
                     b.Property<bool>("ThanksReminder")
                         .HasColumnType("boolean");
 
+                    b.Property<bool>("TrackBreaks")
+                        .HasColumnType("boolean");
+
                     b.Property<DateTime?>("UpdatedAt")
                         .HasColumnType("timestamp with time zone");
 
@@ -1135,6 +1536,112 @@ namespace Shift.Infrastructure.Migrations
                         .IsUnique();
 
                     b.ToTable("OvertimeSettings");
+                });
+
+            modelBuilder.Entity("Shift.Domain.Entities.PayItem", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<decimal>("Amount")
+                        .HasPrecision(10, 2)
+                        .HasColumnType("numeric(10,2)");
+
+                    b.Property<bool>("ByStaff")
+                        .HasColumnType("boolean");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTime?>("DecidedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("DecidedByUserId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("DecisionNote")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<DateOnly>("GivenOn")
+                        .HasColumnType("date");
+
+                    b.Property<Guid?>("GroupId")
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("Kind")
+                        .HasColumnType("integer");
+
+                    b.Property<DateOnly>("Month")
+                        .HasColumnType("date");
+
+                    b.Property<string>("Note")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<int>("PartCount")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("PartNo")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("Status")
+                        .HasColumnType("integer");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("TenantId", "Month");
+
+                    b.HasIndex("UserId", "Month");
+
+                    b.ToTable("PayItems");
+                });
+
+            modelBuilder.Entity("Shift.Domain.Entities.PayrollLayout", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("HeaderKey")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<string>("Settings")
+                        .IsRequired()
+                        .HasColumnType("jsonb");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("TenantId", "HeaderKey")
+                        .IsUnique();
+
+                    b.ToTable("PayrollLayouts");
                 });
 
             modelBuilder.Entity("Shift.Domain.Entities.Position", b =>
@@ -1176,6 +1683,63 @@ namespace Shift.Infrastructure.Migrations
                         .IsUnique();
 
                     b.ToTable("Positions");
+                });
+
+            modelBuilder.Entity("Shift.Domain.Entities.PriceRequest", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("Branches")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Business")
+                        .IsRequired()
+                        .HasMaxLength(150)
+                        .HasColumnType("character varying(150)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Email")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<DateTime?>("HandledAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Message")
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(150)
+                        .HasColumnType("character varying(150)");
+
+                    b.Property<int>("Needs")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("People")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Phone")
+                        .HasMaxLength(25)
+                        .HasColumnType("character varying(25)");
+
+                    b.Property<int>("Type")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CreatedAt");
+
+                    b.ToTable("PriceRequests");
                 });
 
             modelBuilder.Entity("Shift.Domain.Entities.PushSubscription", b =>
@@ -1783,10 +2347,23 @@ namespace Shift.Infrastructure.Migrations
                     b.Property<DateOnly?>("ExpiresOn")
                         .HasColumnType("date");
 
+                    b.Property<bool>("OnPaper")
+                        .HasColumnType("boolean");
+
+                    b.Property<DateTime?>("ReceivedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("ReceivedByUserId")
+                        .HasColumnType("uuid");
+
                     b.Property<Guid>("TenantId")
                         .HasColumnType("uuid");
 
-                    b.Property<Guid>("TypeId")
+                    b.Property<string>("Title")
+                        .HasMaxLength(80)
+                        .HasColumnType("character varying(80)");
+
+                    b.Property<Guid?>("TypeId")
                         .HasColumnType("uuid");
 
                     b.Property<DateTime?>("UpdatedAt")
@@ -1799,12 +2376,142 @@ namespace Shift.Infrastructure.Migrations
 
                     b.HasIndex("ExpiresOn");
 
+                    b.HasIndex("ReceivedByUserId");
+
                     b.HasIndex("UserId");
 
                     b.HasIndex("TypeId", "UserId")
                         .IsUnique();
 
                     b.ToTable("StaffDocuments");
+                });
+
+            modelBuilder.Entity("Shift.Domain.Entities.StaffList", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime?>("ClosedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("ClosedByUserId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int>("Kind")
+                        .HasColumnType("integer");
+
+                    b.Property<DateOnly?>("LeavingOn")
+                        .HasColumnType("date");
+
+                    b.Property<DateTime>("StartedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ClosedByUserId");
+
+                    b.HasIndex("TenantId");
+
+                    b.HasIndex("UserId", "Kind")
+                        .IsUnique()
+                        .HasFilter("\"ClosedAt\" IS NULL");
+
+                    b.ToTable("StaffLists");
+                });
+
+            modelBuilder.Entity("Shift.Domain.Entities.StaffListStep", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTime?>("DoneAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("DoneByUserId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Note")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<int>("SortOrder")
+                        .HasColumnType("integer");
+
+                    b.Property<Guid>("StaffListId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("DoneByUserId");
+
+                    b.HasIndex("StaffListId");
+
+                    b.ToTable("StaffListSteps");
+                });
+
+            modelBuilder.Entity("Shift.Domain.Entities.StaffListTemplateItem", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int>("Kind")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Note")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<int>("SortOrder")
+                        .HasColumnType("integer");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("TenantId", "Kind");
+
+                    b.ToTable("StaffListTemplateItems");
                 });
 
             modelBuilder.Entity("Shift.Domain.Entities.SubscriptionEvent", b =>
@@ -1949,6 +2656,12 @@ namespace Shift.Infrastructure.Migrations
 
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("timestamp with time zone");
+
+                    b.Property<bool>("EntryListEdited")
+                        .HasColumnType("boolean");
+
+                    b.Property<bool>("ExitListEdited")
+                        .HasColumnType("boolean");
 
                     b.Property<bool>("IsActive")
                         .HasColumnType("boolean");
@@ -2145,6 +2858,10 @@ namespace Shift.Infrastructure.Migrations
                     b.Property<string>("DecisionNote")
                         .HasColumnType("text");
 
+                    b.Property<decimal?>("DeductedDays")
+                        .HasPrecision(5, 1)
+                        .HasColumnType("numeric(5,1)");
+
                     b.Property<DateOnly>("EndDate")
                         .HasColumnType("date");
 
@@ -2176,6 +2893,62 @@ namespace Shift.Infrastructure.Migrations
                     b.HasIndex("UserId", "Status");
 
                     b.ToTable("TimeOffRequests");
+                });
+
+            modelBuilder.Entity("Shift.Domain.Entities.TimesheetApproval", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateOnly?>("DisputedDay")
+                        .HasColumnType("date");
+
+                    b.Property<string>("Fingerprint")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<DateOnly>("Month")
+                        .HasColumnType("date");
+
+                    b.Property<string>("Note")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.Property<DateTime?>("RespondedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTime>("SentAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("SentByUserId")
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("Status")
+                        .HasColumnType("integer");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid");
+
+                    b.Property<decimal>("TotalHours")
+                        .HasPrecision(7, 2)
+                        .HasColumnType("numeric(7,2)");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("UserId", "Month", "SentAt");
+
+                    b.ToTable("TimesheetApprovals");
                 });
 
             modelBuilder.Entity("Shift.Domain.Entities.TipPool", b =>
@@ -2377,12 +3150,21 @@ namespace Shift.Infrastructure.Migrations
                     b.Property<Guid?>("CustomRoleId")
                         .HasColumnType("uuid");
 
+                    b.Property<DateTime?>("DeactivatedAt")
+                        .HasColumnType("timestamp with time zone");
+
                     b.Property<string>("Email")
                         .IsRequired()
                         .HasColumnType("text");
 
                     b.Property<DateTime?>("EmailVerifiedAt")
                         .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateOnly?>("EmploymentEndDate")
+                        .HasColumnType("date");
+
+                    b.Property<DateOnly?>("EmploymentStartDate")
+                        .HasColumnType("date");
 
                     b.Property<DateTime?>("ErasedAt")
                         .HasColumnType("timestamp with time zone");
@@ -2398,6 +3180,9 @@ namespace Shift.Infrastructure.Migrations
                     b.Property<bool>("IsActive")
                         .HasColumnType("boolean");
 
+                    b.Property<bool>("LeaveMinimumTwenty")
+                        .HasColumnType("boolean");
+
                     b.Property<string>("PasswordHash")
                         .IsRequired()
                         .HasColumnType("text");
@@ -2405,17 +3190,30 @@ namespace Shift.Infrastructure.Migrations
                     b.Property<bool>("PayHidden")
                         .HasColumnType("boolean");
 
+                    b.Property<int>("PayrollBasis")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("PayrollCode")
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)");
+
                     b.Property<string>("PhoneNumber")
                         .HasColumnType("text");
 
                     b.Property<Guid?>("PositionId")
                         .HasColumnType("uuid");
 
+                    b.Property<bool>("RunsDailyWork")
+                        .HasColumnType("boolean");
+
                     b.Property<Guid>("TenantId")
                         .HasColumnType("uuid");
 
                     b.Property<DateTime?>("UpdatedAt")
                         .HasColumnType("timestamp with time zone");
+
+                    b.Property<int?>("WeeklyRestDay")
+                        .HasColumnType("integer");
 
                     b.HasKey("Id");
 
@@ -2647,6 +3445,15 @@ namespace Shift.Infrastructure.Migrations
                     b.Navigation("CommentByUser");
                 });
 
+            modelBuilder.Entity("Shift.Domain.Entities.ClockBreak", b =>
+                {
+                    b.HasOne("Shift.Domain.Entities.TimeClock", null)
+                        .WithMany("Breaks")
+                        .HasForeignKey("TimeClockId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("Shift.Domain.Entities.ClockScreen", b =>
                 {
                     b.HasOne("Shift.Domain.Entities.Branch", "Branch")
@@ -2691,6 +3498,120 @@ namespace Shift.Infrastructure.Migrations
                     b.Navigation("Shift");
                 });
 
+            modelBuilder.Entity("Shift.Domain.Entities.DayClose", b =>
+                {
+                    b.HasOne("Shift.Domain.Entities.Branch", "Branch")
+                        .WithMany()
+                        .HasForeignKey("BranchId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Shift.Domain.Entities.User", "ClosedByUser")
+                        .WithMany()
+                        .HasForeignKey("ClosedByUserId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.OwnsMany("Shift.Domain.Entities.DayItem", "Summary", b1 =>
+                        {
+                            b1.Property<Guid>("DayCloseId");
+
+                            b1.Property<int>("__synthesizedOrdinal")
+                                .ValueGeneratedOnAdd();
+
+                            b1.Property<int>("Count");
+
+                            b1.Property<int?>("DraftCount");
+
+                            b1.Property<string>("FirstStart");
+
+                            b1.Property<string>("Key")
+                                .IsRequired();
+
+                            b1.Property<bool>("Ok");
+
+                            b1.Property<int?>("OpenShiftCount");
+
+                            b1.Property<int?>("People");
+
+                            b1.Property<bool?>("Published");
+
+                            b1.Property<int>("RestrictedCount");
+
+                            b1.HasKey("DayCloseId", "__synthesizedOrdinal");
+
+                            b1.ToTable("DayCloses");
+
+                            b1
+                                .ToJson("Summary")
+                                .HasColumnType("jsonb");
+
+                            b1.WithOwner()
+                                .HasForeignKey("DayCloseId");
+
+                            b1.OwnsMany("Shift.Domain.Entities.DayRow", "Rows", b2 =>
+                                {
+                                    b2.Property<Guid>("DayItemDayCloseId");
+
+                                    b2.Property<int>("DayItem__synthesizedOrdinal");
+
+                                    b2.Property<int>("__synthesizedOrdinal")
+                                        .ValueGeneratedOnAdd();
+
+                                    b2.Property<Guid?>("AuthorId");
+
+                                    b2.Property<string>("Detail");
+
+                                    b2.Property<Guid?>("RefId");
+
+                                    b2.Property<bool>("Restricted");
+
+                                    b2.Property<string>("Text")
+                                        .IsRequired();
+
+                                    b2.HasKey("DayItemDayCloseId", "DayItem__synthesizedOrdinal", "__synthesizedOrdinal");
+
+                                    b2.ToTable("DayCloses");
+
+                                    b2.WithOwner()
+                                        .HasForeignKey("DayItemDayCloseId", "DayItem__synthesizedOrdinal");
+                                });
+
+                            b1.Navigation("Rows");
+                        });
+
+                    b.Navigation("Branch");
+
+                    b.Navigation("ClosedByUser");
+
+                    b.Navigation("Summary");
+                });
+
+            modelBuilder.Entity("Shift.Domain.Entities.DocumentFile", b =>
+                {
+                    b.HasOne("Shift.Domain.Entities.StaffDocument", "StaffDocument")
+                        .WithMany("Files")
+                        .HasForeignKey("StaffDocumentId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("Shift.Domain.Entities.User", "UploadedByUser")
+                        .WithMany()
+                        .HasForeignKey("UploadedByUserId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("Shift.Domain.Entities.User", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("StaffDocument");
+
+                    b.Navigation("UploadedByUser");
+
+                    b.Navigation("User");
+                });
+
             modelBuilder.Entity("Shift.Domain.Entities.DocumentType", b =>
                 {
                     b.HasOne("Shift.Domain.Entities.Position", "Position")
@@ -2699,6 +3620,16 @@ namespace Shift.Infrastructure.Migrations
                         .OnDelete(DeleteBehavior.SetNull);
 
                     b.Navigation("Position");
+                });
+
+            modelBuilder.Entity("Shift.Domain.Entities.FavoriteTask", b =>
+                {
+                    b.HasOne("Shift.Domain.Entities.Position", "AssignedPosition")
+                        .WithMany()
+                        .HasForeignKey("AssignedPositionId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.Navigation("AssignedPosition");
                 });
 
             modelBuilder.Entity("Shift.Domain.Entities.Feedback", b =>
@@ -2716,6 +3647,17 @@ namespace Shift.Infrastructure.Migrations
                         .IsRequired();
 
                     b.Navigation("Tenant");
+
+                    b.Navigation("User");
+                });
+
+            modelBuilder.Entity("Shift.Domain.Entities.LeaveEntry", b =>
+                {
+                    b.HasOne("Shift.Domain.Entities.User", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
 
                     b.Navigation("User");
                 });
@@ -2797,6 +3739,17 @@ namespace Shift.Infrastructure.Migrations
                     b.Navigation("User");
 
                     b.Navigation("Weeks");
+                });
+
+            modelBuilder.Entity("Shift.Domain.Entities.PayItem", b =>
+                {
+                    b.HasOne("Shift.Domain.Entities.User", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("User");
                 });
 
             modelBuilder.Entity("Shift.Domain.Entities.RefreshToken", b =>
@@ -2978,11 +3931,15 @@ namespace Shift.Infrastructure.Migrations
 
             modelBuilder.Entity("Shift.Domain.Entities.StaffDocument", b =>
                 {
+                    b.HasOne("Shift.Domain.Entities.User", null)
+                        .WithMany()
+                        .HasForeignKey("ReceivedByUserId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
                     b.HasOne("Shift.Domain.Entities.DocumentType", "Type")
                         .WithMany()
                         .HasForeignKey("TypeId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
+                        .OnDelete(DeleteBehavior.Cascade);
 
                     b.HasOne("Shift.Domain.Entities.User", "User")
                         .WithMany()
@@ -2993,6 +3950,42 @@ namespace Shift.Infrastructure.Migrations
                     b.Navigation("Type");
 
                     b.Navigation("User");
+                });
+
+            modelBuilder.Entity("Shift.Domain.Entities.StaffList", b =>
+                {
+                    b.HasOne("Shift.Domain.Entities.User", "ClosedByUser")
+                        .WithMany()
+                        .HasForeignKey("ClosedByUserId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("Shift.Domain.Entities.User", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("ClosedByUser");
+
+                    b.Navigation("User");
+                });
+
+            modelBuilder.Entity("Shift.Domain.Entities.StaffListStep", b =>
+                {
+                    b.HasOne("Shift.Domain.Entities.User", "DoneByUser")
+                        .WithMany()
+                        .HasForeignKey("DoneByUserId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("Shift.Domain.Entities.StaffList", "StaffList")
+                        .WithMany("Steps")
+                        .HasForeignKey("StaffListId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("DoneByUser");
+
+                    b.Navigation("StaffList");
                 });
 
             modelBuilder.Entity("Shift.Domain.Entities.SubscriptionEvent", b =>
@@ -3096,6 +4089,17 @@ namespace Shift.Infrastructure.Migrations
                         .IsRequired();
 
                     b.Navigation("DecidedByUser");
+
+                    b.Navigation("User");
+                });
+
+            modelBuilder.Entity("Shift.Domain.Entities.TimesheetApproval", b =>
+                {
+                    b.HasOne("Shift.Domain.Entities.User", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
 
                     b.Navigation("User");
                 });
@@ -3266,11 +4270,26 @@ namespace Shift.Infrastructure.Migrations
                     b.Navigation("Items");
                 });
 
+            modelBuilder.Entity("Shift.Domain.Entities.StaffDocument", b =>
+                {
+                    b.Navigation("Files");
+                });
+
+            modelBuilder.Entity("Shift.Domain.Entities.StaffList", b =>
+                {
+                    b.Navigation("Steps");
+                });
+
             modelBuilder.Entity("Shift.Domain.Entities.Tenant", b =>
                 {
                     b.Navigation("Branches");
 
                     b.Navigation("Users");
+                });
+
+            modelBuilder.Entity("Shift.Domain.Entities.TimeClock", b =>
+                {
+                    b.Navigation("Breaks");
                 });
 
             modelBuilder.Entity("Shift.Domain.Entities.TipPool", b =>

@@ -45,6 +45,19 @@ public class DecideTimeOffHandler
             ? TimeOffStatus.Approved
             : TimeOffStatus.Rejected;
 
+        if (newStatus == TimeOffStatus.Approved)
+        {
+            // Aynı gün iki izin bakiyeden iki kez düşülür.
+            if (await _db.TimeOffRequests.AnyAsync(t => t.Id != timeOff.Id && t.UserId == timeOff.UserId
+                    && t.Status == TimeOffStatus.Approved && t.StartDate <= timeOff.EndDate && t.EndDate >= timeOff.StartDate, ct))
+                throw new InvalidOperationException("Bu günlerde onaylı izni zaten var. Önce onu iptal et ya da bu talebi reddet.");
+            if (timeOff.Type == TimeOffType.AnnualPaid)
+            {
+                var rest = await _db.Users.Where(u => u.Id == timeOff.UserId).Select(u => u.WeeklyRestDay).FirstOrDefaultAsync(ct);
+                timeOff.DeductedDays = LeaveRules.Deducted(request.Days, timeOff.StartDate, timeOff.EndDate, rest);
+            }
+        }
+
         // Geçişi uygula + denetim alanlarını damgala.
         timeOff.Status = newStatus;
         timeOff.DecidedByUserId = deciderId.Value;

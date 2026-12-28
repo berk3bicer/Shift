@@ -92,6 +92,8 @@ export function Modal({
       aria-describedby={description ? descId : undefined}
       onCancel={(e) => {
         e.preventDefault();
+        // Üst üste iki pencerede Esc yalnız üsttekini kapatır (React olayı alttakine de taşır).
+        if (e.target !== e.currentTarget) return;
         if (dismissible) onClose();
       }}
       // Tarayıcı bazen sormadan kapatır (Android'de art arda geri tuşu). Durum açık kalırsa düğme

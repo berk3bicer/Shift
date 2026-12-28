@@ -15,7 +15,7 @@ export default function BranchSwitcher({
   currentId,
   compact = false,
 }: {
-  branches: BranchDto[];
+  branches: Pick<BranchDto, "id" | "name">[];
   currentId: string;
   /** Telefondaki üst şerit: çerçevesiz, yalnız şubenin adı. */
   compact?: boolean;

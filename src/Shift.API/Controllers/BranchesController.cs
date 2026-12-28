@@ -2,6 +2,7 @@ using MediatR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Shift.Application.Features.Branches.Create;
+using Shift.Application.Features.Branches.Delete;
 using Shift.Application.Features.Branches.List;
 using Shift.Application.Features.Branches.Update;
 
@@ -34,6 +35,15 @@ public class BranchesController : ControllerBase
     public async Task<IActionResult> Update(Guid id, [FromBody] BranchBody body)
     {
         await _mediator.Send(new UpdateBranchCommand(id, body.Name, body.Address));
+        return NoContent();
+    }
+
+    // Hiç kaydı olmayan şube: yalnızca işletme sahibi
+    [Authorize(Roles = Roles.Owner)]
+    [HttpDelete("{id:guid}")]
+    public async Task<IActionResult> Delete(Guid id)
+    {
+        await _mediator.Send(new DeleteBranchCommand(id));
         return NoContent();
     }
 

@@ -1,14 +1,16 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { CalendarPlus } from "lucide-react";
-import { createTimeOffRequest, withdrawTimeOffRequest } from "@/lib/api-client";
+import { createTimeOffRequest, fetchTimeOffPreview, withdrawTimeOffRequest } from "@/lib/api-client";
+import { formatNumber } from "@/lib/format";
+import { daysText, onDay } from "@/lib/month-end";
 import { formatDayRange } from "@/lib/date";
 import { TIME_OFF_STATUS, TIME_OFF_TYPE, metaOr } from "@/lib/status";
 import { useReveal } from "@/lib/use-reveal";
 import { Alert, Badge, Button, Card, CardBody, CardHeader, EmptyState, Field, Input, SegmentedControl, Textarea } from "@/components/ui";
-import { TimeOffStatus, TimeOffType, type TimeOffRequestDto } from "@/lib/types";
+import { TimeOffStatus, TimeOffType, type MyLeaveDto, type TimeOffPreviewDto, type TimeOffRequestDto } from "@/lib/types";
 
 // Başlık zaten "izin" dediği için seçeneklerde kelime yinelenmez: Yıllık, Ücretsiz, Hastalık, Mazeret.
 const TYPES = Object.entries(TIME_OFF_TYPE).map(([value, label]) => ({ value: Number(value), label: label.split(" ")[0] }));
@@ -18,9 +20,11 @@ const TYPES = Object.entries(TIME_OFF_TYPE).map(([value, label]) => ({ value: Nu
 export default function StaffTimeOff({
   userId,
   initialRequests,
+  leave,
 }: {
   userId: string;
   initialRequests: TimeOffRequestDto[];
+  leave: MyLeaveDto | null;
 }) {
   const router = useRouter();
   const [startDate, setStartDate] = useState("");
@@ -32,6 +36,21 @@ export default function StaffTimeOff({
   const [loading, setLoading] = useState(false);
   const [withdrawing, setWithdrawing] = useState<string | null>(null);
   const [listError, setListError] = useState<string | null>(null);
+  const [preview, setPreview] = useState<{ key: string; data: TimeOffPreviewDto } | null>(null);
+  const previewKey = `${startDate}|${endDate}`;
+  const previewable = type === TimeOffType.Annual && !!startDate && !!endDate && endDate >= startDate;
+
+  useEffect(() => {
+    if (!previewable) return;
+    let stale = false;
+    // Önizleme yardımcıdır: alınamazsa satır çıkmaz, talep yine gönderilir.
+    fetchTimeOffPreview({ startDate, endDate, type: TimeOffType.Annual })
+      .then((data) => { if (!stale) setPreview({ key: `${startDate}|${endDate}`, data }); })
+      .catch(() => undefined);
+    return () => { stale = true; };
+  }, [previewable, startDate, endDate]);
+
+  const counted = previewable && preview?.key === previewKey ? preview.data : null;
 
   async function onWithdraw(id: string) {
     setListError(null);
@@ -75,6 +94,19 @@ export default function StaffTimeOff({
 
   return (
     <div className="space-y-6">
+      {leave && leave.hasSetup && leave.remaining !== null && (
+        <Card>
+          <CardBody>
+            <p className="text-[13px] text-muted">Kalan yıllık iznin</p>
+            <p className="mt-1 text-2xl font-semibold tracking-tight tabular-nums text-ink">{daysText(leave.remaining)}</p>
+            {leave.nextDate && leave.nextDays !== null && (
+              <p className="mt-1 text-[13px] text-muted">{onDay(leave.nextDate)} {leave.nextDays} gün eklenir.</p>
+            )}
+            {leave.planned > 0 && <p className="text-[13px] text-muted">{formatNumber(leave.planned)} günün planlandı.</p>}
+          </CardBody>
+        </Card>
+      )}
+    <div className="space-y-6 panel:lg:grid panel:lg:grid-cols-[minmax(0,26rem)_minmax(0,1fr)] panel:lg:items-start panel:lg:gap-6 panel:lg:space-y-0">
       <Card>
         <CardHeader title="Yeni izin talebi" />
         <CardBody>
@@ -109,6 +141,17 @@ export default function StaffTimeOff({
                 />
               </Field>
             </div>
+            {counted && (
+              <p aria-live="polite" className={counted.remainingAfter !== null && counted.remainingAfter < 0 ? "text-[13px] tabular-nums text-warning-ink" : "text-[13px] tabular-nums text-ink-soft"}>
+                {counted.remainingAfter === null
+                  ? `${daysText(counted.days)} düşer.`
+                  : counted.remainingAfter < 0
+                    ? `${daysText(counted.days)} düşer, ${formatNumber(-counted.remainingAfter)} günün eksik kalır.`
+                    : counted.remainingAfter === 0
+                      ? `${daysText(counted.days)} düşer, kalan iznin biter.`
+                      : `${daysText(counted.days)} düşer, ${formatNumber(counted.remainingAfter)} günün kalır.`}
+              </p>
+            )}
             <Field label="Gerekçe" htmlFor="to-note" optional>
               <Textarea
                 id="to-note"
@@ -169,6 +212,7 @@ export default function StaffTimeOff({
           <p className="text-[13px] text-muted">Onaylanan izni iptal etmek için yöneticine söyle.</p>
         )}
       </section>
+    </div>
     </div>
   );
 }

@@ -3,6 +3,9 @@ using Microsoft.EntityFrameworkCore;
 using Shift.Application.Common.Interfaces;
 using Shift.Application.Common.Services;
 using Shift.Application.Common.Services.Overtime;
+using Shift.Application.Features.PayItems;
+using Shift.Application.Features.Timesheets;
+using Shift.Domain.Entities;
 
 namespace Shift.Application.Features.Overtime.Mine;
 
@@ -20,7 +23,12 @@ public record MyHoursDto(
     bool IsClosed,           // bordro kapandı: rakam artık değişmez
     bool HasEarlier,         // bu aydan önce kaydı var mı (önceki ay düğmesi)
     bool PayVisible,         // işletme kazancı gösteriyor mu
-    MyPayDto? Pay);          // gizliyse ya da saat ücreti girilmemişse null
+    MyPayDto? Pay,           // gizliyse ya da saat ücreti girilmemişse null
+    IReadOnlyList<MyPayItemDto> Items,   // bu ayın geçerli avans, kesinti ve ek ödemeleri
+    decimal? Payable,        // kazanç görünmüyorsa null
+    TimesheetApprovalDto Approval,
+    IReadOnlyList<WorkedDay> Days,       // onaylanan şeyin gün gün hali
+    decimal PaidLeaveDays);              // o aya düşen yıllık izin; ücreti saatlere dahil değildir
 
 public record MyWeekDto(DateOnly WeekStart, decimal TotalHours, decimal OvertimeHours);
 
@@ -52,19 +60,27 @@ public class MyHoursHandler : IRequestHandler<MyHoursQuery, MyHoursDto>
 
         var closed = await _db.OvertimeRecords.FirstOrDefaultAsync(
             o => o.UserId == me && o.IsLocked && o.PeriodStart == from && o.PeriodEnd == to, ct);
-        if (closed is not null)
-            return new(from, to, closed.TotalHours, closed.NormalHours, closed.OvertimeHours,
-                closed.Weeks.OrderBy(w => w.WeekStart).Select(w => new MyWeekDto(w.WeekStart, w.TotalHours, w.OvertimeHours)).ToList(),
-                IsClosed: true, hasEarlier, payVisible,
-                payVisible ? Pay(closed.OvertimeHours, closed.AppliedHourlyRate, closed.OvertimeMultiplier,
-                    closed.NightPremium, closed.WeekendPremium, closed.HolidayPremium, closed.GrossAmount) : null);
-
         var live = await _calculator.CalculateForUserAsync(me, from, to, ct);
-        return new(from, to, live.TotalHours, live.NormalHours, live.OvertimeHours,
-            live.Weeks.Select(w => new MyWeekDto(w.WeekStart, w.TotalHours, w.OvertimeHours)).ToList(),
-            IsClosed: false, hasEarlier, payVisible,
-            payVisible ? Pay(live.OvertimeHours, live.AppliedHourlyRate, live.OvertimeMultiplier,
-                live.NightPremium, live.WeekendPremium, live.HolidayPremium, live.GrossAmount) : null);
+
+        var items = await _db.PayItems.Where(i => i.UserId == me && i.Month == from && i.Status == PayItemStatus.Active)
+            .OrderBy(i => i.GivenOn).ToListAsync(ct);
+        var latest = await _db.TimesheetApprovals.Where(a => a.UserId == me && a.Month == from)
+            .OrderByDescending(a => a.SentAt).FirstOrDefaultAsync(ct);
+        var approval = TimesheetApprovals.State(latest, live.Days);
+
+        var pay = !payVisible ? null : closed is not null
+            ? Pay(closed.OvertimeHours, closed.AppliedHourlyRate, closed.OvertimeMultiplier,
+                closed.NightPremium, closed.WeekendPremium, closed.HolidayPremium, closed.GrossAmount)
+            : Pay(live.OvertimeHours, live.AppliedHourlyRate, live.OvertimeMultiplier,
+                live.NightPremium, live.WeekendPremium, live.HolidayPremium, live.GrossAmount);
+        var weeks = closed is not null
+            ? closed.Weeks.OrderBy(w => w.WeekStart).Select(w => new MyWeekDto(w.WeekStart, w.TotalHours, w.OvertimeHours)).ToList()
+            : live.Weeks.Select(w => new MyWeekDto(w.WeekStart, w.TotalHours, w.OvertimeHours)).ToList();
+
+        return new(from, to, closed?.TotalHours ?? live.TotalHours, closed?.NormalHours ?? live.NormalHours,
+            closed?.OvertimeHours ?? live.OvertimeHours, weeks, closed is not null, hasEarlier, payVisible, pay,
+            items.Select(MyPayItemDto.From).ToList(), PayTotals.Of(items).Payable(pay?.Total), approval, live.Days,
+            (await PaidLeave.InMonthAsync(_db, _db.Users.Where(u => u.Id == me).Select(u => u.Id), from, ct)).Sum(x => x.Days));
     }
 
     // Normal kalem toplamdan geri bulunur: ayrı ayrı yuvarlamadan doğacak kuruş farkı ekrana çıkmaz.

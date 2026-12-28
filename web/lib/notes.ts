@@ -7,15 +7,15 @@ import { NoteCategory, type ShiftNoteDto } from "@/lib/types";
 type NoteMeta = { label: string; tone: BadgeTone; subject?: { label: string; placeholder: string; plural: string }; done?: string; placeholder: string };
 
 export const NOTE_CATEGORY: Record<NoteCategory, NoteMeta> = {
-  [NoteCategory.Handover]: { label: "Devir", tone: "neutral", placeholder: "Örn: Kasa sayıldı, vitrin dolu. Cuma 14.00 için 8 kişilik masa ayrıldı" },
+  [NoteCategory.Handover]: { label: "Devir", tone: "neutral", placeholder: "Örn: Kasa sayıldı, raflar dolu. Cuma 14.00'te teslimat gelecek" },
   [NoteCategory.Equipment]: {
     label: "Arıza", tone: "danger", done: "Giderildi",
-    subject: { label: "Cihaz", placeholder: "Örn: Öğütücü", plural: "Cihazlar" },
+    subject: { label: "Cihaz", placeholder: "Örn: Barkod okuyucu", plural: "Cihazlar" },
     placeholder: "Örn: İnce ayarda takılıyor, servis arandı",
   },
   [NoteCategory.Supply]: {
     label: "Biten ürün", tone: "warning", done: "Geldi",
-    subject: { label: "Ürün", placeholder: "Örn: Yulaf sütü", plural: "Ürünler" },
+    subject: { label: "Ürün", placeholder: "Örn: Poşet", plural: "Ürünler" },
     placeholder: "Örn: Son iki kutu açıldı",
   },
   [NoteCategory.Customer]: { label: "Müşteri", tone: "info", placeholder: "Örn: 6 numaralı masa soğuk servis için geri döndü, yenisi verildi" },

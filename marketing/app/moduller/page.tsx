@@ -15,14 +15,14 @@ import { ArrowRight } from "lucide-react";
 export const metadata: Metadata = {
   title: "Modüller — Shiftle",
   description:
-    "Vardiya, görev, giriş-çıkış, vardiya havuzu, hijyen defteri, eğitim, belge takibi, nabız ve raporlar bugün; stok ve tedarik yol haritasında.",
+    "Vardiya, görev, giriş-çıkış, ay sonu ve bordro, izin, vardiya havuzu, hijyen defteri, eğitim, belge takibi, nabız ve raporlar bugün; stok ve tedarik yol haritasında.",
 };
 
 const JOURNEY = [
   { when: "Pazar", title: "Hafta kurulur", text: "Vardiyalar takvime girer, çakışma ve saat limiti anında görünür, hafta yayınlanır.", href: "/moduller/vardiya" },
   { when: "Sabah", title: "Kapı açılır", text: "Ekip telefonundan giriş yapar, açılış listesi madde madde işaretlenir.", href: "/moduller/gorev" },
   { when: "Gün içi", title: "Plan bozulur", text: "Gelemeyen vardiyasını havuza bırakır, aynı roldeki biri alır.", href: "/moduller/vardiya-havuzu" },
-  { when: "Ay sonu", title: "Hesap hazır", text: "Giriş-çıkış kayıtları mesaiye dönüşür, onaylayıp CSV olarak indirirsin.", href: "/moduller/giris-cikis" },
+  { when: "Ay sonu", title: "Hesap hazır", text: "Ekip saatini telefonundan onaylar, avans hesaptan düşer, ayı tek ekrandan kapatırsın.", href: "/moduller/ay-sonu" },
 ];
 
 function Status({ live, label }: { live: boolean; label: string }) {

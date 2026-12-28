@@ -6,9 +6,9 @@ import { ArrowRight, Camera, Check, RotateCcw } from "lucide-react";
 // Görev panosu denemesi: kartı ilerlet, tamamlanınca fotoğraf ekle. Örnek veri.
 const COLS = ["Yapılacak", "Devam ediyor", "Tamamlandı"];
 const START = [
-  { id: 1, title: "Süt buzdolabı sıcaklık kontrolü", who: "Deniz Koç", col: 0, photo: false },
-  { id: 2, title: "Vitrin tatlılarını yenile", who: "Selin Arslan", col: 0, photo: false },
-  { id: 3, title: "Espresso makinesi temizliği", who: "Elif Şahin", col: 1, photo: false },
+  { id: 1, title: "Depo sayımını tamamla", who: "Deniz Koç", col: 0, photo: false },
+  { id: 2, title: "Vitrini yenile", who: "Selin Arslan", col: 0, photo: false },
+  { id: 3, title: "Cihaz temizliği", who: "Elif Şahin", col: 1, photo: false },
   { id: 4, title: "Kasa açılışı", who: "Mert Aydın", col: 2, photo: true },
 ];
 

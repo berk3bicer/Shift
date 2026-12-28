@@ -2,16 +2,26 @@
 
 import { useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
-import type { TimeClockDto } from "@/lib/types";
+import type { BreakTypeDto, TimeClockDto } from "@/lib/types";
 import { correctTimeClock, ApiClientError } from "@/lib/api-client";
-import { Alert, Button, Field, Input, Modal, ModalBody, ModalFooter, Textarea } from "@/components/ui";
+import { startedBreaks } from "@/lib/clock-state";
+import { Alert, Button, Field, Input, Modal, ModalBody, ModalFooter, SegmentedControl, Textarea } from "@/components/ui";
+import BreakEditor from "./BreakEditor";
 
 // Saat düzeltme: değerler işletme duvar saatidir. ISO'nun Z'siz ilk 16 karakteri
 // (yyyy-MM-ddTHH:mm) alan değeridir; saat dilimi dönüşümü yapılmaz.
 const wall = (iso: string) => iso.slice(0, 16);
 
-export default function CorrectTimeClockModal({ clock, onClose }: { clock: TimeClockDto; onClose: () => void }) {
+export default function CorrectTimeClockModal({ clock, trackBreaks, breakTypes, startOnBreaks = false, onClose }: {
+  clock: TimeClockDto;
+  trackBreaks: boolean;
+  breakTypes: BreakTypeDto[];
+  startOnBreaks?: boolean; // moladan dönüş satırından açıldı
+  onClose: () => void;
+}) {
   const router = useRouter();
+  const hasBreaks = trackBreaks || startedBreaks(clock).length > 0;
+  const [tab, setTab] = useState<"times" | "breaks">(startOnBreaks && hasBreaks ? "breaks" : "times");
   const [checkIn, setCheckIn] = useState(wall(clock.checkInTime));
   const [checkOut, setCheckOut] = useState(clock.checkOutTime ? wall(clock.checkOutTime) : "");
   const [note, setNote] = useState("");
@@ -47,10 +57,27 @@ export default function CorrectTimeClockModal({ clock, onClose }: { clock: TimeC
   return (
     <Modal
       title="Saati düzelt"
-      description={`${clock.userFullName ?? "Personel"} için giriş ve çıkış saatini düzelt. Orijinal saatler saklanır.`}
+      description={tab === "times"
+        ? `${clock.userFullName ?? "Personel"} için giriş ve çıkış saatini düzelt. Orijinal saatler saklanır.`
+        : `${clock.userFullName ?? "Personel"} için molaları düzelt. Her mola kendi düğmesiyle kaydolur.`}
       onClose={onClose}
       dismissible={!saving}
     >
+      {hasBreaks && (
+        <div className="px-5 pt-3 sm:px-6">
+          <SegmentedControl<"times" | "breaks">
+            label="Neyi düzelteceksin?"
+            value={tab}
+            onChange={setTab}
+            options={[{ value: "times", label: "Giriş ve çıkış" }, { value: "breaks", label: "Molalar" }]}
+          />
+        </div>
+      )}
+      {tab === "breaks" ? (
+        <ModalBody>
+          <BreakEditor clock={clock} types={breakTypes} canAdd={trackBreaks} />
+        </ModalBody>
+      ) : (
       <form onSubmit={handleSubmit}>
         <ModalBody>
           {error && <Alert tone="danger" onDismiss={() => setError(null)}>{error}</Alert>}
@@ -85,6 +112,7 @@ export default function CorrectTimeClockModal({ clock, onClose }: { clock: TimeC
           </Button>
         </ModalFooter>
       </form>
+      )}
     </Modal>
   );
 }

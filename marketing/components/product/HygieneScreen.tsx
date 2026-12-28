@@ -9,7 +9,7 @@ const DAYS: { day: string; who: string; cells: Reading[][] }[] = [
   { day: "10 Ara Per", who: "Emre Doğan", cells: [[{ v: "9", at: "07:08", out: true }, { v: "4,2", at: "07:40" }], [{ v: "3,8", at: "07:09" }], [{ v: "-20", at: "07:10" }]] },
   { day: "11 Ara Cum", who: "Deniz Koç", cells: [[{ v: "3,1", at: "07:15" }], [{ v: "4,4", at: "07:16" }], [{ v: "-19", at: "07:17" }]] },
 ];
-const COLUMNS = [["Süt dolabı (°C)", "0 ile 5 arası"], ["Tatlı vitrini (°C)", "0 ile 6 arası"], ["Dondurucu (°C)", "en çok -18"]];
+const COLUMNS = [["Soğuk dolap (°C)", "0 ile 5 arası"], ["Vitrin dolabı (°C)", "0 ile 6 arası"], ["Dondurucu (°C)", "en çok -18"]];
 
 export default function HygieneScreen() {
   return (
@@ -54,7 +54,7 @@ export default function HygieneScreen() {
       </Card>
       <Card className="mt-3 px-3 py-2.5">
         <p className="text-[12px] font-semibold text-[#1c1713]">Sınır dışı ölçümler</p>
-        <p className="mt-1 text-[12px] text-[#1c1713]">10 Ara, Süt dolabı, 9 °C</p>
+        <p className="mt-1 text-[12px] text-[#1c1713]">10 Ara, Soğuk dolap, 9 °C</p>
         <p className="text-[12px] text-muted">Kapı aralıktı, kapattım. Emre Doğan, 07:08</p>
       </Card>
     </div>

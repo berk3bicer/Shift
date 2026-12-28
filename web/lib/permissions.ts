@@ -20,6 +20,9 @@ export const Permission = {
   ManagerNotes: 1 << 14,
   Announcements: 1 << 15,
   Pulse: 1 << 16,
+  ClockSettings: 1 << 17,
+  DayClose: 1 << 18,
+  Documents: 1 << 19,
 } as const;
 
 export const ALL_PERMISSIONS = Object.values(Permission).reduce((all, p) => all | p, 0);
@@ -36,7 +39,9 @@ export const PERMISSION_GROUPS: { label: string; items: PermissionItem[] }[] = [
       { value: Permission.TimeOff, label: "İzin ve müsaitlik", hint: "Talepleri görür ve karar verir" },
       { value: Permission.TimeClock, label: "Puantajı görme", hint: "Giriş çıkışları görür, QR kodunu açar" },
       { value: Permission.ClockFix, label: "Puantajı onaylama", hint: "Saati düzeltir, fazla mesaiyi onaylar", base: Permission.TimeClock },
+      { value: Permission.ClockSettings, label: "Giriş-çıkış ayarı", hint: "QR mı düğme mi, molalar kaydedilsin mi seçer", base: Permission.TimeClock },
       { value: Permission.Team, label: "Ekip", hint: "Personel davet eder, hesabını kapatır" },
+      { value: Permission.Documents, label: "Belgeler", hint: "Ekibin belgelerini ve dosyalarını görür, ekler" },
       { value: Permission.Training, label: "Eğitim ve beceri", hint: "Kimin neyi bildiğini görür, onaylar" },
       { value: Permission.TrainingCards, label: "Eğitim kartı yazma", hint: "Kart ekler, düzenler, siler", base: Permission.Training },
       { value: Permission.Pulse, label: "Nabız ve takdir", hint: "Vardiya cevaplarını görür, teşekkür eder" },
@@ -45,6 +50,7 @@ export const PERMISSION_GROUPS: { label: string; items: PermissionItem[] }[] = [
   {
     label: "Operasyon",
     items: [
+      { value: Permission.DayClose, label: "Günü kapatma", hint: "Günün açık işlerini görür, günü kapatır" },
       { value: Permission.Tasks, label: "Görevler", hint: "Görev verir ve düzenler" },
       { value: Permission.Checklists, label: "Kontrol listesi hazırlama", hint: "Listeleri yazar ve değiştirir" },
       { value: Permission.Hygiene, label: "Hijyen defteri", hint: "Aylık kaydı görür ve yazdırır" },
@@ -74,7 +80,7 @@ export const permissionLabels = (permissions: number): string[] => ITEMS.filter(
 
 // Hazır rollerin izinleri: yeni rol bunlardan birinin kopyasıyla başlayabilir.
 export const ROLE_PERMISSIONS: Partial<Record<number, number>> = {
-  [RoleType.Manager]: ALL_PERMISSIONS,
-  [RoleType.AssistantManager]: Permission.Schedule | Permission.TimeClock | Permission.Tasks | Permission.Training | Permission.Hygiene,
+  [RoleType.Manager]: ALL_PERMISSIONS & ~(Permission.ClockSettings | Permission.Documents), // sahip kendi rolünde açar
+  [RoleType.AssistantManager]: Permission.Schedule | Permission.TimeClock | Permission.Tasks | Permission.Training | Permission.Hygiene | Permission.DayClose,
   [RoleType.Trainer]: Permission.Tasks | Permission.Training | Permission.TrainingCards | Permission.Hygiene,
 };

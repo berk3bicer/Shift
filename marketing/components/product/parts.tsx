@@ -5,13 +5,13 @@ import clsx from "clsx";
 // Renkler gerçek panelin (web/app/globals.css) değerleriyle birebir: ink #1c1713, faint #7f756a,
 // subtle #f5f2ee, sidebar #f4f1ec, canvas #faf8f5.
 
-export type Position = "Barista" | "Garson" | "Kasiyer" | "Komi" | "Müdür";
+export type Position = "Satış" | "Karşılama" | "Kasiyer" | "Depo" | "Müdür";
 
 const TONE: Record<Position, string> = {
-  Barista: "#0f4c81",
-  Garson: "#a43555",
+  Satış: "#0f4c81",
+  Karşılama: "#a43555",
   Kasiyer: "#227450",
-  Komi: "#d69c2f",
+  Depo: "#d69c2f",
   Müdür: "#5f4b8b",
 };
 export const POSITIONS = Object.keys(TONE) as Position[];
@@ -20,13 +20,13 @@ export const POSITIONS = Object.keys(TONE) as Position[];
 export const toneStyle = (pos: Position) => ({ "--tone": TONE[pos] }) as CSSProperties;
 
 export const PEOPLE: Record<string, Position> = {
-  "Elif Şahin": "Barista",
-  "Emre Doğan": "Barista",
-  "Ece Demirtaş": "Garson",
+  "Elif Şahin": "Satış",
+  "Emre Doğan": "Satış",
+  "Ece Demirtaş": "Karşılama",
   "Selin Arslan": "Kasiyer",
   "Mert Aydın": "Kasiyer",
-  "Deniz Koç": "Komi",
-  "Hakan Yıldız": "Komi",
+  "Deniz Koç": "Depo",
+  "Hakan Yıldız": "Depo",
   "Zeynep Ateş": "Müdür",
 };
 
@@ -107,7 +107,7 @@ export function Avatar({ name, className }: { name: string; className?: string }
   return (
     <span
       aria-hidden="true"
-      style={toneStyle(PEOPLE[name] ?? "Barista")}
+      style={toneStyle(PEOPLE[name] ?? "Satış")}
       className={clsx("flex shrink-0 items-center justify-center rounded-full bg-tone-soft font-semibold text-tone-ink", className ?? "size-6 text-[9px]")}
     >
       {initials(name)}
@@ -134,7 +134,7 @@ export function ShiftBlock({ pos, start, end, title, note, open = false, classNa
       style={{ ...toneStyle(pos), ...style }}
       className={clsx(
         "flex flex-wrap items-baseline gap-x-2 rounded-md px-1.5 py-[5px] text-left text-[11px] leading-[14px] tracking-[-0.02em] tabular-nums",
-        open ? "bg-white text-tone-ink inset-ring-[1.5px] inset-ring-(--tone)" : pos === "Komi" ? "bg-tone text-[#1c1713]" : "bg-tone text-white",
+        open ? "bg-white text-tone-ink inset-ring-[1.5px] inset-ring-(--tone)" : pos === "Depo" ? "bg-tone text-[#1c1713]" : "bg-tone text-white",
         className,
       )}
     >

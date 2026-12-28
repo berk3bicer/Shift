@@ -1,6 +1,7 @@
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Shift.Application.Features.Notifications.Dismiss;
 using Shift.Application.Features.Notifications.List;
 using Shift.Application.Features.Notifications.MarkAllRead;
 using Shift.Application.Features.Notifications.MarkRead;
@@ -33,6 +34,22 @@ public class NotificationsController : ControllerBase
     {
         var result = await _mediator.Send(new MarkNotificationReadCommand(id));
         return Ok(result);
+    }
+
+    // Kendi bildirimimi sil.
+    [HttpDelete("{id:guid}")]
+    public async Task<IActionResult> Delete(Guid id)
+    {
+        await _mediator.Send(new DismissNotificationCommand(id));
+        return NoContent();
+    }
+
+    // Okunanları temizle.
+    [HttpDelete("read")]
+    public async Task<IActionResult> DeleteRead()
+    {
+        await _mediator.Send(new DismissReadNotificationsCommand());
+        return NoContent();
     }
 
     // Ekranda görünen okunmamışların hepsini okundu işaretler. Body: { "upTo": en yeni bildirimin anı }.

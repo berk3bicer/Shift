@@ -81,6 +81,7 @@ var bffSecret = builder.Configuration["Bff:SharedSecret"];
 builder.Services.AddSingleton(new FailedLoginLimiter(TimeProvider.System));
 builder.Services.AddSingleton<FailedLoginLimitFilter>();
 builder.Services.AddSingleton<UploadLimitFilter>();
+builder.Services.AddSingleton<CardCodeLimitFilter>();
 builder.Services.AddRateLimiter(options =>
 {
     options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;

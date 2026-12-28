@@ -2,6 +2,7 @@ using MediatR;
 using Microsoft.EntityFrameworkCore;
 using Shift.Application.Common.Authorization;
 using Shift.Application.Common.Interfaces;
+using Shift.Application.Common.Services.Overtime;
 
 namespace Shift.Application.Features.Overtime.Records.List;
 
@@ -60,9 +61,14 @@ public class ListOvertimeRecordsHandler
                     o.GrossAmount,
                     o.IsLocked,
                     o.LockedAt,
-                    o.UnlockedAt))
+                    o.UnlockedAt, 0, 0, 0, null))
             .ToListAsync(ct);
 
-        return items;
+        var totals = await PayTotals.ForPeriodsAsync(_db, items.Select(i => i.UserId).Distinct().ToList(), ct);
+        return items.Select(i =>
+        {
+            var t = totals(i.UserId, i.PeriodStart, i.PeriodEnd);
+            return i with { Bonus = t.Bonus, Advance = t.Advance, Deduction = t.Deduction, Payable = t.Payable(i.GrossAmount) };
+        }).ToList();
     }
 }

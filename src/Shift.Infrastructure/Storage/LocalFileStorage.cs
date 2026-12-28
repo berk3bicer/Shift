@@ -55,8 +55,7 @@ public class LocalFileStorage : IFileStorage
         var path = ResolvePath(key);
         if (File.Exists(path)) return false;
         Directory.CreateDirectory(Path.GetDirectoryName(path)!);
-        if (new DriveInfo(Path.GetFullPath(_opt.LocalBasePath)).AvailableFreeSpace < _opt.MinFreeGb * 1024L * 1024 * 1024)
-            throw new IOException($"Diskte {_opt.MinFreeGb} GB'tan az yer kaldı, fotoğraf alınmadı.");
+        DiskFiles.EnsureFreeSpace(_opt.LocalBasePath, _opt.MinFreeGb, "fotoğraf alınmadı");
         var temp = $"{path}.{Guid.NewGuid():N}.tmp";
         try
         {
@@ -92,14 +91,7 @@ public class LocalFileStorage : IFileStorage
     }
 
     // Bu andan önce yazılmış dosyaların anahtarları (yarım kalmış .tmp dosyaları dahil).
-    public IEnumerable<string> KeysOlderThan(DateTime utc)
-    {
-        var root = Path.GetFullPath(_opt.LocalBasePath);
-        if (!Directory.Exists(root)) return [];
-        return Directory.EnumerateFiles(root, "*", SearchOption.AllDirectories)
-            .Where(f => File.GetLastWriteTimeUtc(f) < utc)
-            .Select(f => Path.GetRelativePath(root, f).Replace(Path.DirectorySeparatorChar, '/'));
-    }
+    public IEnumerable<string> KeysOlderThan(DateTime utc) => DiskFiles.KeysOlderThan(_opt.LocalBasePath, utc);
 
     // ── İç yardımcılar ──
 
@@ -118,19 +110,7 @@ public class LocalFileStorage : IFileStorage
         return Convert.ToBase64String(hash);
     }
 
-    // key'i base klasöre güvenli çöz (path traversal'a kapalı). ".." klasörün içinde kalsa da
-    // reddedilir: bir kaydın anahtarı başka kaydın dosyasına çıkmasın.
-    private string ResolvePath(string key)
-    {
-        if (key.Split('/', '\\').Contains(".."))
-            throw new InvalidOperationException("Geçersiz dosya yolu.");
-        var baseFull = Path.GetFullPath(_opt.LocalBasePath);
-        var full = Path.GetFullPath(Path.Combine(baseFull, key));
-        if (!full.StartsWith(baseFull + Path.DirectorySeparatorChar, StringComparison.Ordinal)
-            && full != baseFull)
-            throw new InvalidOperationException("Geçersiz dosya yolu.");
-        return full;
-    }
+    private string ResolvePath(string key) => DiskFiles.Resolve(_opt.LocalBasePath, key);
 
     private static string GuessContentType(string key) =>
         Path.GetExtension(key).ToLowerInvariant() switch

@@ -11,8 +11,13 @@ public interface IShiftDbContext
     DbSet<Shift.Domain.Entities.Shift> Shifts { get; }
     DbSet<Availability> Availabilities { get; }
     DbSet<TimeOffRequest> TimeOffRequests { get; }
+    DbSet<LeaveEntry> LeaveEntries { get; }
+    DbSet<PayItem> PayItems { get; }
+    DbSet<TimesheetApproval> TimesheetApprovals { get; }
     DbSet<Notification> Notifications { get; }
     DbSet<TimeClock> TimeClocks { get; }
+    DbSet<ClockBreak> ClockBreaks { get; }
+    DbSet<BreakType> BreakTypes { get; }
     DbSet<ClockScreen> ClockScreens { get; }
     DbSet<OvertimeSettings> OvertimeSettings { get; }
     DbSet<OvertimeRecord> OvertimeRecords { get; }
@@ -25,6 +30,9 @@ public interface IShiftDbContext
     DbSet<CoverRequest> CoverRequests { get; }
     DbSet<CoverOffer> CoverOffers { get; }
     DbSet<TaskItem> Tasks { get; }
+    DbSet<FavoriteTask> FavoriteTasks { get; }
+    DbSet<DayClose> DayCloses { get; }
+    DbSet<PayrollLayout> PayrollLayouts { get; }
     DbSet<Checklist> Checklists { get; }
     DbSet<ChecklistItem> ChecklistItems { get; }
     DbSet<ChecklistRun> ChecklistRuns { get; }
@@ -38,6 +46,10 @@ public interface IShiftDbContext
     DbSet<TrainingProgress> TrainingProgresses { get; }
     DbSet<DocumentType> DocumentTypes { get; }
     DbSet<StaffDocument> StaffDocuments { get; }
+    DbSet<DocumentFile> DocumentFiles { get; }
+    DbSet<StaffListTemplateItem> StaffListTemplateItems { get; }
+    DbSet<StaffList> StaffLists { get; }
+    DbSet<StaffListStep> StaffListSteps { get; }
     DbSet<TipPool> TipPools { get; }
     DbSet<TipShare> TipShares { get; }
     DbSet<Announcement> Announcements { get; }
@@ -55,6 +67,8 @@ public interface IShiftDbContext
     DbSet<SubscriptionEvent> SubscriptionEvents { get; }
     DbSet<TenantNote> TenantNotes { get; }
     DbSet<Feedback> Feedbacks { get; }
+    DbSet<CardCode> CardCodes { get; }
+    DbSet<PriceRequest> PriceRequests { get; }
     DbSet<DeletionRecord> DeletionRecords { get; }
 
     Task<int> SaveChangesAsync(CancellationToken cancellationToken = default);

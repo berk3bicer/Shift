@@ -14,8 +14,8 @@ const paper = "rounded-2xl bg-white font-sans text-[#1c1713] shadow-frame";
 const ITEMS: { text: string; note: string; photo?: boolean; failed?: boolean }[] = [
   { text: "Son kullanma tarihleri", note: "Zeynep Ateş, 10:12" },
   { text: "Açılmış ürünlerin etiketi", note: "Zeynep Ateş, 10:15" },
-  { text: "Süt dolabı sıcaklığı", note: "3,6 °C, Zeynep Ateş, 10:17" },
-  { text: "Tezgah ve kesim yüzeyleri", note: "Zeynep Ateş, 10:21", photo: true },
+  { text: "Soğuk dolap sıcaklığı", note: "3,6 °C, Zeynep Ateş, 10:17" },
+  { text: "Çalışma yüzeyleri", note: "Zeynep Ateş, 10:21", photo: true },
   { text: "El yıkama lavabosunda sabun ve havlu", note: "Zeynep Ateş, 10:23" },
   { text: "Yangın tüpünün kontrol tarihi", note: "Yapılamadı: tarihi geçmiş, servis çağrıldı", failed: true },
 ];
@@ -24,7 +24,7 @@ const ITEMS: { text: string; note: string; photo?: boolean; failed?: boolean }[]
 const CHECKS = [
   { look: "Dolap ve vitrin", ready: "Dereceler listeyle ölçülür. Koyduğun sınır aşılırsa haberin olur, denetimi beklemeden düzeltirsin." },
   { look: "Etiket ve tarihler", ready: "Son kullanma tarihlerine seçtiğin günlerde bakılır. Liste bitmezse sana haber gelir." },
-  { look: "Tezgah ve lavabo", ready: "Temizlik maddesini fotoğrafla kapattırırsın, yapıldığını kendi gözünle görürsün." },
+  { look: "Çalışma alanı ve lavabo", ready: "Temizlik maddesini fotoğrafla kapattırırsın, yapıldığını kendi gözünle görürsün." },
   { look: "Ekibin belgeleri", ready: "Hijyen eğitimi eksik olan ya da süresi dolan, tek tabloda önüne çıkar." },
 ];
 
@@ -85,7 +85,7 @@ function PrintedLog() {
         <thead className="border-y border-line text-muted">
           <tr>
             <th className="py-2 pr-2 font-medium">Gün</th>
-            <th className="py-2 pr-2 font-medium">Süt dolabı (°C)</th>
+            <th className="py-2 pr-2 font-medium">Soğuk dolap (°C)</th>
             <th className="py-2 font-medium">Diğer işler</th>
           </tr>
         </thead>
@@ -146,7 +146,7 @@ export default function AuditReady() {
           </p>
         </div>
         <p className="mt-4 max-w-[75ch] text-sm text-muted">
-          Görüntülerdeki veriler örnek. Maddeleri ve sınır değerlerini sen ya da gıda danışmanın belirler; Shiftle kaydı düzenli tutmana yardım eder.
+          Görüntülerdeki veriler örnek. Maddeleri ve sınır değerlerini sen ya da danışmanın belirler; Shiftle kaydı düzenli tutmana yardım eder.
         </p>
       </Container>
     </section>

@@ -1,6 +1,7 @@
 using MediatR;
 using Microsoft.EntityFrameworkCore;
 using Shift.Application.Common.Interfaces;
+using Shift.Application.Features.Staff.Lists;
 using Shift.Domain.Entities;
 
 namespace Shift.Application.Features.Staff.Deactivate;
@@ -54,6 +55,7 @@ public class DeactivateStaffHandler : IRequestHandler<DeactivateStaffCommand, De
         }
 
         user.IsActive = false;
+        user.DeactivatedAt = DateTime.UtcNow;
 
         // Açık oturumlarını kapat: yeni erişim token'ı alamasın.
         var sessions = await _db.RefreshTokens
@@ -67,6 +69,7 @@ public class DeactivateStaffHandler : IRequestHandler<DeactivateStaffCommand, De
             await _db.PushSubscriptions.Where(p => p.UserId == user.Id).ToListAsync(ct));
 
         var result = await StaffRelease.RunAsync(_db, user, _currentUser.GetUserId(), ct);
+        await StaffListRules.OnDeactivateAsync(_db, user, ct);
         await _db.SaveChangesAsync(ct);
         return result;
     }

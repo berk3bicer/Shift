@@ -1,14 +1,17 @@
 "use client";
 
 import { useState } from "react";
-import type { TimeOffRequestDto } from "@/lib/types";
-import { TimeOffStatus } from "@/lib/types";
+import { useRouter } from "next/navigation";
+import type { LeaveBalanceDto, TimeOffRequestDto } from "@/lib/types";
+import { TimeOffStatus, TimeOffType } from "@/lib/types";
+import { formatNumber } from "@/lib/format";
 import { useOptimisticList } from "@/lib/useOptimisticList";
 import { cancelTimeOff, decideTimeOffRequest, withdrawTimeOffRequest } from "@/lib/api-client";
 import { TIME_OFF_STATUS, TIME_OFF_TYPE, metaOr } from "@/lib/status";
 import { formatDayRange } from "@/lib/date";
-import { Check, Palmtree, Plus, X } from "lucide-react";
+import { CalendarPlus, Check, Palmtree, Plus, X } from "lucide-react";
 import {
+  ActionMenu,
   Alert,
   Avatar,
   Badge,
@@ -20,6 +23,10 @@ import {
   useConfirm,
 } from "@/components/ui";
 import TimeOffModal from "./TimeOffModal";
+import LeaveDecision from "./LeaveDecision";
+import ApproveLeaveModal from "./ApproveLeaveModal";
+import RecordLeaveModal from "./RecordLeaveModal";
+import LeaveBalances from "./LeaveBalances";
 
 type Filter = TimeOffStatus | "all";
 
@@ -35,18 +42,46 @@ export default function TimeOffBoard({
   canDecideOwn,
   currentUserId,
   currentUserName,
+  balances,
+  people,
+  initialView,
 }: {
   initialRequests: TimeOffRequestDto[];
   canDecideOwn: boolean; // yalnız sahip kendi talebini sonuçlandırır
   currentUserId: string;
   currentUserName: string | null;
+  balances: LeaveBalanceDto[] | null; // alınamadıysa null
+  people: { id: string; name: string }[]; // adına izin işleyebildiklerim
+  initialView: "requests" | "balance";
 }) {
+  const router = useRouter();
   const { items: requests, setItems: setRequests, feedback, setFeedback, pendingId, mutate } =
     useOptimisticList<TimeOffRequestDto>(initialRequests);
   const { confirm, confirmDialog } = useConfirm();
 
   const [modalOpen, setModalOpen] = useState(false);
   const [activeTab, setActiveTab] = useState<Filter>(TimeOffStatus.Pending);
+  const [view, setView] = useState(initialView);
+  const [approving, setApproving] = useState<TimeOffRequestDto | null>(null);
+  const [recording, setRecording] = useState(false);
+  // Sunucudan yeni liste gelince onu al (izin işlendikten sonra ve sayfa tazelenince).
+  const [seenInitial, setSeenInitial] = useState(initialRequests);
+  if (seenInitial !== initialRequests) {
+    setSeenInitial(initialRequests);
+    setRequests(initialRequests);
+  }
+
+  function changeView(next: "requests" | "balance") {
+    setView(next);
+    window.history.replaceState(null, "", next === "balance" ? "/timeoff?g=bakiye" : "/timeoff");
+  }
+
+  function onApproved(req: TimeOffRequestDto, deductedDays: number | undefined) {
+    setRequests((cur) => cur.map((r) => (r.id === req.id ? { ...r, status: TimeOffStatus.Approved, deductedDays } : r)));
+    setApproving(null);
+    setFeedback({ type: "success", text: `${req.userFullName ?? "Personel"} için izin onaylandı.` });
+    router.refresh();
+  }
 
   function onCreated(req: TimeOffRequestDto) {
     setRequests((cur) => [req, ...cur]);
@@ -106,12 +141,34 @@ export default function TimeOffBoard({
         title="İzinler"
         description="Ekibin izin taleplerini incele ve yanıtla."
         actions={
-          <Button type="button" leftIcon={<Plus />} onClick={() => setModalOpen(true)}>
-            İzin talebi oluştur
-          </Button>
+          <>
+            <Button type="button" variant={people.length > 0 ? "secondary" : "primary"} className={people.length > 0 ? "max-sm:hidden!" : undefined} leftIcon={<Plus />} onClick={() => setModalOpen(true)}>
+              İzin talebi oluştur
+            </Button>
+            {people.length > 0 && (
+              <>
+                <Button type="button" leftIcon={<CalendarPlus />} onClick={() => setRecording(true)}>
+                  İzin işle
+                </Button>
+                <div className="sm:hidden">
+                  <ActionMenu label="Diğer işlemler" items={[{ label: "İzin talebi oluştur", icon: <Plus />, onSelect: () => setModalOpen(true) }]} />
+                </div>
+              </>
+            )}
+          </>
         }
       >
-        <SegmentedControl<Filter>
+        <div className="flex flex-wrap items-center gap-2">
+        <SegmentedControl<"requests" | "balance">
+          label="Görünüm"
+          value={view}
+          onChange={changeView}
+          options={[
+            { value: "requests", label: "Talepler" },
+            { value: "balance", label: "Kalan izin" },
+          ]}
+        />
+        {view === "requests" && <SegmentedControl<Filter>
           label="Durum filtresi"
           value={activeTab}
           onChange={setActiveTab}
@@ -121,7 +178,8 @@ export default function TimeOffBoard({
             { value: TimeOffStatus.Rejected, label: "Reddedilen" },
             { value: "all", label: "Tümü" },
           ]}
-        />
+        />}
+        </div>
       </PageHeader>
 
       <div className="space-y-6">
@@ -135,12 +193,15 @@ export default function TimeOffBoard({
           </Alert>
         )}
 
+        {view === "balance" ? (
+          balances ? <LeaveBalances rows={balances} /> : <Alert tone="danger">Kalan izinler alınamadı. Sayfayı yenile.</Alert>
+        ) : (
         <Card className="overflow-hidden">
           {filteredRequests.length === 0 ? (
             <EmptyState
               icon={<Palmtree />}
               title="Talep yok"
-              description="Bu filtrede izin talebi bulunmuyor."
+              description="Personel uygulamadan izin isteyince burada görünür. Sözlü istenen izni “İzin işle” ile sen de yazabilirsin."
             />
           ) : (
             <ul className="divide-y divide-line">
@@ -160,9 +221,14 @@ export default function TimeOffBoard({
                         <p className="truncate text-sm font-medium text-ink max-sm:pr-24">{req.userFullName ?? "—"}</p>
                         <p className="text-[13px] text-muted">
                           {TIME_OFF_TYPE[req.type] ?? "İzin"} · {formatDayRange(req.startDate, req.endDate)} ·{" "}
-                          <span className="tabular-nums">{days} gün</span>
+                          <span className="tabular-nums">
+                            {req.deductedDays != null && req.status === TimeOffStatus.Approved && req.deductedDays !== days
+                              ? `${days} gün, izinden ${formatNumber(req.deductedDays)} gün düştü`
+                              : `${days} gün`}
+                          </span>
                         </p>
                         {req.reason && <p className="mt-1 line-clamp-2 text-[13px] text-muted">{req.reason}</p>}
+                        {req.status === TimeOffStatus.Pending && req.type === TimeOffType.Annual && <LeaveDecision request={req} />}
                       </div>
                     </div>
                     <div className="flex shrink-0 flex-wrap items-center gap-2 max-sm:*:[button]:flex-1">
@@ -196,7 +262,7 @@ export default function TimeOffBoard({
                             variant="success"
                             size="sm"
                             leftIcon={<Check />}
-                            onClick={() => onDecide(req.id, "Approve")}
+                            onClick={() => (req.type === TimeOffType.Annual ? setApproving(req) : onDecide(req.id, "Approve"))}
                           >
                             Onayla
                           </Button>
@@ -209,6 +275,7 @@ export default function TimeOffBoard({
             </ul>
           )}
         </Card>
+        )}
       </div>
 
       {modalOpen && (
@@ -217,6 +284,18 @@ export default function TimeOffBoard({
           currentUserName={currentUserName}
           onClose={() => setModalOpen(false)}
           onCreated={onCreated}
+        />
+      )}
+      {approving && <ApproveLeaveModal request={approving} onClose={() => setApproving(null)} onApproved={(d) => onApproved(approving, d)} />}
+      {recording && (
+        <RecordLeaveModal
+          people={people}
+          onClose={() => setRecording(false)}
+          onSaved={(name) => {
+            setRecording(false);
+            setFeedback({ type: "success", text: `${name} için izin işlendi.` });
+            router.refresh();
+          }}
         />
       )}
       {confirmDialog}

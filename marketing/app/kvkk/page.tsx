@@ -60,9 +60,12 @@ const SECTIONS: LegalSection[] = [
         </ul>
 
         <h3>Bize yazdıkların</h3>
-        <p>Panelden gönderdiğin öneri ve sorunlar, e-postayla ilettiğin istekler.</p>
+        <p>
+          Panelden gönderdiğin öneri ve sorunlar, e-postayla ilettiğin istekler. Sitedeki formdan fiyat istediysen adın,
+          e-postan, yazdıysan telefonun, işletmenin adı ve alanı, kişi ve şube sayın, seçtiklerin ve notun.
+        </p>
         <ul>
-          <li>Amaç: sana cevap vermek ve sorunu çözmek.</li>
+          <li>Amaç: sana cevap vermek, sorunu çözmek ve istediğin fiyatı söylemek.</li>
           <li>Hukuki sebep: meşru menfaatimiz (KVKK m.5/2-f).</li>
         </ul>
       </>
@@ -77,10 +80,17 @@ const SECTIONS: LegalSection[] = [
         <ul>
           <li>pozisyon, saat ücreti, vardiya, giriş çıkış saatleri, mesai ve bahşiş payı,</li>
           <li>izin talepleri ve türü (hastalık izni dahil), müsait olmadığın saatler ve yazdığın açıklamalar,</li>
+          <li>işe giriş tarihin, yıllık izin bakiyen, avans, kesinti ve ek ödeme kayıtların,</li>
           <li>görevler, kontrol listeleri ve bunlara eklenen fotoğraflar, vardiya notları,</li>
-          <li>eğitim onayları, istenen belgelerin tamam olup olmadığı ve son tarihi (belgenin kendisi yüklenmez),</li>
+          <li>eğitim onayları, istenen belgelerin tamam olup olmadığı ve son tarihi,</li>
+          <li>
+            işletmenin yüklediği ya da senin gönderdiğin belge dosyaları (sözleşme, SGK bildirgesi gibi; içinde kimlik
+            numaran olabilir),
+          </li>
+          <li>işe giriş ve çıkış listesi, ayrıldığın gün ve bordro için personel numaran (müşavir dosyası saklanmaz),</li>
           <li>vardiya sonunda istersen verdiğin cevap ve yorum, yöneticinin teşekkürü.</li>
         </ul>
+        <p>Belge dosyaları şifreli saklanır; onları işletmenin yetkilileri ve sen görürsün.</p>
         <p>
           İzin açıklamasına hastalığının ne olduğunu yazmana gerek yok. Shiftle konumunu takip etmez, parmak izi ya da
           yüz verisi almaz.
@@ -123,7 +133,8 @@ const SECTIONS: LegalSection[] = [
       <p>
         Hesabın açık olduğu sürece. Kapatılmasını istediğinde hesabına bağlı verileri en geç 30 gün içinde sileriz;
         kanunun saklamamızı istediği bir kayıt varsa yalnız onu, süresi dolana kadar tutarız. Yedeklerdeki kopyalar
-        yedeğin süresi dolunca silinir. İş kayıtlarının ne kadar tutulacağına işletmen karar verir.
+        yedeğin süresi dolunca silinir. İş kayıtlarının ne kadar tutulacağına işletmen karar verir. Hesap açmadan fiyat istediysen
+        yazdıklarını en geç 6 ay içinde sileriz.
       </p>
     ),
   },

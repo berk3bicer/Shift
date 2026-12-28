@@ -17,10 +17,8 @@ export default function ScreenPreview({ branchName, className }: { branchName: s
         <p className="truncate text-[11px] leading-4 text-latte">{branchName}</p>
         <div className="w-fit">
           <RollingClock time={now?.slice(11) ?? "00:00"} className={cn("text-[1.625rem]", !now && "invisible")} />
-          <div className="flex gap-1">
-            <span className="h-1 flex-1 rounded-[2px] bg-crema" />
-            <span className="h-1 flex-1 rounded-[2px] bg-accent" />
-            <span className="h-1 flex-1 rounded-[2px] bg-espresso-line" />
+          <div className="h-1 overflow-hidden rounded-[2px] bg-espresso-line">
+            <span className="block h-full w-3/5 bg-accent" />
           </div>
         </div>
         <p className="text-[11px] font-medium leading-4">Telefonunla okut</p>

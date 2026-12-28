@@ -63,49 +63,8 @@ public class CreateTaskHandler : IRequestHandler<CreateTaskCommand, CreateTaskRe
             CreatedByUserId = _currentUser.GetUserId()
         };
 
-        _db.Tasks.Add(task);
+        await TaskAssignment.AddAsync(_db, task, ct);
         if (note is not null) note.Task = task;
-
-        // Kişiye atandıysa o personele, pozisyona atandıysa o pozisyondaki (ve görevin
-        // şubesine atanmış) herkese bildirim. else-if: ikisi de doluysa çift bildirim
-        // olmasın (spec'te tek alan dolu). Atama + bildirimler aynı SaveChanges'te → atomik.
-        if (request.AssignedUserId is { } assignedTo)
-        {
-            _db.Notifications.Add(new Notification
-            {
-                UserId = assignedTo,
-                Type = NotificationType.TaskAssigned,
-                Message = $"\"{task.Title}\" görevi sana verildi.",
-                RelatedEntityId = task.Id,
-                BranchId = task.BranchId,
-                IsRead = false
-            });
-        }
-        else if (request.AssignedPositionId is { } posId)
-        {
-            // Hedef: görevin şubesine atanmış (UserBranch) ∩ bu pozisyona sahip personel.
-            // Oluşturan hariç — kendi attığın görev kendine bildirilmez (kişiye-atamayla tutarlı).
-            var targetIds = await _db.UserBranches
-                .Where(ub => ub.BranchId == request.BranchId)
-                .Join(_db.Users, ub => ub.UserId, u => u.Id, (ub, u) => u)
-                .Where(u => u.PositionId == posId && u.Id != task.CreatedByUserId)
-                .Select(u => u.Id)
-                .Distinct()
-                .ToListAsync(ct);
-
-            foreach (var targetId in targetIds)
-            {
-                _db.Notifications.Add(new Notification
-                {
-                    UserId = targetId,
-                    Type = NotificationType.TaskAssigned,
-                    Message = $"\"{task.Title}\" görevi pozisyonuna verildi.",
-                    RelatedEntityId = task.Id,
-                    BranchId = task.BranchId,
-                    IsRead = false
-                });
-            }
-        }
 
         await _db.SaveChangesAsync(ct);
 

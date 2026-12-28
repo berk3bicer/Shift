@@ -9,7 +9,7 @@ const CHAT = [
   ["Emre", "cumartesi kim var"],
   ["Elif", "ben sanıyordum değilim"],
   ["Mert", "programı bi daha atar mısınız"],
-  ["Zeynep", "süt kalmamış"],
+  ["Zeynep", "poşet kalmamış"],
   ["Emre", "ben çıkıyorum saat 4 gibi"],
 ];
 const ROWS = [
@@ -17,7 +17,7 @@ const ROWS = [
   ["12:00–20:00", "Emre Doğan", "Giriş yaptı"],
   ["16:00–23:00", "Selin Arslan", "Havuzdan aldı"],
   ["Açılış listesi", "6 maddenin 6'sı", "Tamam"],
-  ["Vardiya notu", "Süt az kaldı", "Kayıtlı"],
+  ["Vardiya notu", "Poşet az kaldı", "Kayıtlı"],
 ];
 
 export default function BeforeAfter() {

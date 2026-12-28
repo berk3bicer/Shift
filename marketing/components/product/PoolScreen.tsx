@@ -38,7 +38,7 @@ export default function PoolScreen() {
           <ul className="mt-2.5 space-y-2.5">
             {[
               { d: "13 Ara Paz", s: "16:00", e: "23:00", pos: "Kasiyer" as const },
-              { d: "15 Ara Sal", s: "07:00", e: "15:00", pos: "Barista" as const },
+              { d: "15 Ara Sal", s: "07:00", e: "15:00", pos: "Satış" as const },
             ].map((r) => (
               <li key={r.d}>
                 <ShiftBlock open pos={r.pos} title={r.d} start={r.s} end={r.e} className="px-2.5! py-2! text-[12px]!" />

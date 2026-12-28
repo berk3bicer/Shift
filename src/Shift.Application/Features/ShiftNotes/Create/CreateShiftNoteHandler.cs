@@ -41,16 +41,7 @@ public class CreateShiftNoteHandler
             CreatedByUserId = author   // kim bıraktı — token'dan
         };
 
-        _db.ShiftNotes.Add(note);
-        var authorName = author.HasValue
-            ? await _db.Users.Where(u => u.Id == author.Value).Select(u => u.FullName).FirstOrDefaultAsync(ct)
-            : null;
-        var preview = note.Content.Length > 60 ? note.Content[..60] + "…" : note.Content;
-        var head = string.Join(", ", new[] { NoteRules.Label(note.Category), subject }.Where(x => x is not null));
-        // Yöneticilere özel notun içeriği telefonun kilit ekranına düşmesin.
-        var text = note.ManagersOnly ? string.Join(", ", new[] { head, "yöneticilere özel" }.Where(x => x != "")) : string.Join(". ", new[] { head, preview }.Where(x => x != ""));
-        await Notifier.AddToManagersAsync(_db, request.BranchId, author, Permission.ManagerNotes, NotificationType.ShiftNoteAdded,
-            $"{authorName ?? "Biri"} vardiya defterine not yazdı: {text}", note.Id, ct);
+        await ShiftNoteWriter.AddAsync(_db, note, ct);
         await _db.SaveChangesAsync(ct);
 
         return new CreateShiftNoteResult(note.Id, note.NoteDate);

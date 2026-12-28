@@ -75,7 +75,7 @@ export default function LoginForm({ isScreen, closingScreen }: { isScreen: boole
             controlSize="lg"
             value={email}
             onChange={(e) => setEmail(e.target.value)}
-            placeholder="ornek@kafe.com"
+            placeholder="ad@isletme.com"
           />
         </Field>
 

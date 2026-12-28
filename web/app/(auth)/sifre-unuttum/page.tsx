@@ -64,7 +64,7 @@ export default function ForgotPasswordPage() {
                 controlSize="lg"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                placeholder="ornek@kafe.com"
+                placeholder="ad@isletme.com"
               />
             </Field>
             <Button type="submit" size="lg" fullWidth loading={loading}>

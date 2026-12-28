@@ -14,7 +14,7 @@ const MSGS: Msg[] = [
   { who: "Elif", text: "cumartesi gelemiyorum", tidy: "Cumartesi vardiyası havuzda", where: "Havuz", x: 46, y: 14, r: 4 },
   { who: "Sen", text: "liste yapıldı mı", tidy: "Açılış listesi: 6/6", where: "Görevler", x: 10, y: 34, r: 3 },
   { who: "Zeynep", text: "dün kaçta çıktım ben", tidy: "Çıkış kaydı: 16:04", where: "Puantaj", x: 40, y: 52, r: -4 },
-  { who: "Mert", text: "süt bitti!!", tidy: "Vardiya notu: süt bitti", where: "Notlar", x: 0, y: 66, r: -2 },
+  { who: "Mert", text: "poşet bitti!!", tidy: "Vardiya notu: poşet bitti", where: "Notlar", x: 0, y: 66, r: -2 },
   { who: "Emre", text: "program fotoğrafı bulanık", tidy: "Hafta yayınlandı, herkes görüyor", where: "Duyuru", x: 38, y: 82, r: 6 },
 ];
 
@@ -28,7 +28,7 @@ export default function ChaosOpening() {
             <Words text="Vardiya mesajda, puantaj defterde, liste kimde?" accent="liste kimde?" />
           </h1>
           <p className="anim-enter mt-5 sm:mt-6 max-w-[50ch] text-lead text-foam-ink" style={{ animationDelay: "300ms" }}>
-            Kafe dağınıklıktan yorulur, işten değil. Shiftle aynı soruların cevabını tek yere koyar, Türkiye&apos;nin mesai kurallarıyla.
+            Ekip dağınıklıktan yorulur, işten değil. Shiftle aynı soruların cevabını tek yere koyar, Türkiye&apos;nin mesai kurallarıyla.
           </p>
           <div className="anim-enter mt-6 sm:mt-8 flex flex-col gap-3 sm:flex-row" style={{ animationDelay: "380ms" }}>
             <ButtonLink href={REGISTER_URL} variant="on-dark" size="lg">Ücretsiz başla</ButtonLink>

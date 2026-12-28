@@ -253,7 +253,8 @@ public class ShiftPulseTests
         await Assert.ThrowsAsync<ForbiddenAccessException>(() => Check(_manager, _guest));
         await JustWorked(_guest);
         await Check(_manager, _guest);
-        Assert.Contains((await Week(_manager)).Team, t => t.Name == "Gizem");
+        var workedOn = DateOnly.FromDateTime(_now.AddHours(-8).AddMinutes(-5));   // pazartesi gecesi önceki haftadır
+        Assert.Contains((await Week(_manager, workedOn)).Team, t => t.Name == "Gizem");
         await Check(_owner, _manager);
         foreach (var to in new[] { _manager, _manager2, _owner })
             await Assert.ThrowsAsync<ForbiddenAccessException>(() => Check(_manager, to));

@@ -9,6 +9,9 @@ public static class BusinessTime
 
     public static DateTime Now() => FromUtc(DateTime.UtcNow);
 
+    // İş günü 06:00'da döner: gece yarısından sonraki saatler önceki güne aittir.
+    public static DateOnly DayOf(DateTime wall) => DateOnly.FromDateTime(wall.AddHours(-6));
+
     // Gerçek UTC anı → duvar saati (UTC etiketli).
     public static DateTime FromUtc(DateTime utc)
         => DateTime.SpecifyKind(TimeZoneInfo.ConvertTimeFromUtc(utc, Zone), DateTimeKind.Utc);

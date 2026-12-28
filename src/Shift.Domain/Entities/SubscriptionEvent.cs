@@ -7,7 +7,8 @@ public enum SubscriptionEventType
     TimeAdded = 0,  // süre eklendi ya da düzeltildi (Days, eksi olabilir)
     Paid = 1,       // ödeme alındı (Months, Amount)
     Suspended = 2,
-    Resumed = 3
+    Resumed = 3,
+    CodeUsed = 4    // kart kodu kullanıldı (Days)
 }
 
 // Kurucunun yönetim ekranında bir işletme için yaptığı işlem. Silinmez, değiştirilmez.

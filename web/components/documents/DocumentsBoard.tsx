@@ -1,31 +1,35 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Check, Clock, FileCheck, Pencil, Plus, Trash2, TriangleAlert } from "lucide-react";
-import { ApiClientError, deleteDocumentType, markDocument, saveDocumentType } from "@/lib/api-client";
+import { Check, Clock, FileCheck, Inbox, Pencil, Plus, Trash2, TriangleAlert } from "lucide-react";
+import { ApiClientError, deleteDocumentType, saveDocumentType } from "@/lib/api-client";
 import { cn } from "@/lib/cn";
 import { formatDate } from "@/lib/date";
-import { SUGGESTED_TYPES, isLacking, stateText } from "@/lib/documents";
+import { SUGGESTED_TYPES, isLacking, personText, stateText } from "@/lib/documents";
 import { DocumentState, type DocumentBoardDto, type DocumentPersonDto, type DocumentStateDto, type DocumentTypeDto, type PositionDto } from "@/lib/types";
 import {
   Alert, Button, Card, CardHeader, Checkbox, EmptyState, Field, IconButton, Input, Modal, ModalBody, ModalFooter,
   PageHeader, SegmentedControl, Select, useConfirm,
 } from "@/components/ui";
+import DocumentModal, { type DocumentRef } from "./DocumentModal";
 
 type View = "team" | "types";
-type Marking = { person: DocumentPersonDto; doc: DocumentStateDto };
 
-// Kimin hangi belgesi eksik. Yalnız işletme sahibi açar; dosya yüklenmez.
-export default function DocumentsBoard({ board, positions }: { board: DocumentBoardDto; positions: PositionDto[] }) {
+// Kimin hangi belgesi eksik, hangisi bakılmayı bekliyor. İstenen belge listesini yalnız sahip düzenler.
+export default function DocumentsBoard({ board, positions, owner }: { board: DocumentBoardDto; positions: PositionDto[]; owner: boolean }) {
   const router = useRouter();
   const [view, setView] = useState<View>("team");
   const [form, setForm] = useState<DocumentTypeDto | "new" | null>(null);
-  const [marking, setMarking] = useState<Marking | null>(null);
+  const [opened, setOpened] = useState<DocumentRef | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const { confirm, confirmDialog } = useConfirm();
   const { types, people } = board;
+  const waiting = people.flatMap((p) => p.documents.filter((d) => d.pending || d.state === DocumentState.Pending).map((d) => ({ person: p, doc: d })));
+  const open = (person: DocumentPersonDto, doc: DocumentStateDto) =>
+    setOpened({ userId: person.userId, personName: person.name, name: doc.name, typeId: doc.typeId, id: doc.id });
 
   async function run(key: string, action: () => Promise<void>, fallback: string) {
     setBusy(key);
@@ -40,17 +44,6 @@ export default function DocumentsBoard({ board, positions }: { board: DocumentBo
     }
   }
 
-  async function onDocument(person: DocumentPersonDto, doc: DocumentStateDto) {
-    if (types.find((t) => t.id === doc.typeId)?.hasExpiry) return setMarking({ person, doc });
-    const received = doc.state === DocumentState.Missing;
-    if (!received && !(await confirm({
-      title: "Belge eksik mi sayılsın?",
-      description: `${person.name} için "${doc.name}" eksik görünür.`,
-      confirmLabel: "Eksik say",
-    }))) return;
-    await run(person.userId + doc.typeId, () => markDocument({ userId: person.userId, typeId: doc.typeId, received, expiresOn: null }), "Kaydedilemedi. Tekrar dene.");
-  }
-
   const addSuggested = () =>
     run("suggested", async () => {
       for (const t of SUGGESTED_TYPES.filter((s) => !types.some((x) => x.name === s.name)))
@@ -60,7 +53,9 @@ export default function DocumentsBoard({ board, positions }: { board: DocumentBo
   async function removeType(t: DocumentTypeDto) {
     if (!(await confirm({
       title: "Belge listeden silinsin mi?",
-      description: `"${t.name}" ve kimde olduğuna dair bütün işaretler kalıcı olarak silinir.`,
+      description: t.fileCount > 0
+        ? `"${t.name}", kimde olduğuna dair kayıtlar ve yüklenen ${t.fileCount} dosya kalıcı olarak silinir.`
+        : `"${t.name}" ve kimde olduğuna dair bütün kayıtlar kalıcı olarak silinir.`,
       confirmLabel: "Sil",
       tone: "danger",
     }))) return;
@@ -78,20 +73,13 @@ export default function DocumentsBoard({ board, positions }: { board: DocumentBo
           onSaved={() => { setForm(null); router.refresh(); }}
         />
       )}
-      {marking && (
-        <MarkModal
-          {...marking}
-          onClose={() => setMarking(null)}
-          onSaved={() => { setMarking(null); router.refresh(); }}
-        />
-      )}
+      {opened && <DocumentModal target={opened} onClose={() => setOpened(null)} onChanged={() => router.refresh()} />}
       <PageHeader
-        keepDescription
         title="Belgeler"
-        description="Kimin hangi belgesi eksik. Bu sayfayı yalnız sen görürsün."
-        actions={types.length > 0 && <Button type="button" leftIcon={<Plus />} onClick={() => setForm("new")}>Belge ekle</Button>}
+        description="Kimin hangi belgesi eksik."
+        actions={owner && types.length > 0 && <Button type="button" leftIcon={<Plus />} onClick={() => setForm("new")}>Belge ekle</Button>}
       >
-        {types.length > 0 && (
+        {owner && types.length > 0 && (
           <SegmentedControl<View>
             label="Görünüm"
             value={view}
@@ -103,12 +91,29 @@ export default function DocumentsBoard({ board, positions }: { board: DocumentBo
 
       <div className="space-y-6">
         {error && <Alert tone="danger" onDismiss={() => setError(null)}>{error}</Alert>}
-        {types.length === 0 ? (
+        {waiting.length > 0 && view === "team" && (
+          <Card className="overflow-hidden">
+            <CardHeader divider title={`Bakman gereken ${waiting.length} belge`} />
+            <ul className="divide-y divide-line">
+              {waiting.map(({ person, doc }) => (
+                <li key={`${person.userId}-${doc.id ?? doc.typeId}`}>
+                  <button type="button" onClick={() => open(person, doc)} className="flex min-h-12 w-full flex-wrap items-center gap-x-3 px-5 py-2 text-left text-sm transition-colors hover:bg-subtle">
+                    <span className="font-medium text-ink">{person.name}</span>
+                    <span className="text-muted">{doc.name}</span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </Card>
+        )}
+        {types.length === 0 && !owner ? (
+          <EmptyState bordered icon={<FileCheck />} title="Takip edilen belge yok" description="İşletme sahibi istenen belgeleri eklediğinde burada görünür." />
+        ) : types.length === 0 ? (
           <EmptyState
             bordered
             icon={<FileCheck />}
             title="Takip ettiğin belge yok"
-            description="Sık istenen beş belgeyle başla, sonra kendine göre değiştir. Dosya yüklenmez, yalnız var mı yok mu işaretlenir."
+            description="Sık istenen beş belgeyle başla, sonra kendine göre değiştir. Dosyayı sen de yükleyebilirsin, kişi de gönderebilir."
             action={
               <div className="flex flex-wrap justify-center gap-2">
                 <Button type="button" loading={busy === "suggested"} onClick={addSuggested}>Önerilen listeyle başla</Button>
@@ -141,7 +146,7 @@ export default function DocumentsBoard({ board, positions }: { board: DocumentBo
           <EmptyState bordered icon={<FileCheck />} title="Bu şubede ekip yok" description="Ekip sayfasından kişi eklediğinde burada görünür." />
         ) : (
           <Card className="overflow-hidden">
-            <CardHeader divider title="Ekip" description="Belgeyi teslim alınca kutusuna dokun." />
+            <CardHeader divider title="Ekip" description="Belgeyi görmek ya da eklemek için kutusuna dokun." />
             <div className="relative overflow-x-auto">
               <table className="w-full border-collapse text-sm">
                 <thead>
@@ -160,12 +165,13 @@ export default function DocumentsBoard({ board, positions }: { board: DocumentBo
                 </thead>
                 <tbody className="divide-y divide-line">
                   {people.map((p) => {
-                    const missing = p.documents.filter(isLacking).length;
                     return (
                       <tr key={p.userId}>
                         <th scope="row" className="sticky left-0 z-10 bg-surface px-4 py-2 text-left font-normal sm:pl-5">
-                          <span className="block font-medium text-ink">{p.name}</span>
-                          <span className="block text-xs text-muted">{missing > 0 ? `${missing} belge eksik` : p.documents.length > 0 ? "Tamam" : "Belge istenmiyor"}</span>
+                          <Link href={`/ekip/${p.userId}?bolum=belgeler`} className="flex min-h-10 flex-col justify-center rounded-md underline-offset-2 hover:underline">
+                            <span className="block font-medium text-ink">{p.name}</span>
+                            <span className="block text-xs text-muted">{personText(p.documents)}</span>
+                          </Link>
                         </th>
                         {types.map((t) => {
                           const d = p.documents.find((x) => x.typeId === t.id);
@@ -181,11 +187,10 @@ export default function DocumentsBoard({ board, positions }: { board: DocumentBo
                             <td key={t.id} className="border-l border-line p-1 text-center">
                               <button
                                 type="button"
-                                disabled={busy !== null}
-                                aria-label={`${p.name}, ${d.name}: ${s.text}`}
-                                title={s.text}
-                                onClick={() => onDocument(p, d)}
-                                className="group mx-auto flex min-h-11 min-w-11 flex-col items-center justify-center gap-0.5 rounded-lg px-2 py-1 transition-colors hover:bg-subtle disabled:cursor-progress"
+                                aria-label={`${p.name}, ${d.name}: ${s.text}${d.pending ? ", yeni dosya bakılmayı bekliyor" : ""}`}
+                                title={d.pending ? `${s.text}. Yeni dosya bakılmayı bekliyor.` : s.text}
+                                onClick={() => open(p, d)}
+                                className="group relative mx-auto flex min-h-11 min-w-11 flex-col items-center justify-center gap-0.5 rounded-lg px-2 py-1 transition-colors hover:bg-subtle"
                               >
                                 <span
                                   className={cn(
@@ -193,11 +198,13 @@ export default function DocumentsBoard({ board, positions }: { board: DocumentBo
                                     d.state === DocumentState.Missing ? "bg-surface ring-line-strong group-hover:ring-line-hover"
                                       : d.state === DocumentState.Expired ? "bg-danger-soft text-danger-ink ring-danger/20"
                                       : d.state === DocumentState.Expiring ? "bg-warning-soft text-warning-ink ring-warning/25"
+                                      : d.state === DocumentState.Pending ? "bg-info-soft text-info-ink ring-info/25"
                                       : "bg-success-soft text-success-ink ring-success/20",
                                   )}
                                 >
-                                  {d.state === DocumentState.Ok ? <Check /> : d.state === DocumentState.Expiring ? <Clock /> : d.state === DocumentState.Expired ? <TriangleAlert /> : null}
+                                  {d.state === DocumentState.Ok ? <Check /> : d.state === DocumentState.Expiring ? <Clock /> : d.state === DocumentState.Expired ? <TriangleAlert /> : d.state === DocumentState.Pending ? <Inbox /> : null}
                                 </span>
+                                {d.pending && d.state !== DocumentState.Pending && <span aria-hidden="true" className="absolute right-0.5 top-0.5 size-2 rounded-full bg-info" />}
                                 {d.expiresOn && (
                                   <span className={cn("text-[11px] leading-4 tabular-nums", d.state === DocumentState.Expired ? "text-danger-ink" : d.state === DocumentState.Expiring ? "text-warning-ink" : "text-muted")}>
                                     {d.state === DocumentState.Expired ? "Doldu" : formatDate(d.expiresOn)}
@@ -217,46 +224,6 @@ export default function DocumentsBoard({ board, positions }: { board: DocumentBo
         )}
       </div>
     </div>
-  );
-}
-
-function MarkModal({ person, doc, onClose, onSaved }: Marking & { onClose: () => void; onSaved: () => void }) {
-  const [until, setUntil] = useState(doc.expiresOn ?? "");
-  const [saving, setSaving] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const has = doc.state !== DocumentState.Missing;
-
-  async function save(received: boolean) {
-    setSaving(true);
-    setError(null);
-    try {
-      await markDocument({ userId: person.userId, typeId: doc.typeId, received, expiresOn: received ? until || null : null });
-      onSaved();
-    } catch (e) {
-      setError(e instanceof ApiClientError ? e.message : "Kaydedilemedi. Tekrar dene.");
-      setSaving(false);
-    }
-  }
-
-  return (
-    <Modal title={doc.name} description={person.name} onClose={onClose} dismissible={!saving}>
-      <form onSubmit={(e) => { e.preventDefault(); void save(true); }}>
-        <ModalBody>
-          {error && <Alert tone="danger">{error}</Alert>}
-          <Field label="Son geçerlilik tarihi" htmlFor="doc-until" optional hint="30 gün kala sana ve belgenin sahibine bir kez haber gider.">
-            <Input id="doc-until" type="date" value={until} onChange={(e) => setUntil(e.target.value)} />
-          </Field>
-        </ModalBody>
-        <ModalFooter>
-          {has ? (
-            <Button type="button" variant="secondary" disabled={saving} onClick={() => save(false)}>Eksik say</Button>
-          ) : (
-            <Button type="button" variant="secondary" disabled={saving} onClick={onClose}>Vazgeç</Button>
-          )}
-          <Button type="submit" loading={saving}>{has ? "Kaydet" : "Teslim alındı"}</Button>
-        </ModalFooter>
-      </form>
-    </Modal>
   );
 }
 

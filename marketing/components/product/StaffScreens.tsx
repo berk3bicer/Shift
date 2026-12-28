@@ -1,6 +1,6 @@
 import type { CSSProperties, ReactNode } from "react";
 import clsx from "clsx";
-import { Check, ChevronDown, ChevronLeft, ChevronRight, RotateCwSquare } from "lucide-react";
+import { Banknote, Check, ChevronLeft, ChevronRight, RotateCwSquare } from "lucide-react";
 import { DAYS, INITIAL, TODAY, clock, type Shift } from "../planner";
 import { POSITIONS, Card, toneStyle, type Position } from "./parts";
 import BigClock from "./BigClock";
@@ -58,7 +58,7 @@ export function StaffWeekScreen() {
             );
           })}
         </div>
-        <p className="mt-2.5 flex items-center gap-1.5 px-1.5 text-[11px]"><span className="size-1.5 rounded-full bg-tone" style={toneStyle("Barista")} /> Barista</p>
+        <p className="mt-2.5 flex items-center gap-1.5 px-1.5 text-[11px]"><span className="size-1.5 rounded-full bg-tone" style={toneStyle("Satış")} /> Satış</p>
       </Card>
       <Card className="px-3 py-2.5">
         <p className="flex items-baseline justify-between text-[13px] font-semibold">
@@ -124,7 +124,7 @@ function Job({ pos, from, to }: { pos: Position; from: number; to: number }) {
             <span
               key={s.id}
               style={{ marginLeft: `${at}%`, width: `${size}%` } as CSSProperties}
-              className={clsx("block rounded-md bg-tone px-2 py-[3px] text-[10.5px] leading-[13px] tabular-nums", pos === "Komi" ? "text-[#1c1713]" : "text-white", s.who === ME && "outline-[1.5px] outline-offset-[1.5px] outline-[#1c1713]")}
+              className={clsx("block rounded-md bg-tone px-2 py-[3px] text-[10.5px] leading-[13px] tabular-nums", pos === "Depo" ? "text-[#1c1713]" : "text-white", s.who === ME && "outline-[1.5px] outline-offset-[1.5px] outline-[#1c1713]")}
             >
               <span className="block text-[11px] font-semibold">{s.who === ME ? "Sen" : s.who}</span>
               {clock(s.from)}–{clock(s.to)}
@@ -136,43 +136,32 @@ function Job({ pos, from, to }: { pos: Position; from: number; to: number }) {
   );
 }
 
-const DAYS_WORKED = [["9 Ara Çar", "07:00 – 15:05", "8 sa 5 dk"], ["7 Ara Pzt", "07:02 – 14:57", "7 sa 55 dk"]];
+const SLIP = [["Brüt", "₺11.100"], ["Avans, 5 Ara", "−₺3.000"]];
 
-/** Saatlerim (web today/hours): kendi saatleri ve işletme açarsa tahmini kazancı. */
+/** Saatlerim (web today/hours): biten ayın onay sorusu, bu ayın hesabı ve avans isteği. */
 export function StaffHoursScreen() {
+  const btn = "flex h-9 items-center justify-center gap-1.5 rounded-lg text-[12.5px] font-medium";
   return (
-    <StaffShell tab="" title="Saatlerim" sub="Aralık 2026">
-      <Card>
-        <div className="grid grid-cols-2 divide-x divide-line">
-          <div className="p-3">
-            <p className="text-[11px] text-muted">Toplam saat</p>
-            <p className="mt-1 whitespace-nowrap text-[17px] font-semibold tabular-nums leading-tight text-[#1c1713]">55 sa 30 dk</p>
-          </div>
-          <div className="p-3">
-            <p className="text-[11px] text-muted">Tahmini kazancın</p>
-            <p className="mt-1 whitespace-nowrap text-[17px] font-semibold tabular-nums leading-tight text-[#1c1713]">₺11.100</p>
-            <p className="mt-0.5 text-[10px] text-muted">Saat ücretin ₺200</p>
-          </div>
-        </div>
-        <p className="border-t border-line px-3 py-2 text-[10px] leading-snug text-muted">Ay kapanana kadar değişebilir. Vergi, kesinti, avans ve bahşiş hesaba katılmadı.</p>
+    <StaffShell tab="" title="Saatlerim">
+      <Card className="p-3">
+        <p className="text-[13px] font-semibold">Kasım saatlerin doğru mu?</p>
+        <p className="mt-0.5 text-[20px] font-semibold leading-tight tracking-[-0.02em] tabular-nums">184 sa</p>
+        <p className="text-[11px] font-medium underline decoration-line-strong underline-offset-4">Gün gün dökümünü aç</p>
+        <span className={clsx(btn, "mt-2.5 bg-ok text-white")}>Doğru, onaylıyorum</span>
+        <span className={clsx(btn, "mt-1.5 border border-[#d6cec3] bg-white")}>Yanlışlık var</span>
       </Card>
-      <Card className="overflow-hidden">
-        <p className="border-b border-line px-3 py-2.5 text-[13px] font-semibold text-[#1c1713]">Hafta hafta</p>
-        <p className="flex items-center gap-2 px-3 py-2.5 text-[12px] font-medium text-[#1c1713]">
-          <span className="flex-1">7–13 Ara</span> 16 sa <ChevronDown className="size-3.5 rotate-180 text-muted" />
-        </p>
-        <ul className="space-y-2 bg-[#f5f2ee] px-3 py-2.5">
-          {DAYS_WORKED.map(([day, time, total]) => (
-            <li key={day} className="flex justify-between text-[11px] tabular-nums">
-              <span><span className="block text-[#1c1713]">{day}</span><span className="text-muted">{time}</span></span>
-              <span className="font-medium text-[#1c1713]">{total}</span>
-            </li>
+      <Card className="px-3 py-2.5">
+        <p className="text-[11px] text-muted">Aralık toplamı</p>
+        <p className="whitespace-nowrap text-[17px] font-semibold leading-tight tabular-nums">55 sa 30 dk</p>
+        <dl className="mt-2 space-y-1 border-t border-line pt-2 text-[12px] tabular-nums">
+          {SLIP.map(([k, v]) => (
+            <div key={k} className="flex justify-between gap-2"><dt className="text-muted">{k}</dt><dd>{v}</dd></div>
           ))}
-        </ul>
-        <p className="flex items-center gap-2 border-t border-line px-3 py-2.5 text-[12px] font-medium text-[#1c1713]">
-          <span className="flex-1">1–6 Ara</span> 39 sa 30 dk <ChevronDown className="size-3.5 text-muted" />
-        </p>
+          <div className="flex justify-between gap-2 border-t border-line pt-1 text-[13px] font-semibold"><dt>Ödenecek</dt><dd>₺8.100</dd></div>
+        </dl>
       </Card>
+      <span className={clsx(btn, "border border-[#d6cec3] bg-white")}><Banknote className="size-3.5" /> Avans iste</span>
+      <p className="text-[10px] leading-snug text-muted">Ay kapanana kadar değişebilir. Vergi ve SGK hesaba katılmadı.</p>
     </StaffShell>
   );
 }

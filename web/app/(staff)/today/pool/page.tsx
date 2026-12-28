@@ -35,7 +35,7 @@ export default async function StaffPoolPage() {
         variant="ghost"
         size="sm"
         leftIcon={<ChevronLeft />}
-        className="-ml-2 mb-2"
+        className="-ml-2 mb-2 panel:hidden!"
       >
         Vardiyalar
       </ButtonLink>

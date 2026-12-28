@@ -1,3 +1,5 @@
+using Shift.Domain.Entities;
+
 namespace Shift.Application.Common.Services.Overtime;
 
 // Ücret kuralları (ayarlardan). Kayıt yoksa varsayılanlar: tolerans 5/5, yuvarlama ve mola yok.
@@ -72,27 +74,55 @@ public static class PaidTime
         return (pi, po, breakMin);
     }
 
-    // Otomatik mola GÜN başına BİR kez düşülür (aynı gün birden çok kayıt = tek mola).
-    // Girdi: mola hariç ücrete esas giriş-çıkışlar (Net, AutoBreak kapalı kurallarla çağrılmış).
-    // Günün toplamı eşiği aşarsa mola, o günün en uzun kaydından başlayarak düşülür.
-    // Döner: her girdi için düşülecek dakika (girdi sırasıyla).
-    public static int[] DailyBreaks(IReadOnlyList<(Guid UserId, DateTime In, DateTime Out)> items, ClockPayRules rules)
+    // Molanın ücretten düşülen dilimi: tamamı, hiçbiri ya da planlanan süreyi aşan kısım. Yoksa null.
+    public static (DateTime Start, DateTime End)? Deducted(DateTime start, DateTime end, BreakDeduction deduction, int plannedMinutes)
+    {
+        var from = deduction == BreakDeduction.Over ? start.AddMinutes(plannedMinutes) : start;
+        return deduction != BreakDeduction.None && end > from ? (from, end) : null;
+    }
+
+    public static (DateTime Start, DateTime End)? Deducted(ClockBreak b)
+        => b.StartTime is { } s && b.EndTime is { } e ? Deducted(s, e, b.Deduction, b.PlannedMinutes) : null;
+
+    // Verilen (düşülecek) dilimlerin ücrete esas aralığa düşen kısmı, tam dakikaya aşağı. Dilim yoksa null.
+    public static int? RecordedMinutes(IEnumerable<(DateTime Start, DateTime End)> breaks, DateTime paidIn, DateTime paidOut)
+    {
+        long ticks = 0;
+        var any = false;
+        foreach (var (start, end) in breaks)
+        {
+            any = true;
+            var from = start > paidIn ? start : paidIn;
+            var to = end < paidOut ? end : paidOut;
+            if (to > from) ticks += (to - from).Ticks;
+        }
+        return any ? (int)(ticks / TimeSpan.TicksPerMinute) : null;
+    }
+
+    // Düşülecek mola, kişi+gün başına: kayıtlı molaların düşülen kısmı (Deducted) ile otomatik molanın
+    // büyüğü. Önce her kayda kendi molası; otomatik daha büyükse aradaki fark, o günün en uzun kaydından
+    // başlayarak ve kaydın kalan süresini aşmadan. Otomatik eşiğine mola düşülmemiş süreyle bakılır.
+    // Girdi: günün bütün kayıtlarının mola hariç ücrete esas giriş-çıkışları (Net, AutoBreak kapalı kurallarla)
+    // + kaydın kayıtlı molalarından düşülecek dakika. Döner: her girdi için düşülecek dakika (girdi sırasıyla).
+    public static int[] DailyBreaks(IReadOnlyList<(Guid UserId, DateTime In, DateTime Out, int? Recorded)> items, ClockPayRules rules)
     {
         var result = new int[items.Count];
-        if (rules.AutoBreakAfterHours <= 0 || rules.AutoBreakMinutes <= 0) return result;
-
         foreach (var g in items.Select((x, i) => (x, i)).GroupBy(t => (t.x.UserId, Day: DateOnly.FromDateTime(t.x.In))))
         {
+            foreach (var t in g) result[t.i] = t.x.Recorded ?? 0;
+            if (rules.AutoBreakAfterHours <= 0 || rules.AutoBreakMinutes <= 0) continue;
+
             var total = g.Sum(t => (t.x.Out - t.x.In).TotalMinutes);
             if ((decimal)(total / 60.0) <= rules.AutoBreakAfterHours) continue;
 
-            var left = Math.Min((double)rules.AutoBreakMinutes, total);
+            var left = Math.Min((double)rules.AutoBreakMinutes, total) - g.Sum(t => result[t.i]);
             foreach (var t in g.OrderByDescending(t => (t.x.Out - t.x.In).TotalMinutes))
             {
-                var take = Math.Min(left, (t.x.Out - t.x.In).TotalMinutes);
-                result[t.i] = (int)take;
-                left -= take;
                 if (left <= 0) break;
+                var take = Math.Min(left, (t.x.Out - t.x.In).TotalMinutes - result[t.i]);
+                if (take <= 0) continue;
+                result[t.i] += (int)take;
+                left -= take;
             }
         }
         return result;

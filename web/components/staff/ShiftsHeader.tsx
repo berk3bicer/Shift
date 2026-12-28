@@ -19,7 +19,7 @@ export default function ShiftsHeader({ view }: { view: (typeof VIEWS)[number]["h
           <ButtonLink href="/today/pool" variant="secondary" size="sm" aria-label="Vardiya havuzu">Havuz</ButtonLink>
         </div>
       </div>
-      <nav aria-label="Kimin vardiyaları" className="mt-3 grid grid-cols-2 gap-0.5 rounded-lg bg-ink/[0.05] p-0.5">
+      <nav aria-label="Kimin vardiyaları" className="mt-3 grid grid-cols-2 panel:max-w-xs gap-0.5 rounded-lg bg-ink/[0.05] p-0.5">
         {VIEWS.map((v) => (
           <Link
             key={v.href}

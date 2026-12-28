@@ -10,7 +10,7 @@ using ShiftEntity = Shift.Domain.Entities.Shift;
 
 namespace Shift.Tests;
 
-// Personel belge takibi: yalnız var/yok ve son tarih; kimin nesi eksik yalnız sahibe görünür.
+// Personel belge takibi: var/yok ve son tarih; dosyalar ve yetkiler DocumentFileTests'te.
 public class DocumentTests
 {
     private readonly Guid _t = Guid.NewGuid();
@@ -42,6 +42,7 @@ public class DocumentTests
     }
 
     private DocumentHandlers H(Guid? u = null) => new(_db, new FakeCurrentUserProvider { CurrentUserId = u ?? _owner });
+    private DocumentFileHandlers F(Guid u) => new(_db, new FakeCurrentUserProvider { CurrentUserId = u }, null!, new DocumentTrash());
     private Task<Guid> Type(string name, bool expiry = false, bool warn = false, Guid? position = null, Guid? id = null)
         => H().Handle(new SaveDocumentTypeCommand(id, name, position, expiry, warn), default);
     private Task Mark(Guid user, Guid type, DateOnly? until = null, bool received = true) => H().Handle(new MarkDocumentCommand(user, type, received, until), default);
@@ -89,7 +90,7 @@ public class DocumentTests
         await Type("Barista sertifikası", position: _bar);
         Assert.Single((await Person(_ayse)).Documents);
         Assert.Empty((await Person(_can)).Documents);
-        Assert.Single(await H(_ayse).Handle(new MyDocumentsQuery(), default));
+        Assert.Single(await F(_ayse).Handle(new MyDocumentsQuery(), default));
         await Assert.ThrowsAsync<InvalidOperationException>(() => Type(" barista sertifikası "));
     }
 
@@ -105,7 +106,7 @@ public class DocumentTests
     }
 
     [Fact]
-    public async Task Kimin_Nesi_Eksik_Yalniz_Sahibe_Acik()
+    public async Task Kimin_Nesi_Eksik_Izinsize_Kapali()
     {
         await SetupAsync();
         Task Allow(Guid u, object r) => new AccessPolicy(_db, new FakeCurrentUserProvider { CurrentUserId = u }).CheckAsync(r, default);

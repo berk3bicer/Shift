@@ -83,6 +83,8 @@ public class TimeClock : BaseEntity, ITenantEntity
     public Guid? CorrectedByUserId { get; set; }
     public DateTime? CorrectedAt { get; set; }
     public string? CorrectionNote { get; set; }
+
+    public ICollection<ClockBreak> Breaks { get; } = [];
 }
 
 // Giriş-çıkış yöntemi. İstemci yalnız QR, Manual ve Request diyebilir; Screen'i kodun kendisi söyler.

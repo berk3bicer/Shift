@@ -20,7 +20,7 @@ export const POST = ownPagesOnly(async (req) => {
     headers: { "Content-Type": "application/json", ...clientHeaders(req.headers) },
     body: JSON.stringify({
       businessName: body.businessName,
-      businessType: body.businessType ?? 0,
+      businessType: body.businessType ?? 10,
       fullName: body.fullName,
       email: body.email,
       password: body.password,

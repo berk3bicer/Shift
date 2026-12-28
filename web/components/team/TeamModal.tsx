@@ -146,7 +146,7 @@ export default function TeamModal({
                 onChange={(e) => setNewPositionName(e.target.value)}
                 maxLength={100}
                 autoFocus
-                placeholder="Örn: Vitrin Ustası"
+                placeholder="Örn: Vitrin sorumlusu"
                 className="mt-2"
               />
             )}

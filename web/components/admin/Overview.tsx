@@ -1,11 +1,14 @@
 "use client";
 
 import { useState } from "react";
-import { ArrowRight, CircleCheck, Hourglass, MessageSquare } from "lucide-react";
+import Link from "next/link";
+import { ArrowRight, CircleCheck, HandCoins, Hourglass, MessageSquare, Ticket } from "lucide-react";
 import { Avatar, Badge, Button, ButtonLink, Card, CardHeader, EmptyState, StatCard, StatGroup } from "@/components/ui";
 import { FEEDBACK_KIND, SETUP_STEPS, attentionText, needsAttention } from "@/lib/attention";
+import { cardCodeText } from "@/lib/card-code";
 import { cn } from "@/lib/cn";
 import { formatInstant, formatInstantDate } from "@/lib/date";
+import { teamText } from "@/lib/price-request";
 import { daysTone, endingSoon, runningTrials, type DaysTone } from "@/lib/trials";
 import { SubscriptionState as S } from "@/lib/types";
 import { useAdmin } from "./AdminShell";
@@ -51,6 +54,8 @@ export function Overview({ greeting, today }: { greeting: string; today: string 
           <SetupFunnel />
         </div>
         <div className="space-y-6">
+          <NewRequestsCard />
+          <NewCodesCard />
           <EndingCard />
           <LatestMessages />
         </div>
@@ -94,6 +99,86 @@ function AttentionCard() {
           </Button>
         </div>
       )}
+    </Card>
+  );
+}
+
+// Yalnız ulaşılmamış fiyat isteği varken çıkar.
+function NewRequestsCard() {
+  const { requests } = useAdmin();
+  const fresh = requests.filter((r) => !r.handledAt);
+  if (fresh.length === 0) return null;
+  return (
+    <Card className="overflow-hidden">
+      <CardHeader
+        divider
+        icon={<HandCoins />}
+        title="Fiyat isteyenler"
+        actions={
+          <ButtonLink href="/yonetim/istekler" variant="ghost" size="sm" rightIcon={<ArrowRight />}>
+            Tümü
+          </ButtonLink>
+        }
+      />
+      <ul className="divide-y divide-line">
+        {fresh.slice(0, 3).map((r) => (
+          <li key={r.id}>
+            <Link href="/yonetim/istekler" className="flex items-center gap-3 px-5 py-3 transition-colors hover:bg-subtle/50">
+              <span className="min-w-0 flex-1">
+                <span className="block truncate text-sm font-medium text-ink">{r.business}</span>
+                <span className="mt-0.5 block text-[13px] text-muted">{teamText(r)}</span>
+              </span>
+              <span className="shrink-0 text-xs text-muted">{formatInstant(r.createdAt)}</span>
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </Card>
+  );
+}
+
+// Yalnız görülmemiş kullanım varken çıkar.
+function NewCodesCard() {
+  const { codes, openTenant } = useAdmin();
+  const fresh = codes.filter((c) => c.usedAt && !c.seenAt).slice(0, 3);
+  if (fresh.length === 0) return null;
+  return (
+    <Card className="overflow-hidden">
+      <CardHeader
+        divider
+        icon={<Ticket />}
+        title="Kart kodu kullanıldı"
+        actions={
+          <ButtonLink href="/yonetim/kodlar" variant="ghost" size="sm" rightIcon={<ArrowRight />}>
+            Tümü
+          </ButtonLink>
+        }
+      />
+      <ul className="divide-y divide-line">
+        {fresh.map((c) => {
+          const row = (
+            <>
+              <span className="min-w-0 flex-1">
+                <span className="block truncate text-sm font-medium text-ink">{c.tenantName ?? "Silinmiş işletme"}</span>
+                <span className="mt-0.5 block text-[13px] tabular-nums text-muted">{cardCodeText(c.code)}</span>
+              </span>
+              <span className="shrink-0 text-xs text-muted">{formatInstant(c.usedAt!)}</span>
+            </>
+          );
+          const id = c.tenantId;
+          return (
+            <li key={c.id}>
+              {id ? (
+                <button type="button" onClick={() => openTenant(id)} className="flex w-full items-center gap-3 px-5 py-3 text-left transition-colors hover:bg-subtle/50">
+                  {row}
+                </button>
+              ) : (
+                <div className="flex items-center gap-3 px-5 py-3">{row}</div>
+              )}
+            </li>
+          );
+        })}
+      </ul>
     </Card>
   );
 }

@@ -131,6 +131,10 @@ public class SubscriptionTests
         Assert.DoesNotContain("yanıtlayabilirsin", notice.TextBody + notice.HtmlBody);
     }
 
+    [Fact]
+    public void Isletmenin_Abonelik_Sayfasinda_Tutar_Yok()
+        => Assert.DoesNotContain(typeof(SubscriptionDto).GetProperties().Concat(typeof(BranchPeopleDto).GetProperties()), p => p.PropertyType == typeof(decimal));
+
     private static async Task<(ShiftDbContext Db, FakeEmailSender Mail, User Owner)> RegisterAsync()
     {
         var db = NewDb();

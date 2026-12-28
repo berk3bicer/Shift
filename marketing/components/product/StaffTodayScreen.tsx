@@ -60,8 +60,8 @@ export function StaffShell({ tab, title, sub, actions, children }: { tab: string
 export default function StaffTodayScreen() {
   return (
     <StaffShell tab="Bugün" title="Günaydın, Elif" sub="11 Aralık Cuma">
-      <div style={toneStyle("Barista")} className="rounded-xl bg-tone p-3.5 text-white shadow-frame">
-        <p className="flex justify-between text-[11px] font-medium">Bugünkü vardiyan <span className="font-normal">Barista</span></p>
+      <div style={toneStyle("Satış")} className="rounded-xl bg-tone p-3.5 text-white shadow-frame">
+        <p className="flex justify-between text-[11px] font-medium">Bugünkü vardiyan <span className="font-normal">Satış</span></p>
         <p className="mt-1.5 text-[32px] font-semibold leading-none tracking-[-0.035em] tabular-nums">08:00–16:00</p>
         <span className="mt-3 block h-1 overflow-hidden rounded-full bg-white/25"><span className="block h-full w-[37.5%] rounded-full bg-white" /></span>
         <p className="mt-1.5 flex justify-between gap-2 whitespace-nowrap text-[10.5px] tracking-[-0.01em] tabular-nums">
@@ -72,7 +72,7 @@ export default function StaffTodayScreen() {
         </span>
       </div>
       <Card className="flex h-9 items-center gap-2 px-3 text-[11.5px]">
-        <span className="size-2 rounded-full bg-tone" style={toneStyle("Barista")} />
+        <span className="size-2 rounded-full bg-tone" style={toneStyle("Satış")} />
         <span className="text-muted">Sıradaki</span>
         <span className="flex-1 font-medium tabular-nums">Yarın, 08:00–16:00</span>
         <ChevronRight className="size-3.5 text-muted" />

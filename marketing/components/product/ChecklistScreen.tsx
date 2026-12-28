@@ -5,10 +5,10 @@ import { Card, PageHead, Pill, at } from "./parts";
 
 // web ChecklistsBoard minyatürü. Son iki madde sahne görününce işaretlenir.
 const ITEMS: { t: string; by: string; photo?: boolean }[] = [
-  { t: "Espresso makinesini ısıt, ilk shot'ı çek", by: "Deniz Koç, 07:06" },
-  { t: "Vitrin ve tezgahı sil", by: "Deniz Koç, 07:14", photo: true },
+  { t: "Cihazları aç, ekranları kontrol et", by: "Deniz Koç, 07:06" },
+  { t: "Vitrini ve rafları sil", by: "Deniz Koç, 07:14", photo: true },
   { t: "Kasayı aç, bozuk para sayımı", by: "Deniz Koç, 07:20" },
-  { t: "Süt ve tatlı stoklarını kontrol et", by: "Deniz Koç, 07:24" },
+  { t: "Raf ve depo stoğunu kontrol et", by: "Deniz Koç, 07:24" },
   { t: "Teras masalarını yerleştir", by: "Deniz Koç, 07:28", photo: true },
   { t: "Müziği ve ışıkları aç", by: "Deniz Koç, 07:30" },
 ];

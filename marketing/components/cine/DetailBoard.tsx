@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import Link from "next/link";
 import clsx from "clsx";
-import { ArrowUpRight, Check, Clock, Copy, Palmtree, Share2, X } from "lucide-react";
+import { ArrowRight, ArrowUpRight, Check, Clock, Copy, Palmtree, Share2, X } from "lucide-react";
 import { Container, SectionHeading } from "@/components/ui";
 import { INITIAL, clock } from "@/components/planner";
 import Hand from "@/components/product/Hand";
@@ -135,7 +135,7 @@ function SheetPiece() {
             {[0, 1, 2, 3, 4, 5, 6].map((day) => {
               const s = INITIAL.find((x) => x.who === n && x.day === day);
               return (
-                <span key={day} style={s && toneStyle(s.pos)} className={clsx("h-[29px] rounded px-1.5 py-[2.5px] tabular-nums", s ? "bg-tone" : "bg-[#f5f2ee]", s?.pos === "Komi" ? "text-[#1c1713]" : "text-white")}>
+                <span key={day} style={s && toneStyle(s.pos)} className={clsx("h-[29px] rounded px-1.5 py-[2.5px] tabular-nums", s ? "bg-tone" : "bg-[#f5f2ee]", s?.pos === "Depo" ? "text-[#1c1713]" : "text-white")}>
                   {s && <>{clock(s.from)}<br />{clock(s.to)}</>}
                 </span>
               );
@@ -227,7 +227,7 @@ function HygienePiece() {
   const big = "whitespace-nowrap font-display text-[clamp(4.5rem,8vw,6.5rem)] font-extrabold leading-none tracking-[-0.05em] tabular-nums [grid-area:1/1]";
   return (
     <span className="block">
-      <span className="text-base font-semibold">Süt dolabı</span>
+      <span className="text-base font-semibold">Soğuk dolap</span>
       <span className="mt-1 grid">
         <span className={clsx(big, "act act-out text-crema")} style={at(1500)}>9 °C</span>
         <span className={clsx(big, "act")} style={at(1700)}>4,2 °C</span>
@@ -261,18 +261,90 @@ function PulsePiece() {
   );
 }
 
+// web DecideAdvanceModal: tutar, not, taksit; onaylayınca her ay kendi payını alır.
+function AdvancePiece() {
+  return (
+    <span className="block">
+      <span className={clsx(paper, "block p-4")}>
+        <span className="flex items-baseline justify-between gap-3">
+          <span className="text-[15px] font-semibold">Mert Aydın</span>
+          <span className="text-[1.375rem] font-semibold tabular-nums">₺4.000</span>
+        </span>
+        <span className="mt-1 block w-fit rounded-lg rounded-tl-sm bg-[#f5f2ee] px-2.5 py-1 text-[13px]">Kira</span>
+        <span className="mt-3 grid grid-cols-2 gap-1.5 text-center text-[13px] font-medium">
+          <span className="rounded-lg border border-[#d6cec3] py-2">Tek seferde</span>
+          <span className="relative rounded-lg border border-[#d6cec3] py-2">
+            <span className="act act-pop absolute -inset-px flex items-center justify-center rounded-lg bg-crema-soft text-crema-ink ring-2 ring-crema" style={at(500)}>2 taksit</span>
+            2 taksit
+          </span>
+        </span>
+        <span className="relative mt-3 flex h-10 items-center justify-center rounded-lg bg-[#2e1e16] text-[13px] font-medium text-[#fbf4ea]">
+          Onayla<Hand at={700} />
+        </span>
+      </span>
+      <span className="mt-3 block space-y-2 text-[15px] font-semibold">
+        {["Aralık", "Ocak"].map((m, i) => (
+          <span key={m} className="act flex justify-between rounded-2xl bg-white px-4 py-3 text-[#1c1713]" style={at(2000 + i * 350)}>
+            {m} <span className="tabular-nums">−₺2.000</span>
+          </span>
+        ))}
+      </span>
+    </span>
+  );
+}
+
+// web ApproveLeaveModal: düşecek gün, kalan gün, aynı tarihlerde izinli olan.
+function LeavePiece() {
+  return (
+    <span className={clsx(paper, "@container block p-4 sm:p-5")}>
+      <span className="block text-[15px] font-semibold">Ece Demirtaş</span>
+      <span className="block text-[13px] text-muted">Yıllık izin, 14–20 Aralık</span>
+      <span className="mt-3 grid grid-cols-7 gap-1 text-center text-[13px] font-medium">
+        {["Pzt", "Sal", "Çar", "Per", "Cum", "Cmt", "Paz"].map((d, i) => (
+          <span key={d} className="block">
+            <span className="block text-muted">{d}</span>
+            <span className={clsx("relative mt-1 flex h-9 items-center justify-center rounded-lg tabular-nums", i === 6 ? "border border-dashed border-[#d6cec3] text-muted" : "bg-[#f5f2ee]")}>
+              {i < 6 && <span className="act act-pop absolute inset-0 rounded-lg bg-crema" style={at(300 + i * 130)} />}
+              <span className="relative">{14 + i}</span>
+            </span>
+          </span>
+        ))}
+      </span>
+      <span className="mt-1 block text-right text-[13px] text-muted">Pazar sayılmaz</span>
+      <span className="mt-3 flex flex-wrap items-baseline gap-x-3 gap-y-1 border-t border-line pt-3">
+        <span className="text-[13px] text-muted">Kalan izin</span>
+        <span className="text-[1.375rem] font-semibold tabular-nums">14 gün<ArrowRight className="mx-1.5 inline size-5 text-muted" /><span className="act act-pop inline-block" style={at(1300)}>8 gün</span></span>
+        <span className="text-[13px] text-muted">6 gün düşer</span>
+      </span>
+      <span className="mt-2 flex items-center gap-2 rounded-lg bg-crema-soft px-3 py-2 text-[13px] font-medium text-crema-ink">
+        <Palmtree className="size-4 shrink-0" /> Aynı günlerde: Hakan Yıldız, 18 Ara
+      </span>
+      <span className="mt-3 grid">
+        <span className="act act-out relative flex h-10 items-center justify-center rounded-lg bg-ok text-[13px] font-medium text-white [grid-area:1/1]" style={at(2900)}>
+          Onayla<Hand at={1800} />
+        </span>
+        <span className="act flex h-10 items-center justify-center gap-1.5 rounded-lg bg-ok-soft text-[13px] font-medium text-[#2e6a3f] [grid-area:1/1]" style={at(3000)}>
+          <Check className="size-3.5" strokeWidth={3} /> Onaylandı
+        </span>
+      </span>
+    </span>
+  );
+}
+
 export default function DetailBoard() {
   return (
     <section id="kucuk-isler" className="overflow-x-clip pb-14 pt-8 sm:pb-28 sm:pt-10">
       <Container>
         <SectionHeading title="Aklında tuttuğun işler de burada" lead="Dolap kaç derece, kimin belgesi eksik, yeni gelen neyi öğrendi: hepsinin kendi ekranı var. Görüntülerdeki veriler örnek." />
-        <Strip count={9} label="Küçük işler" className="strip relative -mx-5 mt-8 flex snap-x snap-mandatory scroll-px-5 gap-3 overflow-x-auto px-5 pb-3 sm:-mx-8 sm:scroll-px-8 sm:px-8 lg:mx-0 lg:mt-12 lg:grid lg:grid-cols-6 lg:gap-4 lg:overflow-visible lg:p-0">
-          <Tile wide href="/moduller/giris-cikis" tone="bg-crema text-espresso" title="Şube cihazından QR ile giriş" text="Elindeki bilgisayar ya da tablet yeter, özel donanım gerekmez. Kod 20 saniyede bir yenilenir."><BranchPiece /></Tile>
+        <Strip count={11} label="Küçük işler" className="strip relative -mx-5 mt-8 flex snap-x snap-mandatory scroll-px-5 gap-3 overflow-x-auto px-5 pb-3 sm:-mx-8 sm:scroll-px-8 sm:px-8 lg:mx-0 lg:mt-12 lg:grid lg:grid-cols-6 lg:gap-4 lg:overflow-visible lg:p-0">
+          <Tile wide href="/moduller/giris-cikis" tone="bg-crema text-espresso" title="Şube cihazından QR ile giriş" text="Elindeki bilgisayar ya da tablet yeter, özel donanım gerekmez. Kod 10 saniyede bir yenilenir."><BranchPiece /></Tile>
           <Tile href="/moduller/giris-cikis" tone="stage bg-night text-milk" title="Kod okunmazsa iş durmaz" text="Girişi o anki saatle yazılır, sana onaya düşer."><ClockPiece /></Tile>
           <Tile href="/moduller/egitim-beceri" tone="bg-foam-2 text-espresso" title="Kim neyi yapabiliyor?" text="Yeni gelen karttan öğrenir, gösterince onaylanır."><SkillPiece /></Tile>
           <Tile wide href="/moduller/raporlar" tone="stage bg-terra text-milk" title="Ayın saatleri kendiliğinden toplanır" text="Kim kaç saat çalıştı, fazla mesai kimde birikti: giriş kayıtlarından gelir, tablo tutmazsın."><HoursPiece /></Tile>
           <Tile wide href="/moduller/vardiya" tone="stage bg-night text-milk" title="Her hafta sıfırdan başlama" text="Bu haftayı sonrakine aktar. İzinde olanın vardiyası açık kalır, yalnız orayı doldurursun."><CopyPiece /></Tile>
           <Tile href="/moduller/vardiya" tone="bg-crema text-espresso" title="Haftayı as ya da gruba at" text="Tek düğmeyle yazdır, görsel olarak paylaş."><SheetPiece /></Tile>
+          <Tile href="/moduller/ay-sonu" tone="bg-foam-2 text-espresso" title="Avans isteği telefondan gelsin" text="Taksite böl, her parça kendi ayından düşsün."><AdvancePiece /></Tile>
+          <Tile wide href="/moduller/izin" tone="stage bg-terra text-milk" title="Kaç günü kaldı, sormadan gör" text="Kaç gün düşecek, geriye ne kalacak, o hafta başka kim yok: karar verirken hepsi önünde."><LeavePiece /></Tile>
           <Tile href="/moduller/nabiz-takdir" tone="bg-crema text-espresso" title="Zor günü duy, teşekkür et" text="Çıkışta tek soru, sana kısa bir cevap."><PulsePiece /></Tile>
           <Tile href="/moduller/belge-takibi" tone="bg-foam-2 text-espresso" title="Eksik belge gözünden kaçmaz" text="Süresi dolmadan bir ay önce haberin olur."><DocumentPiece /></Tile>
           <Tile href="/moduller/hijyen" tone="stage bg-night text-milk" title="Dolap ısınırsa haberin olur" text="Ne ölçüldü, ne yapıldı, kayıtta kalır."><HygienePiece /></Tile>

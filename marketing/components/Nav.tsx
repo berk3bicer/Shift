@@ -19,7 +19,7 @@ import Wordmark from "@/components/Wordmark";
 // Konum `fixed`: sayfa açılışları nav yüksekliği (4.5rem) kadar üst boşluk taşır.
 
 const RESOURCES = [
-  { href: "/kaynaklar/kafe-rehberi", title: "Kafe operasyon rehberi", desc: "Verilerle ekip yönetimi, kaynaklı sektör verileri" },
+  { href: "/kaynaklar/ekip-rehberi", title: "Ekip yönetimi rehberi", desc: "Verilerle ekip yönetimi, kaynaklı sektör verileri" },
 ];
 
 type PanelKey = "moduller" | "kaynaklar";
@@ -160,7 +160,7 @@ export default function Nav() {
               </Link>
             </Dropdown>
             <TopLink href="/neden-shift" label="Neden Shiftle" active={pathname === "/neden-shift"} />
-            <TopLink href="/fiyatlar" label="Fiyatlar" active={pathname === "/fiyatlar"} />
+            <TopLink href="/fiyatlar" label="Fiyat iste" active={pathname === "/fiyatlar"} />
             <Dropdown
               id="kaynaklar"
               label="Kaynaklar"
@@ -218,8 +218,8 @@ export default function Nav() {
               {[
                 { href: "/moduller", label: "Modüller" },
                 { href: "/neden-shift", label: "Neden Shiftle" },
-                { href: "/fiyatlar", label: "Fiyatlar" },
-                { href: "/kaynaklar/kafe-rehberi", label: "Kafe rehberi" },
+                { href: "/fiyatlar", label: "Fiyat iste" },
+                { href: "/kaynaklar/ekip-rehberi", label: "Ekip rehberi" },
               ].map((l, i) => (
                 <li key={l.href} className="anim-item border-b border-espresso-line" style={{ "--i": i } as CSSProperties}>
                   <Link

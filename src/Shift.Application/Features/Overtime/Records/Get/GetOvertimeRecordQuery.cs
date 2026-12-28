@@ -23,7 +23,11 @@ public record OvertimeRecordDetail(
     bool IsLocked,
     DateTime? LockedAt,
     Guid? LockedByUserId,
-    IReadOnlyList<OvertimeRecordWeekItem> Weeks
+    IReadOnlyList<OvertimeRecordWeekItem> Weeks,
+    decimal Bonus,
+    decimal Advance,
+    decimal Deduction,
+    decimal? Payable
 );
 
 // Detaydaki bir haftanın kırılımı (jsonb snapshot'ın dışa açılmış hali).

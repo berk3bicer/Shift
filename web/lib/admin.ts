@@ -16,6 +16,9 @@ export const getTenantHistory = async (id: string) => (await (await call(`tenant
 export const addNote = (id: string, text: string, callBackOn: string | null) => call(`tenants/${id}/notes`, { text, callBackOn });
 export const setPhone = (id: string, phone: string) => call(`tenants/${id}/phone`, { phone });
 export const markHandled = (messageId: string) => call(`messages/${messageId}/handled`, {});
+export const markCodesSeen = (ids: string[]) => call("card-codes/seen", { ids });
+export const setPriceRequestHandled = (id: string, handled: boolean) => call(`price-requests/${id}/handled`, { handled });
+export const deletePriceRequest = (id: string) => call(`price-requests/${id}/delete`, {});
 export const addDays = (id: string, days: number, note: string) => call(`tenants/${id}/days`, { days, note });
 export const markPaid = (id: string, months: number, amount: number, note: string) =>
   call(`tenants/${id}/payment`, { months, amount, note });

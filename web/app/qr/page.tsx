@@ -1,4 +1,5 @@
 import QrScan from "@/components/staff/QrScan";
+import { getClockRule } from "@/lib/api-server";
 
 export const metadata = { title: "Giriş-çıkış | Shiftle" };
 
@@ -8,6 +9,6 @@ export default async function QrPage({
 }: {
   searchParams: Promise<{ b?: string; t?: string }>;
 }) {
-  const { b, t } = await searchParams;
-  return <QrScan branchId={b ?? null} token={t ?? null} />;
+  const [{ b, t }, rule] = await Promise.all([searchParams, getClockRule()]);
+  return <QrScan branchId={b ?? null} token={t ?? null} breakTypes={rule.breakTypes} />;
 }

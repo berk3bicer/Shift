@@ -1,0 +1,76 @@
+// Cetvel, izin bakiyesi ve kapanış adımlarının metinleri.
+import { formatDayShort } from "./date";
+import { formatNumber } from "./format";
+import { TimesheetFlag, TimesheetState, type TimesheetApprovalDto, type TimesheetCellDto, type TimeOffPreviewDto } from "./types";
+import { LEAVE_LETTER, TIMESHEET_STATE } from "./status";
+
+/** "12 Mart'ta" · "1 Aralık'ta" · "3 Eylül'de" */
+const LOCATIVE = ["ta", "ta", "ta", "da", "ta", "da", "da", "ta", "de", "de", "da", "ta"];
+export function onDay(iso: string): string {
+  const [y, m, d] = iso.slice(0, 10).split("-").map(Number);
+  const month = new Intl.DateTimeFormat("tr-TR", { timeZone: "UTC", month: "long" }).format(new Date(Date.UTC(y, m - 1, d)));
+  return `${d} ${month}'${LOCATIVE[m - 1]}`;
+}
+
+/** İşe giriş tarihinden bugüne: "2 yıl 4 aydır burada". */
+export function serviceText(start: string, today: string): string {
+  if (start > today) return `${onDay(start)} başlıyor`;
+  const [sy, sm, sd] = start.split("-").map(Number);
+  const [ty, tm, td] = today.split("-").map(Number);
+  const months = (ty - sy) * 12 + (tm - sm) - (td < sd ? 1 : 0);
+  if (months < 1) return "Bu ay başladı";
+  const years = Math.floor(months / 12);
+  const rest = months % 12;
+  if (years === 0) return `${rest} aydır burada`;
+  return rest === 0 ? `${years} yıldır burada` : `${years} yıl ${rest} aydır burada`;
+}
+
+export const daysText = (days: number) => `${formatNumber(days).replace("-", "−")} gün`;
+
+const firstName = (full: string) => full.trim().split(/\s+/)[0];
+const list = (names: string[]) => (names.length < 3 ? names.join(" ve ") : `${names.slice(0, -1).join(", ")} ve ${names.at(-1)}`);
+
+/** Bekleyen yıllık izin talebinin altında: kaç gün düşer, ne kalır, o günlerde kim yok. short: hak yetmiyor. */
+export function leaveDecision(p: TimeOffPreviewDto): { text: string; short: boolean } {
+  const after = p.remainingAfter;
+  const short = after !== null && after < 0;
+  const parts = [
+    after === null
+      ? `${daysText(p.days)} düşer.`
+      : short
+        ? `${daysText(p.days)} düşer, ${formatNumber(-after)} günü eksik kalır.`
+        : after === 0
+        ? `${daysText(p.days)} düşer, kalan izni biter.`
+        : `${daysText(p.days)} düşer, ${formatNumber(after)} günü kalır.`,
+  ];
+  const others = [...new Set((p.sameDays ?? []).map((s) => firstName(s.fullName)))];
+  const shifts = p.shiftCount ? `${p.shiftCount} vardiyası yayında` : "";
+  if (others.length > 0) parts.push(`Aynı günlerde ${list(others)} izinli${shifts ? `, ${shifts}` : ""}.`);
+  else if (shifts) parts.push(`Aynı günlerde ${shifts}.`);
+  return { text: parts.join(" "), short };
+}
+
+// 8.5 → "8,50". Toplam sütunuyla aynı birim: göz satırı toplayabilsin.
+const cellHours = new Intl.NumberFormat("tr-TR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+export type CellMark = { text: string; kind: "empty" | "hours" | "leave" | "absent" | "missing" | "pending" };
+
+/** Cetvel hücresinde yazan. Boş gün boş kalır. */
+export function cellMark(c: TimesheetCellDto): CellMark {
+  if (c.flag === TimesheetFlag.MissingOut) return { text: "?", kind: "missing" };
+  if (c.flag === TimesheetFlag.Pending) return { text: c.minutes > 0 ? cellHours.format(c.hours) : "?", kind: "pending" };
+  if (c.minutes > 0) return { text: cellHours.format(c.hours), kind: "hours" };
+  if (c.leave !== null) return { text: LEAVE_LETTER[c.leave] ?? "", kind: "leave" };
+  if (c.flag === TimesheetFlag.Absent) return { text: "D", kind: "absent" };
+  return { text: "", kind: "empty" };
+}
+
+/** "Onayladı · 2 Ara" */
+export function approvalText(a: TimesheetApprovalDto): string {
+  const label = TIMESHEET_STATE[a.state]?.label ?? "";
+  return a.state === TimesheetState.Approved && a.respondedAt ? `${label} · ${formatDayShort(istanbulDay(a.respondedAt))}` : label;
+}
+
+// respondedAt gerçek bir andır: günü İstanbul'a göre alınır.
+const istanbulDay = (iso: string) =>
+  new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Istanbul", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date(iso));

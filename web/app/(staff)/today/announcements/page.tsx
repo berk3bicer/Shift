@@ -10,7 +10,7 @@ export default async function StaffAnnouncementsPage() {
   const announcements = await getMyAnnouncements();
 
   return (
-    <div>
+    <div className="panel:max-w-3xl">
       <PageHeader title="Duyurular" description="Yöneticilerinin sana ve ekibine yazdıkları." />
       {announcements.length === 0 ? (
         <EmptyState
@@ -27,6 +27,7 @@ export default async function StaffAnnouncementsPage() {
                 <h2 className="text-[15px] font-semibold text-ink">{a.title}</h2>
                 <p className="mt-0.5 text-xs text-muted">
                   {a.createdByUserName ?? "Yönetim"}, <span className="tabular-nums">{formatInstant(a.createdAt)}</span>
+                  {a.updatedAt && ", düzenlendi"}
                 </p>
                 <p className="mt-3 whitespace-pre-wrap text-sm text-ink-soft">{a.body}</p>
               </Card>

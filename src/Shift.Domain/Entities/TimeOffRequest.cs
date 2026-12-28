@@ -24,6 +24,9 @@ public class TimeOffRequest : BaseEntity, ITenantEntity
     // Personelin gerekçesi (opsiyonel). "Aile ziyareti" vb.
     public string? Reason { get; set; }
 
+    // Yıllık izinde bakiyeden düşülen gün; onaylanınca yazılır (eski kayıtta boş: hesaplanır).
+    public decimal? DeductedDays { get; set; }
+
     // ── ONAY DURUMU (state machine) ──
     // Talep her zaman Pending doğar. Yönetici Approved/Rejected yapar.
     // Kişi bekleyen talebini geri çekebilir, yönetici onayladığı izni iptal edebilir (Cancelled).

@@ -19,19 +19,19 @@ import {
 import Fit from "./Fit";
 import { StripNav, useStrip } from "./Strip";
 
-// "Bir kafe günü": sahne sabit kalır, kaydırdıkça saat ilerler, zemin ışığı ve panel değişir.
+// "Bir iş günü": sahne sabit kalır, kaydırdıkça saat ilerler, zemin ışığı ve panel değişir.
 // Dar ekranda ve reduced-motion'da aynı adımlar tek sahnede yana kayar.
 type Step = { time: string; title: string; text: string; active: NavLabel; screen: ReactNode; sky: string; width?: number };
 
 const STEPS: Step[] = [
-  { time: "07:30", title: "Açılış listesi tamam", text: "Espresso makinesi, vitrin, kasa: her madde işaretlendi, yönetici sabah gelmeden görür.", active: "Kontrol Listeleri", screen: <ChecklistScreen />, sky: "#4a2a17" },
+  { time: "07:30", title: "Açılış listesi tamam", text: "Cihazlar, vitrin, kasa: her madde işaretlendi, yönetici sabah gelmeden görür.", active: "Kontrol Listeleri", screen: <ChecklistScreen />, sky: "#4a2a17" },
   { time: "08:00", title: "Elif giriş yaptı", text: "Şube cihazındaki kodu telefonuyla okuttu, saat kaydedildi. Puantajı elle yazan yok.", active: "Puantaj", screen: <TimeclockScreen />, sky: "#6b4213" },
   { time: "11:00", title: "Görev tamamlandı", text: "Kanıt fotoğrafı yüklendi; kim, ne zaman yaptı kayıtlı.", active: "Görevler", screen: <TasksScreen />, sky: "#5c3a1e" },
   { time: "12:30", title: "Kim çalışıyor, tek bakışta", text: "Ana sayfada günün saat çizgisi: kim çıktı, kim vardiyada, sırada kim var, ne seni bekliyor.", active: "Ana Sayfa", screen: <TodayScreen />, sky: "#5b4a14" },
   { time: "15:30", title: "Vardiya devri notu", text: "Akşam ekibi, sabah ekibinin bıraktığı notla başlıyor.", active: "Vardiya Defteri", screen: <NotesScreen />, sky: "#4f2416" },
   { time: "16:00", title: "Vardiya havuzu", text: "Mert cumartesi vardiyasını bıraktı, Selin aldı. Grupta “kim bakar?” yazışması yok.", active: "Çizelge", screen: <PoolScreen />, sky: "#3a1f2b" },
   { time: "23:15", title: "Vardiyan nasıl geçti?", text: "Çıkıştan sonra telefonda tek soru. Zor geçen günün yanında planı görür, emeği geçene teşekkür edersin.", active: "Nabız ve Takdir", screen: <PulseScreen />, sky: "#2a1d33" },
-  { time: "Ay sonu", title: "Bordro hazır", text: "Fazla mesai, gece çalışması ve toplamlar otomatik hesaplandı; hesap makinesi yok.", active: "Bordro", screen: <PayrollScreen />, sky: "#1f1a2e" },
+  { time: "Ay sonu", title: "Ay kapandı", text: "Eksik kayıt kalmadı, ekip saatini onayladı, avans düştü. Ayı kapatmak tek düğme.", active: "Bordro", screen: <PayrollScreen />, sky: "#1f1a2e" },
 ];
 
 export default function DayStory() {
@@ -74,7 +74,7 @@ export default function DayStory() {
     <section id="gun" aria-labelledby="gun-baslik" className="scroll-mt-16">
       <Container className="pb-8 pt-14 sm:pb-10 sm:pt-24">
         <div id="gun-baslik">
-          <SectionHeading title="Bir kafe günü, baştan sona" lead="Kaydır, saat ilerlesin: Shiftle'nin günün neresinde devreye girdiğini izle." />
+          <SectionHeading title="Bir iş günü, baştan sona" lead="Kaydır, saat ilerlesin: Shiftle'nin günün neresinde devreye girdiğini izle." />
         </div>
       </Container>
 

@@ -1,3 +1,4 @@
+using System.Linq.Expressions;
 using Microsoft.EntityFrameworkCore;
 using Shift.Application.Common.Interfaces;
 using Shift.Application.Common.Services;
@@ -15,19 +16,46 @@ public static class ClockRequests
     public static async Task<bool> NeedsApprovalAsync(IShiftDbContext db, Guid userId, CancellationToken ct)
         => !await db.UserRoles.AnyAsync(r => r.UserId == userId && r.Role.Type == RoleType.Owner, ct);
 
-    public static void AddNote(TimeClock record, string? note)
+    // Mola isteği beklesin mi: karar verecek kimsesi olmayan müdürün molası beklemeden başlar.
+    public static async Task<bool> BreakWaitsAsync(IShiftDbContext db, Guid userId, IReadOnlyCollection<Guid> branchIds, CancellationToken ct)
+        => await NeedsApprovalAsync(db, userId, ct) && !await Notifier.SelfRunAsync(db, branchIds, userId, ct);
+
+    public static void AddNote(TimeClock record, string? note) => record.RequestNote = Join(record.RequestNote, note);
+
+    public static string? Join(string? first, string? note)
     {
         note = note?.Trim();
-        if (string.IsNullOrEmpty(note)) return;
-        record.RequestNote = record.RequestNote is { } first ? $"{first} / {note}" : note;
+        if (string.IsNullOrEmpty(note)) return first;
+        return first is null ? note : $"{first} / {note}";
     }
 
-    // Karar verebilecek kişilere: yöneticinin isteği sahibe gider.
-    public static async Task NotifyAsync(IShiftDbContext db, TimeClock record, string what, string? note, CancellationToken ct)
+    // Kod okutulmadan yapılan işlem onaya düşer: "Kodu okutamıyorum" ve "Düğmeler" modundaki düğme.
+    public static bool IsCodeless(ClockMethod method) => method is ClockMethod.Request or ClockMethod.Manual;
+
+    // Karar verebilecek kişilere (Notifier'daki alıcı kuralı).
+    public static Task NotifyAsync(IShiftDbContext db, TimeClock record, ClockMethod method, string what, string? note, CancellationToken ct)
+        => ApproversAsync(db, record, NotificationType.ClockRequested,
+            $"{(method == ClockMethod.Manual ? "düğmeyle" : "kod okutmadan")} {what} Onayını bekliyor.", note, ct);
+
+    // "{Ad} {text} Not: …" — kaydın sahibinin üstüne.
+    public static async Task ApproversAsync(IShiftDbContext db, TimeClock record, NotificationType type, string text, string? note, CancellationToken ct)
     {
         var name = await db.Users.Where(u => u.Id == record.UserId).Select(u => u.FullName).FirstOrDefaultAsync(ct);
         note = note?.Trim();
-        await Notifier.AddToApproversAsync(db, record.BranchId, [record.UserId], Permission.ClockFix, NotificationType.ClockRequested,
-            $"{name} kod okutmadan {what} Onayını bekliyor." + (string.IsNullOrEmpty(note) ? "" : $" Not: {note}"), record.Id, ct);
+        await Notifier.AddToApproversAsync(db, record.BranchId, [record.UserId], Permission.ClockFix, type,
+            $"{name} {text}" + (string.IsNullOrEmpty(note) ? "" : $" Not: {note}"), record.Id, ct);
     }
+}
+
+// "Karar bekliyor"un tek tanımı: dönem kapanışı, ay hazırlığı, cetvel ve puantaj listesi buradan okur.
+public static class ClockPending
+{
+    // Dönem kapanışını engelleyenler.
+    public static readonly Expression<Func<TimeClock, bool>> Undecided = t => t.CheckInPending || t.CheckOutPending
+        || (t.LateLeaveFrom != null && t.LateLeaveApproved == null)
+        || t.Breaks.Any(b => b.EndPending);
+
+    // Puantaj'da bekleyenler: yukarıdakiler ve yanıtsız mola istekleri (dönemi engellemez).
+    public static IQueryable<Guid> Listed(IShiftDbContext db) => db.TimeClocks.Where(Undecided).Select(t => t.Id)
+        .Union(db.ClockBreaks.Where(b => b.StartTime == null && b.RejectedAt == null).Select(b => b.TimeClockId));
 }

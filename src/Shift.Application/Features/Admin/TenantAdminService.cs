@@ -23,6 +23,13 @@ public record AdminNoteDto(Guid Id, string Text, string By, DateTime CreatedAt);
 public record AdminMessageDto(
     Guid Id, Guid TenantId, string TenantName, string From, FeedbackKind Kind, string Text, DateTime CreatedAt, DateTime? HandledAt);
 
+// TenantId ve TenantName: kod kullanılmadıysa ya da işletme silindiyse boş.
+public record AdminCardCodeDto(Guid Id, string Code, int Days, DateTime? UsedAt, Guid? TenantId, string? TenantName, DateTime? SeenAt);
+
+public record AdminPriceRequestDto(
+    Guid Id, string Name, string Business, string Email, string? Phone, int People, int Branches,
+    BusinessType Type, PriceNeed Needs, string? Message, DateTime CreatedAt, DateTime? HandledAt);
+
 public record AdminHistoryDto(List<AdminEventDto> Events, List<AdminNoteDto> Notes, List<AdminMessageDto> Messages);
 
 public record AdminEventDto(
@@ -105,15 +112,7 @@ public class TenantAdminService
         if (days is 0 or < -366 or > 366)
             throw new InvalidOperationException("Gün sayısı -366 ile 366 arasında olmalı, 0 olamaz.");
         var t = await FindAsync(tenantId, ct);
-        var end = SubscriptionRules.End(t);
-        var now = DateTime.UtcNow;
-        var next = (days > 0 && end < now ? now : end).AddDays(days);
-        if (t.PaidUntil is null) t.TrialEndsAt = next;
-        else
-        {
-            t.PaidUntil = next;
-            if (t.TrialEndsAt > next) t.TrialEndsAt = next; // eksi düzeltmede deneme tarihi önde kalmasın
-        }
+        SubscriptionRules.AddDays(t, days, DateTime.UtcNow);
         await LogAsync(t, new() { Type = SubscriptionEventType.TimeAdded, Days = days, Note = note, By = by }, ct);
     }
 
@@ -154,6 +153,54 @@ public class TenantAdminService
         var f = await _db.Feedbacks.IgnoreQueryFilters().FirstOrDefaultAsync(x => x.Id == id, ct)
             ?? throw new KeyNotFoundException("Mesaj bulunamadı.");
         f.HandledAt ??= DateTime.UtcNow;
+        await _db.SaveChangesAsync(ct);
+    }
+
+    // Siteden gelen fiyat istekleri: önce ulaşılmayanlar, her grupta yeni üstte.
+    public Task<List<AdminPriceRequestDto>> PriceRequestsAsync(CancellationToken ct)
+        => _db.PriceRequests.AsNoTracking().OrderBy(r => r.HandledAt != null).ThenByDescending(r => r.CreatedAt)
+            .Select(r => new AdminPriceRequestDto(r.Id, r.Name, r.Business, r.Email, r.Phone, r.People, r.Branches,
+                r.Type, r.Needs, r.Message, r.CreatedAt, r.HandledAt)).ToListAsync(ct);
+
+    public async Task SetPriceRequestHandledAsync(Guid id, bool handled, CancellationToken ct)
+    {
+        var r = await FindPriceRequestAsync(id, ct);
+        r.HandledAt = handled ? r.HandledAt ?? DateTime.UtcNow : null;
+        await _db.SaveChangesAsync(ct);
+    }
+
+    public async Task DeletePriceRequestAsync(Guid id, CancellationToken ct)
+    {
+        _db.PriceRequests.Remove(await FindPriceRequestAsync(id, ct));
+        await _db.SaveChangesAsync(ct);
+    }
+
+    private async Task<PriceRequest> FindPriceRequestAsync(Guid id, CancellationToken ct)
+        => await _db.PriceRequests.FirstOrDefaultAsync(r => r.Id == id, ct) ?? throw new KeyNotFoundException("İstek bulunamadı.");
+
+    // Önce kullanılanlar (yeni üstte), sonra duranlar.
+    public async Task<List<AdminCardCodeDto>> CardCodesAsync(CancellationToken ct)
+    {
+        var codes = await _db.CardCodes.AsNoTracking().ToListAsync(ct);
+        var names = await _db.Tenants.AsNoTracking()
+            .Where(t => _db.CardCodes.Any(c => c.UsedByTenantId == t.Id))
+            .ToDictionaryAsync(t => t.Id, t => t.Name, ct);
+        return codes.OrderByDescending(c => c.UsedAt).ThenBy(c => c.Code, StringComparer.Ordinal)
+            .Select(c =>
+            {
+                var name = c.UsedByTenantId is { } id ? names.GetValueOrDefault(id) : null;
+                return new AdminCardCodeDto(c.Id, c.Code, c.Days, c.UsedAt, name is null ? null : c.UsedByTenantId, name, c.SeenAt);
+            }).ToList();
+    }
+
+    // Yalnız ekranda görülen kimlikler işaretlenir: arada gelen yeni kullanım "Yeni" kalır.
+    public async Task MarkCardCodesSeenAsync(IReadOnlyCollection<Guid>? ids, CancellationToken ct)
+    {
+        if (ids is null || ids.Count == 0) return;
+        if (ids.Count > 500) throw new InvalidOperationException("Tek seferde en çok 500 kod işaretlenir.");
+        var codes = await _db.CardCodes.Where(c => ids.Contains(c.Id) && c.UsedAt != null && c.SeenAt == null).ToListAsync(ct);
+        var now = DateTime.UtcNow;
+        foreach (var code in codes) code.SeenAt = now;
         await _db.SaveChangesAsync(ct);
     }
 

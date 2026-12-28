@@ -32,7 +32,7 @@ export default function CineHero() {
           <div className="grid items-end gap-10 xl:grid-cols-[minmax(0,1fr)_17rem]">
             <div>
               <h1 className="max-w-[17ch] break-words font-display text-mega text-milk">
-                <Words text="Kafeni WhatsApp grubundan değil, tek bir panelden yönet." accent="tek bir panelden" />
+                <Words text="Ekibini WhatsApp grubundan değil, tek bir panelden yönet." accent="tek bir panelden" />
               </h1>
               <p className="anim-enter mt-5 max-w-[56ch] max-sm:[animation-delay:220ms]! text-lead text-foam-ink sm:mt-7 short:mt-4" style={{ animationDelay: "620ms" }}>
                 Vardiya planı, açılış listeleri, giriş-çıkış ve ay sonu mesai hesabı aynı yerde. Ekibin telefonundan
@@ -45,7 +45,7 @@ export default function CineHero() {
                 </ButtonLink>
                 {/* Telefonda çerçevesiz: tek ana düğme kalır, panel ilk ekrana sığar. */}
                 <ButtonLink href="#gun" variant="on-dark-secondary" size="lg" className="max-sm:h-11! max-sm:shadow-none!">
-                  Bir kafe gününü izle
+                  Bir iş gününü izle
                 </ButtonLink>
               </div>
               <p className="anim-enter mt-1 text-sm max-sm:[animation-delay:360ms]! text-foam-ink max-sm:text-center sm:mt-4" style={{ animationDelay: "800ms" }}>

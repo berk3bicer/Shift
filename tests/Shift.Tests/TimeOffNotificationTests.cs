@@ -68,14 +68,14 @@ public class TimeOffNotificationTests
         return req.Id;
     }
 
-    // ── CREATE 1) Talep → şube Manager'ı + Owner bildirilir; talep eden hariç ──
+    // ── CREATE 1) Talep → şube Manager'ı bildirilir; müdür varken Owner almaz ──
     [Fact]
-    public async Task Create_Sube_Manageri_Ve_Owner_Bildirilir_Talep_Eden_Haric()
+    public async Task Create_Sube_Manageri_Bildirilir_Owner_Almaz_Talep_Eden_Haric()
     {
         await SetupAsync();
         var staff = await AddUserAsync(_staffRoleId, _branchA);
         var managerA = await AddUserAsync(_managerRoleId, _branchA);   // hedef
-        var owner = await AddUserAsync(_ownerRoleId, null);            // hedef (şube bağımsız)
+        var owner = await AddUserAsync(_ownerRoleId, null);            // müdür var: hedef değil
         await AddUserAsync(_managerRoleId, _branchB);                  // BAŞKA şube — hedef değil
 
         var handler = new CreateTimeOffHandler(_db, new FakeCurrentUserProvider { CurrentUserId = staff });
@@ -85,9 +85,9 @@ public class TimeOffNotificationTests
 
         var notifs = await _db.Notifications
             .Where(n => n.Type == NotificationType.TimeOffRequested).ToListAsync();
-        Assert.Equal(2, notifs.Count);                                            // managerA + owner
+        Assert.Single(notifs);
         Assert.Equal(1, notifs.Count(n => n.UserId == managerA));
-        Assert.Equal(1, notifs.Count(n => n.UserId == owner));
+        Assert.Equal(0, notifs.Count(n => n.UserId == owner));
         Assert.Equal(0, notifs.Count(n => n.UserId == staff));                    // talep edene YOK
         Assert.All(notifs, n => Assert.Equal(result.TimeOffRequestId, n.RelatedEntityId));
         Assert.All(notifs, n => Assert.EndsWith(", 1–3 Ağustos için izin istiyor.", n.Message));

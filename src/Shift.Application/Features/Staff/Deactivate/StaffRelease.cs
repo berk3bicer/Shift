@@ -55,6 +55,12 @@ internal static class StaffRelease
             r.UpdatedAt = DateTime.UtcNow;
         }
 
+        foreach (var p in await db.PayItems.Where(p => p.UserId == user.Id && p.Status == PayItemStatus.Requested).ToListAsync(ct))
+        {
+            p.Status = PayItemStatus.Cancelled;
+            p.UpdatedAt = DateTime.UtcNow;
+        }
+
         foreach (var a in await db.Availabilities.Where(a => a.UserId == user.Id && a.Status == AvailabilityStatus.Pending).ToListAsync(ct))
         {
             a.Status = AvailabilityStatus.Rejected;

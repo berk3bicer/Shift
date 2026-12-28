@@ -69,6 +69,7 @@ public class OvertimeCalculator : IOvertimeCalculator
                       && tc.CheckInTime < toDt)
             .Select(tc => new
             {
+                tc.Id,
                 tc.CheckInTime,
                 CheckOut = tc.CheckOutTime!.Value,
                 tc.ShiftId,
@@ -87,6 +88,15 @@ public class OvertimeCalculator : IOvertimeCalculator
                 .Select(s => new { s.Id, s.StartTime, s.EndTime }).ToListAsync(ct))
                 .ToDictionary(s => s.Id, s => (s.StartTime, s.EndTime));
 
+        // Bitmiş molalar (dönüşü onay bekleyenler de sayılır).
+        var ids = rawRecords.Select(r => r.Id).ToList();
+        var recorded = (await _db.ClockBreaks
+                .Where(b => ids.Contains(b.TimeClockId) && b.StartTime != null && b.EndTime != null)
+                .Select(b => new { b.TimeClockId, Start = b.StartTime!.Value, End = b.EndTime!.Value, b.Deduction, b.PlannedMinutes }).ToListAsync(ct))
+            .SelectMany(b => PaidTime.Deducted(b.Start, b.End, b.Deduction, b.PlannedMinutes) is { } cut
+                ? new[] { (b.TimeClockId, Cut: cut) } : [])
+            .ToLookup(b => b.TimeClockId, b => b.Cut);
+
         // Önce mola HARİÇ ücrete esas saatler; mola gün başına bir kez ayrıca dağıtılır.
         var noBreakRules = rules with { AutoBreakAfterHours = 0m };
         var paidRaw = rawRecords.Select(r =>
@@ -97,16 +107,18 @@ public class OvertimeCalculator : IOvertimeCalculator
             var (paidIn, paidOut, _) = PaidTime.Net(
                 r.CheckInTime, r.CheckOut, shiftStart, shiftEnd,
                 noBreakRules, r.LateApproved, r.EarlyLeaveApproved, r.PaidUntil);
-            return (In: paidIn, Out: paidOut);
+            return (In: paidIn, Out: paidOut, Recorded: PaidTime.RecordedMinutes(recorded[r.Id], paidIn, paidOut));
         }).ToList();
-        var breaks = PaidTime.DailyBreaks(paidRaw.Select(x => (userId, x.In, x.Out)).ToList(), rules);
+        var breaks = PaidTime.DailyBreaks(paidRaw.Select(x => (userId, x.In, x.Out, x.Recorded)).ToList(), rules);
         // Dönem üyeliği GERÇEK giriş gününe göre (tolerans/yuvarlama kaydı başka aya taşımasın).
         var allRecords = paidRaw.Select((x, i) => new
         {
             CheckInTime = x.In,
             CheckOut = x.Out,
             BreakMinutes = breaks[i],
-            Day = DateOnly.FromDateTime(rawRecords[i].CheckInTime)
+            Day = DateOnly.FromDateTime(rawRecords[i].CheckInTime),
+            ActualIn = rawRecords[i].CheckInTime,
+            ActualOut = rawRecords[i].CheckOut
         }).ToList();
         var records = allRecords.Where(r => r.Day >= from).ToList();
 
@@ -216,7 +228,28 @@ public class OvertimeCalculator : IOvertimeCalculator
             NightPremium: nightPremium,
             WeekendPremium: weekendPremium,
             HolidayPremium: holidayPremium,
-            GrossAmount: grossAmount);
+            GrossAmount: grossAmount)
+        {
+            Days = DaysOf(records.GroupBy(r => r.Day).OrderBy(g => g.Key).Select(g => (
+                Minutes: g.Sum(r => PaidTime.PaidMinutes(r.CheckInTime, r.CheckOut, r.BreakMinutes)),
+                Day: new WorkedDay(g.Key, 0, g.Sum(r => r.BreakMinutes), g.Min(r => r.ActualIn), g.Max(r => r.ActualOut), g.Count()))), totalAll)
+        };
+    }
+
+    private static List<WorkedDay> DaysOf(IEnumerable<(double Minutes, WorkedDay Day)> days, decimal total)
+    {
+        var list = new List<WorkedDay>();
+        decimal sum = 0, shown = 0;
+        foreach (var (minutes, day) in days)
+        {
+            sum += (decimal)minutes / 60m;
+            var hours = Round(sum) - shown;
+            shown += hours;
+            list.Add(day with { PaidMinutes = (int)Math.Round(minutes, MidpointRounding.AwayFromZero), Hours = hours });
+        }
+        // Toplam, haftaların yuvarlanmışından gelir; kalan yüzde bir saatler son güne yazılır.
+        if (list.Count > 0) list[^1] = list[^1] with { Hours = list[^1].Hours + total - shown };
+        return list;
     }
 
     // [in,out) ile gece aralıklarının kesişim süresi (saat).

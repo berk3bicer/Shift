@@ -14,7 +14,7 @@ const VIEWS: { icon: LucideIcon; tab: string; title: string; body: string; scree
     title: "Mağaza gerekmez",
     body: "Tarayıcıdan açılır, ana ekrana eklenir. Bugünkü vardiya, görevler ve izin talebi tek ekranda.",
     screen: StaffTodayScreen,
-    alt: "Personel telefonunda Bugün ekranı: 08:00–16:00 barista vardiyası, bitmesine 5 saat var, giriş düğmesi ve kısayollar",
+    alt: "Personel telefonunda Bugün ekranı: 08:00–16:00 satış vardiyası, bitmesine 5 saat var, giriş düğmesi ve kısayollar",
   },
   {
     icon: CalendarDays,
@@ -36,17 +36,17 @@ const VIEWS: { icon: LucideIcon; tab: string; title: string; body: string; scree
     icon: QrCode,
     tab: "Giriş",
     title: "Girişi QR ile yapar",
-    body: "Şube cihazındaki kod 20 saniyede bir yenilenir. Telefonuyla okutur, saat kaydedilir.",
+    body: "Şube cihazındaki kod 10 saniyede bir yenilenir. Telefonuyla okutur, saat kaydedilir.",
     screen: StaffScanScreen,
     alt: "Telefonla QR kod okutma, ardından Giriş yapıldı, saat 08:00 ekranı",
   },
   {
     icon: Hourglass,
     tab: "Saat",
-    title: "Kendi saatini takip eder",
-    body: "Ay içinde kaç saat çalıştığını gün gün görür. İstersen tahmini kazancını da gösterirsin, karar senin.",
+    title: "Saatini görür, kendi onaylar",
+    body: "Ay bitince saatini telefonundan onaylar, yanlış günü yazar. Avansı da buradan ister. Kazancını gösterip göstermemek senin kararın.",
     screen: StaffHoursScreen,
-    alt: "Personel telefonunda Saatlerim ekranı: toplam saat, tahmini kazanç ve haftalar",
+    alt: "Personel telefonunda Saatlerim ekranı: Kasım saatleri onaya sorulmuş, 184 saat; Aralık toplamı, brüt, avans, ödenecek tutar ve Avans iste düğmesi",
   },
 ];
 
@@ -55,7 +55,7 @@ export default function StaffApp() {
   const { screen: Screen, alt, title, body } = VIEWS[active];
   return (
     <Section id="ekip-cebinde">
-      <div className="grid items-center gap-8 lg:grid-cols-[1fr_minmax(0,420px)] lg:gap-20">
+      <div className="grid grid-cols-[minmax(0,1fr)] items-center gap-8 lg:grid-cols-[1fr_minmax(0,420px)] lg:gap-20">
         <div>
           <SectionHeading title="Ekip vardiyasını telefonundan görür" lead="Bir başlık seç, telefonda ne gördüklerini izle." />
           <ul className="mt-10 hidden max-w-[40rem] space-y-1.5 lg:block">

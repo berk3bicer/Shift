@@ -80,7 +80,7 @@ public class ClockRequestTests
         var t = await Last();
         Assert.True(t is { CheckInPending: true, IsLate: true, RequestNote: "Ekran kapalı", Method: ClockMethod.Request });
         var sent = await Sent(NotificationType.ClockRequested);
-        Assert.Equal(new[] { _id["sahip"], _id["mudur"] }.Order(), sent.Select(n => n.UserId).Order());
+        Assert.Equal(new[] { _id["mudur"] }, sent.Select(n => n.UserId)); // müdür varken sahip almaz
         Assert.All(sent, n => Assert.Matches(@"^elif kod okutmadan giriş yaptı, saat \d\d:\d\d\. \d\d:\d\d vardiyasına 20 dakika geç\. Onayını bekliyor\. Not: Ekran kapalı$", n.Message));
         Assert.Empty(await Sent(NotificationType.LateClockIn)); // aynı giriş için ikinci bildirim yok
 
@@ -99,10 +99,15 @@ public class ClockRequestTests
     }
 
     [Fact]
-    public async Task Yoneticinin_Istegi_Yalniz_Sahibe_Gider_Sahibin_Girisi_Beklemez()
+    public async Task Yoneticinin_Istegi_Bekler_Sahibe_Yalniz_Gunluk_Isi_Yurutuyorsa_Gider_Sahibin_Girisi_Beklemez()
     {
         await In("mudur", ClockMethod.Request);
         Assert.True((await Last()).CheckInPending);
+        Assert.Empty(await Sent(NotificationType.ClockRequested)); // karar verecek başka müdür yok: Puantaj'da bekler
+
+        (await _db.Users.SingleAsync(u => u.Id == _id["sahip"])).RunsDailyWork = true;
+        await _db.SaveChangesAsync();
+        await Out("mudur", request: true);
         Assert.Equal(_id["sahip"], Assert.Single(await Sent(NotificationType.ClockRequested)).UserId);
 
         await In("sahip", ClockMethod.Request);

@@ -1,4 +1,4 @@
-import { getTasks, getBranches, getPositions, getStaff } from "@/lib/api-server";
+import { getTasks, getBranches, getPositions, getStaff, getFavoriteTasks } from "@/lib/api-server";
 import { selectBranch } from "@/lib/branch";
 import { Building2 } from "lucide-react";
 import { EmptyState } from "@/components/ui";
@@ -27,16 +27,18 @@ export default async function TasksPage({ searchParams }: { searchParams: Promis
   const branch = (await selectBranch(branches))!;
 
   // Verileri paralel çek
-  const [tasks, positions, staff] = await Promise.all([
+  const [tasks, positions, staff, favorites] = await Promise.all([
     getTasks(branch.id),
     getPositions(),
     getStaff(),
+    getFavoriteTasks().catch(() => []),
   ]);
 
   return (
     <TasksBoard 
       openNew={(await searchParams).yeni === "1"}
       initialTasks={tasks} 
+      favorites={favorites}
       branch={branch} 
       positions={positions} 
       staff={assignableStaff(me, staff, branch.id).filter((s) => !s.erasedAt)}

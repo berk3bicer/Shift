@@ -1,5 +1,6 @@
 using MediatR;
 using Microsoft.EntityFrameworkCore;
+using Shift.Application.Common.Authorization;
 using Shift.Application.Common.Interfaces;
 
 namespace Shift.Application.Features.Announcements.List;
@@ -8,10 +9,12 @@ public class ListAnnouncementsHandler
     : IRequestHandler<ListAnnouncementsQuery, IReadOnlyList<AnnouncementDto>>
 {
     private readonly IShiftDbContext _db;
+    private readonly ICurrentUserProvider _currentUser;
 
-    public ListAnnouncementsHandler(IShiftDbContext db)
+    public ListAnnouncementsHandler(IShiftDbContext db, ICurrentUserProvider currentUser)
     {
         _db = db;
+        _currentUser = currentUser;
     }
 
     public async Task<IReadOnlyList<AnnouncementDto>> Handle(
@@ -24,17 +27,7 @@ public class ListAnnouncementsHandler
         if (request.TargetRole is { } role)
             query = query.Where(a => (int?)a.TargetRole == role);
 
-        return await query
-            .OrderByDescending(a => a.CreatedAt)
-            .Select(a => new AnnouncementDto(
-                a.Id,
-                a.Title,
-                a.Body,
-                a.BranchId,
-                (int?)a.TargetRole,
-                a.CreatedByUserId,
-                a.CreatedByUser != null ? a.CreatedByUser.FullName : null,
-                a.CreatedAt))
-            .ToListAsync(ct);
+        var me = await AccessScope.LoadAsync(_db, _currentUser, ct);
+        return await query.OrderByDescending(a => a.CreatedAt).ToDtos(me).ToListAsync(ct);
     }
 }

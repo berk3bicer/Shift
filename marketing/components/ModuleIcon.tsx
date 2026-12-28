@@ -1,7 +1,7 @@
-import { ArrowRightLeft, CalendarDays, ChartColumn, Clock, FileCheck, GraduationCap, HeartHandshake, KanbanSquare, Package, SprayCan, type LucideIcon } from "lucide-react";
+import { ArrowRightLeft, CalendarDays, ChartColumn, Clock, FileCheck, GraduationCap, HeartHandshake, KanbanSquare, Package, Palmtree, SprayCan, Wallet, type LucideIcon } from "lucide-react";
 
 const ICONS: Record<string, LucideIcon> = {
-  ArrowRightLeft, CalendarDays, ChartColumn, Clock, FileCheck, GraduationCap, HeartHandshake, KanbanSquare, Package, SprayCan,
+  ArrowRightLeft, CalendarDays, ChartColumn, Clock, FileCheck, GraduationCap, HeartHandshake, KanbanSquare, Package, Palmtree, SprayCan, Wallet,
 };
 
 export default function ModuleIcon({ name, className }: { name: string; className?: string }) {

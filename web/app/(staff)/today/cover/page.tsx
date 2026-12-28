@@ -10,8 +10,8 @@ export const metadata = { title: "Sana sorulan vardiyalar | Shiftle" };
 export default async function StaffCoverPage() {
   const offers = await getMyCoverOffers();
   return (
-    <div>
-      <ButtonLink href="/today" variant="ghost" size="sm" leftIcon={<ChevronLeft />} className="-ml-2 mb-2">
+    <div className="panel:max-w-3xl">
+      <ButtonLink href="/today" variant="ghost" size="sm" leftIcon={<ChevronLeft />} className="-ml-2 mb-2 panel:hidden!">
         Bugün
       </ButtonLink>
       <PageHeader title="Sana sorulan vardiyalar" />

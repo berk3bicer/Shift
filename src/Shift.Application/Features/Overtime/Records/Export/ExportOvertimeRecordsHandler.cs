@@ -4,6 +4,7 @@ using Microsoft.EntityFrameworkCore;
 using Shift.Application.Common.Authorization;
 using Shift.Application.Common.Interfaces;
 using Shift.Application.Common.Services.Csv;
+using Shift.Application.Common.Services.Overtime;
 
 namespace Shift.Application.Features.Overtime.Records.Export;
 
@@ -49,6 +50,7 @@ public class ExportOvertimeRecordsHandler
                 (o, u) => new
                 {
                     u.FullName,
+                    o.UserId,
                     o.PeriodStart,
                     o.PeriodEnd,
                     o.NormalHours,
@@ -63,6 +65,8 @@ public class ExportOvertimeRecordsHandler
             .OrderBy(x => x.FullName)
             .ThenBy(x => x.PeriodStart)
             .ToListAsync(ct);
+
+        var totals = await PayTotals.ForPeriodsAsync(_db, rows.Select(r => r.UserId).Distinct().ToList(), ct);
 
         // ── CSV satırlarını kur ──
         // Başlık: muhasebe yazılımının tanıyacağı sade kolonlar. Türkçe başlık;
@@ -79,6 +83,10 @@ public class ExportOvertimeRecordsHandler
             "Hafta Sonu Primi",
             "Resmi Tatil Primi",
             "Brut Tutar",
+            "Ek Odeme",
+            "Avans",
+            "Kesinti",
+            "Odenecek",
             "Kapanis Tarihi"
         };
 
@@ -87,8 +95,11 @@ public class ExportOvertimeRecordsHandler
         // üretirse CSV'nin alan ayıracı virgülle çakışır, tablo kayar.
         var ci = CultureInfo.InvariantCulture;
 
-        var dataRows = rows.Select(x => (IReadOnlyList<string>)new[]
+        var dataRows = rows.Select(x =>
         {
+            var pay = totals(x.UserId, x.PeriodStart, x.PeriodEnd);
+            return (IReadOnlyList<string>)new[]
+            {
             x.FullName,
             x.PeriodStart.ToString("yyyy-MM-dd", ci),
             x.PeriodEnd.ToString("yyyy-MM-dd", ci),
@@ -102,7 +113,12 @@ public class ExportOvertimeRecordsHandler
             // Brüt null ise BOŞ bırak ("0.00" değil): null=ücret tanımsız, 0=bedava çalıştı.
             // Boş hücre yöneticiye "ücret gir" der; 0.00 eksiği gizler.
             x.GrossAmount?.ToString("0.00", ci) ?? "",
+            pay.Bonus.ToString("0.00", ci),
+            pay.Advance.ToString("0.00", ci),
+            pay.Deduction.ToString("0.00", ci),
+            pay.Payable(x.GrossAmount)?.ToString("0.00", ci) ?? "",
             x.LockedAt?.ToString("yyyy-MM-dd HH:mm", ci) ?? ""
+            };
         }).ToList();
 
         var bytes = CsvBuilder.Build(header, dataRows);

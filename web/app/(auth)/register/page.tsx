@@ -10,24 +10,16 @@ import { afterLogin } from "@/lib/device-cleanup";
 import { KvkkCheck, TermsCheck } from "@/components/shell/KvkkCheck";
 import { AuthShell, authLinkClass } from "@/components/shell/AuthShell";
 import { Alert, Button, Field, Input, Select } from "@/components/ui";
-
-// İşletme tipleri backend BusinessType enum'una birebir (Cafe=0..FastFood=3).
-// Register kafe odaklı MVP → Kafe varsayılan seçili.
-const BUSINESS_TYPES = [
-  { value: 0, label: "Kafe" },
-  { value: 1, label: "Restoran" },
-  { value: 2, label: "Fırın" },
-  { value: 3, label: "Fast Food" },
-];
+import { BUSINESS_TYPES } from "@/lib/price-request";
 
 // Client validation backend RegisterValidator ile aynalı: BusinessName/FullName NotEmpty,
-// Email EmailAddress, Password MinimumLength(8), BusinessType 0..3.
+// Email EmailAddress, Password MinimumLength(8), BusinessType tanımlı bir değer.
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 export default function RegisterPage() {
   const router = useRouter();
   const [businessName, setBusinessName] = useState("");
-  const [businessType, setBusinessType] = useState(0);
+  const [businessType, setBusinessType] = useState(-1);
   const [fullName, setFullName] = useState("");
   const [email, setEmail] = useState("");
   const [phone, setPhone] = useState("");
@@ -41,6 +33,7 @@ export default function RegisterPage() {
   // Backend validator ile aynı kurallar; sunucuya gitmeden önce kullanıcıyı uyar.
   function clientError(): string | null {
     if (!businessName.trim()) return "İşletme adı gerekli.";
+    if (businessType < 0) return "İşletmenin alanını seç.";
     if (!fullName.trim()) return "Ad soyad gerekli.";
     if (!EMAIL_RE.test(email)) return "Geçerli bir e-posta gir.";
     if (!isPhone(phone)) return "Telefon numarası geçersiz. Örnek: 0532 123 45 67";
@@ -107,17 +100,18 @@ export default function RegisterPage() {
             controlSize="lg"
             value={businessName}
             onChange={(e) => setBusinessName(e.target.value)}
-            placeholder="Köşe Kahve"
+            placeholder="İşletmenin adı"
           />
         </Field>
 
-        <Field label="İşletme tipi" htmlFor="businessType">
+        <Field label="İşletmenin alanı" htmlFor="businessType">
           <Select
             id="businessType"
             controlSize="lg"
             value={businessType}
             onChange={(e) => setBusinessType(Number(e.target.value))}
           >
+            <option value={-1} disabled>Seç</option>
             {BUSINESS_TYPES.map((t) => (
               <option key={t.value} value={t.value}>
                 {t.label}
@@ -149,7 +143,7 @@ export default function RegisterPage() {
             controlSize="lg"
             value={email}
             onChange={(e) => setEmail(e.target.value)}
-            placeholder="ornek@kafe.com"
+            placeholder="ad@isletme.com"
           />
         </Field>
 

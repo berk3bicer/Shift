@@ -16,7 +16,6 @@ public record UpdateOvertimeSettingsCommand(
     decimal HolidayMultiplier,
     int LateGraceMinutes,
     int EarlyLeaveGraceMinutes,
-    bool RequireQrClock,
     int ClockRoundingMinutes,
     decimal AutoBreakAfterHours,
     int AutoBreakMinutes,

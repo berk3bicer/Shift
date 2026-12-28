@@ -1,13 +1,15 @@
 import { Building2 } from "lucide-react";
 import { EmptyState } from "@/components/ui";
-import { getBranches, getMe, getShifts, getTimeOffRequests, getOpenNotes, getShiftNotes, getStaff, getPositions, getPendingAvailabilities, getPendingShiftSwaps, getPendingShiftTrades, getOpenCovers, getChecklistRuns, getPublishReminder, getPulseWeek, getSetupGuide, getDaySummary, getTasks, getApprovedTimeOff, getClockRequests, getDocumentBoard } from "@/lib/api-server";
+import { getBranches, getMe, getShifts, getTimeOffRequests, getOpenNotes, getShiftNotes, getStaff, getPositions, getPendingAvailabilities, getPendingShiftSwaps, getPendingShiftTrades, getOpenCovers, getChecklistRuns, getPublishReminder, getPulseWeek, getSetupGuide, getDaySummary, getTasks, getApprovedTimeOff, getClockRequests, getDocumentBoard, getDayCloseHistory } from "@/lib/api-server";
 import { selectBranch } from "@/lib/branch";
 import { lateLeaveMinutes } from "@/lib/clock-source";
+import { pendingItems } from "@/lib/clock-state";
 import { addDaysIso, mondayOf, nowWallClock, rangeForWeek, todayIso } from "@/lib/date";
 import { Permission } from "@/lib/permissions";
 import { can, isOwner } from "@/lib/roles";
 import { firstUnpublishedWeek, weeksToRemind } from "@/lib/publish-reminder";
 import { dayWork, tomorrowText } from "@/lib/day-work";
+import { businessDay } from "@/lib/day-close";
 import { DocumentState } from "@/lib/types";
 import DashboardBoard from "@/components/dashboard/DashboardBoard";
 
@@ -54,7 +56,7 @@ export default async function DashboardPage() {
   })().catch(() => null);
 
   // Paralel Veri Çekimi
-  const [weekShifts, shifts, timeOffs, notes, staff, positions, poolRequests, tradeRequests, availabilityRequests, unpublishedWeek, covers, checklistRuns, openNotes, pulse, guide, summary, tasks, approved, documents, clockRequests] = await Promise.all([
+  const [weekShifts, shifts, timeOffs, notes, staff, positions, poolRequests, tradeRequests, availabilityRequests, unpublishedWeek, covers, checklistRuns, openNotes, pulse, guide, summary, tasks, approved, documents, clockRequests, closes] = await Promise.all([
     getShifts(branch.id, week.startIso, week.endIso),
     getShifts(branch.id, startOfDay, endOfTomorrow),
     leave ? getTimeOffRequests() : [],
@@ -73,8 +75,10 @@ export default async function DashboardPage() {
     getDaySummary(branch.id, today).catch(() => null),
     can(me, Permission.Tasks) ? getTasks(branch.id).catch(() => []) : [],
     leave ? getApprovedTimeOff(today, addDaysIso(today, 6)).catch(() => []) : [],
-    isOwner(me.roles) ? getDocumentBoard(branch.id).catch(() => null) : null,
+    can(me, Permission.Documents) ? getDocumentBoard(branch.id).catch(() => null) : null,
     can(me, Permission.ClockFix) ? getClockRequests(branch.id).catch(() => []) : [],
+    // Kapanış bilgisi sahip ve yöneticiye; bildirim gitmez, buradan okur.
+    can(me, Permission.DayClose) && (isOwner(me.roles) || me.roles.includes("Manager")) ? getDayCloseHistory(branch.id).catch(() => []) : [],
   ]);
 
   // Sadece bekleyen (status === 0) izinleri filtrele
@@ -84,6 +88,10 @@ export default async function DashboardPage() {
   const here = new Set(staff.filter((s) => s.branchIds.includes(branch.id)).map((s) => s.id));
   const tomorrowIso = addDaysIso(today, 1);
   const now = nowWallClock();
+  const pending = pendingItems(clockRequests).filter((i) => staff.some((s) => s.id === i.clock.userId && s.canDecide));
+
+  const yesterday = addDaysIso(businessDay(now), -1);
+  const close = closes.find((c) => c.date === yesterday);
 
   return (
     <DashboardBoard 
@@ -94,10 +102,15 @@ export default async function DashboardPage() {
       covers={covers}
       noShows={summary?.notClockedIn ?? []}
       noClockOut={summary?.notClockedOut ?? []}
-      clockRequests={clockRequests.filter((c) => staff.some((s) => s.id === c.userId && s.canDecide)).map((c) => ({ name: c.userFullName ?? "", late: c.checkInPending || c.checkOutPending ? null : lateLeaveMinutes(c) }))}
+      breakAsks={pending.filter((i) => i.kind === "ask").map((i) => i.clock.userFullName ?? "")}
+      clockRequests={pending.flatMap((i) => i.kind === "ask" ? [] : [{
+        name: i.clock.userFullName ?? "",
+        late: i.kind === "back" || i.clock.checkInPending || i.clock.checkOutPending ? null : lateLeaveMinutes(i.clock),
+        back: i.kind === "back",
+      }])}
       documents={documents?.people.flatMap((p) => p.documents
         .filter((d) => d.state === DocumentState.Expired || d.state === DocumentState.Expiring)
-        .map((d) => `${p.name}: ${documents.types.find((t) => t.id === d.typeId)?.name ?? "belge"}`)) ?? []}
+        .map((d) => `${p.name}: ${d.name}`)) ?? []}
       work={dayWork(checklistRuns, tasks, today, now)}
       tomorrow={{ text: tomorrowText(shifts, today), href: `/schedule?week=${mondayOf(new Date(`${tomorrowIso}T00:00:00Z`))}` }}
       access={{ roles: me.roles, permissions: me.permissions }}
@@ -113,6 +126,7 @@ export default async function DashboardPage() {
       poolRequests={poolRequests}
       tradeRequests={tradeRequests}
       guide={guide?.show ? guide : null}
+      lastClose={close?.closed && close.at ? { date: yesterday, at: close.at, openCount: close.openCount ?? 0 } : null}
       now={now}
       userName={me.name ?? ""}
       todayStr={today}

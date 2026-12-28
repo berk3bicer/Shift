@@ -141,8 +141,8 @@ public class TimeClockTests
     [Fact]
     public async Task Giris_Kurali_Ayardan_Okunur()
     {
-        var (db, _, tenantId, _, _, _) = await SetupAsync();
-        var handler = new Shift.Application.Features.TimeClocks.Qr.ClockRuleHandler(db);
+        var (db, currentUser, tenantId, _, _, _) = await SetupAsync();
+        var handler = new Shift.Application.Features.TimeClocks.Qr.ClockRuleHandler(db, currentUser);
         Assert.True((await handler.Handle(new(), default)).RequireQr);
 
         db.OvertimeSettings.Add(new OvertimeSettings { TenantId = tenantId, RequireQrClock = false });

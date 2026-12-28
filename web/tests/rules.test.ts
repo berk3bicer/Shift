@@ -5,10 +5,17 @@ import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 import { unavailabilityFor } from "@/lib/availability";
 import { buildDayTimeline, minuteOfDay, timelineStatus, timelineTicks } from "@/lib/day-timeline";
+import { breakClock, breakEndIso, countdownText } from "@/lib/break-timer";
 import { againstShift, isPendingClock, lateLeaveMinutes, lateLeaveText } from "@/lib/clock-source";
+import { approvalNote, atTime, breakLine, bulkApprovable, buttonsFor, clockState, deductionHint, isExpiredScan, lastRejected, overText, rejectedIds, rejectedText, restingText, tookText, pendingItems, qrLabel } from "@/lib/clock-state";
 import { dayWork, tomorrowText } from "@/lib/day-work";
+import { atClock, businessDay, pickDay, statusText, tomorrowLines } from "@/lib/day-close";
+import { dueFor, findFavorite } from "@/lib/favorites";
+import { columnRows, DAY_CODES, filledName, initialPicks, mappingProblem, peopleProblems, personLabel, pickedMonth, previousMonth } from "@/lib/payroll-file";
+import { BUSINESS_TYPES, PRICE_NEEDS, needLabels, teamText } from "@/lib/price-request";
 import { notificationBranch, notificationTarget } from "@/lib/notification-target";
 import { doneRate, formatAmount, isLate, isOut, limitLabel, parseAmount, repeatLabel, runsOn } from "@/lib/checklist";
+import { cardCodeText, matchesCardCode } from "@/lib/card-code";
 import { arrivalOptions } from "@/lib/cover";
 import { estimateLaborCost } from "@/lib/labor-cost";
 import { byDay, dayLabel, dueLabel, isOpenNote, isTracked, taskDraft } from "@/lib/notes";
@@ -31,7 +38,8 @@ import { workingBranch } from "@/lib/staff-branch";
 import { teamGroups } from "@/lib/team-groups";
 import { TRAINING_PRESETS, cardsFor, dayNo, newcomerProgress } from "@/lib/training";
 import { KVKK_STATEMENT, KVKK_VERSION, TERMS_STATEMENT } from "@/lib/kvkk";
-import { stateText } from "@/lib/documents";
+import { fileProblem, myStateText, personText, sizeText, stateText } from "@/lib/documents";
+import { pickSection, progressText } from "@/lib/person-page";
 import { isNewPosition, parseStaffList, rowProblem } from "@/lib/staff-list";
 import { planItems, planShifts, planTotal } from "@/lib/week-plan";
 import { parseShare, splitTips } from "@/lib/tips";
@@ -40,11 +48,13 @@ import { daysTone, endingSoon, trialColumns } from "@/lib/trials";
 import QRCode from "qrcode";
 import { decodeQR } from "qr/decode.js";
 import { clockQrUrl, parseClockQr } from "@/lib/clock-qr";
-import { NoteCategory, RoleType, SubscriptionState, TimeOffStatus, TimeOffType, type AdminTenantDto, type AvailabilityDto, type OvertimeSummaryDto, type PositionDto, type ShiftDto, type StaffDto, type TaskItemDto, type ChecklistRunSummaryDto, type TrainingCardDto, type TrainingPersonDto, type SubscriptionStatus, type TimeClockDto, type TimeOffRequestDto } from "@/lib/types";
+import { NoteCategory, RoleType, SubscriptionState, TimeOffStatus, TimeOffType, type AdminTenantDto, type AvailabilityDto, type OvertimeSummaryDto, type PositionDto, type ShiftDto, type StaffDto, type TaskItemDto, type ChecklistRunSummaryDto, type TrainingCardDto, type TrainingPersonDto, type SubscriptionStatus, type TimeClockDto, type TimeOffRequestDto, type ClockBreakDto } from "@/lib/types";
 import { readScreen } from "@/lib/screen-cookie";
 import { canOpen, footerNavFor, navFor, roleLabel } from "@/components/shell/nav";
+import { grossParts, itemsNet, parseMoney, partsPreview, payable, slipLines, splitParts } from "@/lib/pay";
+import { cellMark, leaveDecision, onDay, serviceText } from "@/lib/month-end";
 
-const TYPES = Array.from({ length: 50 }, (_, i) => i);
+const TYPES = Array.from({ length: 61 }, (_, i) => i);
 // Sunucunun /me yanıtı: hazır rolün izinleri ya da özel rolde seçilenler.
 const as = (role: string, permissions?: number): Access => ({
   roles: [role],
@@ -134,13 +144,16 @@ test("izinler sunucuyla aynı sayıda ve sırada, hepsi rol penceresinde bir kez
 test("özel rol: menüsü ve bildirimleri yalnız seçilen işleri açar", () => {
   const open = ["/dashboard", "/today", "/checklists", "/shift-notes"];
   const own: Partial<Record<number, string[]>> = {
-    [Permission.Schedule]: ["/schedule"], [Permission.TimeOff]: ["/timeoff", "/availability"], [Permission.TimeClock]: ["/timeclock"],
-    [Permission.Team]: ["/ekip"], [Permission.Pay]: ["/payroll"], [Permission.Reports]: ["/reports"], [Permission.Tips]: ["/tips"],
+    [Permission.Schedule]: ["/schedule"], [Permission.TimeOff]: ["/timeoff", "/availability"], [Permission.TimeClock]: ["/timeclock", "/cetvel"],
+    [Permission.DayClose]: ["/gunu-kapat"],
+    [Permission.Team]: ["/ekip"], [Permission.Pay]: ["/payroll", "/avans", "/cetvel"], [Permission.Reports]: ["/reports", "/cetvel"], [Permission.Tips]: ["/tips"],
     [Permission.Tasks]: ["/tasks"], [Permission.Training]: ["/training"], [Permission.Hygiene]: ["/hygiene"],
     [Permission.Announcements]: ["/announcements"], [Permission.Pulse]: ["/pulse"],
+    [Permission.Documents]: ["/documents"],
   };
   own[Permission.ClockFix] = [...own[Permission.TimeClock]!, "/sube-ekrani"];
   own[Permission.TrainingCards] = own[Permission.Training];
+  own[Permission.ClockSettings] = own[Permission.TimeClock];
   for (const item of PERMISSION_GROUPS.flatMap((g) => g.items)) {
     const p = item.value;
     const me = as("Custom", togglePermission(0, item, true)); // dayandığı işle birlikte
@@ -473,9 +486,29 @@ test("eğitim: hazır örnekler kaydedilebilir uzunlukta", () => {
 });
 
 test("belgeler: durum açıkça yazar", () => {
-  const doc = (state: number, expiresOn: string | null = null) => ({ typeId: "t", name: "Belge", state, expiresOn });
-  assert.deepEqual([doc(0), doc(1), doc(1, "2027-03-05"), doc(2, "2027-01-05"), doc(3, "2026-12-01")].map((d) => stateText(d).text),
-    ["Eksik", "Var", "Var, 5 Mart 2027 gününe kadar", "5 Ocak 2027 günü doluyor", "Süresi doldu, 1 Aralık 2026"]);
+  const doc = (state: number, expiresOn: string | null = null) => ({ id: "d", typeId: "t", name: "Belge", state, expiresOn, onPaper: false, pending: false, fileCount: 0, hasExpiry: false });
+  assert.deepEqual([doc(0), doc(1), doc(1, "2027-03-05"), doc(2, "2027-01-05"), doc(3, "2026-12-01"), doc(4)].map((d) => stateText(d).text),
+    ["Eksik", "Var", "Var, 5 Mart 2027 gününe kadar", "5 Ocak 2027 günü doluyor", "Süresi doldu, 1 Aralık 2026", "Bakılmayı bekliyor"]);
+  const rejected = { id: "f", name: "a.pdf", contentType: "application/pdf", size: 1, uploadedAt: "", uploadedByName: null, status: 2, proposedExpiresOn: null, rejectNote: "okunmuyor" };
+  assert.equal(myStateText({ ...doc(0), files: [rejected] }).text, "Geri çevrildi");
+  assert.equal(myStateText({ ...doc(1), files: [rejected] }).text, "Var");
+  assert.deepEqual([personText([doc(0), doc(4)]), personText([doc(1), doc(4)]), personText([{ ...doc(1), pending: true }]), personText([doc(1)]), personText([])],
+    ["1 belge eksik", "1 belge bakılmayı bekliyor", "1 belge bakılmayı bekliyor", "Tamam", "Belge istenmiyor"]);
+});
+
+test("belgeler: yanlış ya da büyük dosya gönderilmeden söylenir", () => {
+  assert.equal(fileProblem({ type: "application/pdf", size: 10 * 1024 * 1024 }), null);
+  assert.equal(fileProblem({ type: "image/jpeg", size: 10 * 1024 * 1024 + 1 }), "Dosya 10 MB'tan büyük.");
+  for (const type of ["image/heic", "text/html", "image/svg+xml", ""]) assert.match(fileProblem({ type, size: 5 })!, /^Yalnız PDF/);
+  assert.equal(fileProblem({ type: "image/png", size: 0 }), "Dosya boş.");
+  assert.deepEqual([sizeText(10), sizeText(245_000), sizeText(1.5 * 1024 * 1024)], ["1 KB", "239 KB", "1,5 MB"]);
+});
+
+test("kişi sayfası: açılamayan sekme istenirse ilk sekme gelir, ilerleme yazılır", () => {
+  assert.equal(pickSection("belgeler", ["bilgiler", "belgeler"]), "belgeler");
+  assert.equal(pickSection("liste", ["bilgiler", "belgeler"]), "bilgiler");
+  assert.equal(pickSection(null, ["belgeler"]), "belgeler");
+  assert.equal(progressText([{ done: true }, { done: false }, { done: true }]), "3 işin 2 tanesi tamam");
 });
 
 test("bahşiş: önizleme sunucuyla aynı payı bulur, kuruş kaybolmaz", () => {
@@ -554,6 +587,8 @@ const KVKK_TEXTS: Record<string, string> = {
   "2026-12-23": "85400ff0ff723044",
   "2026-12-23.2": "31ebeb009de9853c",
   "2026-12-24": "5def368b97e6af59",
+  "2026-12-27": "a95fe11c3f835f79",
+  "2026-12-28": "af67dbcfb025f32e",
 };
 
 const repoFile = (path: string) => readFileSync(new URL(`../../${path}`, import.meta.url), "utf8");
@@ -572,6 +607,18 @@ test("kvkk: metinlerden biri değişince sürüm de artar", () => {
   });
   const hash = createHash("sha256").update(texts.join("") + KVKK_STATEMENT + TERMS_STATEMENT).digest("hex").slice(0, 16);
   assert.equal(hash, KVKK_TEXTS[KVKK_VERSION]);
+});
+
+test("fiyat formu: sitedeki seçenekler panel ve API ile aynı", () => {
+  const site = repoFile("marketing/lib/price-ask.ts");
+  const options = (name: string) =>
+    [...site.slice(site.indexOf(`const ${name}`)).split("];")[0].matchAll(/value: (\d+), label: "([^"]+)"/g)].map((m) => ({ value: Number(m[1]), label: m[2] }));
+  assert.deepEqual(options("BUSINESS_TYPES"), BUSINESS_TYPES);
+  assert.deepEqual(options("PRICE_NEEDS"), PRICE_NEEDS);
+  const flags = [...repoFile("src/Shift.Domain/Entities/PriceRequest.cs").matchAll(/^    \w+ = (\d+),$/gm)].map((m) => Number(m[1])).filter(Boolean);
+  assert.deepEqual(flags, PRICE_NEEDS.map((n) => n.value));
+  assert.deepEqual(needLabels(5), ["Vardiya planı", "Mesai ve ay sonu hesabı"]);
+  assert.equal(teamText({ people: 40, branches: 2 }), "40 ve üzeri kişi, 2 şube");
 });
 
 test("kvkk: aydınlatma metni için onay istenmez (Kurul 2026/347)", () => {
@@ -646,7 +693,7 @@ test("çizelge: taşımayı yalnız saat çakışması durdurur", () => {
   const night = gridShift("1", "a", "garson", GRID_DAYS[0], "18:00", "02:00", GRID_DAYS[1]);
   const early = gridShift("2", "b", "garson", GRID_DAYS[1], "01:00", "09:00");
   const later = gridShift("3", "b", "garson", GRID_DAYS[1], "02:00", "10:00");
-  const base = { shifts: [night, early, later], staff: [gridStaff("a", "garson"), gridStaff("k", "komi")], availabilities: [] as AvailabilityDto[], timeOff: [] as TimeOffRequestDto[] };
+  const base = { shifts: [night, early, later], staff: [gridStaff("a", "garson"), gridStaff("k", "komi"), gridStaff("y", null)], positions: GRID_POSITIONS, availabilities: [] as AvailabilityDto[], timeOff: [] as TimeOffRequestDto[] };
   const at = (shift: ShiftDto, userId: string | null, dayIso: string, extra = {}) => checkPlacement({ ...base, shift, userId, dayIso, ...extra });
 
   assert.equal(at(early, "a", GRID_DAYS[1]).blocked, true); // gece vardiyası ertesi güne sarkar
@@ -655,7 +702,12 @@ test("çizelge: taşımayı yalnız saat çakışması durdurur", () => {
   assert.equal(at(night, "a", GRID_DAYS[0], { copy: true }).blocked, true); // kopyası çakışır
   assert.equal(at(night, null, GRID_DAYS[1]).blocked, false);
   assert.deepEqual([at(night, "k", GRID_DAYS[1]).startTime, at(night, "k", GRID_DAYS[1]).endTime].map((t) => t.slice(0, 16)), ["2026-12-22T18:00", "2026-12-23T02:00"]);
-  assert.equal(at(night, "k", GRID_DAYS[1]).note, "garson olarak çalışacak");
+  // Başka birine geçen vardiya onun görevini alır; aynı kişide, açık vardiyada ve görevi olmayanda değişmez.
+  assert.deepEqual([at(night, "k", GRID_DAYS[1]).positionId, at(night, "k", GRID_DAYS[1]).note], ["komi", "komi vardiyası olacak"]);
+  const guest = gridShift("4", "a", "komi", GRID_DAYS[0], "08:00", "16:00");
+  assert.equal(at(guest, "a", GRID_DAYS[1]).positionId, "komi");
+  assert.equal(at(night, null, GRID_DAYS[1]).positionId, "garson");
+  assert.equal(at(night, "y", GRID_DAYS[1]).positionId, "garson");
 
   const leave = [{ userId: "k", startDate: GRID_DAYS[1], endDate: GRID_DAYS[1], status: TimeOffStatus.Approved }] as TimeOffRequestDto[];
   assert.deepEqual([at(night, "k", GRID_DAYS[1], { timeOff: leave }).blocked, at(night, "k", GRID_DAYS[1], { timeOff: leave }).note], [false, "O gün izinli"]);
@@ -845,9 +897,9 @@ test("izin türü numaraları sunucuyla aynı", () => {
   assert.deepEqual(server, { AnnualPaid: TimeOffType.Annual, Unpaid: TimeOffType.Unpaid, Sick: TimeOffType.Sick, Excuse: TimeOffType.Excuse });
 });
 
-test("ücreti kapatılan yöneticinin menüsünde yalnız Bordro kaybolur", () => {
+test("ücreti kapatılan yöneticinin menüsünde yalnız ücret sayfaları kaybolur", () => {
   const pages = (seesPay: boolean) => pagesOf(as("Manager", seesPay ? ALL_PERMISSIONS : ALL_PERMISSIONS & ~Permission.Pay));
-  assert.deepEqual(pages(true).filter((h) => !pages(false).includes(h)), ["/payroll"]);
+  assert.deepEqual(pages(true).filter((h) => !pages(false).includes(h)), ["/payroll", "/avans"]);
   assert.ok(pages(false).includes("/reports"));
 });
 
@@ -902,4 +954,205 @@ test("geç çıkış: dakika saniyeyle oynamaz, bekleyen ve eklenmeyen süre ki�
   assert.equal(lateLeaveText(record({ lateLeaveApproved: false, lateLeaveNote: "Arkadaşını bekledi" })), "Vardiyandan sonraki 45\u00a0dk ücretine eklenmedi: Arkadaşını bekledi");
   const onTime = record({ lateLeaveFrom: null }); // zamanında çıktı ya da kuraldan önceki kayıt
   assert.deepEqual([lateLeaveMinutes(onTime), isPendingClock(onTime), lateLeaveText(onTime)], [null, false, null]);
+});
+
+const payItem = (kind: number, amount: number, status = 1) => ({ kind, amount, status });
+
+test("ödenecek: brüt + ek − avans − kesinti, kuruşu kuruşuna, yalnız geçerli kalemler", () => {
+  const items = [payItem(2, 0.1), payItem(2, 0.2), payItem(0, 1500), payItem(1, 250.55), payItem(0, 900, 0), payItem(2, 900, 3)];
+  assert.equal(payable(10000, items), 8249.75);
+  assert.equal(payable(0, [payItem(0, 100)]), -100);
+  assert.equal(payable(null, items), null); // ücret girilmemiş
+  assert.deepEqual(itemsNet(items), { plus: 0.3, minus: 1750.55 });
+});
+
+test("taksit: artan kuruş ilk taksite, sunucuyla aynı", () => {
+  assert.deepEqual(splitParts(1000, 3), [333.34, 333.33, 333.33]);
+  assert.deepEqual(splitParts(0.02, 3), []);
+  assert.equal(partsPreview(1500, "2026-12", 3), "Aralık ₺500, Ocak 2027 ₺500, Şubat 2027 ₺500");
+});
+
+test("tutar: binlik noktası ondalık sanılmaz", () => {
+  assert.deepEqual(["1500", "1.500", "1.500,50", "1500.5", "1500,5", "₺ 2.000"].map(parseMoney), [1500, 1500, 1500.5, 1500.5, 1500.5, 2000]);
+  assert.deepEqual(["", "0", "-5", "1,2,3", "1000001", "beş"].map(parseMoney), [null, null, null, null, null, null]);
+});
+
+test("pusula: satırların toplamı brütü tutar, ücret yoksa yalnız saat yazar", () => {
+  const hours = { normalHours: 160, overtimeHours: 4, rate: 150, multiplier: 1.5 };
+  const lines = slipLines(hours, grossParts(hours, { night: 120.5, weekend: 0 }, 25020.5));
+  assert.deepEqual(lines.map((l) => l.label), ["Normal çalışma", "Fazla mesai", "Gece"]);
+  assert.equal(lines.reduce((sum, l) => sum + l.amount!, 0), 25020.5);
+  assert.deepEqual(slipLines(hours, null).map((l) => [l.detail, l.amount]), [["160 sa", null], ["4 sa", null]]);
+});
+
+test("izin metinleri: gün eki, kıdem ve karar satırı", () => {
+  assert.deepEqual(["2026-12-01", "2027-03-12", "2027-09-03", "2027-05-19"].map(onDay), ["1 Aralık'ta", "12 Mart'ta", "3 Eylül'de", "19 Mayıs'ta"]);
+  assert.equal(serviceText("2024-08-15", "2026-12-27"), "2 yıl 4 aydır burada");
+  assert.equal(serviceText("2026-12-10", "2026-12-27"), "Bu ay başladı");
+  const preview = { days: 6, remaining: 14, remainingAfter: 8, sameDays: [{ fullName: "Selin Kaya", startDate: "", endDate: "" }], shiftCount: 2 };
+  assert.deepEqual(leaveDecision(preview), { text: "6 gün düşer, 8 günü kalır. Aynı günlerde Selin izinli, 2 vardiyası yayında.", short: false });
+  assert.deepEqual(leaveDecision({ ...preview, remainingAfter: -3, sameDays: null, shiftCount: null }), { text: "6 gün düşer, 3 günü eksik kalır.", short: true });
+});
+
+test("cetvel hücresi: saat, izin harfi, eksik ve gelmedi; boş gün boş", () => {
+  const cell = (minutes: number, leave: TimeOffType | null = null, flag: 0 | 1 | 2 | 3 = 0) =>
+    cellMark({ date: "", minutes, breakMinutes: 0, firstIn: null, lastOut: null, leave, flag, hours: minutes / 60 }).text;
+  assert.deepEqual([cell(510), cell(0, TimeOffType.Sick), cell(0, null, 1), cell(0, null, 3), cell(0)], ["8,50", "R", "?", "D", ""]);
+});
+
+test("kart kodu: yazım ve arama", () => {
+  assert.equal(cardCodeText("TST347"), "TST-347");
+  assert.equal(cardCodeText("TST34"), "TST34");
+  assert.ok(matchesCardCode("tst-347", "TST347", null));
+  assert.ok(matchesCardCode("IŞIK", "TST347", "Işık Kafe"));
+  assert.ok(matchesCardCode("ist", "IST347", null));
+  assert.ok(!matchesCardCode("-", "TST347", "Örnek Kafe"));
+});
+
+const rest = (o: Partial<ClockBreakDto> = {}): ClockBreakDto => ({
+  id: "b", requestedAt: null, startTime: "2026-12-27T13:05:00", endTime: null, startMethod: "Manual", endMethod: null,
+  endPending: false, waiting: false, requestNote: null, rejected: false, rejectNote: null, corrected: false, correctionNote: null,
+  typeId: "t", typeName: "Kısa mola", plannedMinutes: 15, deduction: 0, deductedMinutes: 0, ...o,
+});
+const shift = (o: Partial<TimeClockDto> = {}) => ({
+  id: "c", userId: "u", userFullName: "Deniz", checkInTime: "2026-12-27T09:00:00", checkOutTime: null, method: "QR", checkOutMethod: null,
+  checkInPending: false, checkOutPending: false, lateLeaveFrom: null, lateLeaveApproved: null, rejected: false, breaks: [], ...o,
+}) as unknown as TimeClockDto;
+const ask = rest({ startTime: null, waiting: true, requestedAt: "2026-12-27T13:05:00" });
+
+test("mola: durum ve düğmeler", () => {
+  assert.equal(clockState(null), "out");
+  assert.equal(clockState(shift()), "in");
+  assert.equal(clockState(shift({ breaks: [ask] })), "asking");
+  assert.equal(clockState(shift({ breaks: [rest()] })), "break");
+  assert.equal(clockState(shift({ breaks: [rest({ endTime: "2026-12-27T13:35:00" })] })), "in");
+  assert.equal(clockState(shift({ breaks: [rest({ startTime: null, rejected: true })] })), "in");
+  assert.deepEqual(buttonsFor("in", true), ["breakStart", "out"]);
+  assert.deepEqual(buttonsFor("in", false), ["out"]);
+  assert.deepEqual(buttonsFor("asking", true), ["cancel", "out"]);
+  assert.deepEqual(buttonsFor("break", false), ["breakEnd", "out"]); // kapatılsa da dönüş kalır
+  assert.equal(qrLabel("in", false, true), "QR okutup çıkış yap");
+  assert.equal(qrLabel("in", true, true), "QR okut");
+  assert.equal(qrLabel("break", true, true), "QR okutup moladan dön");
+  assert.match(approvalNote(buttonsFor("in", true), true, true)!, /^Molan.*Çıkışta/);
+  assert.equal(approvalNote(buttonsFor("in", true), true, false), "Çıkışta bastığın saat yazılır, yöneticin onaylar."); // müdürün molası hemen başlar
+  assert.doesNotMatch(approvalNote(buttonsFor("break", true), true, true)!, /Molan,/);
+  assert.equal(approvalNote(buttonsFor("in", true), false, false), null);
+});
+
+test("mola: satır, saat eki ve son ret", () => {
+  assert.equal(breakLine(rest({ endTime: "2026-12-27T13:20:00" })), "Kısa mola 13:05–13:20, 15 dk, düşülmedi");
+  assert.equal(breakLine(rest({ endTime: "2026-12-27T13:35:00", deductedMinutes: 15 })), "Kısa mola 13:05–13:35, 30 dk, 15 dk düşüldü");
+  assert.equal(breakLine(rest()), "Kısa mola 13:05, sürüyor");
+  // Kişi içerideyken kesinti henüz hesaplanmadı: "düşülmedi" denmez.
+  assert.match(breakLine(rest({ endTime: "2026-12-27T13:30:00", deduction: 1 }), true), /25 dk, 25 dk düşecek$/);
+  assert.match(breakLine(rest({ endTime: "2026-12-27T13:30:00", deduction: 2 }), true), /10 dk düşecek$/);
+  assert.match(breakLine(rest({ endTime: "2026-12-27T13:30:00" }), true), /düşülmeyecek$/);
+  assert.deepEqual(["13:05", "13:06", "13:40", "13:00", "09:00"].map((t) => atTime(`2026-12-27T${t}:00`)), ["13:05'te", "13:06'da", "13:40'ta", "13:00'te", "09:00'da"]);
+  const no = rest({ startTime: null, rejected: true, requestedAt: "2026-12-27T12:00:00" });
+  assert.equal(lastRejected([shift({ breaks: [no] })], "2026-12-27"), no);
+  assert.equal(lastRejected([shift({ breaks: [no, ask] })], "2026-12-27"), null); // sonraki istekte kalkar
+  assert.equal(lastRejected([shift({ breaks: [no] })], "2026-12-28"), null);
+  // Sonraki istekten vazgeçildi: istek silinir, eski ret geri gelmez; yeni bir ret yine görünür.
+  const records = [shift({ breaks: [no] })];
+  assert.equal(lastRejected(records, "2026-12-27", rejectedIds(records)), null);
+  const again = rest({ id: "n", startTime: null, rejected: true, requestedAt: "2026-12-27T13:05:00", rejectNote: "yoğunuz" });
+  assert.equal(lastRejected([shift({ breaks: [no, again] })], "2026-12-27", rejectedIds(records)), again);
+  assert.equal(rejectedText(again), "13:05'teki isteğin onaylanmadı: yoğunuz");
+  assert.equal(rejectedText(no), "12:00'deki isteğin onaylanmadı.");
+  assert.deepEqual(["Süre doldu. Kodu yeniden okut.", "Zaten moladasın.", null].map(isExpiredScan), [true, false, false]);
+});
+
+test("mola: karar bekleyenlerin sırası ve toplu onay", () => {
+  const done = rest({ id: "1", startTime: "2026-12-27T10:00:00", endTime: "2026-12-27T10:15:00" });
+  const back = rest({ id: "2", endTime: "2026-12-27T13:35:00", endPending: true });
+  const out = "2026-12-27T17:00:00";
+  const forgot = rest({ id: "3", endTime: out, endPending: true });
+  const items = pendingItems([
+    shift({ id: "a", userId: "a", breaks: [back] }),
+    shift({ id: "b", userId: "b", breaks: [done, ask] }),
+    shift({ id: "c", userId: "c", checkOutTime: out, checkOutPending: true, breaks: [forgot] }), // tek satır
+    shift({ id: "d", userId: "d", checkOutTime: out, breaks: [forgot] }), // QR ile çıkmış
+    shift({ id: "e", userId: "e", checkInPending: true }),
+    shift({ id: "f", userId: "f", checkOutTime: out, lateLeaveFrom: "2026-12-27T16:00:00" }),
+  ]);
+  assert.deepEqual(items.map((i) => `${i.clock.id}:${i.kind}`), ["b:ask", "a:back", "c:clock", "d:back", "e:clock", "f:clock"]);
+  const first = items[0];
+  assert.ok(first.kind === "ask" && first.nth === 2 && first.total === 15);
+  assert.deepEqual(items.filter(bulkApprovable).map((i) => i.clock.id), ["a", "e"]);
+});
+
+test("mola geri sayımı: kalan, dolunca geçen, saat biçimi", () => {
+  const at = (time: string) => Date.parse(`2026-12-27T${time}Z`);
+  const clock = (time: string) => breakClock("2026-12-27T13:05:00", 15, at(time));
+  assert.deepEqual(clock("13:05:00"), { over: false, seconds: 900, done: 0, last: false });
+  assert.equal(clock("13:19:00").last, true);
+  assert.deepEqual(clock("13:20:00"), { over: true, seconds: 0, done: 1, last: false });
+  assert.equal(clock("13:23:10").seconds, 190);
+  assert.equal(clock("13:04:00").seconds, 900); // saat farkı eksiye düşürse de süreden fazlası yazmaz
+  assert.deepEqual([872, 59, 3872].map(countdownText), ["14:32", "00:59", "1:04:32"]);
+  assert.equal(breakEndIso("2026-12-27T23:50:00.1234567", 15), "2026-12-28T00:05:00");
+  assert.deepEqual([30, 190].map(overText), ["Süren doldu", "Süren doldu, 3 dk geçti"]);
+});
+
+test("mola türü: kalan süre, aşım ve kesinti yazıları", () => {
+  const running = rest();
+  assert.deepEqual(["13:08", "13:20", "13:23"].map((t) => restingText(running, `2026-12-27T${t}`)), ["Molada, 12 dk kaldı", "Molada, süresi doldu", "Molada, 3 dk geçti"]);
+  assert.equal(tookText(rest({ endTime: "2026-12-27T13:30:00" })), "15 dk'lık mola 25 dk sürdü");
+  assert.equal(tookText(rest({ endTime: "2026-12-27T13:15:00" })), "10 dk sürdü");
+  assert.deepEqual(([0, 1, 2] as const).map(deductionHint), ["Çalışma saatinden düşmez", "Çalışma saatinden düşer", "Süreyi aşarsan aşan kısım düşer"]);
+});
+
+test("günü kapat: iş günü 06:00'da döner, gün aralığı son yedi gün ve bugün", () => {
+  assert.equal(businessDay("2026-12-28T05:59"), "2026-12-27");
+  assert.equal(businessDay("2026-12-28T06:00"), "2026-12-28");
+  assert.equal(pickDay("2026-12-21", "2026-12-28"), "2026-12-21");
+  for (const bad of [undefined, "dün", "2026-12-20", "2026-12-29"]) assert.equal(pickDay(bad, "2026-12-28"), "2026-12-28");
+});
+
+test("günü kapat: durum cümlesi, saat eki ve ertesi günün çizelgesi", () => {
+  const tomorrow = { key: "tomorrow" as const, count: 0, ok: false, rows: [] };
+  assert.equal(statusText(4, [], true), "4 iş açık");
+  assert.equal(statusText(0, [tomorrow], true), "Açık iş yok, çizelgeye bir bak");
+  assert.equal(statusText(0, [{ ...tomorrow, ok: true }], true), "Her şey tamam, günü kapatabilirsin");
+  assert.deepEqual(["23:40", "23:00", "00:00", "18:05", "22:30", "21:10"].map(atClock), ["23:40'ta", "23:00'te", "00:00'da", "18:05'te", "22:30'da", "21:10'da"]);
+  assert.deepEqual(tomorrowLines(tomorrow), ["Vardiya yazılmamış"]);
+  assert.deepEqual(tomorrowLines({ ...tomorrow, draftCount: 2, people: 3, firstStart: "08:00" }), ["2 taslak yayınlanmadı", "3 kişi, ilk giriş 08:00"]);
+});
+
+test("favori: başlık Türkçe harflerle eşleşir, son gün seçime göre", () => {
+  const list = [{ title: "Işıkları kontrol et" }];
+  assert.ok(findFavorite(list, " IŞIKLARI KONTROL ET "));
+  assert.equal(findFavorite(list, "isikları kontrol et"), undefined);
+  assert.deepEqual((["today", "tomorrow", "none"] as const).map((c) => dueFor(c, "2026-12-31")), ["2026-12-31", "2027-01-01", null]);
+});
+
+test("bordro dosyası: çözülecek kişiler, dışarıda bırakılan sayılmaz", () => {
+  const person = (userId: string, over: object = {}) => ({ userId, name: userId, position: null, code: null, workedDays: 0, active: true, endDate: null, suggestedEndDate: null, basis: 1, blankDays: 0, issues: [], uncertain: false, ...over });
+  const people = [person("a"), person("b", { uncertain: true, issues: ["x"] }), person("c", { basis: 0, blankDays: 3, issues: ["y"] }), person("d", { issues: ["z"] })];
+  const all = peopleProblems(people, []);
+  assert.deepEqual([all.uncertain, all.basis, all.other].map((l) => l.map((p) => p.userId)), [["b"], ["c"], ["d"]]);
+  assert.equal(all.ready, false);
+  assert.equal(peopleProblems(people, ["b", "c", "d"]).ready, true);
+});
+
+test("bordro dosyası: gün sütunları toplanır, eksik seçim tek cümleyle söylenir", () => {
+  const columns = ["name", "day:1", "day:2", "day:3", "workedDays"].map((field, index) => ({ index, letter: "ABCDE"[index], header: null, sample: null, suggestion: { field, sure: index !== 3 } }));
+  const picks = initialPicks(columns);
+  assert.deepEqual(columnRows(columns, picks).map((g) => g.length), [1, 2, 1, 1]);
+  const codes = Object.fromEntries(DAY_CODES.map(([key]) => [key, "N"]));
+  assert.equal(mappingProblem(picks, codes), null);
+  assert.match(mappingProblem(picks, {})!, /harf/);
+  assert.match(mappingProblem({ 0: { field: "workedDays", check: false } }, {})!, /ad soyad/);
+  assert.match(mappingProblem({ 0: { field: "name", check: false }, 1: { field: "name", check: false } }, {})!, /iki sütunda/);
+  assert.equal(filledName("Puantaj Şubat.2026.xlsx"), "Puantaj Şubat.2026-dolu.xlsx");
+  assert.equal(previousMonth("2027-01-05"), "2026-12");
+});
+
+test("bordro dosyası: aynı adlılar ayrılır, ay eki yıla göre, para alanı iki sütuna yazılabilir", () => {
+  assert.equal(personLabel({ name: "Gül Şimşek", position: "Kasa", code: "106", workedDays: 26 }), "Gül Şimşek, Kasa, no 106, 26 gün");
+  assert.equal(personLabel({ name: "Gül Şimşek", position: null, code: null, workedDays: 0 }), "Gül Şimşek, 0 gün");
+  assert.deepEqual(["Kasım 2026", "Ocak 2027", "Mart 2030"].map(pickedMonth), ["Kasım 2026'yı", "Ocak 2027'yi", "Mart 2030'u"]);
+  const twice = { 0: { field: "name", check: false }, 1: { field: "actualDays", check: false }, 2: { field: "actualDays", check: false } };
+  assert.equal(mappingProblem(twice, {}), null);
 });

@@ -14,8 +14,8 @@ export default function TeamWeekTable({ grid, days, todayStr, meId, renderCard, 
   todayStr: string;
   meId: string;
   renderCard: (shift: ShiftDto, row: GridRow | null) => ReactNode;
-  /** Hep görünen sol üst köşe: kapatma düğmesi. */
-  corner: ReactNode;
+  /** Hep görünen sol üst köşe: kapatma düğmesi (tam ekranda). */
+  corner?: ReactNode;
 }) {
   const SIDE = "sticky left-0 z-10 border-r border-line px-2 text-left font-normal";
   const cells = (shiftsOf: (iso: string) => ShiftDto[], row: GridRow | null) =>

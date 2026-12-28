@@ -57,6 +57,10 @@ public class OvertimeSettings : BaseEntity, ITenantEntity
     // (panelden "Giriş yap" düğmesi kapanır). false → ikisi de serbest. Baştan açıktır, ayar kaydı
     // olmayan işletmede de geçerlidir; kodu okutamayan istek gönderir, kimse dışarıda kalmaz.
     public bool RequireQrClock { get; set; } = true;
+    // false ("Düğmeler") iken düğmeyle yapılan her işlem onaya düşer (sahibinki düşmez).
+
+    // ── Mola kaydı ──
+    public bool TrackBreaks { get; set; } = true;
 
     // ── Puantaj yuvarlama ──
     // Ücretlendirilecek giriş/çıkış bu dakikaya en yakın kata yuvarlanır (0 = yuvarlama yok,
@@ -103,6 +107,9 @@ public class OvertimeSettings : BaseEntity, ITenantEntity
 
     // Personel "Saatlerim" ekranında tahmini kazancını görsün mü. Kapalıyken yalnız saatler görünür.
     public bool ShowPayToStaff { get; set; } = true;
+
+    // Personel uygulamadan avans isteyebilsin mi.
+    public bool AllowAdvanceRequests { get; set; } = true;
 }
 
 public enum LaborCheckMode

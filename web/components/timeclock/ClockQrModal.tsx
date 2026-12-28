@@ -8,7 +8,7 @@ import { useClockQr } from "@/lib/use-clock-qr";
 import { Alert, Modal, ModalBody, Spinner } from "@/components/ui";
 import ClockCode from "./ClockCode";
 
-// Şubenin dönen giriş-çıkış QR'ı, yöneticinin kendi cihazında. Kod her ~20 sn'de değişir; ekran
+// Şubenin dönen giriş-çıkış QR'ı, yöneticinin kendi cihazında. Kod her ~10 sn'de değişir; ekran
 // görüntüsüyle uzaktan giriş yapılamaz. İçerik: panelin /qr adresi + şube + imzalı kod → personel
 // uygulamadan (ClockScanner) ya da telefon kamerasıyla okutur. Sürekli açık duracak cihaz Şube Ekranı
 // sayfasından kurulur (canSetUp: puantaj düzeltebilen).
@@ -28,8 +28,8 @@ export default function ClockQrModal({
 
   return (
     <Modal
-      title="Giriş-çıkış QR kodu"
-      description={`${branchName}. Personel uygulamada Giriş / Çıkış ekranından ya da telefon kamerasıyla okutur; kod 20 saniyede bir değişir.`}
+      title="Giriş, çıkış ve mola kodu"
+      description={`${branchName}. Personel uygulamada Giriş / Çıkış ekranından ya da telefon kamerasıyla okutur; kod 10 saniyede bir değişir.`}
       onClose={onClose}
       size="md"
     >

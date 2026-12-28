@@ -5,7 +5,7 @@ import type { NextConfig } from "next";
 const dev = process.env.NODE_ENV === "development";
 const securityHeaders = [
   // Site hiçbir dış adresten dosya almaz, veri göndermez. Sayfalar önceden üretildiği için Next'in kendi
-  // satır içi betiğine izin verilir (panelde her istekte yeni anahtar var: web/lib/csp.ts); burada giriş ya da form yok.
+  // satır içi betiğine izin verilir (panelde her istekte yeni anahtar var: web/lib/csp.ts); burada giriş yok, tek form fiyat isteme formudur.
   {
     key: "Content-Security-Policy",
     value: [
@@ -31,6 +31,8 @@ const securityHeaders = [
 
 const nextConfig: NextConfig = {
   headers: async () => [{ source: "/:path*", headers: securityHeaders }],
+  // Rehberin eski adresi canlıda paylaşılmış olabilir.
+  redirects: async () => [{ source: "/kaynaklar/kafe-rehberi", destination: "/kaynaklar/ekip-rehberi", permanent: true }],
   poweredByHeader: false,
   // Kullanılmıyor; açık kalsa dışarıdan istenen her boyut için sunucu resim küçültürdü.
   images: { unoptimized: true },

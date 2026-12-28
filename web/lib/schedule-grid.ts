@@ -128,21 +128,27 @@ export function dayOffLabel(timeOff: TimeOffRequestDto[], availabilities: Availa
   return { short: "Kısmen müsait", full: `${hoursOff.join(", ")} müsait değil` };
 }
 
-/** Vardiya bu kişiye ve bu güne konursa ne olur? Yalnız saat çakışması durdurur, gerisi bilgidir (sunucudaki ShiftRuleChecker ile aynı). */
-export function checkPlacement({ shift, userId, dayIso, copy = false, shifts, staff, availabilities, timeOff }: {
+/** Vardiya bu kişiye ve bu güne konursa ne olur? Başka birine geçen vardiya o kişinin görevini alır. Yalnız saat çakışması durdurur, gerisi bilgidir (sunucudaki ShiftRuleChecker ile aynı). */
+export function checkPlacement({ shift, userId, dayIso, copy = false, shifts, staff, positions, availabilities, timeOff }: {
   shift: ShiftDto;
   userId: string | null;
   dayIso: string;
   copy?: boolean;
   shifts: ShiftDto[];
   staff: StaffDto[];
+  positions: Pick<PositionDto, "id" | "name" | "colorCode">[];
   availabilities: AvailabilityDto[];
   timeOff: TimeOffRequestDto[];
-}): { startTime: string; endTime: string; blocked: boolean; note: string | null } {
+}): Pick<ShiftDto, "startTime" | "endTime" | "positionId" | "positionName" | "positionColor"> & { blocked: boolean; note: string | null } {
   const delta = dayDeltaDays(shiftDay(shift.startTime), dayIso);
   const startTime = shiftIsoByDays(shift.startTime, delta);
   const endTime = shiftIsoByDays(shift.endTime, delta);
-  const result = (note: string | null, blocked = false) => ({ startTime, endTime, blocked, note });
+  const home = userId !== shift.userId ? staff.find((m) => m.id === userId)?.positionId : null;
+  const own = positions.find((p) => p.id === home);
+  const position = own
+    ? { positionId: own.id, positionName: own.name, positionColor: own.colorCode }
+    : { positionId: shift.positionId, positionName: shift.positionName, positionColor: shift.positionColor };
+  const result = (note: string | null, blocked = false) => ({ startTime, endTime, ...position, blocked, note });
   if (!userId) return result(null);
 
   const minute = (iso: string) => iso.slice(0, 16);
@@ -153,6 +159,5 @@ export function checkPlacement({ shift, userId, dayIso, copy = false, shifts, st
   if (onLeave(timeOff, userId, dayIso)) return result("O gün izinli");
   const busy = unavailabilityFor(availabilities, userId, dayIso, formatTime(startTime), formatTime(endTime));
   if (busy.length > 0) return result(`${formatHoursOff(busy[0])} müsait değil`);
-  const own = staff.find((m) => m.id === userId)?.positionId;
-  return result(own && own !== shift.positionId ? `${shift.positionName} olarak çalışacak` : null);
+  return result(position.positionId !== shift.positionId ? `${position.positionName} vardiyası olacak` : null);
 }

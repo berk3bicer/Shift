@@ -1,5 +1,7 @@
+using System.Text.Json.Serialization;
 using FluentValidation;
 using MediatR;
+using Shift.Application.Common.Interfaces;
 
 namespace Shift.Application.Features.TimeClocks.ClockOut;
 
@@ -8,7 +10,12 @@ namespace Shift.Application.Features.TimeClocks.ClockOut;
 // Açık kayıt tekil olduğu için (ClockIn bunu garanti ediyor) belirsizlik yok.
 // QrToken: şubenin dönen kodu (QR ile çıkışta dolu; panel düğmesinde boş).
 // Request: "Kodu okutamıyorum" → onaya düşer, Note isteğe bağlı neden.
-public record ClockOutCommand(string? QrToken = null, bool Request = false, string? Note = null) : IRequest<ClockOutResult>;
+public record ClockOutCommand(string? QrToken = null, bool Request = false, string? Note = null) : IRequest<ClockOutResult>
+{
+    // Okutmada kod önceden doğrulandıysa (ya da biletle gelindiyse) kaynağı; istemci yazamaz.
+    [JsonIgnore]
+    public ClockQrSource? Code { get; init; }
+}
 
 public class ClockOutValidator : AbstractValidator<ClockOutCommand>
 {

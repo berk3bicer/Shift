@@ -6,7 +6,7 @@ function source(method: string, openedBy: string | null, own: boolean): string {
   switch (method) {
     case "Screen": return "Şube ekranı";
     case "QR": return own ? "Kendi açtığı kod" : openedBy ? `Kodu açan: ${openedBy}` : "QR";
-    case "Manual": return "Uygulama";
+    case "Manual": return "Düğme";
     case "Request": return "Kod okutulmadı";
     case "Added": return "Elle eklendi";
     default: return method;

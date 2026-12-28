@@ -2,11 +2,13 @@
 
 import { useState } from "react";
 import type { BranchDto } from "@/lib/types";
-import { ApiClientError, createBranch, updateBranch } from "@/lib/api-client";
-import { Alert, Button, Field, Input, Modal, ModalBody, ModalFooter } from "@/components/ui";
+import { useRouter } from "next/navigation";
+import { ApiClientError, createBranch, deleteBranch, updateBranch } from "@/lib/api-client";
+import { Alert, Button, Field, Input, Modal, ModalBody, ModalFooter, useConfirm } from "@/components/ui";
 
-export default function BranchModal({ branch, onClose, onSaved }: {
+export default function BranchModal({ branch, canDelete, onClose, onSaved }: {
   branch: BranchDto | null; // null = yeni şube
+  canDelete: boolean; // tek şube silinmez
   onClose: () => void;
   onSaved: (message: string) => void;
 }) {
@@ -14,6 +16,29 @@ export default function BranchModal({ branch, onClose, onSaved }: {
   const [address, setAddress] = useState(branch?.address ?? "");
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+
+  const router = useRouter();
+  const { confirm, confirmDialog } = useConfirm();
+
+  async function remove(b: BranchDto) {
+    const ok = await confirm({
+      title: `${b.name} silinsin mi?`,
+      description: "Yalnız hiç kaydı olmayan şube silinir ve geri alınamaz.",
+      confirmLabel: "Şubeyi sil",
+      tone: "danger",
+    });
+    if (!ok) return;
+    setError(null);
+    setSaving(true);
+    try {
+      await deleteBranch(b.id);
+      onSaved(`${b.name} silindi.`);
+    } catch (err) {
+      setError(err instanceof ApiClientError ? err.message : "Silinemedi. Tekrar dene.");
+      setSaving(false);
+      router.refresh();
+    }
+  }
 
   async function onSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -33,6 +58,8 @@ export default function BranchModal({ branch, onClose, onSaved }: {
   }
 
   return (
+    <>
+    {confirmDialog}
     <Modal
       title={branch ? "Şubeyi düzenle" : "Şube ekle"}
       description={branch ? undefined : "Aylık ücret şube başına hesaplanır."}
@@ -50,10 +77,16 @@ export default function BranchModal({ branch, onClose, onSaved }: {
           </Field>
         </ModalBody>
         <ModalFooter>
+          {branch && canDelete && (
+            <Button type="button" variant="ghost" className="sm:-ml-2 sm:mr-auto" disabled={saving} onClick={() => void remove(branch)}>
+              Şubeyi sil
+            </Button>
+          )}
           <Button type="button" variant="secondary" onClick={onClose} disabled={saving}>Vazgeç</Button>
           <Button type="submit" loading={saving}>{branch ? "Kaydet" : "Şube ekle"}</Button>
         </ModalFooter>
       </form>
     </Modal>
+    </>
   );
 }

@@ -124,7 +124,7 @@ export default function ClockScreensBoard({
       <PageHeader
         keepDescription
         title="Şube Ekranı"
-        description="Şubedeki bir cihaz giriş-çıkış kodunu gün boyu gösterir. Personel cihaza dokunmaz, kendi telefonuyla okutur."
+        description="Şubedeki bir cihaz giriş, çıkış ve mola kodunu gün boyu gösterir. Personel cihaza dokunmaz, kendi telefonuyla okutur."
       />
       <div className="space-y-4">
         {error && <Alert tone="danger" onDismiss={() => setError(null)}>{error}</Alert>}

@@ -2,15 +2,19 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import type { OvertimeSettingsDto, TimeClockDto } from "@/lib/types";
-import { approveTimeClock, clockIn, clockOut, decideClockRequest, scanClock, ApiClientError } from "@/lib/api-client";
-import { ChevronLeft, ChevronRight, CircleHelp, LogIn, LogOut, Clock, Pencil, Plus, QrCode, ScanQrCode, ShieldCheck } from "lucide-react";
+import type { ClockRuleDto, OvertimeSettingsDto, TimeClockDto } from "@/lib/types";
+import { approveTimeClock, decideClockRequest, ApiClientError } from "@/lib/api-client";
+import { ChevronLeft, ChevronRight, CircleHelp, Clock, Pencil, Plus, QrCode, ScanQrCode, ShieldCheck } from "lucide-react";
 import AddTimeClockModal from "./AddTimeClockModal";
 import ClockQrModal from "./ClockQrModal";
 import ClockRequests, { RejectModal } from "./ClockRequests";
 import ClockScanner from "./ClockScanner";
 import CorrectTimeClockModal from "./CorrectTimeClockModal";
 import NoCodeModal from "./NoCodeModal";
+import ChoiceModal from "./ChoiceModal";
+import { BreakTypeModal } from "./BreakTypes";
+import ClockButtons, { WithdrawButton } from "./ClockButtons";
+import { useClockActions } from "./useClockActions";
 import { useRouter } from "next/navigation";
 import {
   ActionMenu,
@@ -37,7 +41,9 @@ import { formatDayShort, formatMonthYear, formatTime, thisMondayIso, todayIso } 
 import { shiftMonth } from "@/lib/hours";
 import { formatDuration } from "@/lib/format";
 import { useReveal } from "@/lib/use-reveal";
-import type { ClockQrCode } from "@/lib/clock-qr";
+import { approvalNote, breakLine, buttonsFor, clockState, currentBreak, pendingItems, qrLabel, restingText, startedBreaks } from "@/lib/clock-state";
+import { useRefreshEvery } from "@/lib/use-refresh-every";
+import { useWallClock } from "@/lib/use-wall-clock";
 import { clockSource, isPendingClock, lateLeaveMinutes } from "@/lib/clock-source";
 
 const hrefFor = (month: string) => `/timeclock?month=${month}`;
@@ -46,7 +52,7 @@ type Period = "today" | "week" | "month";
 
 // Puantaj (yönetici görünümü). Listede şubenin seçilen aydaki kayıtları. Giriş/Çıkış butonu
 // GİRİŞ YAPAN KULLANICIYI (token, meId) damgalar — backend clock-in token-user'dır.
-// Personel şubedeki dönen QR'ı (20 sn'de bir değişir) telefonuyla okutarak giriş-çıkış yapar;
+// Personel şubedeki dönen QR'ı (10 sn'de bir değişir) telefonuyla okutarak giriş-çıkış yapar;
 // "QR kodunu göster" bu ekranı açar. Ayarlarda "yalnız QR" açıksa panel düğmeleri kapanır; kodu
 // okutamayanın girişi "Onay bekleyenler" kartına düşer, hiç giremeyeni yönetici "Kayıt ekle" ile yazar.
 // Ücret: tolerans içindeki gecikme kesilmez; toleransı aşan ama haberin olan gecikmeyi
@@ -58,8 +64,8 @@ export default function TimeClockBoard({
   meId,
   decidableIds,
   addable,
-  isOwner,
   settings,
+  rule,
   month,
   isCurrent,
   openQr = false,
@@ -75,21 +81,23 @@ export default function TimeClockBoard({
   meId: string;
   decidableIds: string[]; // kaydını onaylayıp düzeltebildiğim kişiler
   addable: { id: string; fullName: string }[] | null; // elle kayıt ekleyebildiğim kişiler; null: puantaj düzeltme yetkim yok
-  isOwner: boolean;
   settings: OvertimeSettingsDto;
+  rule: ClockRuleDto;
 }) {
   const router = useRouter();
   const clocks = initialClocks;
   const [qrOpen, setQrOpen] = useState(openQr);
   const [scanning, setScanning] = useState(false);
-  const [correcting, setCorrecting] = useState<TimeClockDto | null>(null);
+  const [correcting, setCorrecting] = useState<{ clock: TimeClockDto; breaks: boolean } | null>(null);
   const [cutting, setCutting] = useState<TimeClockDto | null>(null); // onaylı geç çıkış reddediliyor
   const [adding, setAdding] = useState(false);
   const [noCode, setNoCode] = useState(false);
   const [approvingId, setApprovingId] = useState<string | null>(null);
-  const [loading, setLoading] = useState<"in" | "out" | "scan" | null>(null);
+  const own = useClockActions(branchId, rule.breakTypes);
   const [error, setError] = useState<string | null>(null);
-  const errorRef = useReveal(error);
+  const shownError = error ?? (own.choice || own.picking ? null : own.error);
+  const errorRef = useReveal(shownError);
+  useRefreshEvery(20_000);
   const [period, setPeriod] = useState<Period>("month");
 
   // Dönem süzgeci: giriş saatinin günü (duvar saati) üzerinden.
@@ -100,32 +108,22 @@ export default function TimeClockBoard({
     if (p === "today") return day === today;
     if (p === "week") return day >= monday && day <= today;
     // Çıkışı unutulmuş ya da karar bekleyen eski kayıt sonuçlanana kadar içinde bulunulan ayda da görünür.
-    return day.slice(0, 7) === month || (isCurrent && !c.rejected && (c.checkOutTime === null || isPendingClock(c)));
+    return day.slice(0, 7) === month || (isCurrent && !c.rejected && (c.checkOutTime === null || isPendingClock(c) || c.breaks.some((b) => b.endPending)));
   };
   const visible = clocks.filter((c) => inPeriod(c, period));
   // Reddedilen giriş listede durur, hiçbir sayıya girmez.
   const counted = visible.filter((c) => !c.rejected);
   const totalMinutes = counted.reduce((sum, c) => sum + (c.workedMinutes ?? 0), 0);
   const insideCount = counted.filter((c) => c.checkOutTime === null).length;
+  const restingCount = counted.filter((c) => c.checkOutTime === null && clockState(c) === "break").length;
   const lateCount = counted.filter((c) => c.isLate).length;
   // Karar bekleyenler dönem süzgecinden bağımsız durur.
-  const requests = clocks.filter((c) => isPendingClock(c) && decidableIds.includes(c.userId));
+  const requests = pendingItems(clocks).filter((i) => decidableIds.includes(i.clock.userId));
 
-  // Giriş yapan kullanıcının açık kaydı (token user = meId).
-  const myOpenRecord = clocks.find((c) => c.userId === meId && c.checkOutTime === null && !c.rejected);
-
-  async function handleClockIn() {
-    setError(null);
-    setLoading("in");
-    try {
-      await clockIn(branchId, 2); // Manual: QR zorunluysa backend reddeder
-      router.refresh(); // gerçek DB'den tazele (sahte optimistic değil)
-    } catch (err) {
-      setError(err instanceof ApiClientError ? err.message : "Giriş yapılamadı.");
-    } finally {
-      setLoading(null);
-    }
-  }
+  // Giriş yapan kullanıcının açık kaydı (token user = meId). Düğmeleri personel ekranıyla aynı kuraldan.
+  const myState = clockState(clocks.find((c) => c.userId === meId && c.checkOutTime === null && !c.rejected));
+  const myActions = rule.requireQr ? [] : buttonsFor(myState, rule.trackBreaks);
+  const note = myActions.length > 0 ? approvalNote(myActions, rule.needsApproval, rule.breakNeedsApproval) : null;
 
   // Geç giriş / erken çıkış onayı: tolerans aşıldıysa ücret vardiya saatine tamamlanır.
   const handleApprove = (c: TimeClockDto, patch: { lateApproved?: boolean; earlyLeaveApproved?: boolean }) =>
@@ -144,33 +142,6 @@ export default function TimeClockBoard({
       setError(err instanceof ApiClientError ? err.message : "Onay kaydedilemedi.");
     } finally {
       setApprovingId(null);
-    }
-  }
-
-  async function handleScan(code: ClockQrCode) {
-    setScanning(false);
-    setError(null);
-    setLoading("scan");
-    try {
-      await scanClock(code.branchId, code.token);
-      router.refresh();
-    } catch (err) {
-      setError(err instanceof ApiClientError ? err.message : "QR okutulamadı.");
-    } finally {
-      setLoading(null);
-    }
-  }
-
-  async function handleClockOut() {
-    setError(null);
-    setLoading("out");
-    try {
-      await clockOut();
-      router.refresh();
-    } catch (err) {
-      setError(err instanceof ApiClientError ? err.message : "Çıkış yapılamadı.");
-    } finally {
-      setLoading(null);
     }
   }
 
@@ -199,8 +170,10 @@ export default function TimeClockBoard({
     const extraMin = lateLeaveMinutes(clock);
 
     const badges = clock.rejected ? [<Badge key="no" tone="danger">Reddedildi</Badge>] : [
-      isPendingClock(clock) && <Badge key="wait" tone="warning">Onay bekliyor</Badge>,
-      !clock.checkOutTime && <Badge key="in" tone="success" dot>İçeride</Badge>,
+      (isPendingClock(clock) || clock.breaks.some((b) => b.waiting || b.endPending)) && <Badge key="wait" tone="warning">Onay bekliyor</Badge>,
+      !clock.checkOutTime && (clockState(clock) === "break"
+        ? <RestingBadge key="in" clock={clock} />
+        : <Badge key="in" tone="success" dot>İçeride</Badge>),
       clock.corrected && (clock.method !== "Added" || clock.originalCheckInTime) && <Badge key="fix" tone="info">Düzeltildi</Badge>,
       clock.isLate && <Badge key="late" tone="danger">Geç kaldı</Badge>,
       clock.lateApproved && <Badge key="late-ok" tone="success">Geç giriş onaylı</Badge>,
@@ -243,10 +216,11 @@ export default function TimeClockBoard({
       ),
     ].filter(Boolean);
     const edit = fixable && (
-      <IconButton type="button" label={`Saati düzelt: ${clock.userFullName}, ${day}`} onClick={() => setCorrecting(clock)}>
+      <IconButton type="button" label={`Saati düzelt: ${clock.userFullName}, ${day}`} onClick={() => setCorrecting({ clock, breaks: false })}>
         <Pencil />
       </IconButton>
     );
+    const rests = startedBreaks(clock).map((b) => <span key={b.id} className="block text-xs tabular-nums text-muted">{breakLine(b, !clock.checkOutTime)}</span>);
     const added = clock.method === "Added" && !clock.originalCheckInTime;
     const original = clock.rejected ? (
       <p className="text-xs text-muted">Neden: {clock.rejectNote}</p>
@@ -281,6 +255,7 @@ export default function TimeClockBoard({
                   {day}, <span className={hoursStyle}>{hours}</span>
                 </p>
                 {method && !added && <p className="text-xs text-muted">{method}</p>}
+                {rests.length > 0 && <div>{rests}</div>}
                 {status}
                 {original}
                 {cut}
@@ -292,6 +267,7 @@ export default function TimeClockBoard({
         <TD className="tabular-nums max-xl:hidden">
           <span className={hoursStyle}>{hours}</span>
           {method && <span className="block text-xs text-muted">{method}</span>}
+          {rests}
         </TD>
         <TD align="right" className="whitespace-nowrap text-ink-soft max-xl:align-top max-xl:pl-0!">
           {clock.workedMinutes != null ? formatDuration(clock.workedMinutes) : "—"}
@@ -323,44 +299,26 @@ export default function TimeClockBoard({
     <>
       <PageHeader
         title="Puantaj"
-        description={settings.requireQrClock ? "Ekibin giriş-çıkış kayıtları. Giriş ve çıkış yalnızca şubedeki QR ile yapılır." : "Ekibin giriş-çıkış kayıtları. Giriş ve Çıkış düğmeleri kendi mesaini kaydeder."}
+        description={rule.requireQr ? "Ekibin giriş-çıkış kayıtları. Saatler yalnızca şubedeki QR okutularak yazılır." : "Ekibin giriş-çıkış kayıtları. Üstteki düğmeler kendi saatlerini yazar."}
         actions={
           <>
             <Button type="button" variant="secondary" className="max-sm:hidden!" leftIcon={<QrCode />} onClick={() => setQrOpen(true)}>
               QR kodunu göster
             </Button>
-            {settings.requireQrClock ? (
+            {rule.requireQr ? (
               // Yöneticinin kendi girişi: telefonla okutulur, bilgisayarda işe yaramaz.
               <>
-                <Button type="button" className="lg:hidden!" leftIcon={<ScanQrCode />} onClick={() => setScanning(true)} loading={loading === "scan"}>
-                  QR okut
+                <Button type="button" className="lg:hidden!" leftIcon={<ScanQrCode />} onClick={() => { own.clearError(); setScanning(true); }} loading={own.loading === "scan"} disabled={own.busy}>
+                  {qrLabel(myState, rule.trackBreaks, true)}
                 </Button>
+                {myState === "asking" && <WithdrawButton loading={own.loading} busy={own.busy} onPress={(a) => { setError(null); own.press(a); }} />}
                 <Button type="button" variant="ghost" className="max-lg:-ml-3.5 max-sm:hidden!" onClick={() => setNoCode(true)}>
                   Kodu okutamıyorum
                 </Button>
               </>
             ) : (
-              <div data-fill="" className="flex gap-2 max-sm:min-w-0 max-sm:flex-1 max-sm:*:flex-1">
-                <Button
-                  type="button"
-                  variant="success"
-                  leftIcon={<LogIn />}
-                  onClick={handleClockIn}
-                  loading={loading === "in"}
-                  disabled={!!myOpenRecord || loading !== null}
-                >
-                  Giriş yap
-                </Button>
-                <Button
-                  type="button"
-                  variant="secondary"
-                  leftIcon={<LogOut />}
-                  onClick={handleClockOut}
-                  loading={loading === "out"}
-                  disabled={!myOpenRecord || loading !== null}
-                >
-                  Çıkış yap
-                </Button>
+              <div data-fill="" className="flex flex-wrap gap-2 max-sm:min-w-0 max-sm:flex-1 max-sm:*:flex-1">
+                <ClockButtons actions={myActions} loading={own.loading} busy={own.busy} onPress={(a) => { setError(null); own.press(a); }} />
               </div>
             )}
             <div className="sm:hidden">
@@ -369,7 +327,7 @@ export default function TimeClockBoard({
                 items={[
                   { label: "QR kodunu göster", icon: <QrCode />, onSelect: () => setQrOpen(true) },
                   ...(addable && addable.length > 0 ? [{ label: "Kayıt ekle", icon: <Plus />, onSelect: () => setAdding(true) }] : []),
-                  ...(settings.requireQrClock ? [{ label: "Kodu okutamıyorum", icon: <CircleHelp />, onSelect: () => setNoCode(true) }] : []),
+                  ...(rule.requireQr ? [{ label: "Kodu okutamıyorum", icon: <CircleHelp />, onSelect: () => setNoCode(true) }] : []),
                 ]}
               />
             </div>
@@ -413,11 +371,13 @@ export default function TimeClockBoard({
       </PageHeader>
 
       <div className="space-y-4">
-        {error && (
-          <Alert ref={errorRef} tone="danger" title="İşlem yapılamadı" onDismiss={() => setError(null)}>
-            {error}
+        {shownError && (
+          <Alert ref={errorRef} tone="danger" title="İşlem yapılamadı" onDismiss={() => { setError(null); own.clearError(); }}>
+            {shownError}
           </Alert>
         )}
+        {own.notice && <Alert tone={own.notice.tone} onDismiss={own.clearNotice}>{own.notice.text}</Alert>}
+        {note && <p className="text-[13px] text-muted">{note}</p>}
 
         {noScreen && (
           <Alert title="Bu şubede kodu gösteren ekran yok">
@@ -426,7 +386,7 @@ export default function TimeClockBoard({
           </Alert>
         )}
 
-        <ClockRequests requests={requests} onCorrect={setCorrecting} />
+        <ClockRequests requests={requests} onCorrect={(clock, breaks) => setCorrecting({ clock, breaks })} />
 
         {clocks.length === 0 ? (
           <EmptyState
@@ -458,6 +418,7 @@ export default function TimeClockBoard({
               </span>
               <span>
                 İçeride <strong className="font-semibold tabular-nums text-ink">{insideCount}</strong>
+                {restingCount > 0 && <span className="max-sm:block">, {restingCount} kişi molada</span>}
               </span>
               <span>
                 Geç giriş <strong className="font-semibold tabular-nums text-ink">{lateCount}</strong>
@@ -481,12 +442,30 @@ export default function TimeClockBoard({
           </Card>
         )}
       </div>
-      {correcting && <CorrectTimeClockModal clock={correcting} onClose={() => setCorrecting(null)} />}
+      {correcting && (
+        <CorrectTimeClockModal
+          // Mola kaydedilince pencere yeni hâli göstersin.
+          clock={clocks.find((c) => c.id === correcting.clock.id) ?? correcting.clock}
+          trackBreaks={rule.trackBreaks}
+          breakTypes={rule.breakTypes}
+          startOnBreaks={correcting.breaks}
+          onClose={() => setCorrecting(null)}
+        />
+      )}
       {cutting && <RejectModal clock={cutting} change onClose={() => setCutting(null)} onRejected={() => router.refresh()} />}
       {adding && addable && <AddTimeClockModal branchId={branchId} people={addable} today={today} onClose={() => setAdding(false)} />}
-      {noCode && <NoCodeModal branchId={branchId} leaving={!!myOpenRecord} needsApproval={!isOwner} onClose={() => setNoCode(false)} />}
-      {scanning && <ClockScanner onScan={handleScan} onClose={() => setScanning(false)} />}
+      {noCode && <NoCodeModal branchId={branchId} state={myState} rule={rule} onClose={() => setNoCode(false)} />}
+      {scanning && <ClockScanner onScan={(code) => { setScanning(false); setError(null); void own.scan(code); }} onClose={() => setScanning(false)} />}
+      {own.choice && <ChoiceModal clock={own} onRescan={() => setScanning(true)} />}
+      {own.picking && <BreakTypeModal clock={own} needsApproval={rule.breakNeedsApproval} />}
       {qrOpen && <ClockQrModal branchId={branchId} branchName={branchName} canSetUp={addable !== null} onClose={() => { setQrOpen(false); if (openQr) router.replace("/timeclock"); }} />}
     </>
   );
+}
+
+// Süren molada kalan ya da aşılan süre; dakikası yeter.
+function RestingBadge({ clock }: { clock: TimeClockDto }) {
+  const now = useWallClock();
+  const rest = currentBreak(clock);
+  return <Badge tone="info" dot>{now && rest?.startTime ? restingText(rest, now) : "Molada"}</Badge>;
 }

@@ -1,6 +1,8 @@
-import type { ChecklistInput, CoverDto, OpenCoverDto, ScheduleTemplateDto, LaborCheckSettingsDto, ScheduleIssueDto, ShiftDto, NotificationDto, TradeShiftDto, CopyWeekResultDto, ShiftSwapDto, MyPulseDto, PulseSettingsDto, SaveTrainingCardInput, ScheduleDocumentDto, SkillGapDto, StaffRowResult, TipPreviewDto } from "./types";
+import type { PayrollOptions, PayrollPreviewDto, PayrollReadDto } from "./payroll-file";
+import type { ListTemplateDto, PersonDocumentsDto, ChecklistInput, CoverDto, OpenCoverDto, ScheduleTemplateDto, LaborCheckSettingsDto, ScheduleIssueDto, ShiftDto, NotificationDto, TradeShiftDto, CopyWeekResultDto, ShiftSwapDto, MyPulseDto, PulseSettingsDto, SaveTrainingCardInput, FavoriteTaskDto, ScheduleDocumentDto, SkillGapDto, StaffRowResult, TipPreviewDto, ScanResultDto } from "./types";
 import type { StaffRowInput } from "./staff-list";
 import type { PlanItem } from "./week-plan";
+import type { SubscriptionStatus } from "./types";
 
 // Client (tarayıcı) tarafı mutation'lar — hepsi BFF proxy üzerinden (same-origin → CORS
 // yok; token sunucuda eklenir). Server'daki api-server.ts'in client kardeşi.
@@ -171,6 +173,17 @@ export async function sendFeedback(kind: number, text: string): Promise<void> {
     body: JSON.stringify({ kind, text }),
   });
   await ensureOk(res, "Mesaj gönderilemedi");
+}
+
+// ── Abonelik ──
+export async function redeemCode(code: string): Promise<{ days: number; status: SubscriptionStatus }> {
+  const res = await fetch(`/api/proxy/api/subscription/code`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ code }),
+  });
+  await ensureOk(res, "Kod kullanılamadı");
+  return res.json();
 }
 
 // Listeden toplu davet (hepsi personel rolüyle). Sonuçlar satırlarla aynı sırada döner.
@@ -836,11 +849,12 @@ export async function requestClock(branchId: string | null, note: string | null)
 
 // Kod okutulmadan yapılan giriş/çıkışa karar; ret için neden zorunlu.
 // change: geç çıkışa verilmiş karar sonradan çevriliyor.
-export async function decideClockRequest(id: string, approve: boolean, note: string | null = null, change = false): Promise<void> {
+// deduct yalnız bu onayla birlikte geçen, çıkışla kapanmış molayı etkiler.
+export async function decideClockRequest(id: string, approve: boolean, note: string | null = null, change = false, deduct?: boolean): Promise<void> {
   const res = await fetch(`/api/proxy/api/timeclocks/${id}/request`, {
     method: "PATCH",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ approve, note, change }),
+    body: JSON.stringify({ approve, note, change, deduct }),
   });
   await ensureOk(res, "Karar kaydedilemedi");
 }
@@ -884,21 +898,50 @@ export async function removeClockScreen(id: string): Promise<void> {
   await ensureOk(res, "Ekran kaldırılamadı");
 }
 
-// QR okutma: açık kayıt varsa çıkış, yoksa giriş (backend karar verir).
+// QR okutma. Kodla: dışarıdaysa giriş, moladaysa dönüş, içerideyse "choose" + bilet (hiçbir şey yazılmaz).
+// Seçim biletle gelir.
 export async function scanClock(
   branchId: string,
-  token: string,
-): Promise<{ action: "in" | "out"; at: string; isLate: boolean; lateLeaveMinutes: number | null }> {
+  pass: { token: string } | { ticket: string; action: "out" | "break"; breakTypeId?: string },
+): Promise<ScanResultDto> {
   const res = await fetch(`/api/proxy/api/timeclocks/scan`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ branchId, token }),
+    body: JSON.stringify({ branchId, ...pass }),
   });
   await ensureOk(res, "QR okutulamadı");
   return res.json();
 }
 
-// Şubenin şu anki QR kodu (yönetici ekranı ~20 sn'de bir çağırır).
+// ── Mola ──
+// method: 2 düğme, 4 "Kodu okutamıyorum". QR ile mola yalnız okutmadan geçer.
+export const startBreak = (method: 2 | 4, note: string | null = null, breakTypeId?: string) =>
+  send("timeclocks/breaks/start", "POST", { method, note, breakTypeId }, "Molaya çıkılamadı");
+export const endBreak = (method: 2 | 4, note: string | null = null) =>
+  send("timeclocks/breaks/end", "POST", { method, note }, "Moladan dönüş kaydedilemedi");
+export const cancelBreakRequest = () => send("timeclocks/breaks/request", "DELETE", undefined, "İstek geri alınamadı");
+// deduct verilmezse molanın türündeki kural geçer.
+export const decideClockBreak = (breakId: string, approve: boolean, note: string | null = null, deduct?: boolean) =>
+  send(`timeclocks/breaks/${breakId}/request`, "PATCH", { approve, note, deduct }, "Karar kaydedilemedi");
+
+// Yöneticinin elle mola düzeltmesi. Saatler işletme duvar saati, neden zorunlu.
+type BreakInput = { startTime: string; endTime: string | null; note: string; breakTypeId?: string; deduct?: boolean };
+export const addClockBreak = (timeClockId: string, input: BreakInput) =>
+  send(`timeclocks/${timeClockId}/breaks`, "POST", input, "Mola eklenemedi");
+export const updateClockBreak = (breakId: string, input: BreakInput) =>
+  send(`timeclocks/breaks/${breakId}`, "PUT", input, "Mola kaydedilemedi");
+export const deleteClockBreak = (breakId: string, note: string) =>
+  send(`timeclocks/breaks/${breakId}`, "DELETE", { note }, "Mola silinemedi");
+
+// "Yalnız QR" / "Düğmeler" ve mola kaydı. Mesai ayarlarından ayrı kaydedilir.
+export const updateClockRule = (rule: { requireQrClock: boolean; trackBreaks: boolean }) =>
+  send("timeclocks/rule", "PUT", rule, "Ayar kaydedilemedi");
+// Listenin son hâli; sıra dizi sırasıdır, listede olmayan tür kaldırılır.
+export const saveBreakTypes = (items: { id?: string; name: string; minutes: number; deduction: number }[]) =>
+  send("timeclocks/break-types", "PUT", { items }, "Mola türleri kaydedilemedi");
+export const updateDailyWork = (runsDailyWork: boolean) => send("account/daily-work", "PUT", { runsDailyWork }, "Seçim kaydedilemedi");
+
+// Şubenin şu anki QR kodu (yönetici ekranı ~10 sn'de bir çağırır).
 export async function fetchClockQr(branchId: string): Promise<import("./types").ClockQrDto> {
   const res = await fetch(`/api/proxy/api/timeclocks/qr?branchId=${encodeURIComponent(branchId)}`, {
     cache: "no-store",
@@ -982,7 +1025,7 @@ export async function setOvertimeApproval(userId: string, weekStart: string, app
 // ── Mesai Ayarları (Overtime) ──
 
 // Backend UpdateOvertimeSettingsCommand nightStart/nightEnd'i ZORUNLU "HH:mm" string
-// bekler (validator TimeOnly.TryParse). Tolerans dakikaları + QR zorunluluğu da burada.
+// bekler (validator TimeOnly.TryParse). Tolerans dakikaları da burada; giriş-çıkış yöntemi ayrı (updateClockRule).
 export async function updateOvertimeSettings(payload: {
   weeklyOvertimeThresholdHours: number;
   overtimeMultiplier: number;
@@ -993,7 +1036,6 @@ export async function updateOvertimeSettings(payload: {
   holidayMultiplier: number;
   lateGraceMinutes: number;
   earlyLeaveGraceMinutes: number;
-  requireQrClock: boolean;
   clockRoundingMinutes: number;
   autoBreakAfterHours: number;
   autoBreakMinutes: number;
@@ -1005,7 +1047,8 @@ export async function updateOvertimeSettings(payload: {
   const res = await fetch(`/api/proxy/api/overtime-settings`, {
     method: "PUT",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(payload),
+    // Form nesnesinde duran yöntem alanları gönderilmez (ayrı uçları var).
+    body: JSON.stringify({ ...payload, requireQrClock: undefined, trackBreaks: undefined }),
   });
   await ensureOk(res, "Ayarlar güncellenemedi");
 }
@@ -1066,10 +1109,10 @@ const MAX_PHOTO_BYTES = 15 * 1024 * 1024; // API ile aynı: PhotoRules.MaxBytes
 
 // Telefon fotoğrafının içinde çekildiği yerin konumu yazar ve dosya 5-12 MB'tır. Yeniden çizilen kopya
 // gider: konum silinir, mobil internette çabuk yüklenir. Tarayıcı açamazsa (Chrome'da HEIC) özgün hâli gider.
-async function cleanPhoto(file: File): Promise<Blob> {
+export async function cleanPhoto(file: File, max = 2000): Promise<Blob> {
   try {
     const image = await createImageBitmap(file);
-    const scale = Math.min(1, 2000 / Math.max(image.width, image.height));
+    const scale = Math.min(1, max / Math.max(image.width, image.height));
     const canvas = document.createElement("canvas");
     canvas.width = Math.round(image.width * scale);
     canvas.height = Math.round(image.height * scale);
@@ -1208,9 +1251,46 @@ export async function deleteDocumentType(id: string): Promise<void> {
   await ensureOk(await sendDocuments(`/types/${id}`, "DELETE"), "Belge silinemedi");
 }
 
-export async function markDocument(payload: { userId: string; typeId: string; received: boolean; expiresOn: string | null }): Promise<void> {
+export async function markDocument(payload: {
+  userId: string; typeId?: string | null; documentId?: string | null; received: boolean; expiresOn: string | null;
+}): Promise<void> {
   await ensureOk(await sendDocuments("/mark", "POST", payload), "Kaydedilemedi");
 }
+
+export const fetchPersonDocuments = (userId: string) =>
+  send<PersonDocumentsDto>(`documents/people/${userId}`, "GET", undefined, "Belgeler okunamadı");
+export const decideDocumentFile = (fileId: string, body: { accept: boolean; fileIds: string[]; expiresOn?: string | null; note?: string | null }) =>
+  send(`documents/files/${fileId}/decide`, "POST", body, "Karar işlenemedi");
+export const deleteDocumentFile = (fileId: string) => send(`documents/files/${fileId}`, "DELETE", undefined, "Dosya silinemedi");
+export const setDocumentExpiry = (documentId: string, expiresOn: string | null) =>
+  send(`documents/${documentId}/expiry`, "PUT", { expiresOn }, "Tarih kaydedilemedi");
+export const deleteDocument = (documentId: string) => send(`documents/${documentId}`, "DELETE", undefined, "Belge silinemedi");
+export const documentFileUrl = (fileId: string, download = false) =>
+  `/api/proxy/api/documents/files/${fileId}${download ? "?download=1" : ""}`;
+
+/** mine: personelin kendi gönderimi (onaya düşer). fields: userId, typeId | documentId | title, expiresOn, newVersion. */
+export async function uploadDocumentFile(mine: boolean, file: Blob, name: string, fields: Record<string, string>): Promise<void> {
+  const body = new FormData();
+  body.append("file", file, name);
+  Object.entries(fields).forEach(([key, value]) => body.append(key, value));
+  const res = await fetch(`/api/proxy/api/documents/${mine ? "mine/files" : "files"}`, { method: "POST", body });
+  if (res.status === 413) throw new ApiClientError(413, "Dosya 10 MB'tan büyük.");
+  await ensureOk(res, "Dosya yüklenemedi");
+}
+
+// ── İşe giriş ve çıkış listesi ──
+
+export const startStaffList = (userId: string, kind: number, leavingOn?: string | null) =>
+  send(`staff/${userId}/lists`, "POST", { kind, leavingOn: leavingOn ?? null }, "Liste başlatılamadı");
+export const setLeavingOn = (listId: string, leavingOn: string | null) => send(`staff/lists/${listId}`, "PUT", { leavingOn }, "Tarih kaydedilemedi");
+export const closeStaffList = (listId: string) => send(`staff/lists/${listId}/close`, "POST", undefined, "Liste kapatılamadı");
+export const deleteStaffList = (listId: string) => send(`staff/lists/${listId}`, "DELETE", undefined, "Liste silinemedi");
+export const addListStep = (listId: string, title: string) => send(`staff/lists/${listId}/steps`, "POST", { title }, "Satır eklenemedi");
+export const setListStep = (stepId: string, done: boolean) => send(`staff/list-steps/${stepId}`, "PUT", { done }, "Kaydedilemedi");
+export const deleteListStep = (stepId: string) => send(`staff/list-steps/${stepId}`, "DELETE", undefined, "Satır silinemedi");
+export const fetchListTemplate = (kind: number) => send<ListTemplateDto>(`staff/list-template?kind=${kind}`, "GET", undefined, "Liste okunamadı");
+export const saveListTemplate = (kind: number, items: ListTemplateDto["items"]) =>
+  send(`staff/list-template?kind=${kind}`, "PUT", { items }, "Liste kaydedilemedi");
 
 export async function fetchScheduleDocuments(branchId: string, from: string, to: string): Promise<ScheduleDocumentDto[]> {
   const res = await fetch(`/api/proxy/api/documents/schedule?${new URLSearchParams({ branchId, from, to })}`, { cache: "no-store" });
@@ -1250,4 +1330,139 @@ export async function deleteTips(id: string): Promise<void> {
 
 export async function setTipPoints(positionId: string, points: number): Promise<void> {
   await ensureOk(await sendTips("/points", "PUT", { positionId, points }), "Puan kaydedilemedi");
+}
+
+// ── Ay sonu: avans ve ek ödeme, puantaj cetveli, izin bakiyesi ──
+
+// Gövdesi JSON olan ortak istek; yanıt gövdesizse undefined döner.
+async function send<T = void>(path: string, method: string, body: unknown, fallback: string): Promise<T> {
+  const res = await fetch(`/api/proxy/api/${path}`, {
+    method,
+    headers: body === undefined ? undefined : { "Content-Type": "application/json" },
+    body: body === undefined ? undefined : JSON.stringify(body),
+  });
+  await ensureOk(res, fallback);
+  const text = await res.text();
+  return (text ? JSON.parse(text) : undefined) as T;
+}
+
+export const addPayItem = (body: { userId: string; kind: number; amount: number; givenOn: string; month: string; parts: number; note: string | null }) =>
+  send("pay-items", "POST", body, "Kalem eklenemedi");
+export const requestAdvance = (body: { amount: number; note: string | null }) => send("pay-items/advances", "POST", body, "Talep gönderilemedi");
+export const withdrawAdvance = (id: string) => send(`pay-items/${id}/withdraw`, "POST", undefined, "Talep geri çekilemedi");
+export const decideAdvance = (id: string, body: { approve: boolean; amount?: number; month?: string; parts: number; note: string | null }) =>
+  send(`pay-items/${id}/decide`, "POST", body, "Karar kaydedilemedi");
+export const cancelPayItem = (id: string, wholeGroup: boolean) =>
+  send<{ cancelled: number; kept: number }>(`pay-items/${id}/cancel`, "POST", { wholeGroup }, "Kalem iptal edilemedi");
+export const updateAdvanceSettings = (allowAdvanceRequests: boolean) =>
+  send("pay-items/settings", "PUT", { allowAdvanceRequests }, "Ayar kaydedilemedi");
+
+/** userIds verilmezse onaylayabildiğin herkese gider. */
+export const sendTimesheets = (month: string, userIds?: string[]) =>
+  send<{ sent: number; skipped: { name: string; reason: string }[] }>("timesheets/send", "POST", { month: `${month}-01`, userIds }, "Cetvel gönderilemedi");
+export const respondTimesheet = (id: string, body: { approve: boolean; note?: string; day?: string }) =>
+  send(`timesheets/${id}/respond`, "POST", body, "Yanıtın gönderilemedi");
+
+export async function exportTimesheet(month: string, branchId: string | undefined): Promise<void> {
+  const res = await fetch(`/api/proxy/api/timesheets/export?month=${month}-01${branchId ? `&branchId=${branchId}` : ""}`);
+  await ensureOk(res, "Excel indirilemedi");
+  const url = URL.createObjectURL(await res.blob());
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = `puantaj_${month}.xlsx`;
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  URL.revokeObjectURL(url);
+}
+
+export const fetchLeaveCard = (userId: string) => send<import("./types").LeaveCardDto>(`leave/${userId}/card`, "GET", undefined, "İzin kartı alınamadı");
+export const saveLeaveSetup = (userId: string, body: { employmentStartDate: string; leaveMinimumTwenty: boolean; weeklyRestDay: number | null; openingDays?: number }) =>
+  send(`leave/${userId}/setup`, "PUT", body, "Bilgiler kaydedilemedi");
+export const addLeaveAdjustment = (userId: string, days: number, note: string) =>
+  send(`leave/${userId}/adjustments`, "POST", { days, note }, "Düzeltme eklenemedi");
+export const removeLeaveAdjustment = (id: string) => send(`leave/adjustments/${id}`, "DELETE", undefined, "Düzeltme silinemedi");
+
+export function fetchTimeOffPreview(query: { userId?: string; startDate: string; endDate: string; type: number; exceptId?: string }) {
+  const qs = new URLSearchParams(Object.entries(query).filter(([, v]) => v !== undefined).map(([k, v]) => [k, String(v)]));
+  return send<import("./types").TimeOffPreviewDto>(`timeoffrequests/preview?${qs}`, "GET", undefined, "Gün sayısı hesaplanamadı");
+}
+export const recordTimeOff = (body: { userId: string; startDate: string; endDate: string; type: number; days?: number; note: string | null }) =>
+  send<{ timeOffRequestId: string }>("timeoffrequests/record", "POST", body, "İzin işlenemedi");
+export const approveTimeOff = (id: string, days: number | undefined) =>
+  send(`timeoffrequests/${id}/approve`, "POST", { days }, "Karar işlenemedi");
+
+
+// ── Silme ve düzeltme ──
+export const deleteAnnouncement = (id: string) => send(`announcements/${id}`, "DELETE", undefined, "Duyuru silinemedi");
+export const updateAnnouncement = (id: string, payload: { title: string; body: string }) => send(`announcements/${id}`, "PUT", payload, "Duyuru kaydedilemedi");
+export const deleteNotification = (id: string) => send(`notifications/${id}`, "DELETE", undefined, "Bildirim silinemedi");
+export const deleteReadNotifications = () => send("notifications/read", "DELETE", undefined, "Bildirimler silinemedi");
+// deleted false: geçmişte kullanıldığı için yalnız kullanımdan kalktı.
+export const deletePosition = (id: string) =>
+  send<{ deleted: boolean }>(`positions/${id}`, "DELETE", undefined, "Pozisyon silinemedi");
+export const deleteChecklistRun = (runId: string) => send(`checklistruns/${runId}`, "DELETE", undefined, "Liste silinemedi");
+export const deleteBranch = (id: string) => send(`branches/${id}`, "DELETE", undefined, "Şube silinemedi");
+
+// ── Favori görevler ──
+export type FavoriteInput = Omit<FavoriteTaskDto, "id" | "assignedPositionName">;
+
+export const addFavorite = (payload: FavoriteInput) => send("tasks/favorites", "POST", payload, "Favorilere eklenemedi");
+export const updateFavorite = (id: string, payload: FavoriteInput) => send(`tasks/favorites/${id}`, "PUT", payload, "Favori kaydedilemedi");
+export const deleteFavorite = (id: string) => send(`tasks/favorites/${id}`, "DELETE", undefined, "Favori silinemedi");
+export const createTasksFromFavorites = (payload: { branchId: string; favoriteIds: string[]; dueDate: string | null; assignedUserId: string | null }) =>
+  send("tasks/from-favorites", "POST", { ...payload, dueDate: payload.dueDate && `${payload.dueDate}T00:00:00Z` }, "Görevler eklenemedi");
+
+// ── Günü kapat ──
+export const closeDay = (payload: { branchId: string; date: string; note: string | null; carryTasks: boolean }) =>
+  send("day-close", "POST", payload, "Gün kapatılamadı");
+export const reopenDay = (id: string) => send(`day-close/${id}`, "DELETE", undefined, "Gün yeniden açılamadı");
+
+// ── Bordro dosyası ──
+export const savePayrollPeople = (items: { userId: string; code?: string; basis?: number; endDate?: string }[]) =>
+  send("payroll-file/people", "PUT", { items }, "Kaydedilemedi");
+
+// Yüklenen dosya sunucuda tutulmaz: her istekte yeniden gider.
+async function postFile(path: string, file: File, fields: Record<string, string>, fallback: string): Promise<Response> {
+  const body = new FormData();
+  body.append("file", file);
+  Object.entries(fields).forEach(([name, value]) => body.append(name, value));
+  const res = await fetch(`/api/proxy/api/payroll-file/${path}`, { method: "POST", body });
+  await ensureOk(res, fallback);
+  return res;
+}
+
+export async function readPayrollFile(file: File, at: { sheet?: string; headerRow?: number; firstRow?: number } = {}): Promise<PayrollReadDto> {
+  const fields = Object.fromEntries(Object.entries(at).flatMap(([k, v]) => (v === undefined ? [] : [[k, String(v)]])));
+  return (await postFile("read", file, fields, "Dosya okunamadı")).json();
+}
+
+export const previewPayrollFile = async (file: File, options: PayrollOptions): Promise<PayrollPreviewDto> =>
+  (await postFile("preview", file, { options: JSON.stringify(options) }, "Önizleme hazırlanamadı")).json();
+
+export const previewZirve = (body: { month: string; branchId: string | null; exclude: string[] }) =>
+  send<PayrollPreviewDto>("payroll-file/zirve/preview", "POST", body, "Önizleme hazırlanamadı");
+
+function saveBlob(blob: Blob, name: string) {
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = name;
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  URL.revokeObjectURL(url);
+}
+
+export async function fillPayrollFile(file: File, options: PayrollOptions, name: string): Promise<void> {
+  saveBlob(await (await postFile("fill", file, { options: JSON.stringify(options) }, "Dosya hazırlanamadı")).blob(), name);
+}
+
+export const deletePayrollMapping = (id: string) => send(`payroll-file/mappings/${id}`, "DELETE", undefined, "Düzen silinemedi");
+
+export async function downloadZirve(month: string, branchId: string | null, exclude: string[]): Promise<void> {
+  const query = new URLSearchParams([["month", month], ...(branchId ? [["branchId", branchId]] : []), ...exclude.map((id) => ["exclude", id])]);
+  const res = await fetch(`/api/proxy/api/payroll-file/zirve?${query}`);
+  await ensureOk(res, "Dosya hazırlanamadı");
+  saveBlob(await res.blob(), `zirve_puantaj_${month.slice(0, 7)}.xlsx`);
 }

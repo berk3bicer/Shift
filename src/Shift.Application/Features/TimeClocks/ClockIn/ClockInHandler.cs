@@ -84,7 +84,7 @@ public class ClockInHandler : IRequestHandler<ClockInCommand, ClockInResult>
             CheckOutTime = null,
             Method = method,
             CodeUserId = codeUserId,
-            CheckInPending = method == ClockMethod.Request && await ClockRequests.NeedsApprovalAsync(_db, userId.Value, ct),
+            CheckInPending = ClockRequests.IsCodeless(method) && await ClockRequests.NeedsApprovalAsync(_db, userId.Value, ct),
             IsLate = isLate,
             ShiftId = todaysShift?.Id
         };
@@ -95,7 +95,7 @@ public class ClockInHandler : IRequestHandler<ClockInCommand, ClockInResult>
         if (timeClock.CheckInPending)
         {
             ClockRequests.AddNote(timeClock, request.Note);
-            await ClockRequests.NotifyAsync(_db, timeClock, $"giriş yaptı, saat {now:HH:mm}."
+            await ClockRequests.NotifyAsync(_db, timeClock, method, $"giriş yaptı, saat {now:HH:mm}."
                 + (isLate ? $" {todaysShift!.StartTime:HH:mm} vardiyasına {(int)(now - todaysShift.StartTime).TotalMinutes} dakika geç." : ""),
                 request.Note, ct);
         }

@@ -1254,7 +1254,7 @@ main section.bg-foam {
 }
 .minute-fill {
   transform-origin: left;
-  transform: scaleX(0.4);
+  transform: scaleX(0.8);
 }
 @media (prefers-reduced-motion: no-preference) {
   [data-wait] .is-roll {

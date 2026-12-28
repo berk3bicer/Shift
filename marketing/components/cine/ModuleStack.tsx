@@ -3,7 +3,7 @@ import clsx from "clsx";
 import { ArrowRight } from "lucide-react";
 import { Container, SectionHeading } from "@/components/ui";
 import ModuleIcon from "@/components/ModuleIcon";
-import { PanelFrame, PayrollScreen, Peek, PoolScreen, ScheduleScreen, TasksScreen } from "@/components/product";
+import { PanelFrame, Peek, PoolScreen, ScheduleScreen, TasksScreen, TimeclockScreen } from "@/components/product";
 import { MODULE_PAGES } from "@/lib/modules";
 import Fit from "./Fit";
 
@@ -11,7 +11,7 @@ import Fit from "./Fit";
 const LOOK = [
   { slug: "vardiya", card: "bg-night text-milk", sub: "text-foam-ink", active: "Çizelge", screen: <ScheduleScreen /> },
   { slug: "gorev", card: "bg-crema text-espresso", sub: "text-espresso", active: "Görevler", screen: <TasksScreen /> },
-  { slug: "giris-cikis", card: "bg-foam-2 text-espresso", sub: "text-muted", active: "Bordro", screen: <PayrollScreen /> },
+  { slug: "giris-cikis", card: "bg-foam-2 text-espresso", sub: "text-muted", active: "Puantaj", screen: <TimeclockScreen /> },
   { slug: "vardiya-havuzu", card: "bg-terra text-milk", sub: "text-milk", active: "Çizelge", screen: <PoolScreen /> },
 ] as const;
 
@@ -19,7 +19,7 @@ export default function ModuleStack() {
   return (
     <section id="moduller" className="py-16 sm:py-24">
       <Container>
-        <SectionHeading title="Her iş kendi yerinde" lead="Kafenin dört ana işi aynı panelde, aynı ekiple." />
+        <SectionHeading title="Her iş kendi yerinde" lead="İşletmenin dört ana işi aynı panelde, aynı ekiple." />
         <ul className="mt-8 sm:mt-12">
           {LOOK.map((l, i) => {
             const m = MODULE_PAGES.find((x) => x.slug === l.slug)!;

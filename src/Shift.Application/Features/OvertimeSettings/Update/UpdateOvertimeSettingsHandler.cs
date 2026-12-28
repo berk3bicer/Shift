@@ -42,7 +42,6 @@ public class UpdateOvertimeSettingsHandler
         settings.HolidayMultiplier = request.HolidayMultiplier;
         settings.LateGraceMinutes = request.LateGraceMinutes;
         settings.EarlyLeaveGraceMinutes = request.EarlyLeaveGraceMinutes;
-        settings.RequireQrClock = request.RequireQrClock;
         settings.ClockRoundingMinutes = request.ClockRoundingMinutes;
         settings.AutoBreakAfterHours = request.AutoBreakAfterHours;
         settings.AutoBreakMinutes = request.AutoBreakMinutes;
@@ -73,6 +72,7 @@ public class UpdateOvertimeSettingsHandler
             settings.RequireOvertimeApproval,
             settings.PremiumOnlyAffectedHours,
             settings.RequireLateLeaveApproval,
-            settings.LateLeaveGraceMinutes);
+            settings.LateLeaveGraceMinutes,
+            settings.TrackBreaks);
     }
 }

@@ -2,13 +2,14 @@ import Link from "next/link";
 import { NOTE_CATEGORY, dayLabel } from "@/lib/notes";
 import { NoteCategory, ShiftStatus } from "@/lib/types";
 import type { BranchDto, OpenCoverDto, ShiftDto, TimeOffRequestDto, ShiftNoteDto, StaffDto, PositionDto, PendingShiftSwapDto, ShiftTradeDto, SetupGuideDto } from "@/lib/types";
-import { ArrowRight, CalendarClock, CalendarDays, ChevronRight, Clock, FileCheck, HeartHandshake, NotebookPen, Send, Thermometer, UserPlus, UserSearch, QrCode } from "lucide-react";
+import { ArrowRight, CalendarClock, CalendarDays, ChevronRight, Clock, Coffee, FileCheck, HeartHandshake, MoonStar, NotebookPen, Send, Thermometer, UserPlus, UserSearch, QrCode } from "lucide-react";
 import { Badge, Card, ButtonLink } from "@/components/ui";
 import { cn } from "@/lib/cn";
 import type { Access } from "@/lib/roles";
 import { canOpen } from "@/components/shell/nav";
 import { addDaysIso, formatDayLong, formatDayRange, formatDayShort, formatInstantTime, formatTime, greeting, mondayOf } from "@/lib/date";
 import { formatDuration } from "@/lib/format";
+import { atClock } from "@/lib/day-close";
 import DayTimeline from "./DayTimeline";
 import type { DayWork } from "@/lib/day-work";
 import DayWorkCard from "./DayWorkCard";
@@ -36,6 +37,7 @@ export default function DashboardBoard({
   covers,
   noShows,
   noClockOut,
+  breakAsks,
   clockRequests,
   documents,
   work,
@@ -53,6 +55,7 @@ export default function DashboardBoard({
   poolRequests,
   tradeRequests,
   guide,
+  lastClose,
   now,
   userName,
   todayStr,
@@ -64,7 +67,9 @@ export default function DashboardBoard({
   covers: OpenCoverDto[];
   noShows: string[]; // vardiyası başladı, giriş yapmadı (yalnız puantaj kullanılan günde)
   noClockOut: string[]; // vardiyası bitti, çıkış yapmadı
-  clockRequests: { name: string; late: number | null }[]; // kararımı bekleyen kayıtlar; late: kaç dakika geç çıktı, null: kod okutmadan giriş-çıkış
+  breakAsks: string[]; // molaya çıkmak için yanıt bekleyenler
+  // Kararımı bekleyen diğer kayıtlar. late: kaç dakika geç çıktı, null: düğmeyle / kodsuz işlem. back: moladan dönüş.
+  clockRequests: { name: string; late: number | null; back: boolean }[];
   documents: string[]; // süresi dolan ya da dolmak üzere olan belgeler, "Ad: belge"
   work: DayWork[];
   tomorrow: { text: string; href: string };
@@ -81,6 +86,7 @@ export default function DashboardBoard({
   poolRequests: PendingShiftSwapDto[];
   tradeRequests: ShiftTradeDto[];
   guide: SetupGuideDto | null; // yalnız sahip, kurulum bitene kadar
+  lastClose: { date: string; at: string; openCount: number } | null; // dünün kapanışı, yalnız sahip ve yöneticiye
   now: string; // duvar saati
   userName: string;
   todayStr: string;
@@ -93,6 +99,13 @@ export default function DashboardBoard({
   const firstCover = covers.find((c) => c.waiting === 0) ?? covers[0];
   // Sıra önem sırasıdır: şu an olan, birinin senden beklediği, sonra plan.
   const todo = [
+    // Kişi şu an bekliyor: en üstte.
+    breakAsks.length > 0 && {
+      href: "/timeclock",
+      icon: Coffee,
+      text: breakAsks.length === 1 ? `${breakAsks[0]} molaya çıkmak istiyor` : `${breakAsks.length} kişi molaya çıkmak istiyor`,
+      hint: breakAsks.length === 1 ? "Onaylayınca molası başlar" : firstThree(new Set(breakAsks)),
+    },
     noShows.length > 0 && {
       href: "/timeclock",
       icon: Clock,
@@ -108,10 +121,12 @@ export default function DashboardBoard({
     clockRequests.length > 0 && {
       href: "/timeclock",
       icon: clockRequests.every((r) => r.late === null) ? QrCode : Clock,
-      text: clockRequests.length > 1 ? `${clockRequests.length} giriş-çıkış onayını bekliyor`
-        : clockRequests[0].late === null ? `${clockRequests[0].name} kod okutmadan kayıt yaptı`
+      text: clockRequests.length > 1 ? `${clockRequests.length} saat kaydı onayını bekliyor`
+        : clockRequests[0].back ? `${clockRequests[0].name} moladan döndü`
+        : clockRequests[0].late === null ? `${clockRequests[0].name} elle saat yazdırdı`
         : `${clockRequests[0].name} ${formatDuration(clockRequests[0].late)} geç çıktı`,
       hint: clockRequests.length > 1 ? firstThree(new Set(clockRequests.map((r) => r.name)))
+        : clockRequests[0].back ? "Onayla ya da saatini düzelt"
         : clockRequests[0].late === null ? "Onayla, saatini düzelt ya da reddet"
         : "Bu süre onaylarsan ücrete girer",
     },
@@ -196,6 +211,17 @@ export default function DashboardBoard({
         </div>
         <Shortcuts access={access} />
       </div>
+
+      {lastClose && (
+        <Link href={`/gunu-kapat?date=${lastClose.date}`} className="group flex min-h-11 items-center gap-3 rounded-xl border border-line bg-surface px-5 py-2.5 text-sm text-ink-soft transition-colors hover:bg-subtle max-sm:px-4">
+          <MoonStar aria-hidden="true" className="size-4 shrink-0 text-muted" />
+          <span className="min-w-0 flex-1">
+            Dün <span className="tabular-nums">{atClock(formatInstantTime(lastClose.at))}</span> kapatıldı,{" "}
+            {lastClose.openCount > 0 ? `${lastClose.openCount} iş açık kaldı` : "açık iş kalmadı"}
+          </span>
+          <ChevronRight aria-hidden="true" className="size-4 shrink-0 text-faint" />
+        </Link>
+      )}
 
       {/* Kurulum sürerken tek kart: ikisi üst üste binmesin. */}
       {!guide && <InstallCard />}

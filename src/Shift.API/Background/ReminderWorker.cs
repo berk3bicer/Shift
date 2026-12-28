@@ -8,7 +8,7 @@ using Shift.Infrastructure.Persistence;
 namespace Shift.API.Background;
 
 // Dakikada bir ReminderSweep'i (vardiya hatırlatma, gelmeyen, unutulan çıkış), saatte bir
-// SubscriptionReminders'ı (abonelik bitiyor e-postası), günde bir PhotoCleanup'ı (kaydı olmayan fotoğraflar) çalıştırır.
+// SubscriptionReminders'ı (abonelik bitiyor e-postası) ve PriceRequestCleanup'ı (6 ayı dolan fiyat istekleri), günde bir PhotoCleanup ve DocumentCleanup'ı (kaydı olmayan fotoğraf ve belgeler) çalıştırır.
 public class ReminderWorker : BackgroundService
 {
     private readonly IServiceScopeFactory _scopes;
@@ -43,6 +43,9 @@ public class ReminderWorker : BackgroundService
                     nextSubscription = DateTime.UtcNow.AddHours(1);
                     using var mailScope = _scopes.CreateScope();
                     await mailScope.ServiceProvider.GetRequiredService<SubscriptionReminders>().RunAsync(DateTime.UtcNow, stoppingToken);
+                    using var requestScope = _scopes.CreateScope();
+                    var requests = await requestScope.ServiceProvider.GetRequiredService<PriceRequestCleanup>().RunAsync(DateTime.UtcNow, stoppingToken);
+                    if (requests > 0) _log.LogInformation("Süresi dolan fiyat isteği silindi: {Count}", requests);
                 }
 
                 if (DateTime.UtcNow >= nextCleanup)
@@ -51,6 +54,8 @@ public class ReminderWorker : BackgroundService
                     using var photoScope = _scopes.CreateScope();
                     var removed = await photoScope.ServiceProvider.GetRequiredService<PhotoCleanup>().RunAsync(DateTime.UtcNow, stoppingToken);
                     if (removed > 0) _log.LogInformation("Kaydı olmayan fotoğraf silindi: {Count}", removed);
+                    var documents = await photoScope.ServiceProvider.GetRequiredService<DocumentCleanup>().RunAsync(DateTime.UtcNow, stoppingToken);
+                    if (documents > 0) _log.LogInformation("Kaydı olmayan belge dosyası silindi: {Count}", documents);
                 }
             }
             catch (OperationCanceledException) { }

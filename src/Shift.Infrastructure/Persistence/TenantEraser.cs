@@ -47,6 +47,8 @@ public class TenantEraser
             var sql = $"DELETE FROM \"{table}\" WHERE \"TenantId\" = {{0}}";
             await _db.Database.ExecuteSqlRawAsync(sql, [tenantId], ct);
         }
+        // Kod kullanılmış kalır ama notunda işletmenin ya da kişinin adı yazıyor olabilir.
+        await _db.CardCodes.Where(c => c.UsedByTenantId == tenantId).ExecuteUpdateAsync(s => s.SetProperty(c => c.Note, (string?)null), ct);
         await _db.Tenants.Where(t => t.Id == tenantId).ExecuteDeleteAsync(ct);
         _db.DeletionRecords.Add(new DeletionRecord { Kind = DeletionKind.Business, TenantId = tenantId });
         await _db.SaveChangesAsync(ct);

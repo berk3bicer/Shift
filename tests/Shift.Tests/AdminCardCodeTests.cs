@@ -146,6 +146,20 @@ public class AdminCardCodeTests
     }
 
     [Fact]
+    public async Task Not_Kirpilir_Kullanilinca_Durur_Bos_Yazinca_Silinir()
+    {
+        var c = await Code("TST347");
+        await Admin.SetCardCodeNoteAsync(c.Id, "  Işık Market'e verildi  ", default);
+        await Admin.SetCardCodeUsedAsync(c.Id, true, default);
+        Assert.Equal("Işık Market'e verildi", Assert.Single(await Admin.CardCodesAsync(default)).Note);
+
+        await Admin.SetCardCodeNoteAsync(c.Id, "   ", default);
+        Assert.Null(Assert.Single(await Admin.CardCodesAsync(default)).Note);
+        await Assert.ThrowsAsync<InvalidOperationException>(() => Admin.SetCardCodeNoteAsync(c.Id, new string('a', 201), default));
+        await Assert.ThrowsAsync<KeyNotFoundException>(() => Admin.SetCardCodeNoteAsync(Guid.NewGuid(), "x", default));
+    }
+
+    [Fact]
     public async Task Yalniz_Kullanilmamis_Kod_Silinir()
     {
         var free = await Code("TST347");

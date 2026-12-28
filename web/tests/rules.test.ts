@@ -1049,6 +1049,7 @@ test("kart kodu: yazım ve arama", () => {
   assert.ok(matchesCardCode("tst-347", "TST347", null));
   assert.ok(matchesCardCode("IŞIK", "TST347", "Işık Kafe"));
   assert.ok(matchesCardCode("ist", "IST347", null));
+  assert.ok(matchesCardCode("ışık", "TST347", null, "Işık Market'e verildi"));
   assert.ok(!matchesCardCode("-", "TST347", "Örnek Kafe"));
 });
 

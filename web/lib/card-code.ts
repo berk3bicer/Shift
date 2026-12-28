@@ -4,11 +4,11 @@ export const cardCodeText = (code: string) => (code.length === 6 ? `${code.slice
 // ı/i farkı aramayı bozmasın: Türkçe küçültmede "I" noktasız olur, kodlarda ise düz İ harfidir.
 const fold = (s: string) => s.trim().toLocaleLowerCase("tr-TR").replace(/ı/g, "i");
 
-/** Arama: işletme adı ya da kod; koddaki çizgi ve boşluk önemsiz. */
-export function matchesCardCode(query: string, code: string, tenantName: string | null): boolean {
+/** Arama: işletme adı, not ya da kod; koddaki çizgi ve boşluk önemsiz. */
+export function matchesCardCode(query: string, code: string, tenantName: string | null, note: string | null = null): boolean {
   const q = fold(query);
   const qCode = q.replace(/[\s-]/g, "");
-  return !q || (!!qCode && fold(code).includes(qCode)) || fold(tenantName ?? "").includes(q);
+  return !q || (!!qCode && fold(code).includes(qCode)) || fold(tenantName ?? "").includes(q) || fold(note ?? "").includes(q);
 }
 
 // Karttakiyle aynı harfler: karışan 0/O, 1/I/L, 2/Z, 5/S, 8/B yok.

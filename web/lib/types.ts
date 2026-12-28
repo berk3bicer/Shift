@@ -100,6 +100,7 @@ export interface AdminCardCodeDto {
   tenantId: string | null; // kullanılmadıysa ya da işletme silindiyse boş
   tenantName: string | null;
   seenAt: string | null;
+  note: string | null; // kart kime verildi
   markedByHand: boolean;
 }
 

@@ -18,6 +18,7 @@ export const setPhone = (id: string, phone: string) => call(`tenants/${id}/phone
 export const markHandled = (messageId: string) => call(`messages/${messageId}/handled`, {});
 export const addCardCode = (code: string, days: number) => call("card-codes", { code, days });
 export const setCardCodeUsed = (id: string, used: boolean) => call(`card-codes/${id}/used`, { used });
+export const setCardCodeNote = (id: string, note: string) => call(`card-codes/${id}/note`, { note });
 export const deleteCardCode = (id: string) => call(`card-codes/${id}/delete`, {});
 export const markCodesSeen = (ids: string[]) => call("card-codes/seen", { ids });
 export const setPriceRequestHandled = (id: string, handled: boolean) => call(`price-requests/${id}/handled`, { handled });

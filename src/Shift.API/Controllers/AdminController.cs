@@ -36,6 +36,7 @@ public class AdminController : ControllerBase
     public record HandledBody(bool Handled);
     public record CardCodeBody(string? Code, int Days);
     public record UsedBody(bool Used);
+    public record CardCodeNoteBody(string? Note);
 
     private string Me => User.FindFirstValue(ClaimTypes.Email)!;
 
@@ -95,6 +96,13 @@ public class AdminController : ControllerBase
     public async Task<IActionResult> SetCardCodeUsed(Guid id, [FromBody] UsedBody body, CancellationToken ct)
     {
         await _admin.SetCardCodeUsedAsync(id, body.Used, ct);
+        return NoContent();
+    }
+
+    [HttpPost("card-codes/{id:guid}/note")]
+    public async Task<IActionResult> SetCardCodeNote(Guid id, [FromBody] CardCodeNoteBody body, CancellationToken ct)
+    {
+        await _admin.SetCardCodeNoteAsync(id, body.Note, ct);
         return NoContent();
     }
 

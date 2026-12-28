@@ -130,6 +130,9 @@ public class DeletionTests : IClassFixture<PostgresFixture>
         await Assert.ThrowsAsync<KeyNotFoundException>(() => DeleteAsync(Guid.NewGuid(), "x"));
         Assert.All(await CountAsync(gone.Tenant), t => Assert.True(t.Value > 0));
 
+        var code = new CardCode { Code = "NOT" + Guid.NewGuid().ToString("N")[..8].ToUpperInvariant(), UsedAt = DateTime.UtcNow, UsedByTenantId = gone.Tenant, Note = "Kapanan Kafe" };
+        await AsAsync(null, null, async sp => { var db = sp.GetRequiredService<ShiftDbContext>(); db.CardCodes.Add(code); return await db.SaveChangesAsync(); });
+
         await DeleteAsync(gone.Tenant, " Kapanan Kafe ");
 
         Assert.All(await CountAsync(gone.Tenant), t => Assert.True(t.Value == 0, $"{t.Key} silinmedi."));
@@ -142,6 +145,7 @@ public class DeletionTests : IClassFixture<PostgresFixture>
         {
             var db = sp.GetRequiredService<ShiftDbContext>();
             Assert.False(await db.Tenants.AnyAsync(t => t.Id == gone.Tenant));
+            Assert.Null((await db.CardCodes.SingleAsync(c => c.Id == code.Id)).Note); // kod durur, adı yazan not gider
             Assert.Single(await db.DeletionRecords.Where(d => d.TenantId == gone.Tenant && d.Kind == DeletionKind.Business).ToListAsync());
             return 0;
         });

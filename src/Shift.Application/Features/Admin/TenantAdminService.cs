@@ -26,7 +26,7 @@ public record AdminMessageDto(
 
 // TenantId ve TenantName: kod kullanılmadıysa ya da işletme silindiyse boş.
 public record AdminCardCodeDto(Guid Id, string Code, int Days, DateTime? UsedAt, Guid? TenantId, string? TenantName, DateTime? SeenAt,
-    bool MarkedByHand); // kullanıldı ama hiçbir işletmeye bağlı değil: kurucu elle işaretledi
+    string? Note, bool MarkedByHand); // kullanıldı ama hiçbir işletmeye bağlı değil: kurucu elle işaretledi
 
 public record AdminPriceRequestDto(
     Guid Id, string Name, string Business, string Email, string? Phone, int People, int Branches,
@@ -192,7 +192,7 @@ public class TenantAdminService
             {
                 var name = c.UsedByTenantId is { } id ? names.GetValueOrDefault(id) : null;
                 return new AdminCardCodeDto(c.Id, c.Code, c.Days, c.UsedAt, name is null ? null : c.UsedByTenantId, name, c.SeenAt,
-                    c.UsedAt is not null && c.UsedByTenantId is null);
+                    c.Note, c.UsedAt is not null && c.UsedByTenantId is null);
             }).ToList();
     }
 
@@ -231,6 +231,16 @@ public class TenantAdminService
         code.UsedAt = used ? DateTime.UtcNow : null;
         code.SeenAt = code.UsedAt; // elle işaretlenen "Yeni" sayılmaz
         code.UsedByTenantId = null;
+        await SaveCardCodeAsync(ct);
+    }
+
+    // Kurucunun notu ("X işletmesine verildi"). Boş metin notu siler; kod kullanılınca not yerinde kalır.
+    public async Task SetCardCodeNoteAsync(Guid id, string? note, CancellationToken ct)
+    {
+        var text = note?.Trim();
+        if (text?.Length > 200) throw new InvalidOperationException("Not en çok 200 karakter olabilir.");
+        var code = await FindCardCodeAsync(id, ct);
+        code.Note = string.IsNullOrEmpty(text) ? null : text;
         await SaveCardCodeAsync(ct);
     }
 

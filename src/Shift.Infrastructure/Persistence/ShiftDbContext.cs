@@ -1043,6 +1043,7 @@ public class ShiftDbContext : DbContext, IShiftDbContext
             e.Property(c => c.CreatedAt).HasDefaultValueSql("now()");
             e.Property(c => c.Days).HasDefaultValue(30);
             e.Property(c => c.Code).HasMaxLength(16);
+            e.Property(c => c.Note).HasMaxLength(200);
             e.HasIndex(c => c.Code).IsUnique();
             e.Property(c => c.UsedAt).IsConcurrencyToken();
         });

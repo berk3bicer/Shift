@@ -2,12 +2,12 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { Check, Plus, SearchX, Shuffle, Ticket, Trash2 } from "lucide-react";
+import { Check, Pencil, Plus, SearchX, Shuffle, Ticket, Trash2 } from "lucide-react";
 import {
   Alert, Avatar, Badge, Button, Card, EmptyState, Field, IconButton, Input, Modal, ModalBody, ModalFooter, PageHeader,
   SegmentedControl, useConfirm,
 } from "@/components/ui";
-import { addCardCode, deleteCardCode, FREE_DAYS, markCodesSeen, setCardCodeUsed } from "@/lib/admin";
+import { addCardCode, deleteCardCode, FREE_DAYS, markCodesSeen, setCardCodeNote, setCardCodeUsed } from "@/lib/admin";
 import { cardCodeText, matchesCardCode, randomCardCode } from "@/lib/card-code";
 import { formatInstant } from "@/lib/date";
 import type { AdminCardCodeDto } from "@/lib/types";
@@ -25,12 +25,15 @@ export function CodeList() {
   const [error, setError] = useState<string | null>(null);
   const [done, setDone] = useState<string | null>(null);
   const [adding, setAdding] = useState(false);
+  const [noting, setNoting] = useState<AdminCardCodeDto | null>(null);
   const { confirm, confirmDialog } = useConfirm();
 
   const used = codes.filter((c) => c.usedAt);
-  const unused = codes.filter((c) => !c.usedAt);
+  // Birine verilenler (notu olanlar) üstte, elde duranlar altta.
+  const unused = codes.filter((c) => !c.usedAt).sort((a, b) => Number(!!b.note) - Number(!!a.note));
+  const given = unused.filter((c) => c.note).length;
   const unseen = used.filter((c) => !c.seenAt);
-  const shown = (tab === "used" ? used : unused).filter((c) => matchesCardCode(query, c.code, c.tenantName));
+  const shown = (tab === "used" ? used : unused).filter((c) => matchesCardCode(query, c.code, c.tenantName, c.note));
 
   async function run(busy: string, action: () => Promise<unknown>, okText: string | null = null) {
     setBusyId(busy);
@@ -78,7 +81,7 @@ export function CodeList() {
   const header = (
     <PageHeader
       title="Kart kodları"
-      description={codes.length > 0 && `${codes.length} koddan ${used.length} tanesi kullanıldı, ${unused.length} tanesi kullanılmadı.`}
+      description={codes.length > 0 && `${codes.length} koddan ${used.length} tanesi kullanıldı, ${unused.length} tanesi kullanılmadı${given > 0 ? `, bunların ${given} tanesinde notun var` : ""}.`}
       actions={
         <>
           {unseen.length > 0 && (
@@ -105,6 +108,18 @@ export function CodeList() {
   const dialogs = (
     <>
       {confirmDialog}
+      {noting && (
+        <CodeNote
+          code={noting}
+          onClose={() => setNoting(null)}
+          onSaved={(text) => {
+            setNoting(null);
+            setError(null);
+            setDone(text);
+            router.refresh();
+          }}
+        />
+      )}
       {adding && (
         <AddCode
           taken={codes.map((c) => c.code)}
@@ -151,8 +166,8 @@ export function CodeList() {
           type="search"
           value={query}
           onChange={(e) => setQuery(e.target.value)}
-          aria-label="İşletme adı ya da kod ara"
-          placeholder="İşletme adı ya da kod ara"
+          aria-label="İşletme, not ya da kod ara"
+          placeholder="İşletme, not ya da kod ara"
           className="sm:w-72!"
         />
         <SegmentedControl<Tab>
@@ -168,7 +183,7 @@ export function CodeList() {
 
       {shown.length === 0 ? (
         query.trim() ? (
-          <EmptyState bordered icon={<SearchX />} title="Sonuç yok" description="Başka bir ad ya da kodla ara." />
+          <EmptyState bordered icon={<SearchX />} title="Sonuç yok" description="Başka bir ad, not ya da kodla ara." />
         ) : (
           <EmptyState bordered icon={<Ticket />} title={tab === "used" ? "Henüz kullanılan kod yok" : "Kullanılmayan kod kalmadı"} />
         )
@@ -196,6 +211,7 @@ export function CodeList() {
                       {c.markedByHand ? `Elle işaretlendi, ${c.days} günlük kod` : `${cardCodeText(c.code)} kodunu kullandı, ${c.days} gün eklendi`}
                     </p>
                     <p className="mt-0.5 text-xs tabular-nums text-muted">{formatInstant(c.usedAt!)}</p>
+                    {c.note && <NoteButton code={c} disabled={busyId !== null} onClick={() => setNoting(c)} />}
                   </div>
                   <div className="flex flex-wrap gap-1.5">
                     <Button
@@ -236,30 +252,91 @@ export function CodeList() {
       ) : (
         <ul className="grid gap-2 md:grid-cols-2 2xl:grid-cols-3">
           {shown.map((c) => (
-            <li key={c.id} className="flex items-center gap-2 rounded-lg border border-line bg-surface py-2 pl-4 pr-2">
-              <div className="min-w-0 flex-1">
-                <p className="select-all wrap-anywhere text-sm font-medium tabular-nums text-ink">{cardCodeText(c.code)}</p>
-                <p className="text-xs text-muted">{c.days} gün</p>
+            <li key={c.id} className="rounded-lg border border-line bg-surface py-2 pl-4 pr-2">
+              <div className="flex items-center gap-2">
+                <div className="min-w-0 flex-1">
+                  <p className="select-all wrap-anywhere text-sm font-medium tabular-nums text-ink">{cardCodeText(c.code)}</p>
+                  <p className="text-xs text-muted">{c.days} gün</p>
+                </div>
+                <Button
+                  type="button"
+                  variant="secondary"
+                  size="sm"
+                  aria-label={`${cardCodeText(c.code)}: kullanıldı işaretle`}
+                  loading={busyId === c.id}
+                  disabled={busyId !== null}
+                  onClick={() => void setUsed(c, true)}
+                >
+                  Kullanıldı işaretle
+                </Button>
+                <IconButton type="button" label={`${cardCodeText(c.code)}: kodu sil`} disabled={busyId !== null} onClick={() => void remove(c)}>
+                  <Trash2 />
+                </IconButton>
               </div>
-              <Button
-                type="button"
-                variant="secondary"
-                size="sm"
-                aria-label={`${cardCodeText(c.code)}: kullanıldı işaretle`}
-                loading={busyId === c.id}
-                disabled={busyId !== null}
-                onClick={() => void setUsed(c, true)}
-              >
-                Kullanıldı işaretle
-              </Button>
-              <IconButton type="button" label={`${cardCodeText(c.code)}: kodu sil`} disabled={busyId !== null} onClick={() => void remove(c)}>
-                <Trash2 />
-              </IconButton>
+              <NoteButton code={c} disabled={busyId !== null} onClick={() => setNoting(c)} />
             </li>
           ))}
         </ul>
       )}
     </>
+  );
+}
+
+// Notun kendisi düğmedir: dokununca düzenlenir. Not yoksa "Not ekle".
+function NoteButton({ code, disabled, onClick }: { code: AdminCardCodeDto; disabled: boolean; onClick: () => void }) {
+  return (
+    <button
+      type="button"
+      aria-label={`${cardCodeText(code.code)}: ${code.note ? `notu düzenle, ${code.note}` : "not ekle"}`}
+      disabled={disabled}
+      onClick={onClick}
+      className={`-ml-2 mt-1 flex min-h-9 max-w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-[13px] leading-5 hover:bg-subtle disabled:opacity-60 ${code.note ? "text-ink" : "text-muted"}`}
+    >
+      <Pencil aria-hidden="true" className="size-3.5 shrink-0 text-muted" />
+      <span className="min-w-0 wrap-anywhere">{code.note ?? "Not ekle"}</span>
+    </button>
+  );
+}
+
+function CodeNote({ code, onClose, onSaved }: { code: AdminCardCodeDto; onClose: () => void; onSaved: (message: string) => void }) {
+  const [note, setNote] = useState(code.note ?? "");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const text = cardCodeText(code.code);
+
+  async function save(e: React.FormEvent) {
+    e.preventDefault();
+    if (busy) return;
+    setBusy(true);
+    setError(null);
+    try {
+      await setCardCodeNote(code.id, note);
+      onSaved(note.trim() ? `${text} için not kaydedildi.` : `${text} kodunun notu silindi.`);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Not kaydedilemedi.");
+      setBusy(false);
+    }
+  }
+
+  return (
+    <Modal title={`${text} için not`} size="sm" onClose={onClose} dismissible={!busy}>
+      <form onSubmit={save} noValidate>
+        <ModalBody className="space-y-4">
+          {error && <Alert tone="danger">{error}</Alert>}
+          <Field label="Kart kime verildi" htmlFor="code-note" hint="Bu notu yalnız sen görürsün. Boş kaydedersen not silinir.">
+            <Input id="code-note" value={note} maxLength={200} autoComplete="off" autoFocus placeholder="Örn. Merkez Market’e verildi" onChange={(e) => setNote(e.target.value)} />
+          </Field>
+        </ModalBody>
+        <ModalFooter>
+          <Button type="button" variant="secondary" disabled={busy} onClick={onClose}>
+            Vazgeç
+          </Button>
+          <Button type="submit" loading={busy}>
+            Kaydet
+          </Button>
+        </ModalFooter>
+      </form>
+    </Modal>
   );
 }
 

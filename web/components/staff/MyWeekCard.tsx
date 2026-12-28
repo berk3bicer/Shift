@@ -1,4 +1,7 @@
-import type { CSSProperties } from "react";
+"use client";
+
+import { useState, type CSSProperties, type ReactNode } from "react";
+import { Check } from "lucide-react";
 import { Card } from "@/components/ui";
 import { cardFont } from "@/lib/card-font";
 import { cn } from "@/lib/cn";
@@ -6,28 +9,59 @@ import { formatDayLong, formatDayRange, formatDayShort, formatTime, formatWeekda
 import { placeOnAxis, type DayAxis } from "@/lib/day-board";
 import type { MyWeek } from "@/lib/my-weeks";
 import { isLightTone, positionTone } from "@/lib/position-color";
-import { ShiftStatus, type ShiftDto } from "@/lib/types";
+import type { WeekShift } from "@/lib/shift-swap";
+import { ShiftStatus } from "@/lib/types";
 
 // Personelin bir haftası, takvim gibi: yan yana yedi gün, vardiya saatine göre yukarıda ya da aşağıda.
 // Sabah mı akşam mı, hangi günler boş, bakınca belli olur. Kutuda yalnız başlama ve bitiş yazar;
 // görev altta bir kez, sıra dışı durum (havuzda, not) altta günüyle yazılır. Biten vardiya soluktur.
-export default function MyWeekCard({ week, axis, title, today, now }: { week: MyWeek; axis: DayAxis; title: string | null; today: string; now: string }) {
+// `pick` verilirse bloklar düğme olur: havuza bırakılacak ya da takas edilecek vardiya buradan seçilir.
+export interface WeekPick<T extends WeekShift> {
+  selectedId: string | null;
+  onPick: (shift: T) => void;
+  /** Seçilemeyen vardiyada neden; dokununca kartın altında yazar. */
+  blockedReason?: (shift: T) => string | null;
+}
+
+export default function MyWeekCard<T extends WeekShift>({
+  week,
+  axis,
+  title,
+  today,
+  now,
+  pick,
+  header,
+  emptyText = "Henüz yayınlanan vardiyan yok.",
+}: {
+  week: MyWeek<T>;
+  axis: DayAxis;
+  title: string | null;
+  today: string;
+  now: string;
+  pick?: WeekPick<T>;
+  /** Başlık satırının yerine geçer (hafta gezgini). */
+  header?: ReactNode;
+  emptyText?: string;
+}) {
+  const [reason, setReason] = useState<string | null>(null);
   const range = formatDayRange(week.start, week.end);
   const shifts = week.days.flatMap((d) => d.shifts);
   const jobs = [...new Map(shifts.map((s) => [s.positionName, positionTone(s.positionColor)]))];
   const notes = shifts.flatMap((s) => {
     const text = [s.status === ShiftStatus.UpForGrabs && "Havuzda", s.notes].filter(Boolean).join(", ");
-    return text ? [{ id: s.id, day: formatDayShort(s.startTime), text }] : [];
+    return text ? [{ id: s.id, day: (pick ? formatDayLong : formatDayShort)(s.startTime), text }] : [];
   });
 
   return (
     <Card className="overflow-hidden">
-      <div className="flex items-baseline justify-between gap-3 px-4 pt-3.5">
-        <h2 className="text-heading text-ink">{title ?? range}</h2>
-        {title && <p className="text-[13px] tabular-nums text-muted">{range}</p>}
-      </div>
+      {header ?? (
+        <div className="flex items-baseline justify-between gap-3 px-4 pt-3.5">
+          <h2 className="text-heading text-ink">{title ?? range}</h2>
+          {title && <p className="text-[13px] tabular-nums text-muted">{range}</p>}
+        </div>
+      )}
       {!week.hasShifts && !week.days.some((d) => d.onLeave) ? (
-        <p className="px-4 pb-4 pt-1 text-sm text-muted">Henüz yayınlanan vardiyan yok.</p>
+        <p className="px-4 pb-4 pt-1 text-sm text-muted">{emptyText}</p>
       ) : (
         <>
           <ul className="grid grid-cols-7 px-2 pb-2 pt-3">
@@ -48,7 +82,24 @@ export default function MyWeekCard({ week, axis, title, today, now }: { week: My
                   {Number(day.iso.slice(8, 10))}
                 </span>
                 <div className="relative mt-2 h-48 w-full rounded-lg bg-subtle">
-                  {day.shifts.map((s) => <Block key={s.id} shift={s} axis={axis} done={s.endTime.slice(0, 16) <= now} />)}
+                  {day.shifts.map((s) => {
+                    const done = s.endTime.slice(0, 16) <= now;
+                    if (!pick) return <Block key={s.id} shift={s} axis={axis} done={done} />;
+                    const blocked = pick.blockedReason?.(s) ?? null;
+                    return (
+                      <Block
+                        key={s.id}
+                        shift={s}
+                        axis={axis}
+                        done={done || blocked !== null}
+                        selected={pick.selectedId === s.id}
+                        onPress={() => {
+                          setReason(blocked);
+                          if (!blocked) pick.onPick(s);
+                        }}
+                      />
+                    );
+                  })}
                   {day.shifts.length === 0 && (
                     <span className={cn("absolute inset-0 flex items-center justify-center text-xs", day.onLeave ? "rounded-lg bg-accent-soft font-medium text-accent-ink" : "sr-only")}>
                       {day.onLeave ? "İzinli" : "Boş"}
@@ -78,23 +129,50 @@ export default function MyWeekCard({ week, axis, title, today, now }: { week: My
           </div>
         </>
       )}
+      {pick && (
+        <div role="status">
+          {reason && <p className="border-t border-line px-4 py-2.5 text-[13px] text-ink-soft">{reason}</p>}
+        </div>
+      )}
     </Card>
   );
 }
 
-function Block({ shift, axis, done }: { shift: ShiftDto; axis: DayAxis; done: boolean }) {
+function Block({ shift, axis, done, selected, onPress }: { shift: WeekShift; axis: DayAxis; done: boolean; selected?: boolean; onPress?: () => void }) {
   const tone = positionTone(shift.positionColor);
   const { left: top, width: height } = placeOnAxis(shift, axis);
+  // Kısa vardiya iki saat satırı (seçilebilirde bir de tik) kadar yer tutar, kutunun altından taşmaz.
+  const min = onPress ? "3.25rem" : "2.375rem";
+  const style = { "--tone": tone, top: `min(${top}%, 100% - ${min})`, height: `${height}%` } as CSSProperties;
+  const className = cn(
+    cardFont,
+    "absolute inset-x-0 flex flex-col items-center justify-between rounded-lg py-1 text-xs font-semibold leading-[15px] tabular-nums tracking-[-0.02em] max-[359px]:text-[11px]",
+    onPress ? "min-h-[3.25rem]" : "min-h-[2.375rem]",
+    done ? "bg-tone-past text-tone-ink" : isLightTone(tone) ? "bg-(--tone) text-ink" : "bg-tone-solid text-white",
+  );
+
+  if (onPress) {
+    return (
+      <button
+        type="button"
+        aria-pressed={selected}
+        aria-label={`${formatDayLong(shift.startTime)}, ${formatTime(shift.startTime)} ile ${formatTime(shift.endTime)}, ${shift.positionName}`}
+        onClick={onPress}
+        style={style}
+        className={cn(
+          className,
+          "cursor-pointer transition-[scale] duration-150 ease-out active:scale-[0.97] motion-reduce:transition-none motion-reduce:active:scale-100",
+          selected && "z-10 ring-2 ring-ink ring-offset-1 ring-offset-surface",
+        )}
+      >
+        <span>{formatTime(shift.startTime)}</span>
+        {selected && <Check aria-hidden="true" className="size-3.5 stroke-[3]" />}
+        <span>{formatTime(shift.endTime)}</span>
+      </button>
+    );
+  }
   return (
-    <span
-      // Kısa vardiya iki saat satırı kadar yer tutar, kutunun altından taşmaz.
-      style={{ "--tone": tone, top: `min(${top}%, 100% - 2.375rem)`, height: `${height}%` } as CSSProperties}
-      className={cn(
-        cardFont,
-        "absolute inset-x-0 flex min-h-[2.375rem] flex-col items-center justify-between rounded-lg py-1 text-xs font-semibold leading-[15px] tabular-nums tracking-[-0.02em] max-[359px]:text-[11px]",
-        done ? "bg-tone-past text-tone-ink" : isLightTone(tone) ? "bg-(--tone) text-ink" : "bg-tone-solid text-white",
-      )}
-    >
+    <span style={style} className={className}>
       <span>{formatTime(shift.startTime)}</span>
       <span className="sr-only">ile</span>
       <span>{formatTime(shift.endTime)}</span>

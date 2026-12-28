@@ -13,7 +13,7 @@ const TARGETS: Record<number, Target> = {
   2: { audience: "self", panel: "/tasks", staff: "/today/tasks" },
   3: { audience: Permission.Tasks, panel: "/tasks", staff: "/today/tasks" },
   4: { audience: Permission.Announcements, panel: "/announcements", staff: "/today/announcements" },
-  5: { audience: "self", panel: "/schedule", staff: "/today/pool" },
+  5: { audience: "self", panel: "/schedule", staff: "/today/pool?bolum=al" },
   6: { audience: Permission.ShiftRequests, panel: "/dashboard", staff: "/today/pool" },
   7: { audience: Permission.Schedule, panel: "/schedule", staff: "/today/pool" },
   8: { audience: "self", panel: "/schedule", staff: "/today/shifts" },
@@ -69,6 +69,7 @@ const TARGETS: Record<number, Target> = {
   58: { audience: Permission.Documents, panel: "/documents", staff: "/today/documents" },
   59: { audience: "self", panel: "/documents", staff: "/today/documents" },
   60: { audience: "self", panel: "/documents", staff: "/today/documents" },
+  61: { audience: Permission.Schedule, panel: "/schedule", staff: "/today/pool" },
 };
 
 export function notificationTarget(type: number, me: Access): string {

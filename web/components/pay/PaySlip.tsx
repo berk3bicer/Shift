@@ -25,8 +25,7 @@ export default function PaySlip<T extends MyPayItemDto>({
   items: T[];
   payable: number | null;
   paidLeaveDays?: number;
-  /** print: personele verilen kâğıt; yöneticiye seslenen öneri yazılmaz. */
-  viewer: "manager" | "staff" | "print";
+  viewer: "manager" | "staff";
   /** false → kazanç personele gizli: yalnız saatler ve kendi kalemleri. */
   money?: boolean;
   note?: ReactNode;
@@ -66,7 +65,7 @@ export default function PaySlip<T extends MyPayItemDto>({
             <li key={i.id} className="flex items-start gap-3 py-1">
               <div className="min-w-0 flex-1">
                 <p>
-                  {PAY_KIND[i.kind]}
+                  {i.title ?? PAY_KIND[i.kind]}
                   <span className="ml-2 text-[13px] text-muted">
                     {formatDayShort(i.givenOn)}
                     {i.partCount > 1 && `, ${i.partNo}/${i.partCount} taksit`}
@@ -78,7 +77,7 @@ export default function PaySlip<T extends MyPayItemDto>({
                 <p className="tabular-nums">{signedItem(i.kind, i.amount)}</p>
                 {onCancel && (canCancel?.(i) ?? true) && (
                   <Button type="button" variant="ghost" size="sm" className="-mr-3 print:hidden" onClick={() => onCancel(i)}>
-                    İptal et<span className="sr-only">: {PAY_KIND[i.kind]}, {formatMoney(i.amount)}</span>
+                    İptal et<span className="sr-only">: {i.title ?? PAY_KIND[i.kind]}, {formatMoney(i.amount)}</span>
                   </Button>
                 )}
               </div>

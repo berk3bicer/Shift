@@ -2,18 +2,19 @@
 
 import { useState, useTransition } from "react";
 import type { MonthReadinessDto, OvertimeRecordDto, OvertimeSummaryDto, PayItemsDto, StaffDto } from "@/lib/types";
-import { PayStatus } from "@/lib/types";
 import { closePeriod, setOvertimeApproval, unlockRecord, exportOvertimeCsv, ApiClientError } from "@/lib/api-client";
-import { Download, Wallet } from "lucide-react";
+import { Download, Printer, Wallet } from "lucide-react";
 import { addDaysIso, formatDayShort, formatMonthYear, todayIso } from "@/lib/date";
 import { formatHours, formatMoney, formatNumber } from "@/lib/format";
-import { grossParts, itemsNet, payable, slipLines } from "@/lib/pay";
+import { payrollRows, slipOf } from "@/lib/payroll";
 import { useReveal } from "@/lib/use-reveal";
 import {
+  ActionMenu,
   Alert,
   Avatar,
   Badge,
   Button,
+  ButtonLink,
   Card,
   EmptyState,
   Input,
@@ -30,14 +31,7 @@ import {
 } from "@/components/ui";
 import { useRouter } from "next/navigation";
 import CloseSteps from "./CloseSteps";
-import PaySlipModal, { type Slip } from "./PaySlipModal";
-
-// Pusulaya yazılan rakamlar: kapanan ayda donmuş kayıt, açık ayda canlı özet.
-type Figures = Pick<
-  OvertimeSummaryDto,
-  | "totalHours" | "normalHours" | "overtimeHours" | "appliedHourlyRate" | "overtimeMultiplier"
-  | "nightPremium" | "weekendPremium" | "holidayPremium" | "grossAmount"
->;
+import PaySlipModal from "./PaySlipModal";
 
 export default function PayrollBoard({
   initialRecords,
@@ -87,25 +81,7 @@ export default function PayrollBoard({
   const periodStart = `${selectedMonth}-01`;
   const periodEnd = `${selectedMonth}-${String(lastDay).padStart(2, "0")}`;
 
-  // Personeli dönemin gerçek kaydıyla eşle. Backend periodStart "2026-06-01" döner;
-  // date-only string'le KARŞILAŞTIR (eskiden ISO datetime'la kıyaslanıp hiç eşleşmiyordu).
-  const gridData = staff.map(s => {
-    const record = records.find(r => r.userId === s.id && r.periodStart === periodStart);
-    // Onaylanan ayda donmuş kayıt, onaylanmayan ayda puantajdan canlı hesap gösterilir
-    // (kilidi açılmış kayıttaki eski rakam değil: onaylanınca zaten yeniden hesaplanır).
-    const live = selectedMonth === summaryMonth ? summaries.find((x) => x.userId === s.id) : undefined;
-    const figures: Figures | null = record?.isLocked ? record : (live ?? record ?? null);
-    const locked = !!record?.isLocked;
-    const pay = selectedMonth === summaryMonth ? payData : null;
-    const items = pay?.items.filter((i) => i.userId === s.id && i.status === PayStatus.Active && i.month === periodStart) ?? [];
-    const gross = figures?.grossAmount ?? null;
-    // Kapanan ayın rakamı sunucudan; açık ayda brüt + geçerli kalemler.
-    const due = locked ? (record.payable ?? null) : pay ? payable(gross, items) : null;
-    const net = locked ? { plus: record.bonus ?? 0, minus: (record.advance ?? 0) + (record.deduction ?? 0) } : itemsNet(items);
-    const paidLeaveDays = pay?.paidLeaves.find((l) => l.userId === s.id)?.days ?? 0;
-    return { staff: s, record: record || null, figures, items, due, net, paidLeaveDays };
-  // Bilgileri silinen kişi yalnız kaydı olan ya da silindiği dönemden önceki aylarda görünür.
-  }).filter(({ staff: s, record }) => record || !s.erasedAt || s.erasedAt.slice(0, 10) >= periodStart);
+  const gridData = payrollRows({ staff, records, summaries, summaryMonth, month: selectedMonth, payData });
 
   const totalOvertime = gridData.reduce((acc, row) => acc + (row.figures?.overtimeHours || 0), 0);
   const totalGrand = gridData.reduce((acc, row) => acc + (row.figures?.totalHours || 0), 0);
@@ -245,34 +221,14 @@ export default function PayrollBoard({
     row.record?.isLocked ? <Badge tone="success" quiet>Kapandı</Badge> : row.figures ? <Badge quiet>Taslak</Badge> : <Badge quiet>Hesaplanmadı</Badge>;
 
   const opened = gridData.find((row) => row.staff.id === openUser) ?? null;
-  const slipOf = (row: (typeof gridData)[number]): Slip => {
-    const f = row.figures;
-    const hours = {
-      normalHours: f?.normalHours ?? 0,
-      overtimeHours: f?.overtimeHours ?? 0,
-      rate: f?.appliedHourlyRate ?? null,
-      multiplier: f?.overtimeMultiplier ?? null,
-    };
-    const gross = f?.grossAmount ?? null;
-    const parts = f && gross !== null ? grossParts(hours, { night: f.nightPremium, weekend: f.weekendPremium, holiday: f.holidayPremium }, gross) : null;
-    return {
-      userId: row.staff.id,
-      name: row.staff.fullName,
-      lines: f ? slipLines(hours, parts) : [],
-      gross,
-      payable: row.due,
-      items: row.items,
-      paidLeaveDays: row.paidLeaveDays,
-      locked: !!row.record?.isLocked,
-    };
-  };
-
   const netText = (net: { plus: number; minus: number }) =>
     net.plus || net.minus ? (
       [net.plus ? `+${formatNumber(net.plus)}` : null, net.minus ? `−${formatNumber(net.minus)}` : null].filter(Boolean).join(" / ")
     ) : (
       <span className="text-faint">—</span>
     );
+
+  const printHref = `/payroll/yazdir?month=${selectedMonth}`;
 
   function open(userId: string) {
     setError(null);
@@ -301,6 +257,19 @@ export default function PayrollBoard({
               aria-busy={monthPending}
               className="w-40! max-sm:w-auto! max-sm:min-w-40 max-sm:flex-1"
             />
+            {/* Telefonda ikinci sıradaki işler menüde durur, başlık taşmaz. */}
+            <div className="sm:hidden">
+              <ActionMenu
+                label="Bordro işlemleri"
+                items={[
+                  { label: "Bordroları yazdır", icon: <Printer />, onSelect: () => router.push(printHref) },
+                  ...(lockedCount > 0 ? [{ label: "CSV indir", icon: <Download />, onSelect: handleExportCsv }] : []),
+                ]}
+              />
+            </div>
+            <ButtonLink href={printHref} variant="secondary" leftIcon={<Printer />} className="max-sm:hidden">
+              Bordroları yazdır
+            </ButtonLink>
             <Button
               type="button"
               variant="secondary"
@@ -309,6 +278,7 @@ export default function PayrollBoard({
               loading={loading === "export"}
               disabled={!gridData.some(r => r.record?.isLocked)}
               title="Yalnız kapanan kayıtları dışa aktarır"
+              className="max-sm:hidden"
             >
               CSV indir
             </Button>
@@ -461,7 +431,6 @@ export default function PayrollBoard({
           slip={slipOf(opened)}
           month={selectedMonth}
           monthLabel={formatMonthYear(periodStart)}
-          businessName={readiness?.businessName ?? ""}
           status={statusOf(opened)}
           canEdit={canClose && (payData?.canEdit ?? false)}
           unlocking={!!opened.record && loading === `unlock-${opened.record.id}`}

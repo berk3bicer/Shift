@@ -108,7 +108,7 @@ public class ShiftTradeQueryHandlers :
             .Where(s => s.UserId == q.UserId && s.StartTime > now && s.StartTime < to
                      && (s.Status == ShiftStatus.Published || s.Status == ShiftStatus.Filled))
             .OrderBy(s => s.StartTime)
-            .Select(s => new TradeShiftDto(s.Id, s.StartTime, s.EndTime, s.Position.Name, s.Branch.Name))
+            .Select(s => new TradeShiftDto(s.Id, s.StartTime, s.EndTime, s.Position.Name, s.Branch.Name, s.Position.ColorCode))
             .ToListAsync(ct);
         return shifts.Where(s => !busyIds.Contains(s.Id)).ToList();
     }

@@ -15,7 +15,9 @@ public record MyPoolOfferDto(
     string PositionName,
     DateTime StartTime,
     DateTime EndTime,
-    bool AwaitingApproval
+    bool AwaitingApproval,
+    string? Note,
+    string? PositionColor
 );
 
 public class MyPoolOffersHandler : IRequestHandler<MyPoolOffersQuery, IReadOnlyList<MyPoolOfferDto>>
@@ -43,7 +45,11 @@ public class MyPoolOffersHandler : IRequestHandler<MyPoolOffersQuery, IReadOnlyL
             .OrderBy(s => s.StartTime)
             .Select(s => new MyPoolOfferDto(
                 s.Id, s.Branch.Name, s.Position.Name, s.StartTime, s.EndTime,
-                s.Status == ShiftStatus.Published))
+                s.Status == ShiftStatus.Published,
+                _db.ShiftSwaps.Where(w => w.ShiftId == s.Id && w.RequestedByUserId == userId && w.Type == SwapType.Give
+                        && (w.Status == SwapStatus.Pending || w.Status == SwapStatus.Approved))
+                    .OrderByDescending(w => w.CreatedAt).Select(w => w.Note).FirstOrDefault(),
+                s.Position.ColorCode))
             .ToListAsync(ct);
     }
 }

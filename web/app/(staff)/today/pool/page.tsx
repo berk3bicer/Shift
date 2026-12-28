@@ -1,32 +1,32 @@
 import { ChevronLeft } from "lucide-react";
-import { getMyPoolOffers, getShiftPool, getMyShifts } from "@/lib/api-server";
-import { addDaysIso, thisMondayIso, nowWallClock } from "@/lib/date";
+import { getMe, getMyPoolOffers, getShiftPool, getShiftPoolState, getMyShifts } from "@/lib/api-server";
+import { addDaysIso, thisMondayIso, todayIso, nowWallClock } from "@/lib/date";
+import { hasStarted } from "@/lib/shift-swap";
 import { ButtonLink, PageHeader } from "@/components/ui";
-import StaffPool from "@/components/staff/StaffPool";
+import StaffPool, { type PoolSection } from "@/components/staff/StaffPool";
 
 export const metadata = { title: "Vardiya havuzu | Shiftle" };
 
-// Personel Vardiya Havuzu. "Bırak" için kendi YAYINDAKİ (status=1) vardiyalarım gerekir →
-// getMyShifts (self-read ucu). "Al" için havuz listesi → getShiftPool.
-export default async function StaffPoolPage() {
-  const weekStart = thisMondayIso();
-  const rangeStart = `${weekStart}T00:00:00.000Z`;
-  const rangeEnd = `${addDaysIso(weekStart, 28)}T00:00:00.000Z`;
+// Personel Vardiya Havuzu. "Bırak" kendi vardiyalarımdan (getMyShifts, self-read ucu) seçilir,
+// "Al" havuz listesidir (getShiftPool). ?vardiya=<id> seçili açar, ?bolum=al|birak bölümü seçer.
+export default async function StaffPoolPage({ searchParams }: { searchParams: Promise<{ vardiya?: string; bolum?: string }> }) {
+  const { vardiya, bolum } = await searchParams;
+  const monday = thisMondayIso();
 
-  const [offers, pool, myShifts] = await Promise.all([
+  const [me, offers, pool, myShifts, state] = await Promise.all([
+    getMe(),
     getMyPoolOffers(),
     getShiftPool(),
-    getMyShifts(rangeStart, rangeEnd),
+    getMyShifts(`${monday}T00:00:00.000Z`, `${addDaysIso(monday, 28)}T00:00:00.000Z`),
+    getShiftPoolState(),
   ]);
 
-  // Yalnızca Yayında (1) vardiyalar havuza bırakılabilir (Taslak bırakılamaz, zaten Havuzda/Dolduruldu değil).
-  // Yalnız henüz başlamamış yayındaki vardiyalar bırakılabilir (geçmiş günler listelenmesin).
   const now = nowWallClock();
-  const upcoming = (s: { startTime: string }) => s.startTime.slice(0, 16) > now;
   const offeredIds = new Set(offers.map((o) => o.shiftId));
-  const offerable = myShifts.filter((s) => s.status === 1 && upcoming(s) && !offeredIds.has(s.id));
-  // Başlamış/geçmiş açık vardiya "Al"ınamaz → listede gösterme. Kendi sunduğum ayrı bölümde.
-  const upcomingPool = pool.filter((p) => upcoming(p) && !offeredIds.has(p.id));
+  // Başlamış/geçmiş vardiya "Al"ınamaz, listede gösterilmez. Kendi sunduğum ayrı bölümde.
+  const upcomingPool = pool.filter((p) => !hasStarted(p, now) && !offeredIds.has(p.id));
+  const section: PoolSection =
+    vardiya || bolum === "birak" ? "birak" : bolum === "al" || upcomingPool.length > 0 ? "al" : "birak";
 
   return (
     <div>
@@ -39,8 +39,20 @@ export default async function StaffPoolPage() {
       >
         Vardiyalar
       </ButtonLink>
-      <PageHeader title="Vardiya havuzu" description="Bırakmak istediğin vardiyayı sun, açık vardiyaları al." />
-      <StaffPool offers={offers.filter(upcoming)} offerable={offerable} pool={upcomingPool} />
+      <PageHeader title="Vardiya havuzu" description="Açık vardiyaları al ya da vardiyanı havuza bırak." />
+      <StaffPool
+        key={`${section}-${vardiya ?? ""}`}
+        offers={offers.filter((o) => !hasStarted(o, now))}
+        myShifts={myShifts}
+        pool={upcomingPool}
+        state={state}
+        branches={me.branches}
+        initialSection={section}
+        initialShiftId={vardiya ?? null}
+        today={todayIso()}
+        now={now}
+        monday={monday}
+      />
     </div>
   );
 }

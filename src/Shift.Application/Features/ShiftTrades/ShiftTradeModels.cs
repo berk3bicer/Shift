@@ -6,7 +6,7 @@ using ShiftEntity = Shift.Domain.Entities.Shift;
 
 namespace Shift.Application.Features.ShiftTrades;
 
-public record TradeShiftDto(Guid Id, DateTime StartTime, DateTime EndTime, string PositionName, string BranchName);
+public record TradeShiftDto(Guid Id, DateTime StartTime, DateTime EndTime, string PositionName, string BranchName, string? PositionColor);
 
 // RequesterShifts = talep edenin VERECEĞİ vardiyalar, TargetShifts = karşı personelin vereceği.
 // Hafta takasında (bekleyen durumda) liste anlık hesaplanır; sonuçlanmış hafta takaslarında boştur.
@@ -101,17 +101,17 @@ internal static class ShiftTradeRules
             var clash = remaining.FirstOrDefault(o => o.StartTime < s.EndTime && s.StartTime < o.EndTime)
                 ?? incoming.FirstOrDefault(o => o.Id != s.Id && o.StartTime < s.EndTime && s.StartTime < o.EndTime);
             if (clash is not null)
-                throw new InvalidOperationException($"{name} için {s.StartTime:dd.MM HH:mm} vardiyası başka bir vardiyayla çakışıyor.");
+                throw new InvalidOperationException($"{name} için {DateText.Shift(s.StartTime, s.EndTime)} vardiyası başka bir vardiyayla çakışıyor.");
 
             if (await PersonAvailability.OnLeaveAsync(db, receiverId, s.StartTime, s.EndTime, ct))
-                throw new InvalidOperationException($"{name} {s.StartTime:dd.MM} tarihinde izinli.");
+                throw new InvalidOperationException($"{name} {DateText.Days(DateOnly.FromDateTime(s.StartTime), DateOnly.FromDateTime(s.StartTime))} tarihinde izinli.");
         }
     }
 
     public static string Describe(ShiftTrade t, List<ShiftEntity> fromRequester)
         => t.Scope == TradeScope.Week
-            ? $"{t.WeekStart:dd.MM} haftasının tüm vardiyaları"
-            : $"{fromRequester[0].StartTime:dd.MM HH:mm}–{fromRequester[0].EndTime:HH:mm} vardiyası";
+            ? $"{DateText.Days(t.WeekStart!.Value, t.WeekStart.Value.AddDays(6))} haftasının tüm vardiyaları"
+            : $"{DateText.Shift(fromRequester[0].StartTime, fromRequester[0].EndTime)} vardiyası";
 
     public static async Task<List<ShiftTradeDto>> ToDtosAsync(
         IShiftDbContext db, List<ShiftTrade> trades, DateTime now, CancellationToken ct)
@@ -121,8 +121,8 @@ internal static class ShiftTradeRules
 
         var singleIds = trades.SelectMany(t => new[] { t.RequesterShiftId, t.TargetShiftId }).Where(i => i != null).Select(i => i!.Value).Distinct().ToList();
         var singles = await db.Shifts.Where(s => singleIds.Contains(s.Id))
-            .Select(s => new { s.Id, s.StartTime, s.EndTime, Pos = s.Position.Name, Br = s.Branch.Name }).ToListAsync(ct);
-        var singleMap = singles.ToDictionary(s => s.Id, s => new TradeShiftDto(s.Id, s.StartTime, s.EndTime, s.Pos, s.Br));
+            .Select(s => new { s.Id, s.StartTime, s.EndTime, Pos = s.Position.Name, Br = s.Branch.Name, Color = s.Position.ColorCode }).ToListAsync(ct);
+        var singleMap = singles.ToDictionary(s => s.Id, s => new TradeShiftDto(s.Id, s.StartTime, s.EndTime, s.Pos, s.Br, s.Color));
 
         var result = new List<ShiftTradeDto>();
         foreach (var t in trades)
@@ -156,7 +156,7 @@ internal static class ShiftTradeRules
     {
         var ids = shifts.Select(s => s.Id).ToList();
         return (await db.Shifts.Where(s => ids.Contains(s.Id)).OrderBy(s => s.StartTime)
-            .Select(s => new { s.Id, s.StartTime, s.EndTime, Pos = s.Position.Name, Br = s.Branch.Name }).ToListAsync(ct))
-            .Select(s => new TradeShiftDto(s.Id, s.StartTime, s.EndTime, s.Pos, s.Br)).ToList();
+            .Select(s => new { s.Id, s.StartTime, s.EndTime, Pos = s.Position.Name, Br = s.Branch.Name, Color = s.Position.ColorCode }).ToListAsync(ct))
+            .Select(s => new TradeShiftDto(s.Id, s.StartTime, s.EndTime, s.Pos, s.Br, s.Color)).ToList();
     }
 }

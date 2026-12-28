@@ -1,29 +1,23 @@
 import { ChevronLeft } from "lucide-react";
 import { getMe, getMyShiftTrades, getMyShifts, getTradeColleagues } from "@/lib/api-server";
-import { addDaysIso, nowWallClock, thisMondayIso } from "@/lib/date";
+import { addDaysIso, nowWallClock, thisMondayIso, todayIso } from "@/lib/date";
 import { ButtonLink, PageHeader } from "@/components/ui";
 import StaffTrades from "@/components/staff/StaffTrades";
-import { ShiftStatus } from "@/lib/types";
 
 export const metadata = { title: "Vardiya takası | Shiftle" };
 
 // Personel vardiya takası: öner (tek vardiya / tüm hafta), gelen teklifleri yanıtla, taleplerimi izle.
-export default async function StaffTradesPage() {
-  const weekStart = thisMondayIso();
-  const rangeStart = `${weekStart}T00:00:00.000Z`;
-  const rangeEnd = `${addDaysIso(weekStart, 28)}T00:00:00.000Z`;
+// ?vardiya=<id> ile gelinirse o vardiya seçili açılır.
+export default async function StaffTradesPage({ searchParams }: { searchParams: Promise<{ vardiya?: string }> }) {
+  const { vardiya } = await searchParams;
+  const monday = thisMondayIso();
 
   const [me, trades, colleagues, myShifts] = await Promise.all([
     getMe(),
     getMyShiftTrades(),
     getTradeColleagues(),
-    getMyShifts(rangeStart, rangeEnd),
+    getMyShifts(`${monday}T00:00:00.000Z`, `${addDaysIso(monday, 28)}T00:00:00.000Z`),
   ]);
-
-  const now = nowWallClock();
-  const tradable = myShifts
-    .filter((s) => (s.status === ShiftStatus.Published || s.status === ShiftStatus.Filled) && s.startTime.slice(0, 16) > now)
-    .sort((a, b) => a.startTime.localeCompare(b.startTime));
 
   return (
     <div>
@@ -41,7 +35,18 @@ export default async function StaffTradesPage() {
         title="Vardiya takası"
         description="Vardiyanı ya da tüm haftanı bir arkadaşınla değiş. Karşı taraf kabul edince yönetici onaylar."
       />
-      <StaffTrades myUserId={me.userId} trades={trades} colleagues={colleagues} myShifts={tradable} />
+      <StaffTrades
+        key={vardiya ?? ""}
+        myUserId={me.userId}
+        trades={trades}
+        colleagues={colleagues}
+        myShifts={myShifts}
+        branches={me.branches}
+        initialShiftId={vardiya ?? null}
+        today={todayIso()}
+        now={nowWallClock()}
+        monday={monday}
+      />
     </div>
   );
 }

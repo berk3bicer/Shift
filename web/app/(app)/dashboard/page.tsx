@@ -1,9 +1,9 @@
 import { Building2 } from "lucide-react";
 import { EmptyState } from "@/components/ui";
-import { getBranches, getMe, getShifts, getTimeOffRequests, getOpenNotes, getShiftNotes, getStaff, getPositions, getPendingAvailabilities, getPendingShiftSwaps, getPendingShiftTrades, getOpenCovers, getChecklistRuns, getPublishReminder, getPulseWeek, getSetupGuide, getDaySummary, getTasks, getApprovedTimeOff, getClockRequests, getDocumentBoard, getDayCloseHistory } from "@/lib/api-server";
+import { getBranches, getMe, getShifts, getTimeOffRequests, getOpenNotes, getShiftNotes, getStaff, getPositions, getPendingAvailabilities, getPendingShiftSwaps, getPendingShiftTrades, getOpenCovers, getChecklistRuns, getPublishReminder, getPulseWeek, getSetupGuide, getDaySummary, getTasks, getApprovedTimeOff, getClockRequests, getDocumentBoard, getDayCloseHistory, getTimeClocks, getClockRule } from "@/lib/api-server";
 import { selectBranch } from "@/lib/branch";
 import { lateLeaveMinutes } from "@/lib/clock-source";
-import { pendingItems } from "@/lib/clock-state";
+import { currentBreak, pendingItems } from "@/lib/clock-state";
 import { addDaysIso, mondayOf, nowWallClock, rangeForWeek, todayIso } from "@/lib/date";
 import { Permission } from "@/lib/permissions";
 import { can, isOwner } from "@/lib/roles";
@@ -56,7 +56,7 @@ export default async function DashboardPage() {
   })().catch(() => null);
 
   // Paralel Veri Çekimi
-  const [weekShifts, shifts, timeOffs, notes, staff, positions, poolRequests, tradeRequests, availabilityRequests, unpublishedWeek, covers, checklistRuns, openNotes, pulse, guide, summary, tasks, approved, documents, clockRequests, closes] = await Promise.all([
+  const [weekShifts, shifts, timeOffs, notes, staff, positions, poolRequests, tradeRequests, availabilityRequests, unpublishedWeek, covers, checklistRuns, openNotes, pulse, guide, summary, tasks, approved, documents, clockRequests, closes, todayClocks, clockRule] = await Promise.all([
     getShifts(branch.id, week.startIso, week.endIso),
     getShifts(branch.id, startOfDay, endOfTomorrow),
     leave ? getTimeOffRequests() : [],
@@ -79,6 +79,8 @@ export default async function DashboardPage() {
     can(me, Permission.ClockFix) ? getClockRequests(branch.id).catch(() => []) : [],
     // Kapanış bilgisi sahip ve yöneticiye; bildirim gitmez, buradan okur.
     can(me, Permission.DayClose) && (isOwner(me.roles) || me.roles.includes("Manager")) ? getDayCloseHistory(branch.id).catch(() => []) : [],
+    can(me, Permission.TimeClock) ? getTimeClocks(branch.id, today, today, true).catch(() => null) : null,
+    can(me, Permission.TimeClock) ? getClockRule().catch(() => null) : null,
   ]);
 
   // Sadece bekleyen (status === 0) izinleri filtrele
@@ -103,6 +105,10 @@ export default async function DashboardPage() {
       noShows={summary?.notClockedIn ?? []}
       noClockOut={summary?.notClockedOut ?? []}
       breakAsks={pending.filter((i) => i.kind === "ask").map((i) => i.clock.userFullName ?? "")}
+      resting={todayClocks && clockRule && {
+        people: todayClocks.filter((c) => !c.rejected && !c.checkOutTime && currentBreak(c)?.startTime),
+        serverNow: clockRule.serverNow,
+      }}
       clockRequests={pending.flatMap((i) => i.kind === "ask" ? [] : [{
         name: i.clock.userFullName ?? "",
         late: i.kind === "back" || i.clock.checkInPending || i.clock.checkOutPending ? null : lateLeaveMinutes(i.clock),

@@ -3,22 +3,25 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Banknote, ChevronLeft, ChevronRight, Plus } from "lucide-react";
-import { ApiClientError, updateAdvanceSettings } from "@/lib/api-client";
+import { ApiClientError, cancelExpense, updateAdvanceSettings } from "@/lib/api-client";
 import { formatDayShort, formatInstant, formatMonthYear } from "@/lib/date";
 import { formatMoney } from "@/lib/format";
 import { shiftMonth } from "@/lib/hours";
 import { moneyShort, signedItem, toKurus } from "@/lib/pay";
 import { PAY_KIND } from "@/lib/status";
-import { PayKind, PayStatus, type PayItemDto, type PayItemsDto } from "@/lib/types";
+import { PayKind, PayStatus, type ExpenseDto, type PayItemDto, type PayItemsDto } from "@/lib/types";
 import { useReveal } from "@/lib/use-reveal";
 import {
-  Alert, Avatar, Badge, Button, ButtonLink, Card, CardBody, CardHeader, Checkbox, EmptyState, PageHeader, PeriodLabel, PeriodNav, SegmentedControl,
+  Alert, Avatar, Badge, Button, ButtonLink, Card, CardBody, CardHeader, Checkbox, EmptyState, PageHeader, PeriodLabel, PeriodNav, SegmentedControl, useConfirm,
 } from "@/components/ui";
 import PayItemModal from "@/components/pay/PayItemModal";
 import CancelPayItemModal from "@/components/pay/CancelPayItemModal";
 import DecideAdvanceModal from "./DecideAdvanceModal";
 
 type Filter = number | "all";
+const EXPENSE = -1;
+// Kalemler ve giderler tek listede: veriliş/harcama günü yeni olan üstte.
+type Row = { day: string; createdAt: string } & ({ item: PayItemDto; expense?: never } | { expense: ExpenseDto; item?: never });
 const href = (month: string) => `/avans?month=${month}`;
 
 export default function AdvancesBoard({
@@ -27,6 +30,8 @@ export default function AdvancesBoard({
   lastMonth,
   people,
   allowRequests,
+  expenses,
+  branches,
 }: {
   data: PayItemsDto;
   month: string; // yyyy-MM
@@ -34,6 +39,8 @@ export default function AdvancesBoard({
   lastMonth: string;
   people: { id: string; name: string }[];
   allowRequests: boolean | null; // alınamadıysa null
+  expenses: ExpenseDto[] | null; // yalnız sahipte dolu; alınamadıysa null
+  branches: { id: string; name: string }[];
 }) {
   const router = useRouter();
   const [filter, setFilter] = useState<Filter>("all");
@@ -46,11 +53,23 @@ export default function AdvancesBoard({
   const [allow, setAllow] = useState(allowRequests);
   const [savingSetting, setSavingSetting] = useState(false);
   const [settingError, setSettingError] = useState<string | null>(null);
+  const { confirm, confirmDialog } = useConfirm();
+  const [expenseError, setExpenseError] = useState<string | null>(null);
 
   const pending = data.items.filter((i) => i.status === PayStatus.Requested);
   const ofMonth = data.items.filter((i) => i.month === `${month}-01` && i.status !== PayStatus.Requested);
-  const dropped = ofMonth.filter((i) => i.status !== PayStatus.Active).length;
-  const rows = ofMonth.filter((i) => (showClosed || i.status === PayStatus.Active) && (filter === "all" || i.kind === filter));
+  const spent = expenses ?? [];
+  const count = ofMonth.length + spent.length;
+  const dropped = ofMonth.filter((i) => i.status !== PayStatus.Active).length + spent.filter((e) => e.cancelled).length;
+  const rows: Row[] = [
+    ...ofMonth
+      .filter((i) => (showClosed || i.status === PayStatus.Active) && (filter === "all" || i.kind === filter))
+      .map((item) => ({ item, day: item.givenOn, createdAt: item.createdAt })),
+    ...spent
+      .filter((e) => (showClosed || !e.cancelled) && (filter === "all" || filter === EXPENSE))
+      .map((expense) => ({ expense, day: expense.spentOn, createdAt: expense.createdAt })),
+  ].sort((a, b) => b.day.localeCompare(a.day) || b.createdAt.localeCompare(a.createdAt));
+  const spentTotal = spent.filter((e) => !e.cancelled).reduce((sum, e) => sum + toKurus(e.amount), 0) / 100;
   const total = (kind: number) =>
     ofMonth.filter((i) => i.status === PayStatus.Active && i.kind === kind).reduce((sum, i) => sum + toKurus(i.amount), 0) / 100;
   const monthLabel = formatMonthYear(`${month}-01`);
@@ -61,6 +80,24 @@ export default function AdvancesBoard({
     setCancelling(null);
     setSuccess(text);
     router.refresh();
+  }
+
+  async function removeExpense(e: ExpenseDto) {
+    setSuccess(null);
+    setExpenseError(null);
+    const ok = await confirm({
+      title: "Gider iptal edilsin mi?",
+      description: `${e.title}, ${formatMoney(e.amount)}.`,
+      confirmLabel: "Gideri iptal et",
+      tone: "danger",
+    });
+    if (!ok) return;
+    try {
+      await cancelExpense(e.id);
+      done("Gider iptal edildi.");
+    } catch (err) {
+      setExpenseError(err instanceof ApiClientError ? err.message : "Gider iptal edilemedi.");
+    }
   }
 
   async function toggle(next: boolean) {
@@ -86,7 +123,7 @@ export default function AdvancesBoard({
     <>
       <PageHeader
         title="Avans ve Ek Ödeme"
-        description="Ay sonunda ücretten düşecek ve ücrete eklenecek kalemler."
+        description={data.canEdit ? "Ücretten düşecek, ücrete eklenecek kalemler ve işletme giderleri." : "Ay sonunda ücretten düşecek ve ücrete eklenecek kalemler."}
         actions={
           <>
             <PeriodNav label="Ay" className="max-sm:min-w-0 max-sm:flex-1 max-sm:justify-between">
@@ -102,13 +139,15 @@ export default function AdvancesBoard({
                 </ButtonLink>
               )}
             </PeriodNav>
-            {data.canEdit && ofMonth.length > 0 && addButton}
+            {data.canEdit && count > 0 && addButton}
           </>
         }
       />
 
       <div className="space-y-6">
         {success && <Alert ref={successRef} tone="success" onDismiss={() => setSuccess(null)}>{success}</Alert>}
+        {expenses === null && <Alert tone="danger">Giderler alınamadı. Sayfayı yenile.</Alert>}
+        {expenseError && <Alert tone="danger" onDismiss={() => setExpenseError(null)}>{expenseError}</Alert>}
         {!data.canEdit && <Alert tone="info">Kalemleri işletme sahibi ekler. Burada yalnız görebilirsin.</Alert>}
 
         {pending.length > 0 && (
@@ -142,6 +181,7 @@ export default function AdvancesBoard({
           <div className="flex flex-wrap items-center justify-between gap-2">
             <SegmentedControl<Filter>
               label="Kalem türü"
+              className="max-sm:[&>button]:px-1.5"
               value={filter}
               onChange={setFilter}
               options={[
@@ -149,6 +189,7 @@ export default function AdvancesBoard({
                 { value: PayKind.Advance, label: PAY_KIND[PayKind.Advance] },
                 { value: PayKind.Deduction, label: PAY_KIND[PayKind.Deduction] },
                 { value: PayKind.Bonus, label: PAY_KIND[PayKind.Bonus] },
+                ...(data.canEdit ? [{ value: EXPENSE, label: "Gider" }] : []),
               ]}
             />
             {dropped > 0 && (
@@ -163,17 +204,17 @@ export default function AdvancesBoard({
             {rows.length === 0 ? (
               <EmptyState
                 icon={<Banknote />}
-                title={ofMonth.length === 0 ? "Bu ay kalem yok" : "Bu filtrede kalem yok"}
+                title={count === 0 ? "Bu ay kalem yok" : "Bu filtrede kalem yok"}
                 description={
                   data.canEdit
-                    ? "Verdiğin avansı, ek ödemeyi ya da kesintiyi ekle; bordroda ödenecek tutar kendiliğinden hesaplanır."
+                    ? "Verdiğin avansı, ek ödemeyi, kesintiyi ya da işletme giderini ekle. Gider kimsenin ücretine yazılmaz."
                     : "İşletme sahibi avans, ek ödeme ya da kesinti ekleyince burada görünür."
                 }
-                action={data.canEdit && ofMonth.length === 0 ? addButton : undefined}
+                action={data.canEdit && count === 0 ? addButton : undefined}
               />
             ) : (
               <ul className="divide-y divide-line">
-                {rows.map((i) => (
+                {rows.map(({ item: i, expense: e }) => i ? (
                   <li key={i.id} className="group/row flex items-start gap-3 px-5 py-3.5">
                     <div className="min-w-0 flex-1">
                       <p className="flex flex-wrap items-center gap-x-3 gap-y-1">
@@ -181,6 +222,7 @@ export default function AdvancesBoard({
                         <Badge quiet tone={i.kind === PayKind.Bonus ? "success" : i.kind === PayKind.Deduction ? "warning" : "neutral"}>{PAY_KIND[i.kind]}</Badge>
                         {i.status !== PayStatus.Active && <Badge quiet>{i.status === PayStatus.Rejected ? "Reddedildi" : "İptal edildi"}</Badge>}
                       </p>
+                      {i.title && <p className="text-sm text-ink-soft wrap-anywhere">{i.title}</p>}
                       {i.note && <p className="text-[13px] text-muted wrap-anywhere">{i.note}</p>}
                       <p className="text-xs text-muted">
                         {formatDayShort(i.givenOn)}
@@ -200,7 +242,36 @@ export default function AdvancesBoard({
                           className="-mr-3 text-faint! group-hover/row:text-ink! group-focus-within/row:text-ink!"
                           onClick={() => { setSuccess(null); setCancelling(i); }}
                         >
-                          İptal et<span className="sr-only">: {i.fullName}, {PAY_KIND[i.kind]}</span>
+                          İptal et<span className="sr-only">: {i.fullName}, {i.title ?? PAY_KIND[i.kind]}</span>
+                        </Button>
+                      )}
+                    </div>
+                  </li>
+                ) : (
+                  <li key={e.id} className="group/row flex items-start gap-3 px-5 py-3.5">
+                    <div className="min-w-0 flex-1">
+                      <p className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                        <span className="font-medium text-ink wrap-anywhere">{e.title}</span>
+                        <Badge quiet>Gider</Badge>
+                        {e.cancelled && <Badge quiet>İptal edildi</Badge>}
+                      </p>
+                      {e.note && <p className="text-[13px] text-muted wrap-anywhere">{e.note}</p>}
+                      <p className="text-xs text-muted">
+                        {formatDayShort(e.spentOn)}
+                        {e.branchName ? `, ${e.branchName}` : branches.length > 1 && ", bütün işletme"}
+                      </p>
+                    </div>
+                    <div className="shrink-0 text-right">
+                      <p className={e.cancelled ? "tabular-nums text-faint line-through" : "font-medium tabular-nums text-ink"}>{moneyShort(e.amount)}</p>
+                      {!e.cancelled && (
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="sm"
+                          className="-mr-3 text-faint! group-hover/row:text-ink! group-focus-within/row:text-ink!"
+                          onClick={() => removeExpense(e)}
+                        >
+                          İptal et<span className="sr-only">: {e.title}</span>
                         </Button>
                       )}
                     </div>
@@ -208,14 +279,24 @@ export default function AdvancesBoard({
                 ))}
               </ul>
             )}
-            {ofMonth.length > 0 && (
-              <dl className="grid grid-cols-3 gap-3 border-t border-line bg-subtle/50 px-5 py-3.5 max-[359px]:grid-cols-1">
+            {count > 0 && (
+              <dl
+                className={`grid gap-3 border-t border-line bg-subtle/50 px-5 py-3.5 max-[359px]:grid-cols-1 ${
+                  data.canEdit && expenses ? "grid-cols-2 sm:grid-cols-4" : "grid-cols-3"
+                }`}
+              >
                 {[PayKind.Advance, PayKind.Deduction, PayKind.Bonus].map((k) => (
                   <div key={k} className="sm:text-right">
                     <dt className="text-xs text-muted">{PAY_KIND[k]} toplamı</dt>
                     <dd className="font-semibold tabular-nums text-ink">{moneyShort(total(k))}</dd>
                   </div>
                 ))}
+                {data.canEdit && expenses && (
+                  <div className="sm:text-right">
+                    <dt className="text-xs text-muted">Gider toplamı</dt>
+                    <dd className="font-semibold tabular-nums text-ink">{moneyShort(spentTotal)}</dd>
+                  </div>
+                )}
               </dl>
             )}
           </Card>
@@ -239,9 +320,10 @@ export default function AdvancesBoard({
         )}
       </div>
 
-      {adding && <PayItemModal people={people} month={month} onClose={() => setAdding(false)} onSaved={done} />}
+      {adding && <PayItemModal people={people} month={month} expenses={data.canEdit ? { branches } : undefined} onClose={() => setAdding(false)} onSaved={done} />}
       {deciding && <DecideAdvanceModal item={deciding.item} approve={deciding.approve} onClose={() => setDeciding(null)} onDone={done} />}
       {cancelling && <CancelPayItemModal item={cancelling} name={cancelling.fullName} onClose={() => setCancelling(null)} onDone={done} />}
+      {confirmDialog}
     </>
   );
 }

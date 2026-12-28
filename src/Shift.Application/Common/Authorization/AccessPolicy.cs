@@ -81,6 +81,7 @@ using Shift.Application.Features.ShiftPool.Give;
 using Shift.Application.Features.ShiftPool.List;
 using Shift.Application.Features.ShiftPool.Mine;
 using Shift.Application.Features.ShiftPool.Pending;
+using Shift.Application.Features.ShiftPool.State;
 using Shift.Application.Features.ShiftPool.Take;
 using Shift.Application.Features.ShiftPool.Withdraw;
 using Shift.Application.Features.ShiftPoolSettings.Get;
@@ -141,6 +142,7 @@ using Shift.Application.Features.Staff.Detail;
 using Shift.Application.Features.Staff.Lists;
 using Shift.Application.Features.Overtime.Readiness;
 using Shift.Application.Features.PayItems;
+using Shift.Application.Features.Expenses;
 using Shift.Application.Features.PayrollFiles;
 using Shift.Application.Features.TimeOff.Balance;
 using Shift.Application.Features.Timesheets;
@@ -211,6 +213,9 @@ public class AccessPolicy
             case DecideAdvanceCommand:
             case CancelPayItemCommand:
             case UpdateAdvanceSettingsCommand:
+            case ExpensesQuery:       // işletme gideri yalnız sahipte
+            case AddExpenseCommand:
+            case CancelExpenseCommand:
                 Need(me, Owner);
                 break;
 
@@ -238,6 +243,7 @@ public class AccessPolicy
             case EndBreakCommand:
             case CancelBreakRequestCommand:
             case ListShiftPoolQuery:
+            case ShiftPoolStateQuery:
             case MyPoolOffersQuery:
             case MyCoverOffersQuery:
             case RespondCoverCommand:

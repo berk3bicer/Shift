@@ -24,3 +24,4 @@ export { SegmentedControl } from "./SegmentedControl";
 export type { SegmentOption } from "./SegmentedControl";
 export { Table, THead, TBody, TR, TH, TD } from "./Table";
 export { StatCard, StatGroup } from "./StatCard";
+export { MonthCalendar, MONTHS } from "./MonthCalendar";

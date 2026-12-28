@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Shift.Application.Common.Interfaces;
 using Shift.Application.Common.Services;
+using Shift.Application.Features.Subscription;
 using Shift.Domain.Entities;
 
 namespace Shift.Application.Features.Admin;
@@ -24,7 +25,8 @@ public record AdminMessageDto(
     Guid Id, Guid TenantId, string TenantName, string From, FeedbackKind Kind, string Text, DateTime CreatedAt, DateTime? HandledAt);
 
 // TenantId ve TenantName: kod kullanılmadıysa ya da işletme silindiyse boş.
-public record AdminCardCodeDto(Guid Id, string Code, int Days, DateTime? UsedAt, Guid? TenantId, string? TenantName, DateTime? SeenAt);
+public record AdminCardCodeDto(Guid Id, string Code, int Days, DateTime? UsedAt, Guid? TenantId, string? TenantName, DateTime? SeenAt,
+    bool MarkedByHand); // kullanıldı ama hiçbir işletmeye bağlı değil: kurucu elle işaretledi
 
 public record AdminPriceRequestDto(
     Guid Id, string Name, string Business, string Email, string? Phone, int People, int Branches,
@@ -189,7 +191,8 @@ public class TenantAdminService
             .Select(c =>
             {
                 var name = c.UsedByTenantId is { } id ? names.GetValueOrDefault(id) : null;
-                return new AdminCardCodeDto(c.Id, c.Code, c.Days, c.UsedAt, name is null ? null : c.UsedByTenantId, name, c.SeenAt);
+                return new AdminCardCodeDto(c.Id, c.Code, c.Days, c.UsedAt, name is null ? null : c.UsedByTenantId, name, c.SeenAt,
+                    c.UsedAt is not null && c.UsedByTenantId is null);
             }).ToList();
     }
 
@@ -202,6 +205,58 @@ public class TenantAdminService
         var now = DateTime.UtcNow;
         foreach (var code in codes) code.SeenAt = now;
         await _db.SaveChangesAsync(ct);
+    }
+
+    public async Task AddCardCodeAsync(string? code, int days, CancellationToken ct)
+    {
+        // Türkçe harf sessizce düşüp başka bir koda dönüşmesin.
+        if ((code ?? "").Any(ch => char.IsLetterOrDigit(ch) && !char.IsAsciiLetterOrDigit(ch)))
+            throw new InvalidOperationException("Kodda Türkçe harf olmaz. İngilizce harf ve rakam kullan.");
+        var text = CardCodeText.Normalize(code);
+        if (text.Length is < 6 or > 16)
+            throw new InvalidOperationException("Kod 6 ile 16 karakter arasında olmalı.");
+        if (days is < 1 or > 365)
+            throw new InvalidOperationException("Gün sayısı 1 ile 365 arasında olmalı.");
+        if (await _db.CardCodes.AnyAsync(c => c.Code == text, ct))
+            throw new InvalidOperationException("Bu kod zaten var.");
+        _db.CardCodes.Add(new CardCode { Code = text, Days = days });
+        await _db.SaveChangesAsync(ct);
+    }
+
+    // Yalnız kodun durumu değişir. Bir işletmenin kodla aldığı günler ve "kod kullandı" kaydı yerinde kalır.
+    public async Task SetCardCodeUsedAsync(Guid id, bool used, CancellationToken ct)
+    {
+        var code = await FindCardCodeAsync(id, ct);
+        if (code.UsedAt is not null == used) return;
+        code.UsedAt = used ? DateTime.UtcNow : null;
+        code.SeenAt = code.UsedAt; // elle işaretlenen "Yeni" sayılmaz
+        code.UsedByTenantId = null;
+        await SaveCardCodeAsync(ct);
+    }
+
+    public async Task DeleteCardCodeAsync(Guid id, CancellationToken ct)
+    {
+        var code = await FindCardCodeAsync(id, ct);
+        if (code.UsedAt is not null)
+            throw new InvalidOperationException("Kullanılmış kod silinmez.");
+        _db.CardCodes.Remove(code);
+        await SaveCardCodeAsync(ct);
+    }
+
+    private async Task<CardCode> FindCardCodeAsync(Guid id, CancellationToken ct)
+        => await _db.CardCodes.FirstOrDefaultAsync(c => c.Id == id, ct) ?? throw new KeyNotFoundException("Kod bulunamadı.");
+
+    // Aynı anda bir işletme kodu kullanırsa onun kaydı kazanır.
+    private async Task SaveCardCodeAsync(CancellationToken ct)
+    {
+        try
+        {
+            await _db.SaveChangesAsync(ct);
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            throw new InvalidOperationException("Kodun durumu az önce değişti. Sayfayı yenileyip tekrar bak.");
+        }
     }
 
     // Görüşme notu. Tarih verilmezse "tekrar ara" kalkar: görüşme yapıldı, söz verilen gün kapandı.

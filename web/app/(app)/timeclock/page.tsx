@@ -1,12 +1,12 @@
 import { Building2 } from "lucide-react";
 import { EmptyState } from "@/components/ui";
-import { getTimeClocks, getBranches, getClockRule, getClockScreens, getOvertimeSettings, getStaff } from "@/lib/api-server";
+import { getApprovedTimeOff, getShifts, getTimeClocks, getBranches, getClockRule, getClockScreens, getOvertimeSettings, getStaff } from "@/lib/api-server";
 import { selectBranch } from "@/lib/branch";
-import { addDaysIso, thisMondayIso, todayIso } from "@/lib/date";
-import { pickMonth, shiftMonth } from "@/lib/hours";
+import { addDaysIso, nowWallClock, todayIso } from "@/lib/date";
 import { Permission } from "@/lib/permissions";
 import { requireAccess } from "@/lib/require-access";
 import { can } from "@/lib/roles";
+import { readPeriod } from "@/lib/timeclock-view";
 import TimeClockBoard from "@/components/timeclock/TimeClockBoard";
 import { Metadata } from "next";
 
@@ -23,7 +23,9 @@ const DEFAULT_SETTINGS = {
   requireLateLeaveApproval: true, lateLeaveGraceMinutes: 15,
 };
 
-export default async function TimeClockPage({ searchParams }: { searchParams: Promise<{ qr?: string; month?: string }> }) {
+type Query = { qr?: string; month?: string; from?: string; to?: string };
+
+export default async function TimeClockPage({ searchParams }: { searchParams: Promise<Query> }) {
   const [branches, me] = await Promise.all([getBranches(), requireAccess(Permission.TimeClock)]);
   const branch = await selectBranch(branches);
   if (!branch) {
@@ -37,17 +39,25 @@ export default async function TimeClockPage({ searchParams }: { searchParams: Pr
     );
   }
 
-  // Seçilen ayın kayıtları. İçinde bulunulan ayda "Bu hafta" önceki aydan başlayabilir ve
-  // çıkışı unutulmuş eski kayıt da görünmelidir.
-  const { qr, month: asked } = await searchParams;
+  // Dönem adresten gelir (gün, hafta, ay ya da aralık); kişi ve kayıt türü ekranda süzülür.
+  const { qr, ...asked } = await searchParams;
   const today = todayIso();
-  const month = pickMonth(asked, today);
-  const isCurrent = month === today.slice(0, 7);
-  const first = `${month}-01`;
-  const monday = thisMondayIso();
-  const from = isCurrent && monday < first ? monday : first;
-  const to = addDaysIso(`${shiftMonth(month, 1)}-01`, -1);
-  const [clocks, settings, staff, rule] = await Promise.all([getTimeClocks(branch.id, from, to, isCurrent), getOvertimeSettings().catch(() => DEFAULT_SETTINGS), getStaff(), getClockRule()]);
+  const period = readPeriod(asked, today);
+  const isCurrent = period.from <= today && today <= period.to;
+  const seesLeave = can(me, Permission.TimeOff);
+  // Bir gün önceden başlar: gece yarısı vardiyasına biraz erken giren "gelmedi" sayılmasın.
+  const [clocks, live, settings, staff, rule, leaves, shifts] = await Promise.all([
+    getTimeClocks(branch.id, addDaysIso(period.from, -1), period.to, isCurrent),
+    // Eski bir tarihe bakarken de kendi düğmelerin ve karar bekleyenler bugüne göredir.
+    isCurrent ? null : getTimeClocks(branch.id, today, today, true),
+    getOvertimeSettings().catch(() => DEFAULT_SETTINGS),
+    getStaff(),
+    getClockRule(),
+    seesLeave ? getApprovedTimeOff(period.from, period.to).catch(() => null) : null,
+    seesLeave ? getShifts(branch.id, `${period.from}T00:00:00.000Z`, `${addDaysIso(period.to, 1)}T00:00:00.000Z`).catch(() => []) : [],
+  ]);
+  const team = staff.filter((s) => s.branchIds.includes(branch.id));
+  const here = new Set(team.map((s) => s.id));
 
   const fixer = can(me, Permission.ClockFix);
   // Kodu gösteren cihaz kurulmadıysa bütün girişler onaya düşer; kurabilecek kişiye söylenir.
@@ -56,10 +66,16 @@ export default async function TimeClockPage({ searchParams }: { searchParams: Pr
 
   return (
     <TimeClockBoard
-      key={month}
-      month={month}
-      isCurrent={isCurrent}
-      initialClocks={clocks}
+      period={period}
+      today={today}
+      now={nowWallClock()}
+      clocks={clocks}
+      live={live ?? clocks}
+      leaves={leaves?.filter((l) => here.has(l.userId)) ?? null}
+      shifts={shifts}
+      // Yalnız izinlerini gördüğüm kişilere "giriş yapmadı" denir.
+      watchedIds={leaves ? staff.filter((s) => s.canDecide).map((s) => s.id) : []}
+      team={team.filter((s) => !s.erasedAt).map(({ id, fullName }) => ({ id, fullName }))}
       branchId={branch.id}
       branchName={branch.name}
       settings={settings}

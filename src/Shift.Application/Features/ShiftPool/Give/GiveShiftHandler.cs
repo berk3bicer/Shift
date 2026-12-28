@@ -52,8 +52,10 @@ public class GiveShiftHandler : IRequestHandler<GiveShiftCommand, ShiftSwapDto>
                 && s.Type == SwapType.Give && s.Status == SwapStatus.Pending, ct))
             throw new InvalidOperationException("Bu vardiyayı zaten sundun; yöneticinin onayı bekleniyor.");
 
+        var note = request.Note?.Trim();
         var swap = new ShiftSwap
         {
+            Note = note,
             ShiftId = shift.Id,
             RequestedByUserId = userId.Value,
             TargetUserId = null,
@@ -76,6 +78,10 @@ public class GiveShiftHandler : IRequestHandler<GiveShiftCommand, ShiftSwapDto>
                 _db, shift.BranchId, shift.PositionId, userId.Value,
                 NotificationType.ShiftUpForGrabs, $"{when}. İstersen alabilirsin.",
                 shift.Id, ct);
+            // Onay beklenmese de yönetici haberdar olsun; açıklama yalnız ona gider.
+            await Notifier.AddToManagersAsync(
+                _db, shift.BranchId, userId.Value, Permission.ShiftRequests, NotificationType.ShiftOffered,
+                $"{requester.FullName} {when} vardiyasını havuza bıraktı: {note}", shift.Id, ct);
         }
         else
         {
@@ -85,7 +91,7 @@ public class GiveShiftHandler : IRequestHandler<GiveShiftCommand, ShiftSwapDto>
             await Notifier.AddToApproversAsync(
                 _db, shift.BranchId, [userId.Value],
                 Permission.ShiftRequests, NotificationType.ShiftPoolActionRequested,
-                $"{requester.FullName} {when} vardiyasını bırakmak istiyor.",
+                $"{requester.FullName} {when} vardiyasını bırakmak istiyor: {note}",
                 swap.Id, ct);
         }
 

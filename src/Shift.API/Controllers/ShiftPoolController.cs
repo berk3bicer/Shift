@@ -6,6 +6,7 @@ using Shift.Application.Features.ShiftPool.Give;
 using Shift.Application.Features.ShiftPool.List;
 using Shift.Application.Features.ShiftPool.Mine;
 using Shift.Application.Features.ShiftPool.Pending;
+using Shift.Application.Features.ShiftPool.State;
 using Shift.Application.Features.ShiftPool.Take;
 using Shift.Application.Features.ShiftPool.Withdraw;
 
@@ -30,6 +31,11 @@ public class ShiftPoolController : ControllerBase
         var result = await _mediator.Send(new ListShiftPoolQuery(), ct);
         return Ok(result);
     }
+
+    // Havuz kapalı mı, onay gerekiyor mu — giriş yapan herkes okur.
+    [HttpGet("state")]
+    public async Task<IActionResult> State(CancellationToken ct)
+        => Ok(await _mediator.Send(new ShiftPoolStateQuery(), ct));
 
     // Havuza bıraktığım, henüz alınmamış vardiyalar (onay bekleyenler dahil).
     [HttpGet("mine")]

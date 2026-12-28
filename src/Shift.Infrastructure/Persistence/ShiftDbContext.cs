@@ -25,6 +25,7 @@ public class ShiftDbContext : DbContext, IShiftDbContext
     public DbSet<Notification> Notifications => Set<Notification>();
     public DbSet<LeaveEntry> LeaveEntries => Set<LeaveEntry>();
     public DbSet<PayItem> PayItems => Set<PayItem>();
+    public DbSet<Expense> Expenses => Set<Expense>();
     public DbSet<TimesheetApproval> TimesheetApprovals => Set<TimesheetApproval>();
     public DbSet<OvertimeSettings> OvertimeSettings => Set<OvertimeSettings>();
     public DbSet<OvertimeRecord> OvertimeRecords => Set<OvertimeRecord>();
@@ -223,9 +224,19 @@ public class ShiftDbContext : DbContext, IShiftDbContext
             e.HasOne(x => x.User).WithMany().HasForeignKey(x => x.UserId).OnDelete(DeleteBehavior.Restrict);
             e.Property(x => x.Amount).HasPrecision(10, 2);
             e.Property(x => x.Note).HasMaxLength(200);
+            e.Property(x => x.Title).HasMaxLength(60);
             e.Property(x => x.DecisionNote).HasMaxLength(200);
             e.HasIndex(x => new { x.TenantId, x.Month });
             e.HasIndex(x => new { x.UserId, x.Month });
+            e.HasQueryFilter(x => x.TenantId == _tenantProvider.GetTenantId());
+        });
+        modelBuilder.Entity<Expense>(e =>
+        {
+            e.HasOne(x => x.Branch).WithMany().HasForeignKey(x => x.BranchId).OnDelete(DeleteBehavior.Restrict);
+            e.Property(x => x.Title).HasMaxLength(80);
+            e.Property(x => x.Amount).HasPrecision(10, 2);
+            e.Property(x => x.Note).HasMaxLength(200);
+            e.HasIndex(x => new { x.TenantId, x.SpentOn });
             e.HasQueryFilter(x => x.TenantId == _tenantProvider.GetTenantId());
         });
         modelBuilder.Entity<TimesheetApproval>(e =>
@@ -960,6 +971,9 @@ public class ShiftDbContext : DbContext, IShiftDbContext
         // Bir vardiyanın havuz geçmişini okumak (audit) için.
         modelBuilder.Entity<ShiftSwap>()
             .HasIndex(s => s.ShiftId);
+
+        modelBuilder.Entity<ShiftSwap>()
+            .Property(s => s.Note).HasMaxLength(300);
 
         // ShiftSwap tenant'a ait -> global filtre (tenant izolasyonu).
         modelBuilder.Entity<ShiftSwap>().HasQueryFilter(

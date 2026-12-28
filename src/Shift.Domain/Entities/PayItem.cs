@@ -13,6 +13,7 @@ public class PayItem : BaseEntity, ITenantEntity
     public DateOnly Month { get; set; }        // ayın 1'i: hangi ayın hesabına yazılır
     public DateOnly GivenOn { get; set; }      // işlem günü
     public string? Note { get; set; }
+    public string? Title { get; set; }         // yalnız ek ödemede: "Yol yardımı"
     public PayItemStatus Status { get; set; }
     public bool ByStaff { get; set; }          // personelin kendi avans talebi
     public Guid? DecidedByUserId { get; set; }

@@ -44,7 +44,7 @@ export default function CancelPayItemModal({
     <Modal
       size="sm"
       title={split ? "Hangi taksitler iptal edilsin?" : "Kalem iptal edilsin mi?"}
-      description={`${name}: ${PAY_KIND[item.kind].toLocaleLowerCase("tr-TR")}, ${formatMoney(item.amount)}${split ? ` (${item.partNo}/${item.partCount} taksit)` : ""}. Personele bildirim gider.`}
+      description={`${name}: ${item.title ?? PAY_KIND[item.kind].toLocaleLowerCase("tr-TR")}, ${formatMoney(item.amount)}${split ? ` (${item.partNo}/${item.partCount} taksit)` : ""}. Personele bildirim gider.`}
       onClose={onClose}
       dismissible={busy === null}
     >

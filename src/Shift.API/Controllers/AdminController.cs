@@ -34,6 +34,8 @@ public class AdminController : ControllerBase
     public record DeleteBody(string? Name);
     public record SeenBody(List<Guid>? Ids);
     public record HandledBody(bool Handled);
+    public record CardCodeBody(string? Code, int Days);
+    public record UsedBody(bool Used);
 
     private string Me => User.FindFirstValue(ClaimTypes.Email)!;
 
@@ -81,6 +83,27 @@ public class AdminController : ControllerBase
 
     [HttpGet("card-codes")]
     public async Task<IActionResult> CardCodes(CancellationToken ct) => Ok(await _admin.CardCodesAsync(ct));
+
+    [HttpPost("card-codes")]
+    public async Task<IActionResult> AddCardCode([FromBody] CardCodeBody body, CancellationToken ct)
+    {
+        await _admin.AddCardCodeAsync(body.Code, body.Days, ct);
+        return NoContent();
+    }
+
+    [HttpPost("card-codes/{id:guid}/used")]
+    public async Task<IActionResult> SetCardCodeUsed(Guid id, [FromBody] UsedBody body, CancellationToken ct)
+    {
+        await _admin.SetCardCodeUsedAsync(id, body.Used, ct);
+        return NoContent();
+    }
+
+    [HttpPost("card-codes/{id:guid}/delete")]
+    public async Task<IActionResult> DeleteCardCode(Guid id, CancellationToken ct)
+    {
+        await _admin.DeleteCardCodeAsync(id, ct);
+        return NoContent();
+    }
 
     [HttpPost("card-codes/seen")]
     public async Task<IActionResult> CardCodesSeen([FromBody] SeenBody body, CancellationToken ct)

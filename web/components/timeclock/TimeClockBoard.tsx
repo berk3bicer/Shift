@@ -1,10 +1,10 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
-import type { ClockRuleDto, OvertimeSettingsDto, TimeClockDto } from "@/lib/types";
+import { useMemo, useState } from "react";
+import type { ClockRuleDto, OvertimeSettingsDto, ShiftDto, TimeClockDto, TimeOffRequestDto } from "@/lib/types";
 import { approveTimeClock, decideClockRequest, ApiClientError } from "@/lib/api-client";
-import { ChevronLeft, ChevronRight, CircleHelp, Clock, Pencil, Plus, QrCode, ScanQrCode, ShieldCheck } from "lucide-react";
+import { CalendarDays, ChevronLeft, ChevronRight, CircleHelp, Clock, Pencil, Plus, QrCode, ScanQrCode, ShieldCheck, X } from "lucide-react";
 import AddTimeClockModal from "./AddTimeClockModal";
 import ClockQrModal from "./ClockQrModal";
 import ClockRequests, { RejectModal } from "./ClockRequests";
@@ -15,7 +15,8 @@ import ChoiceModal from "./ChoiceModal";
 import { BreakTypeModal } from "./BreakTypes";
 import ClockButtons, { WithdrawButton } from "./ClockButtons";
 import { useClockActions } from "./useClockActions";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
+import PeriodPicker from "./PeriodPicker";
 import {
   ActionMenu,
   Alert,
@@ -27,9 +28,9 @@ import {
   EmptyState,
   IconButton,
   PageHeader,
-  PeriodLabel,
   PeriodNav,
   SegmentedControl,
+  Select,
   Table,
   TBody,
   TD,
@@ -37,20 +38,23 @@ import {
   THead,
   TR,
 } from "@/components/ui";
-import { formatDayShort, formatMonthYear, formatTime, thisMondayIso, todayIso } from "@/lib/date";
-import { shiftMonth } from "@/lib/hours";
+import { formatDayRange, formatDayShort, formatTime, formatWeekdayShort } from "@/lib/date";
 import { formatDuration } from "@/lib/format";
 import { useReveal } from "@/lib/use-reveal";
 import { approvalNote, breakLine, buttonsFor, clockState, currentBreak, pendingItems, qrLabel, restingText, startedBreaks } from "@/lib/clock-state";
 import { useRefreshEvery } from "@/lib/use-refresh-every";
 import { useWallClock } from "@/lib/use-wall-clock";
 import { clockSource, isPendingClock, lateLeaveMinutes } from "@/lib/clock-source";
+import { TIME_OFF_TYPE } from "@/lib/status";
+import { buildEntries, dayPeriod, matches, monthPeriod, movePeriod, periodLabel, personSummary, showGroups, weekPeriod, type Entry, type Period } from "@/lib/timeclock-view";
 
-const hrefFor = (month: string) => `/timeclock?month=${month}`;
+/** "28 Ara Pzt" */
+const dayWithName = (iso: string) => `${formatDayShort(iso)} ${formatWeekdayShort(iso)}`;
 
-type Period = "today" | "week" | "month";
+type Quick = "today" | "week" | "month" | "other";
 
-// Puantaj (yönetici görünümü). Listede şubenin seçilen aydaki kayıtları. Giriş/Çıkış butonu
+// Puantaj (yönetici görünümü). Listede şubenin seçilen tarihlerdeki kayıtları, izinleri ve
+// vardiyası olup giriş yapmayanlar; tarih, kişi ve kayıt türü adreste durur. Giriş/Çıkış butonu
 // GİRİŞ YAPAN KULLANICIYI (token, meId) damgalar — backend clock-in token-user'dır.
 // Personel şubedeki dönen QR'ı (10 sn'de bir değişir) telefonuyla okutarak giriş-çıkış yapar;
 // "QR kodunu göster" bu ekranı açar. Ayarlarda "yalnız QR" açıksa panel düğmeleri kapanır; kodu
@@ -58,7 +62,12 @@ type Period = "today" | "week" | "month";
 // Ücret: tolerans içindeki gecikme kesilmez; toleransı aşan ama haberin olan gecikmeyi
 // satırdan onaylayıp kesintiyi kaldırırsın (gerçek saatler değişmez).
 export default function TimeClockBoard({
-  initialClocks,
+  clocks,
+  live,
+  leaves,
+  shifts,
+  watchedIds,
+  team,
   branchId,
   branchName,
   meId,
@@ -66,16 +75,23 @@ export default function TimeClockBoard({
   addable,
   settings,
   rule,
-  month,
-  isCurrent,
+  period,
+  today,
+  now,
   openQr = false,
   noScreen = false,
 }: {
-  month: string; // yyyy-MM, gösterilen ay
-  isCurrent: boolean;
+  period: Period;
+  today: string;
+  now: string; // duvar saati
+  leaves: TimeOffRequestDto[] | null; // null: izinleri görme yetkim yok
+  shifts: ShiftDto[];
+  watchedIds: string[];
+  team: { id: string; fullName: string }[];
   openQr?: boolean; // Başlangıç kartından gelince QR açık başlar
   noScreen?: boolean; // yalnız QR geçerli ama şubede kodu gösteren cihaz yok
-  initialClocks: TimeClockDto[];
+  clocks: TimeClockDto[];
+  live: TimeClockDto[]; // bugün, açık ve karar bekleyen kayıtlar (hangi tarihe bakılırsa bakılsın)
   branchId: string;
   branchName: string;
   meId: string;
@@ -85,7 +101,8 @@ export default function TimeClockBoard({
   rule: ClockRuleDto;
 }) {
   const router = useRouter();
-  const clocks = initialClocks;
+  const params = useSearchParams();
+  const [picking, setPicking] = useState(false);
   const [qrOpen, setQrOpen] = useState(openQr);
   const [scanning, setScanning] = useState(false);
   const [correcting, setCorrecting] = useState<{ clock: TimeClockDto; breaks: boolean } | null>(null);
@@ -98,30 +115,60 @@ export default function TimeClockBoard({
   const shownError = error ?? (own.choice || own.picking ? null : own.error);
   const errorRef = useReveal(shownError);
   useRefreshEvery(20_000);
-  const [period, setPeriod] = useState<Period>("month");
 
-  // Dönem süzgeci: giriş saatinin günü (duvar saati) üzerinden.
-  const today = todayIso();
-  const monday = thisMondayIso();
-  const inPeriod = (c: TimeClockDto, p: Period) => {
-    const day = c.checkInTime.slice(0, 10);
-    if (p === "today") return day === today;
-    if (p === "week") return day >= monday && day <= today;
-    // Çıkışı unutulmuş ya da karar bekleyen eski kayıt sonuçlanana kadar içinde bulunulan ayda da görünür.
-    return day.slice(0, 7) === month || (isCurrent && !c.rejected && (c.checkOutTime === null || isPendingClock(c) || c.breaks.some((b) => b.endPending)));
+  // ── Süzgeç ──
+  const isCurrent = period.from <= today && today <= period.to;
+  const groups = showGroups({ isCurrent, seesLeave: leaves !== null });
+  const show = groups.flatMap((g) => g.options).find((o) => o.value === params.get("durum"))?.value ?? null;
+  const entries = useMemo(
+    () => buildEntries({ clocks, leaves: leaves ?? [], shifts, watched: new Set(watchedIds), period, now }),
+    [clocks, leaves, shifts, watchedIds, period, now],
+  );
+  // Şubeden ayrılmış ama bu tarihlerde kaydı olan da seçilebilsin.
+  const people = useMemo(() => {
+    const names = new Map(team.map((p) => [p.id, p.fullName]));
+    for (const c of clocks) if (!names.has(c.userId)) names.set(c.userId, c.userFullName ?? "");
+    return [...names].map(([id, name]) => ({ id, name })).sort((a, b) => a.name.localeCompare(b.name, "tr"));
+  }, [team, clocks]);
+  const person = people.find((p) => p.id === params.get("kisi")) ?? null;
+  const ofPerson = person ? entries.filter((e) => e.userId === person.id) : entries;
+  const visible = ofPerson.filter((e) => matches(e, show, now, settings));
+  const filtered = person !== null || show !== null;
+
+  const hrefWith = (patch: Record<string, string | null>) => {
+    const q = new URLSearchParams(params);
+    q.delete("qr");
+    for (const [k, v] of Object.entries(patch)) if (v) q.set(k, v); else q.delete(k);
+    return `/timeclock${q.size ? `?${q}` : ""}`;
   };
-  const visible = clocks.filter((c) => inPeriod(c, period));
+  const periodHref = (p: Period) => hrefWith({ month: null, from: p.from, to: p.to });
+  // Kişi ve kayıt türü eldeki satırları süzer, sunucuya gidilmez.
+  const setFilter = (patch: { kisi?: string | null; durum?: string | null }) => window.history.replaceState(null, "", hrefWith(patch));
+  const openPeriod = (p: Period) => { setPicking(false); router.push(periodHref(p), { scroll: false }); };
+
+  const quickPeriods: Record<Exclude<Quick, "other">, Period> = { today: dayPeriod(today), week: weekPeriod(today), month: monthPeriod(today.slice(0, 7)) };
+  const quick = (Object.keys(quickPeriods) as Exclude<Quick, "other">[]).find((k) => quickPeriods[k].from === period.from && quickPeriods[k].to === period.to) ?? "other";
+  const next = movePeriod(period, 1);
+
   // Reddedilen giriş listede durur, hiçbir sayıya girmez.
-  const counted = visible.filter((c) => !c.rejected);
+  const counted = visible.flatMap((e) => (e.kind === "clock" && !e.clock.rejected ? [e.clock] : []));
   const totalMinutes = counted.reduce((sum, c) => sum + (c.workedMinutes ?? 0), 0);
   const insideCount = counted.filter((c) => c.checkOutTime === null).length;
   const restingCount = counted.filter((c) => c.checkOutTime === null && clockState(c) === "break").length;
   const lateCount = counted.filter((c) => c.isLate).length;
-  // Karar bekleyenler dönem süzgecinden bağımsız durur.
-  const requests = pendingItems(clocks).filter((i) => decidableIds.includes(i.clock.userId));
+  const summary = person ? personSummary(ofPerson, today) : null;
+  const figures: [string, string][] = summary ? [
+    ["Çalıştığı gün", String(summary.days)],
+    ["Toplam süre", formatDuration(summary.worked)],
+    ["Geç giriş", String(summary.late)],
+    ["Mola", formatDuration(summary.rest)],
+    ...(leaves ? [["İzinli gün", String(summary.leave)], ["Giriş yapmadı", String(summary.missing)]] as [string, string][] : []),
+  ] : [];
+  // Karar bekleyenler tarihten ve kayıt türünden bağımsız durur; kişi seçiliyse yalnız onunkiler.
+  const requests = pendingItems(live).filter((i) => decidableIds.includes(i.clock.userId) && (!person || i.clock.userId === person.id));
 
   // Giriş yapan kullanıcının açık kaydı (token user = meId). Düğmeleri personel ekranıyla aynı kuraldan.
-  const myState = clockState(clocks.find((c) => c.userId === meId && c.checkOutTime === null && !c.rejected));
+  const myState = clockState(live.find((c) => c.userId === meId && c.checkOutTime === null && !c.rejected));
   const myActions = rule.requireQr ? [] : buttonsFor(myState, rule.trackBreaks);
   const note = myActions.length > 0 ? approvalNote(myActions, rule.needsApproval, rule.breakNeedsApproval) : null;
 
@@ -148,7 +195,7 @@ export default function TimeClockBoard({
   function row(clock: TimeClockDto) {
     const fixable = decidableIds.includes(clock.userId) && !clock.rejected;
     const busy = approvingId === clock.id;
-    const day = formatDayShort(clock.checkInTime);
+    const day = dayWithName(clock.checkInTime);
     const hours = clock.rejected && !clock.checkOutTime
       ? formatTime(clock.checkInTime)
       : `${formatTime(clock.checkInTime)} – ${clock.checkOutTime ? formatTime(clock.checkOutTime) : "…"}`;
@@ -334,39 +381,59 @@ export default function TimeClockBoard({
           </>
         }
       >
-        <div className="flex flex-wrap items-center gap-3">
-          <PeriodNav label="Ay" className="max-sm:w-full max-sm:justify-between">
-            <ButtonLink href={hrefFor(shiftMonth(month, -1))} variant="ghost" iconOnly aria-label="Önceki ay" title="Önceki ay">
-              <ChevronLeft />
-            </ButtonLink>
-            <PeriodLabel>{formatMonthYear(`${month}-01`)}</PeriodLabel>
-            {isCurrent ? (
-              <span className="size-10 desk:size-9" />
-            ) : (
-              <ButtonLink href={hrefFor(shiftMonth(month, 1))} variant="ghost" iconOnly aria-label="Sonraki ay" title="Sonraki ay">
-                <ChevronRight />
-              </ButtonLink>
-            )}
-          </PeriodNav>
-          {isCurrent && clocks.length > 0 && (
-            <SegmentedControl<Period>
-              label="Dönem"
-              value={period}
-              onChange={setPeriod}
-              options={(
-                [
-                  ["today", "Bugün"],
-                  ["week", "Bu hafta"],
-                  ["month", "Bu ay"],
-                ] as const
-              ).map(([value, label]) => ({ value, label, count: clocks.filter((c) => !c.rejected && inPeriod(c, value)).length }))}
+        <div className="space-y-3">
+          <div className="flex flex-wrap items-center gap-3">
+            <SegmentedControl<Quick>
+              label="Hangi tarih"
+              value={quick}
+              onChange={(q) => (q === "other" ? setPicking(true) : openPeriod(quickPeriods[q]))}
+              options={[
+                { value: "today", label: "Bugün" },
+                { value: "week", label: "Bu hafta" },
+                { value: "month", label: "Bu ay" },
+                { value: "other", label: "Tarih seç" },
+              ]}
             />
-          )}
-          {addable && addable.length > 0 && (
-            <Button type="button" variant="secondary" className="max-sm:hidden! sm:ml-auto" leftIcon={<Plus />} onClick={() => setAdding(true)}>
-              Kayıt ekle
-            </Button>
-          )}
+            <PeriodNav label="Tarih" className="max-sm:w-full max-sm:justify-between">
+              <ButtonLink href={periodHref(movePeriod(period, -1))} scroll={false} variant="ghost" iconOnly aria-label="Önceki" title="Önceki">
+                <ChevronLeft />
+              </ButtonLink>
+              <Button type="button" variant="ghost" className="min-w-36 px-2!" leftIcon={<CalendarDays />} onClick={() => setPicking(true)} title="Takvimi aç">
+                <span className="tabular-nums text-ink">{periodLabel(period, today)}</span>
+              </Button>
+              {next.from > today ? (
+                <span className="size-10 desk:size-9" />
+              ) : (
+                <ButtonLink href={periodHref(next)} scroll={false} variant="ghost" iconOnly aria-label="Sonraki" title="Sonraki">
+                  <ChevronRight />
+                </ButtonLink>
+              )}
+            </PeriodNav>
+          </div>
+          <div className="flex flex-wrap items-center gap-3">
+            <Select aria-label="Kişi" wrapperClassName="max-sm:w-full sm:w-52" value={person?.id ?? ""} onChange={(e) => setFilter({ kisi: e.target.value || null })}>
+              <option value="">Bütün ekip</option>
+              {people.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
+            </Select>
+            <Select aria-label="Hangi kayıtlar" wrapperClassName="max-sm:w-full sm:w-72" value={show ?? ""} onChange={(e) => setFilter({ durum: e.target.value || null })}>
+              <option value="">Bütün kayıtlar</option>
+              {groups.map((g) => (
+                <optgroup key={g.label} label={g.label}>
+                  {g.options.map((o) => <option key={o.value} value={o.value}>{o.label} ({ofPerson.filter((e) => matches(e, o.value, now, settings)).length})</option>)}
+                </optgroup>
+              ))}
+            </Select>
+            {filtered && (
+              <Button type="button" variant="ghost" leftIcon={<X />} onClick={() => setFilter({ kisi: null, durum: null })}>
+                Filtreyi temizle
+              </Button>
+            )}
+            {addable && addable.length > 0 && (
+              <Button type="button" variant="secondary" className="max-sm:hidden! sm:ml-auto" leftIcon={<Plus />} onClick={() => setAdding(true)}>
+                Kayıt ekle
+              </Button>
+            )}
+          </div>
         </div>
       </PageHeader>
 
@@ -388,42 +455,45 @@ export default function TimeClockBoard({
 
         <ClockRequests requests={requests} onCorrect={(clock, breaks) => setCorrecting({ clock, breaks })} />
 
-        {clocks.length === 0 ? (
+        {visible.length === 0 ? (
           <EmptyState
             bordered
             icon={<Clock />}
-            title={`${formatMonthYear(`${month}-01`)} için kayıt yok`}
-            description="Ekip giriş ve çıkış yaptıkça kayıtlar burada toplanır."
-            action={<ButtonLink href={hrefFor(shiftMonth(month, -1))} variant="secondary">Önceki aya bak</ButtonLink>}
-          />
-        ) : visible.length === 0 ? (
-          <EmptyState
-            bordered
-            icon={<Clock />}
-            title="Bu dönemde kayıt yok"
-            description="Daha eski kayıtlar için ay okunu kullan."
-            action={
-              period === "month" ? undefined : (
-                <Button type="button" variant="secondary" onClick={() => setPeriod("month")}>
-                  Ayın tamamını göster
-                </Button>
-              )
-            }
+            title={filtered ? "Bu seçime uyan kayıt yok" : `${periodLabel(period, today)} için kayıt yok`}
+            description={filtered ? "Başka bir tarih, kişi ya da kayıt türü seçebilirsin." : "Ekip giriş ve çıkış yaptıkça kayıtlar burada toplanır."}
+            action={filtered ? (
+              <Button type="button" variant="secondary" onClick={() => setFilter({ kisi: null, durum: null })}>Filtreyi temizle</Button>
+            ) : (
+              <Button type="button" variant="secondary" onClick={() => setPicking(true)}>Başka tarih seç</Button>
+            )}
           />
         ) : (
           <Card className="overflow-hidden">
-            <p className="grid grid-cols-[auto_auto_auto] justify-between gap-x-6 border-b border-line px-5 py-3.5 text-[13px] text-muted max-sm:[&_strong]:block max-sm:[&_strong]:text-lg max-sm:[&_strong]:leading-6 sm:flex sm:justify-start">
-              <span>
-                Toplam süre <strong className="font-semibold tabular-nums text-ink">{formatDuration(totalMinutes)}</strong>
-              </span>
-              <span>
-                İçeride <strong className="font-semibold tabular-nums text-ink">{insideCount}</strong>
-                {restingCount > 0 && <span className="max-sm:block">, {restingCount} kişi molada</span>}
-              </span>
-              <span>
-                Geç giriş <strong className="font-semibold tabular-nums text-ink">{lateCount}</strong>
-              </span>
-            </p>
+            {summary ? (
+              <dl className="grid grid-cols-3 gap-x-6 gap-y-3 border-b border-line px-5 py-4 sm:flex sm:flex-wrap sm:gap-x-9">
+                {figures.map(([label, value]) => (
+                  <div key={label}>
+                    <dt className="text-[13px] text-muted">{label}</dt>
+                    <dd className="text-lg font-semibold leading-7 tabular-nums text-ink">{value}</dd>
+                  </div>
+                ))}
+              </dl>
+            ) : counted.length > 0 && (
+              <p className="grid grid-cols-[auto_auto_auto] justify-between gap-x-6 border-b border-line px-5 py-3.5 text-[13px] text-muted max-sm:[&_strong]:block max-sm:[&_strong]:text-lg max-sm:[&_strong]:leading-6 sm:flex sm:justify-start">
+                <span>
+                  Toplam süre <strong className="font-semibold tabular-nums text-ink">{formatDuration(totalMinutes)}</strong>
+                </span>
+                {isCurrent && (
+                  <span>
+                    İçeride <strong className="font-semibold tabular-nums text-ink">{insideCount}</strong>
+                    {restingCount > 0 && <span className="max-sm:block">, {restingCount} kişi molada</span>}
+                  </span>
+                )}
+                <span>
+                  Geç giriş <strong className="font-semibold tabular-nums text-ink">{lateCount}</strong>
+                </span>
+              </p>
+            )}
             {/* Geniş ekranda sütunlar; dar ekranda tarih, saat ve durum adın altında durur, yana kayma olmaz. */}
             <Table>
               <THead>
@@ -437,15 +507,16 @@ export default function TimeClockBoard({
                   <TH className="w-px pl-0! pr-3! max-sm:hidden"><span className="sr-only">Düzelt</span></TH>
                 </TR>
               </THead>
-              <TBody>{visible.map(row)}</TBody>
+              <TBody>{visible.map((e) => (e.kind === "clock" ? row(e.clock) : <AwayRow key={e.key} entry={e} />))}</TBody>
             </Table>
           </Card>
         )}
       </div>
+      {picking && <PeriodPicker period={period} today={today} onPick={openPeriod} onClose={() => setPicking(false)} />}
       {correcting && (
         <CorrectTimeClockModal
           // Mola kaydedilince pencere yeni hâli göstersin.
-          clock={clocks.find((c) => c.id === correcting.clock.id) ?? correcting.clock}
+          clock={[...clocks, ...live].find((c) => c.id === correcting.clock.id) ?? correcting.clock}
           trackBreaks={rule.trackBreaks}
           breakTypes={rule.breakTypes}
           startOnBreaks={correcting.breaks}
@@ -460,6 +531,36 @@ export default function TimeClockBoard({
       {own.picking && <BreakTypeModal clock={own} needsApproval={rule.breakNeedsApproval} />}
       {qrOpen && <ClockQrModal branchId={branchId} branchName={branchName} canSetUp={addable !== null} onClose={() => { setQrOpen(false); if (openQr) router.replace("/timeclock"); }} />}
     </>
+  );
+}
+
+// Kaydı olmayan satır: izin ya da yayınlanmış vardiyasına giriş yapılmamış gün.
+function AwayRow({ entry }: { entry: Exclude<Entry, { kind: "clock" }> }) {
+  const leave = entry.kind === "leave";
+  const when = leave ? (entry.from === entry.to ? dayWithName(entry.from) : formatDayRange(entry.from, entry.to)) : dayWithName(entry.at);
+  const plan = leave ? null : `Vardiyası ${formatTime(entry.shift.startTime)} – ${formatTime(entry.shift.endTime)}`;
+  const badge = leave ? <Badge tone="info">{TIME_OFF_TYPE[entry.type]}</Badge> : <Badge tone="warning">Giriş kaydı yok</Badge>;
+  return (
+    <TR>
+      <TD className="max-xl:align-top max-sm:pr-2!">
+        <div className="flex items-center gap-2.5 max-xl:items-start">
+          <Avatar name={entry.name} size="sm" />
+          <div className="min-w-0">
+            <p className="font-medium text-ink">{entry.name}</p>
+            <div className="mt-0.5 space-y-1.5 xl:hidden">
+              <p className="text-[13px] tabular-nums text-muted">{when}{plan && `, ${plan.toLocaleLowerCase("tr")}`}</p>
+              {badge}
+            </div>
+          </div>
+        </div>
+      </TD>
+      <TD className="whitespace-nowrap text-muted max-xl:hidden">{when}</TD>
+      <TD className="tabular-nums text-muted max-xl:hidden">{plan ?? "İzinli"}</TD>
+      <TD align="right" className="whitespace-nowrap text-ink-soft max-xl:align-top max-xl:pl-0!">{leave ? `${entry.days} gün` : "—"}</TD>
+      <TD align="right" className="text-muted max-xl:hidden">—</TD>
+      <TD className="max-xl:hidden">{badge}</TD>
+      <TD className="max-sm:hidden" />
+    </TR>
   );
 }
 

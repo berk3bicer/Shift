@@ -64,6 +64,7 @@ export default function BranchesBoard({ branches, staff }: { branches: BranchDto
       {open && (
         <BranchModal
           branch={open === "new" ? null : open}
+          canDelete={branches.length > 1}
           onClose={() => setOpen(null)}
           onSaved={(text) => {
             setSaved(text);

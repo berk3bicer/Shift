@@ -19,5 +19,6 @@ public record TimeOffListItem(
     TimeOffStatus Status,
     Guid? DecidedByUserId,
     string? DecisionNote,
-    DateTime CreatedAt
+    DateTime CreatedAt,
+    decimal? DeductedDays
 );

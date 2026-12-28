@@ -65,24 +65,16 @@ function useServerClock(serverNow: string | undefined): number | null {
   return now;
 }
 
-const CODE_MS = 20_000;
+const CODE_MS = 10_000;
 
-// Dakikanın üç bloğu: kod 20 saniyede bir değişir, her blok bir kodun ömrüdür. Dolan bloğun ardından
-// yeni kod iner, üçüncüsünde dakika döner ve bloklar yana çekilir. Her dakika yeniden kurulur (key).
-function MinuteBlocks({ intoMinute, first }: { intoMinute: number; first: boolean }) {
-  const [start] = useState(intoMinute);
-  const active = Math.floor(intoMinute / CODE_MS);
+// Kodun kalan ömrü: çubuk on saniyede dolar, dolunca yeni kod iner ve çubuk boşalır.
+// Her kodda yeniden kurulur (key). Açılışta geçmiş bir kod yoktur, boşalacak çubuk da olmaz.
+function CodeBar({ intoCode, first }: { intoCode: number; first: boolean }) {
+  const [start] = useState(intoCode);
   return (
-    <div aria-hidden="true" className="flex gap-[0.14em]">
-      {[0, 1, 2].map((i) => (
-        <span key={i} className="relative h-[max(6px,0.085em)] flex-1 overflow-hidden rounded-[3px] bg-espresso-line">
-          {!first && <span className="ui-block-out absolute inset-0 bg-crema" style={{ animationDelay: `${[0, 60, 100][i]}ms` }} />}
-          <span
-            className={cn("ui-block-fill absolute inset-0 transition-colors duration-300", i === active ? "bg-accent" : "bg-crema")}
-            style={{ animationDelay: `${i * CODE_MS - start}ms` }}
-          />
-        </span>
-      ))}
+    <div aria-hidden="true" className="relative h-[max(6px,0.085em)] overflow-hidden rounded-[3px] bg-espresso-line">
+      {!first && <span className="ui-block-out absolute inset-0 bg-crema" />}
+      <span className="ui-block-fill absolute inset-0 bg-accent" style={{ animationDelay: `${-start}ms` }} />
     </div>
   );
 }
@@ -184,10 +176,9 @@ export default function ClockScreen({ signedIn, askClose }: { signedIn: boolean;
     return () => clearTimeout(timer);
   }, [askClose, askToClose]);
 
-  // Açılışta geçmiş bir dakika yoktur, boşalacak blok da olmaz.
-  const minute = now === null ? null : Math.floor(now / 60_000);
-  const [firstMinute, setFirstMinute] = useState<number | null>(null);
-  if (minute !== null && firstMinute === null) setFirstMinute(minute);
+  const slot = now === null ? null : Math.floor(now / CODE_MS);
+  const [firstSlot, setFirstSlot] = useState<number | null>(null);
+  if (slot !== null && firstSlot === null) setFirstSlot(slot);
 
   if (removed(error))
     return (
@@ -247,12 +238,12 @@ export default function ClockScreen({ signedIn, askClose }: { signedIn: boolean;
         <p className="text-[clamp(0.875rem,2.3vmin,1.375rem)] leading-tight text-latte">{iso ? formatDayLong(iso) : "Tarih"}</p>
         <RollingClock time={iso ? iso.slice(11, 19) : "00:00:00"} className="-ml-[0.06em]" />
         <div className={cn("mt-[0.08em] transition-opacity duration-300", !image && "opacity-30")}>
-          <MinuteBlocks key={minute} intoMinute={(now ?? 0) % 60_000} first={minute === firstMinute} />
+          <CodeBar key={slot} intoCode={(now ?? 0) % CODE_MS} first={slot === firstSlot} />
         </div>
       </div>
 
       <div>
-        <h1 className={HEADLINE}>Giriş ve çıkış için telefonunla okut</h1>
+        <h1 className={HEADLINE}>Giriş, çıkış ve mola için telefonunla okut</h1>
         <p className={cn(SUBLINE, "[@media(max-height:42rem)]:hidden")}>Shiftle’da Giriş / Çıkış ekranını aç ve kodu okut.</p>
         <footer className="mt-[3vmin] flex flex-wrap items-center gap-2">
           <ButtonLink href={signedIn ? "/" : "/login"} variant="secondary" size="lg" className={FOOT} leftIcon={signedIn ? <ArrowLeft /> : <LogIn />}>

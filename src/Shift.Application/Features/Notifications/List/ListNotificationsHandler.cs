@@ -26,7 +26,7 @@ public class ListNotificationsHandler
 
         // En yeni bildirim en üstte (inbox mantığı).
         var items = await _db.Notifications
-            .Where(n => n.UserId == userId.Value)
+            .Where(n => n.UserId == userId.Value && n.DismissedAt == null)
             .OrderByDescending(n => n.CreatedAt)
             .Select(n => new { n.Id, n.Type, n.Message, n.RelatedEntityId, n.IsRead, n.CreatedAt, n.BranchId })
             .ToListAsync(ct);

@@ -4,7 +4,15 @@ using Shift.Application.Common.Interfaces;
 using Shift.Application.Common.Services;
 using Shift.Application.Features.Announcements.Create;
 using Shift.Application.Features.Announcements.Get;
+using Shift.Application.Features.Announcements;
 using Shift.Application.Features.Announcements.List;
+using Shift.Application.Features.Announcements.Manage;
+using Shift.Application.Features.Branches.Delete;
+using Shift.Application.Features.ChecklistRuns.Delete;
+using Shift.Application.Features.DayClosing;
+using Shift.Application.Features.Notifications.Dismiss;
+using Shift.Application.Features.Positions.Delete;
+using Shift.Application.Features.Tasks.Favorites;
 using Shift.Application.Features.Announcements.Mine;
 using Shift.Application.Features.Attachments.Confirm;
 using Shift.Application.Features.Attachments.List;
@@ -53,6 +61,7 @@ using Shift.Application.Features.Overtime.Records.Get;
 using Shift.Application.Features.Overtime.Records.List;
 using Shift.Application.Features.Overtime.Summary;
 using Shift.Application.Features.Overtime.Unlock;
+using Shift.Application.Features.Account;
 using Shift.Application.Features.OvertimeSettings.Get;
 using Shift.Application.Features.OvertimeSettings.Update;
 using Shift.Application.Features.Positions.Create;
@@ -111,6 +120,7 @@ using Shift.Application.Features.Tasks.Reply;
 using Shift.Application.Features.Tasks.Update;
 using Shift.Application.Features.TimeClocks.Add;
 using Shift.Application.Features.TimeClocks.Approve;
+using Shift.Application.Features.TimeClocks.Breaks;
 using Shift.Application.Features.TimeClocks.ClockIn;
 using Shift.Application.Features.TimeClocks.ClockOut;
 using Shift.Application.Features.TimeClocks.Correct;
@@ -127,6 +137,13 @@ using Shift.Application.Features.TimeOff.List;
 using Shift.Application.Features.TimeOff.Mine;
 using Shift.Application.Features.TimeOff.Pending;
 using Shift.Application.Features.Documents;
+using Shift.Application.Features.Staff.Detail;
+using Shift.Application.Features.Staff.Lists;
+using Shift.Application.Features.Overtime.Readiness;
+using Shift.Application.Features.PayItems;
+using Shift.Application.Features.PayrollFiles;
+using Shift.Application.Features.TimeOff.Balance;
+using Shift.Application.Features.Timesheets;
 using Shift.Application.Features.Tips;
 using Shift.Application.Features.Training;
 using Shift.Domain.Entities;
@@ -157,7 +174,7 @@ public class AccessPolicy
     public async Task CheckAsync(object request, CancellationToken ct)
     {
         // Oturumsuz uçlar.
-        if (request is RegisterCommand or LoginCommand or RefreshCommand or LogoutCommand
+        if (request is AskPriceCommand or RegisterCommand or LoginCommand or RefreshCommand or LogoutCommand
             or AcceptInviteCommand or ForgotPasswordCommand or ResetPasswordCommand
             or VerifyEmailCommand
             or ClockScreenCodeQuery) // şube ekranı: kimliği cihazdaki anahtar, handler bakar
@@ -170,6 +187,7 @@ public class AccessPolicy
             // ── Yalnız işletme sahibi ──
             case CreateBranchCommand:
             case UpdateBranchCommand:
+            case DeleteBranchCommand:
             case EraseStaffCommand:
             case SetStaffRateCommand:
             case UpdateStaffAccessCommand:
@@ -183,9 +201,16 @@ public class AccessPolicy
             case UpdatePublishReminderCommand:
             case UpdatePulseSettingsCommand:
             case UpdatePayVisibilityCommand:
+            case GetDailyWorkQuery:
+            case UpdateDailyWorkCommand:
             case UpdateShiftPoolSettingsCommand:
             case GetSubscriptionQuery:
+            case RedeemCodeCommand:
             case SendFeedbackCommand:
+            case AddPayItemCommand:   // para kalemine yalnız sahip karar verir
+            case DecideAdvanceCommand:
+            case CancelPayItemCommand:
+            case UpdateAdvanceSettingsCommand:
                 Need(me, Owner);
                 break;
 
@@ -193,6 +218,8 @@ public class AccessPolicy
             case ListNotificationsQuery:
             case MarkNotificationReadCommand:
             case MarkAllNotificationsReadCommand:
+            case DismissNotificationCommand:
+            case DismissReadNotificationsCommand:
             case ResendVerificationCommand:
             case SubscribePushCommand:
             case UnsubscribePushCommand:
@@ -207,6 +234,9 @@ public class AccessPolicy
             case RequestAvailabilityCommand:
             case WithdrawAvailabilityCommand:
             case ClockOutCommand:
+            case StartBreakCommand:
+            case EndBreakCommand:
+            case CancelBreakRequestCommand:
             case ListShiftPoolQuery:
             case MyPoolOffersQuery:
             case MyCoverOffersQuery:
@@ -227,6 +257,12 @@ public class AccessPolicy
             case MyThanksQuery:
             case MyHoursQuery:
             case MyTrainingQuery:
+            case MyLeaveQuery:
+            case RequestAdvanceCommand:
+            case WithdrawAdvanceCommand:
+            case MyPayItemsQuery:
+            case GetAdvanceSettingsQuery:
+            case RespondTimesheetCommand:   // kendi kaydı olduğunu handler doğrular
                 Need(me, Staff);
                 break;
 
@@ -269,6 +305,7 @@ public class AccessPolicy
             case CreatePositionCommand:
                 Need(me, Permission.Team);
                 break;
+            case DeletePositionCommand:
             case UpdatePositionCommand:   // ortak kayıt: tek şubenin yöneticisi diğer şubelerin pozisyonunu değiştiremesin
                 Need(me, Permission.Team);
                 if (!await me.CoversAllAsync(_db, ct))
@@ -447,19 +484,95 @@ public class AccessPolicy
                 await TrainAsync(me, c, ct);
                 break;
 
-            // ── Personel belgeleri: kimin nesi eksik, yalnız sahip görür (KVKK). Herkes kendi listesini görür;
+            // ── Personel belgeleri ve dosyaları (KVKK): "Belgeler" izni, yalnız karar verebildiği kişiler; kimse
+            //    kendininkine karar veremez. İstenen belge türleri sahibindir. Herkes kendi listesini görür ve gönderir;
             //    çizelgeyi yapan yalnız "çizelgede uyar" denen belgenin eksiğini görür. ──
-            case DocumentBoardQuery:
             case SaveDocumentTypeCommand:
             case DeleteDocumentTypeCommand:
-            case MarkDocumentCommand:
                 Need(me, Owner);
                 break;
+            case DocumentBoardQuery q:
+                Need(me, Permission.Documents); Branch(me, q.BranchId);
+                break;
+            case PersonDocumentsQuery q:
+                Need(me, Permission.Documents); await SubordinateAsync(me, q.UserId, ct);
+                break;
+            case MarkDocumentCommand c:
+                Need(me, Permission.Documents); await SubordinateAsync(me, c.UserId, ct);
+                break;
+            case UploadDocumentFileCommand c:
+                Need(me, Permission.Documents); await SubordinateAsync(me, c.UserId, ct);
+                break;
+            case SetDocumentExpiryCommand c:
+                Need(me, Permission.Documents); await DocumentOwnerAsync(me, c.DocumentId, ct);
+                break;
+            case DeleteDocumentCommand c:
+                Need(me, Permission.Documents); await DocumentOwnerAsync(me, c.DocumentId, ct);
+                break;
+            case DecideDocumentFileCommand c:
+            {
+                Need(me, Permission.Documents);
+                var owner = await _db.DocumentFiles.Where(f => f.Id == c.Id).Select(f => (Guid?)f.UserId).FirstOrDefaultAsync(ct);
+                if (owner is { } u) await SubordinateAsync(me, u, ct);
+                break;
+            }
+            // Dosya uçları yetkisize "yok" der: kimin hangi dosyası olduğu sızmaz. Kişi kendi güncel dosyasını indirir.
+            case DocumentFileQuery q:
+            {
+                var f = await _db.DocumentFiles.Where(x => x.Id == q.Id).Select(x => new { x.UserId, x.ReplacedAt }).FirstOrDefaultAsync(ct);
+                if (f is null || (f.UserId == me.UserId && f.ReplacedAt == null)) break;
+                await FileAccessAsync(me, f.UserId, ct);
+                break;
+            }
+            case DeleteDocumentFileCommand c:
+            {
+                var f = await _db.DocumentFiles.Where(x => x.Id == c.Id)
+                    .Select(x => new { x.UserId, x.UploadedByUserId, x.Status }).FirstOrDefaultAsync(ct);
+                if (f is null || (f.UserId == me.UserId && f.UploadedByUserId == me.UserId && f.Status == DocumentFileStatus.Pending)) break;
+                await FileAccessAsync(me, f.UserId, ct);
+                break;
+            }
             case MyDocumentsQuery:
+            case UploadMyDocumentFileCommand:
                 Need(me, Staff);
                 break;
             case ScheduleDocumentsQuery q:
                 Need(me, Permission.Schedule); Branch(me, q.BranchId);
+                break;
+
+            // ── Kişi sayfası ve işe giriş / çıkış listesi: "Ekip" izni ve karar verebildiği kişi; şablon sahibin ──
+            case StaffDetailQuery q:
+                Panel(me);
+                if (!me.IsOwner && !await me.VisibleUserIds(_db).AnyAsync(id => id == q.UserId, ct))
+                    throw new KeyNotFoundException("Kullanıcı bulunamadı.");
+                break;
+            case StaffListsQuery q:
+                Need(me, Permission.Team); await SubordinateAsync(me, q.UserId, ct);
+                break;
+            case StartStaffListCommand c:
+                Need(me, Permission.Team); await SubordinateAsync(me, c.UserId, ct);
+                break;
+            case SetLeavingOnCommand c:
+                Need(me, Permission.Team); await ListOwnerAsync(me, c.Id, ct);
+                break;
+            case CloseStaffListCommand c:
+                Need(me, Permission.Team); await ListOwnerAsync(me, c.Id, ct);
+                break;
+            case DeleteStaffListCommand c:
+                Need(me, Permission.Team); await ListOwnerAsync(me, c.Id, ct);
+                break;
+            case AddListStepCommand c:
+                Need(me, Permission.Team); await ListOwnerAsync(me, c.ListId, ct);
+                break;
+            case SetListStepCommand c:
+                Need(me, Permission.Team); await StepOwnerAsync(me, c.Id, ct);
+                break;
+            case DeleteListStepCommand c:
+                Need(me, Permission.Team); await StepOwnerAsync(me, c.Id, ct);
+                break;
+            case ListTemplateQuery:
+            case SaveListTemplateCommand:
+                Need(me, Owner);
                 break;
 
             // ── Bahşiş: yönetici kendi şubesinde dağıtır, kendi payını düzeltemez (handler); puanları sahip belirler ──
@@ -548,6 +661,20 @@ public class AccessPolicy
                 Need(me, Permission.ClockFix); Branch(me, c.BranchId);
                 await SubordinateAsync(me, c.UserId, ct); await AssigneeAsync(me, c.UserId, c.BranchId, ct);
                 break;
+            case DecideClockBreakCommand c:
+                Need(me, Permission.ClockFix); await ClockRecordAsync(me, await BreakRecordAsync(c.BreakId, ct), ct);
+                break;
+            case SaveClockBreakCommand c:
+                Need(me, Permission.ClockFix);
+                await ClockRecordAsync(me, c.BreakId is { } edited ? await BreakRecordAsync(edited, ct) : c.TimeClockId ?? Guid.Empty, ct);
+                break;
+            case DeleteClockBreakCommand c:
+                Need(me, Permission.ClockFix); await ClockRecordAsync(me, await BreakRecordAsync(c.BreakId, ct), ct);
+                break;
+            case UpdateClockModeCommand:
+            case SaveBreakTypesCommand:
+                Need(me, Permission.ClockSettings);
+                break;
             // Kurulan ekran, kuran kişi ayrılsa da kod gösterir: kıdemli kodu açabilir ama ekran kuramaz.
             case CreateClockScreenCommand c:
                 Need(me, Permission.ClockFix); Branch(me, c.BranchId);
@@ -574,6 +701,78 @@ public class AccessPolicy
                 if (user is { } u) await PayAsync(me, u, ct);
                 break;
             }
+
+            // ── Ay sonu: izin bakiyesi ──
+            case LeaveBalancesQuery:
+                Need(me, Permission.TimeOff);
+                break;
+            case LeaveCardQuery q:
+                Need(me, Permission.TimeOff);
+                if (q.UserId != me.UserId) await SubordinateAsync(me, q.UserId, ct);
+                break;
+            case SetLeaveSetupCommand c:
+                Need(me, Permission.TimeOff); await SubordinateAsync(me, c.UserId, ct);
+                break;
+            case AddLeaveAdjustmentCommand c:
+                Need(me, Permission.TimeOff); await SubordinateAsync(me, c.UserId, ct);
+                break;
+            case RemoveLeaveAdjustmentCommand c:
+            {
+                Need(me, Permission.TimeOff);
+                var user = await _db.LeaveEntries.Where(x => x.Id == c.Id).Select(x => (Guid?)x.UserId).FirstOrDefaultAsync(ct);
+                if (user is { } u) await SubordinateAsync(me, u, ct);
+                break;
+            }
+            case RecordTimeOffCommand c:
+                Need(me, Permission.TimeOff); await SubordinateAsync(me, c.UserId, ct);
+                break;
+            case TimeOffPreviewQuery q:   // personel kendi talebini yazarken de görür
+                if (q.UserId is { } other && other != me.UserId)
+                {
+                    Need(me, Permission.TimeOff); await SubordinateAsync(me, other, ct);   // bakiyeyi yalnız karar veren görür
+                }
+                else Need(me, Staff);
+                break;
+
+            // ── Ay sonu: avans listesi, puantaj cetveli, hazırlık ──
+            case PayItemsQuery:
+            case MonthReadinessQuery:
+                Payroll(me);
+                break;
+            // ── Bordro dosyası: ücret izni ──
+            case PayrollFileQuery q:
+                Payroll(me); Branch(me, q.BranchId);
+                break;
+            case PreviewPayrollFileQuery q:
+                Payroll(me); Branch(me, q.Options?.BranchId);
+                break;
+            case FillPayrollFileCommand c:
+                Payroll(me); Branch(me, c.Options?.BranchId);
+                break;
+            case PreviewZirveQuery q:
+                Payroll(me); Branch(me, q.BranchId);
+                break;
+            case ZirveFileQuery q:
+                Payroll(me); Branch(me, q.BranchId);
+                break;
+            case ReadPayrollFileQuery:
+            case DeletePayrollLayoutCommand:
+                Payroll(me);
+                break;
+            case SetPayrollPeopleCommand c:
+                Payroll(me);
+                foreach (var item in c.Items ?? []) await PayAsync(me, item.UserId, ct);
+                break;
+            case TimesheetQuery q:
+                Need(me, Permission.Reports | Permission.Pay | Permission.TimeClock); Branch(me, q.BranchId);
+                break;
+            case ExportTimesheetQuery q:
+                Need(me, Permission.Reports | Permission.Pay | Permission.TimeClock); Branch(me, q.BranchId);
+                break;
+            case SendTimesheetsCommand c:
+                Need(me, Permission.ClockFix);
+                foreach (var u in c.UserIds ?? []) await SubordinateAsync(me, u, ct);
+                break;
 
             // ── Görevler ──
             case ListTasksQuery q:
@@ -606,6 +805,36 @@ public class AccessPolicy
                 Need(me, Staff); await TaskAsync(me, c.Id, ct);
                 break;
 
+            case ListFavoriteTasksQuery:
+            case DeleteFavoriteTaskCommand:
+            case SaveFavoriteTaskCommand:
+                Need(me, Permission.Tasks);
+                break;
+            case CreateTasksFromFavoritesCommand c:
+                Need(me, Permission.Tasks); Branch(me, c.BranchId);
+                await AssigneeAsync(me, c.AssignedUserId, c.BranchId, ct);
+                break;
+
+            // ── Günü kapat ──
+            case DayCloseQuery q:
+                Need(me, Permission.DayClose); Branch(me, q.BranchId);
+                break;
+            case DayCloseHistoryQuery q:
+                Need(me, Permission.DayClose); Branch(me, q.BranchId);
+                break;
+            case CloseDayCommand c:
+                Need(me, Permission.DayClose); Branch(me, c.BranchId);
+                break;
+            case ReopenDayCommand c:
+            {
+                Need(me, Permission.DayClose);
+                var d = await _db.DayCloses.Where(x => x.Id == c.Id).Select(x => new { x.BranchId, x.ClosedByUserId }).FirstOrDefaultAsync(ct);
+                if (d is null) break;
+                Branch(me, d.BranchId);
+                if (!DayCloseHandlers.CanReopen(me, d.ClosedByUserId)) throw Denied();
+                break;
+            }
+
             // ── Kontrol listesi şablonları: bütün şubelere açık listeyi yalnız hepsine yetkili olan değiştirir ──
             case CreateChecklistCommand c:
                 Need(me, Permission.Checklists); await ChecklistBranchAsync(me, c.BranchId, ct);
@@ -618,6 +847,9 @@ public class AccessPolicy
                 break;
 
             // ── Kontrol listesi turları ──
+            case DeleteChecklistRunCommand c:
+                Need(me, Permission.Checklists); Branch(me, await RunBranchAsync(c.RunId, ct));
+                break;
             case StartChecklistRunCommand c:
                 Need(me, Staff); Branch(me, c.BranchId);
                 break;
@@ -669,6 +901,12 @@ public class AccessPolicy
                 break;
             case ListAnnouncementsQuery q:
                 Need(me, Permission.Announcements); BranchRequired(me, q.BranchId);
+                break;
+            case UpdateAnnouncementCommand c:
+                Need(me, Permission.Announcements); await AnnouncementAsync(me, c.Id, ct);
+                break;
+            case DeleteAnnouncementCommand c:
+                Need(me, Permission.Announcements); await AnnouncementAsync(me, c.Id, ct);
                 break;
             case GetAnnouncementQuery q:
             {
@@ -757,6 +995,30 @@ public class AccessPolicy
             throw new ForbiddenAccessException("Bu kişi başka bir şubede de çalışıyor. Hesabını yalnızca işletme sahibi kapatıp açabilir.");
     }
 
+    private async Task DocumentOwnerAsync(AccessScope me, Guid documentId, CancellationToken ct)
+    {
+        var user = await _db.StaffDocuments.Where(d => d.Id == documentId).Select(d => (Guid?)d.UserId).FirstOrDefaultAsync(ct);
+        if (user is { } u) await SubordinateAsync(me, u, ct);
+    }
+
+    private async Task FileAccessAsync(AccessScope me, Guid userId, CancellationToken ct)
+    {
+        if (me.IsOwner || (me.Can(Permission.Documents) && await me.SubordinateIds(_db).AnyAsync(id => id == userId, ct))) return;
+        throw new KeyNotFoundException("Dosya bulunamadı.");
+    }
+
+    private async Task ListOwnerAsync(AccessScope me, Guid listId, CancellationToken ct)
+    {
+        var user = await _db.StaffLists.Where(l => l.Id == listId).Select(l => (Guid?)l.UserId).FirstOrDefaultAsync(ct);
+        if (user is { } u) await SubordinateAsync(me, u, ct);
+    }
+
+    private async Task StepOwnerAsync(AccessScope me, Guid stepId, CancellationToken ct)
+    {
+        var user = await _db.StaffListSteps.Where(x => x.Id == stepId).Select(x => (Guid?)x.StaffList.UserId).FirstOrDefaultAsync(ct);
+        if (user is { } u) await SubordinateAsync(me, u, ct);
+    }
+
     // İzin kararı ve iptali: yalnız kişinin üstü.
     private async Task TimeOffOwnerAsync(AccessScope me, Guid requestId, CancellationToken ct)
     {
@@ -799,6 +1061,9 @@ public class AccessPolicy
                 && s.EndTime > from && s.StartTime < to, ct))
             throw new ForbiddenAccessException("Bu şubede çalışmıyorsun; giriş yapamazsın.");
     }
+
+    private Task<Guid> BreakRecordAsync(Guid breakId, CancellationToken ct)
+        => _db.ClockBreaks.Where(b => b.Id == breakId).Select(b => b.TimeClockId).FirstOrDefaultAsync(ct);
 
     private async Task ClockRecordAsync(AccessScope me, Guid id, CancellationToken ct)
     {
@@ -882,6 +1147,15 @@ public class AccessPolicy
         Branch(me, n.BranchId);
         if (n.ManagersOnly && n.CreatedByUserId != me.UserId && !me.Can(Permission.ManagerNotes))
             throw new ForbiddenAccessException("Bu not yalnız yöneticilere açık.");
+    }
+
+    private async Task AnnouncementAsync(AccessScope me, Guid id, CancellationToken ct)
+    {
+        var a = await _db.Announcements.Where(x => x.Id == id).Select(x => new { x.BranchId, x.CreatedByUserId }).FirstOrDefaultAsync(ct);
+        if (a is null) return;
+        BranchRequired(me, a.BranchId);
+        if (!AnnouncementRules.CanEdit(me, a.BranchId, a.CreatedByUserId))
+            throw new ForbiddenAccessException("Duyuruyu yazan kişi, yönetici ya da işletme sahibi değiştirebilir.");
     }
 
     private Task<Guid?> ShiftBranchAsync(Guid id, CancellationToken ct)

@@ -19,7 +19,7 @@ const removeScreen = (req: NextRequest, id: string, session: string) =>
     cache: "no-store",
   });
 
-// Şube ekranı ~20 sn'de bir çağırır. 404: bu cihaz şube ekranı değil ya da bağlantısı kaldırıldı.
+// Şube ekranı ~10 sn'de bir çağırır. 404: bu cihaz şube ekranı değil ya da bağlantısı kaldırıldı.
 export async function GET(req: NextRequest) {
   const value = req.cookies.get(SCREEN_COOKIE_NAME)?.value;
   const screen = readScreen(value);

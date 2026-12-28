@@ -7,6 +7,7 @@ import DayStory from "@/components/cine/DayStory";
 import ModuleStack from "@/components/cine/ModuleStack";
 import DetailBoard from "@/components/cine/DetailBoard";
 import AuditReady from "@/components/cine/AuditReady";
+import MonthEnd from "@/components/cine/MonthEnd";
 import Compliance from "@/components/Compliance";
 import StaffApp from "@/components/StaffApp";
 import Pricing from "@/components/Pricing";
@@ -14,7 +15,7 @@ import CtaBand from "@/components/CtaBand";
 import PilotCTA from "@/components/PilotCTA";
 import { PILOT_READY } from "@/lib/config";
 
-// Ana sayfa tek bir anlatı: açılış → dağınıklık → iki hâl → bir gün → modüller → küçük işler → denetime hazırlık → ekip → kurallar → fiyat.
+// Ana sayfa tek bir anlatı: açılış → dağınıklık → iki hâl → bir gün → modüller → küçük işler → denetime hazırlık → ekip → ay sonu → ödenecek tutar ve kurallar → fiyat.
 // Bölümleri <Thread> soruları birbirine bağlar.
 export default function Home() {
   return (
@@ -35,10 +36,12 @@ export default function Home() {
         <StaffApp />
       </div>
       <Thread>Saatler birikince hesabı kim tutuyor?</Thread>
+      <MonthEnd />
+      <Thread>Ödenecek tutarın içinde ne var?</Thread>
       <div data-rise>
         <Compliance />
       </div>
-      <Thread>Bunların hepsi ne kadar?</Thread>
+      <Thread>Peki fiyatı nasıl öğrenirsin?</Thread>
       <div data-rise>
         <Pricing />
       </div>

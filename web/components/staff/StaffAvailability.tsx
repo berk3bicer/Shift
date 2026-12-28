@@ -66,9 +66,9 @@ export default function StaffAvailability({ items }: { items: AvailabilityDto[] 
   }
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 panel:lg:grid panel:lg:grid-cols-[minmax(0,26rem)_minmax(0,1fr)] panel:lg:items-start panel:lg:gap-6 panel:lg:space-y-0">
       {msg && (
-        <Alert ref={msgRef} tone={msg.kind === "ok" ? "success" : "danger"} onDismiss={() => setMsg(null)}>
+        <Alert className="panel:lg:col-span-full" ref={msgRef} tone={msg.kind === "ok" ? "success" : "danger"} onDismiss={() => setMsg(null)}>
           {msg.text}
         </Alert>
       )}

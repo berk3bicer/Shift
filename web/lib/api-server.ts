@@ -1,7 +1,8 @@
 import "server-only";
 import { getToken } from "./session";
+import type { PayrollFileDto } from "./payroll-file";
 import { API_BASE_URL } from "./backend";
-import type { AvailabilityDto, PendingAvailabilityDto, BranchDto, ClockScreenDto, MeResponse, PositionDto, RoleDto, ProblemDetails, ScheduleIssueDto, ScheduleTemplateDto, SetupGuideDto, OpenCoverDto, MyCoverOfferDto, LaborCheckSettingsDto, ShiftDto, StaffDto, TaskItemDto, TeamScheduleDto, TimeOffRequestDto, TimeClockDto, OvertimeSettingsDto, OvertimeSummaryDto, OvertimeRecordDto, ChecklistDto, ChecklistRunDto, ChecklistRunSummaryDto, LogbookDto, MyChecklistDto, ShiftNoteDto, NoteSubjectDto, DaySummaryDto, AnnouncementDto, NotificationDto, ShiftPoolItemDto, MyPoolOfferDto, PendingShiftSwapDto, ShiftPoolSettingsDto, ShiftTradeDto, SubscriptionDto, TradeColleagueDto, MyPulseDto, PulseWeekDto, PulseSettingsDto, ThanksDto, TrainingBoardDto, MyTrainingDto, SkillGapDto, DocumentBoardDto, DocumentStateDto, ScheduleDocumentDto, TipBoardDto, MyTipDto, MyHoursDto, PayVisibilityDto } from "./types";
+import type { AvailabilityDto, PendingAvailabilityDto, BranchDto, ClockScreenDto, ClockRuleDto, DailyWorkDto, MeResponse, PositionDto, RoleDto, ProblemDetails, ScheduleIssueDto, ScheduleTemplateDto, SetupGuideDto, OpenCoverDto, MyCoverOfferDto, LaborCheckSettingsDto, ShiftDto, StaffDto, TaskItemDto, TeamScheduleDto, TimeOffRequestDto, TimeClockDto, OvertimeSettingsDto, OvertimeSummaryDto, OvertimeRecordDto, ChecklistDto, ChecklistRunDto, ChecklistRunSummaryDto, LogbookDto, MyChecklistDto, ShiftNoteDto, NoteSubjectDto, DaySummaryDto, AnnouncementDto, NotificationDto, ShiftPoolItemDto, MyPoolOfferDto, PendingShiftSwapDto, ShiftPoolSettingsDto, ShiftTradeDto, SubscriptionDto, TradeColleagueDto, MyPulseDto, PulseWeekDto, PulseSettingsDto, ThanksDto, TrainingBoardDto, MyTrainingDto, SkillGapDto, DocumentBoardDto, DocumentDetailDto, PersonDocumentsDto, StaffDetailDto, StaffListsDto, ScheduleDocumentDto, TipBoardDto, MyTipDto, MyHoursDto, PayVisibilityDto, PayItemsDto, MyPayItemsDto, AdvanceSettingsDto, TimesheetDto, MonthReadinessDto, LeaveBalanceDto, MyLeaveDto, FavoriteTaskDto, DayCloseDto, DayCloseHistoryDto } from "./types";
 
 // SUNUCU tarafı API istemcisi. Server component / route handler buradan .NET'i DOĞRUDAN
 // çağırır (server-to-server → CORS YOK; backend'e dokunmadan). Token httpOnly cookie'den.
@@ -101,7 +102,10 @@ export const getMyTraining = () => apiFetch<MyTrainingDto>("/api/training/mine")
 export const getSkillGaps = (branchId: string, from: string, to: string) =>
   apiFetch<SkillGapDto[]>(`/api/training/gaps?${new URLSearchParams({ branchId, from, to })}`);
 export const getDocumentBoard = (branchId: string) => apiFetch<DocumentBoardDto>(`/api/documents?branchId=${branchId}`);
-export const getMyDocuments = () => apiFetch<DocumentStateDto[]>("/api/documents/mine");
+export const getMyDocuments = () => apiFetch<DocumentDetailDto[]>("/api/documents/mine");
+export const getPersonDocuments = (userId: string) => apiFetch<PersonDocumentsDto>(`/api/documents/people/${userId}`);
+export const getStaffDetail = (userId: string) => apiFetch<StaffDetailDto>(`/api/staff/${userId}`);
+export const getStaffLists = (userId: string) => apiFetch<StaffListsDto>(`/api/staff/${userId}/lists`);
 export const getScheduleDocuments = (branchId: string, from: string, to: string) =>
   apiFetch<ScheduleDocumentDto[]>(`/api/documents/schedule?${new URLSearchParams({ branchId, from, to })}`);
 export const getTipBoard = (branchId: string) => apiFetch<TipBoardDto>(`/api/tips?branchId=${branchId}`);
@@ -173,7 +177,8 @@ export const getMyPoolOffers = () => apiFetch<MyPoolOfferDto[]>(`/api/shift-pool
 export const getShiftPool = () => apiFetch<ShiftPoolItemDto[]>(`/api/shift-pool`);
 
 // Staff'ın kendi puantaj kayıtları — GET /api/timeclocks/mine (açık kayıt + geçmiş).
-export const getClockRule = () => apiFetch<{ requireQr: boolean }>("/api/timeclocks/rule");
+export const getClockRule = () => apiFetch<ClockRuleDto>("/api/timeclocks/rule");
+export const getDailyWork = () => apiFetch<DailyWorkDto>("/api/account/daily-work");
 // withOpen: aralıktan önce açılıp çıkışı unutulmuş ya da karar bekleyen kayıt da gelir.
 const clockRange = (from: string, to: string, withOpen: boolean) =>
   `from=${from}T00:00:00Z&to=${to}T23:59:59Z${withOpen ? "&withOpen=true" : ""}`;
@@ -226,3 +231,23 @@ export const getOvertimeRecords = (userId?: string, from?: string, to?: string) 
   if (to) qs.set("to", to);
   return apiFetch<OvertimeRecordDto[]>(`/api/overtime/records?${qs.toString()}`);
 };
+
+// ── Ay sonu (month: "yyyy-MM") ──
+export const getReadiness = (month: string) => apiFetch<MonthReadinessDto>(`/api/overtime/readiness?month=${month}-01`);
+export const getPayItems = (month: string) => apiFetch<PayItemsDto>(`/api/pay-items?month=${month}-01`);
+export const getMyPayItems = () => apiFetch<MyPayItemsDto>("/api/pay-items/mine");
+export const getAdvanceSettings = () => apiFetch<AdvanceSettingsDto>("/api/pay-items/settings");
+export const getTimesheet = (month: string, branchId?: string) =>
+  apiFetch<TimesheetDto>(`/api/timesheets?month=${month}-01${branchId ? `&branchId=${branchId}` : ""}`);
+export const getLeaveBalances = () => apiFetch<LeaveBalanceDto[]>("/api/leave/balances");
+export const getMyLeave = () => apiFetch<MyLeaveDto>("/api/leave/mine");
+
+export const getFavoriteTasks = () => apiFetch<FavoriteTaskDto[]>("/api/tasks/favorites");
+
+export const getDayClose = (branchId: string, date: string) =>
+  apiFetch<DayCloseDto>(`/api/day-close?branchId=${branchId}&date=${date}`);
+export const getDayCloseHistory = (branchId: string) =>
+  apiFetch<DayCloseHistoryDto[]>(`/api/day-close/history?branchId=${branchId}`);
+
+export const getPayrollFile = (month: string, branchId?: string) =>
+  apiFetch<PayrollFileDto>(`/api/payroll-file?month=${month}-01${branchId ? `&branchId=${branchId}` : ""}`);

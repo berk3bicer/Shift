@@ -12,6 +12,7 @@ public class ProductionConfigGuardTests
         ["FileStorage:SigningSecret"] = new string('b', 48),
         ["Bff:SharedSecret"] = new string('c', 48),
         ["ConnectionStrings:DefaultConnection"] = "Host=db;Database=shift",
+        ["Documents:Key"] = Convert.ToBase64String(new byte[32]),
         ["App:BaseUrl"] = "https://panel.example.com",
         ["FileStorage:PublicBaseUrl"] = "https://api.example.com",
     };
@@ -31,6 +32,9 @@ public class ProductionConfigGuardTests
     [InlineData("ConnectionStrings:DefaultConnection", "")]
     [InlineData("App:BaseUrl", "http://localhost:3000")]
     [InlineData("FileStorage:PublicBaseUrl", "")]
+    [InlineData("Documents:Key", "")]
+    [InlineData("Documents:Key", "kisa")]
+    [InlineData("Documents:Key", "Z2VsaXN0aXJtZS1iZWxnZS1hbmFodGFyaS0zMmJ5dGU=")]
     public void Eksik_Ya_Da_Bilinen_Deger_Reddedilir(string key, string? value)
     {
         var values = Valid();

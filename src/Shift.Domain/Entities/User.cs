@@ -19,6 +19,17 @@ public class User : BaseEntity, ITenantEntity
     // Ayrılan kişinin bilgileri silindi (EraseStaffCommand): adı ve iletişimi yok, yalnız saat ve bordro satırları durur.
     public DateTime? ErasedAt { get; set; }
 
+    // ── Yıllık izin (LeaveRules). Doğum tarihi tutulmaz: yalnız "en az 20 gün" işareti. ──
+    public DateOnly? EmploymentStartDate { get; set; }
+    public bool LeaveMinimumTwenty { get; set; }          // 18 ve altı ya da 50 ve üstü
+    public DayOfWeek? WeeklyRestDay { get; set; } = DayOfWeek.Sunday;   // null = değişken
+
+    // ── Bordro dosyası ──
+    public string? PayrollCode { get; set; }        // müşavirin programındaki numara (TC kimlik değil); işletmede tekil
+    public PayrollBasis PayrollBasis { get; set; }  // kaydı olmayan günün anlamı
+    public DateOnly? EmploymentEndDate { get; set; }     // ayrıldığı gün; tahmin edilmez, sorulur
+    public DateTime? DeactivatedAt { get; set; }         // hesabın pasifleştirildiği an (UTC)
+
     // Birincil pozisyon — bordro/mesai ücreti bu pozisyonun HourlyRate'inden gelir.
     // Nullable: bir personel (henüz) pozisyonsuz olabilir (davet edilmiş ama atanmamış).
     // Çok-pozisyonlu ücret ileride gerekirse vardiya-bazlı türetmeye geçilir (şimdilik YAGNI).
@@ -35,6 +46,10 @@ public class User : BaseEntity, ITenantEntity
 
     // Yöneticiye ücret, maliyet ve bordro kapalı (sahip açar kapatır). Yalnız Yönetici rolünde anlamlı.
     public bool PayHidden { get; set; }
+
+    // Yalnız sahipte anlamlı: "Günlük işleri ben de yürütüyorum". Kapalıyken onay ve uyarı bildirimleri
+    // yetki verdiği müdürlere gider; kimse yoksa yine sahibe (Notifier).
+    public bool RunsDailyWork { get; set; }
 
     // İşletmenin kendi rolü. Yalnız rolü RoleType.Custom olan kişide doludur.
     public Guid? CustomRoleId { get; set; }

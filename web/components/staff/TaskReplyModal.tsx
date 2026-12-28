@@ -54,7 +54,7 @@ export default function TaskReplyModal({
               rows={4}
               maxLength={MAX}
               autoFocus
-              placeholder="Örn: Süt az geldi, iki kasa eksik."
+              placeholder="Örn: Ürün az geldi, iki koli eksik."
               value={text}
               onChange={(e) => setText(e.target.value)}
             />

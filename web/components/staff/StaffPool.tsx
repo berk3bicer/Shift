@@ -41,15 +41,15 @@ export default function StaffPool({
   }
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 panel:lg:grid panel:lg:grid-cols-2 panel:lg:items-start panel:lg:gap-6 panel:lg:space-y-0">
       {msg && (
-        <Alert ref={msgRef} tone={msg.kind === "ok" ? "success" : "danger"} onDismiss={() => setMsg(null)}>
+        <Alert className="panel:lg:col-span-full" ref={msgRef} tone={msg.kind === "ok" ? "success" : "danger"} onDismiss={() => setMsg(null)}>
           {msg.text}
         </Alert>
       )}
 
       {offers.length > 0 && (
-        <Card>
+        <Card className="panel:lg:col-span-full">
           <CardHeader
             divider
             title="Havuza bıraktıkların"

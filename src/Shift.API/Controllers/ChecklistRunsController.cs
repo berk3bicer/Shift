@@ -5,6 +5,7 @@ using Shift.Application.Features.ChecklistRuns.Start;
 using Shift.Application.Features.ChecklistRuns.Check;
 using Shift.Application.Features.ChecklistRuns.Comment;
 using Shift.Application.Features.ChecklistRuns.Correct;
+using Shift.Application.Features.ChecklistRuns.Delete;
 using Shift.Application.Features.ChecklistRuns.Get;
 using Shift.Application.Features.ChecklistRuns.Logbook;
 using Shift.Application.Features.ChecklistRuns.List;
@@ -61,6 +62,15 @@ public class ChecklistRunsController : ControllerBase
     public async Task<IActionResult> Correct(Guid runId, Guid itemId, [FromBody] CorrectionRequest body)
     {
         await _mediator.Send(new CorrectReadingCommand(runId, itemId, body.Note));
+        return NoContent();
+    }
+
+    // Yanlışlıkla açılan, dokunulmamış turu sil.
+    [Authorize(Roles = Roles.Panel)]
+    [HttpDelete("{runId:guid}")]
+    public async Task<IActionResult> Delete(Guid runId)
+    {
+        await _mediator.Send(new DeleteChecklistRunCommand(runId));
         return NoContent();
     }
 

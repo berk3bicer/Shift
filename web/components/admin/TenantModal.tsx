@@ -242,5 +242,6 @@ function eventLabel(e: AdminEventDto): string {
   if (e.type === 1) return `Ödeme: ${formatMoney(e.amount ?? 0)}, ${e.months} ay`;
   if (e.type === 2) return "Askıya alındı";
   if (e.type === 3) return "Yeniden açıldı";
+  if (e.type === 4) return `Kart kodu: ${e.days} gün eklendi`;
   return (e.days ?? 0) > 0 ? `${e.days} gün eklendi` : `${-(e.days ?? 0)} gün düşüldü`;
 }

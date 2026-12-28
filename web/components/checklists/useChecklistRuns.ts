@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import type { ChecklistRunDto, ChecklistRunItemDto } from "@/lib/types";
 import { isOut } from "@/lib/checklist";
-import { checkChecklistItem, commentChecklistItem, correctReading, startChecklistRun, uploadPhoto } from "@/lib/api-client";
+import { checkChecklistItem, commentChecklistItem, correctReading, deleteChecklistRun, startChecklistRun, uploadPhoto } from "@/lib/api-client";
 
 // Bir maddede yapılan değişiklik: işaretle/geri al, değer yaz ya da nedeniyle atla.
 export type ItemChange = { isChecked: boolean; value?: number; skip?: boolean; note?: string };
@@ -41,6 +41,22 @@ export function useChecklistRuns(initialRuns: ChecklistRunDto[], branchId: strin
       flashError(errMsg(err) || "Başlatılamadı");
     } finally {
       setStartingId(null);
+      router.refresh();
+    }
+  };
+
+  const [removingId, setRemovingId] = useState<string | null>(null);
+  const removeRun = async (runId: string) => {
+    if (removingId) return;
+    setError(null);
+    setRemovingId(runId);
+    try {
+      await deleteChecklistRun(runId);
+      setRuns((prev) => prev.filter((r) => r.id !== runId));
+    } catch (err) {
+      flashError(errMsg(err) || "Liste silinemedi");
+    } finally {
+      setRemovingId(null);
       router.refresh();
     }
   };
@@ -123,5 +139,5 @@ export function useChecklistRuns(initialRuns: ChecklistRunDto[], branchId: strin
     }
   };
 
-  return { runs, error, setError, flashError, startingId, start, uploadingItemId, save, correct, comment, addPhoto };
+  return { runs, error, setError, flashError, startingId, start, removingId, removeRun, uploadingItemId, save, correct, comment, addPhoto };
 }

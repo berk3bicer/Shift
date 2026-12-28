@@ -2,21 +2,26 @@ import type { Metadata } from "next";
 import { Plus } from "lucide-react";
 import { TRUST } from "@/lib/content";
 import { Section, SectionHeading } from "@/components/ui";
-import PlanPicker from "@/components/visuals/PlanPicker";
+import Pricing from "@/components/Pricing";
+import PriceAsk from "@/components/visuals/PriceAsk";
 import NextUp from "@/components/openings/NextUp";
 import CtaBand from "@/components/CtaBand";
 
-// /fiyatlar — kişi sayısı sürgüsü + fiyat aralıkları + güven kartları + SSS.
+// /fiyatlar — kişi sayısı sürgüsü + fiyat isteme formu + açık özellikler + güven kartları + SSS. Rakam yazmaz.
 // SSS native <details>/<summary>: JS'siz, erişilebilir. Cevaplar panelin gerçek davranışıyla aynı kalmalı
 // (SubscriptionRules.cs, SubscriptionBehavior.cs).
 
 export const metadata: Metadata = {
-  title: "Fiyatlar — Shiftle",
+  title: "Fiyat iste — Shiftle",
   description:
-    "Şube başına aylık fiyat: 1–10 kişi 499 TL, 11–30 kişi 999 TL, 31 ve üzeri 1.799 TL. Her özellik her şubede açık. 30 gün ücretsiz, kart gerekmez.",
+    "Kaç kişi ve kaç şube olduğunu söyle, sana dönüp Shiftle fiyatını verelim. Her özellik her şubede açık. 30 gün ücretsiz, kart gerekmez.",
 };
 
 const FAQ = [
+  {
+    q: "Fiyat neye göre belirleniyor?",
+    a: "Şube sayına ve şubelerinde çalışan kişi sayısına göre. Yukarıdaki formu doldur ya da bizi ara, fiyatını söyleyelim. Özellik paketi yok, hepsi açık gelir.",
+  },
   {
     q: "Ücretsiz deneme nasıl işliyor?",
     a: "Hesabını kendin açarsın, kart bilgisi istemeyiz. 30 gün boyunca her özellik açıktır. Bitişe 7 gün ve 1 gün kala e-posta göndeririz.",
@@ -27,23 +32,27 @@ const FAQ = [
   },
   {
     q: "Nasıl ödüyorum?",
-    a: "Şimdilik havale ya da EFT ile. Tutarı ve ödeme bilgilerini paneldeki Abonelik sayfasında görürsün. Aboneyken ödemen gecikirse 7 gün daha normal kullanırsın, sonra panel salt okunur olur.",
+    a: "Şimdilik havale ya da EFT ile. Tutarı ve ödeme bilgilerini konuşurken veririz. Aboneyken ödemen gecikirse 7 gün daha normal kullanırsın, sonra panel salt okunur olur.",
   },
   {
     q: "Kişi sayısı nasıl hesaplanıyor?",
     a: "Her şubede hesabı açık olan kişiler sayılır. Daveti bekleyen ve pasife aldığın kişiler sayılmaz. İki şubede çalışan biri iki şubede de sayılır.",
   },
   {
-    q: "Birden çok şubem varsa ne öderim?",
-    a: "Her şubenin fiyatı kendi kişi sayısına göre belirlenir, toplamını ödersin. Örneğin 8 kişilik bir şube ve 15 kişilik bir şube için ayda 499 + 999 = 1.498 TL.",
+    q: "Birden çok şubem varsa?",
+    a: "Hepsini tek hesaptan yönetirsin. Formda şube sayını seç, fiyatını hepsi için birlikte söyleyelim.",
   },
   {
     q: "Kurulum ne kadar sürer, teknik bilgi gerekir mi?",
     a: "Yaklaşık 10 dakika: e-postanı doğrula, şubeni aç, pozisyonları seç, ekibini davet et. Teknik bilgi gerekmez.",
   },
   {
+    q: "Shiftle resmî bordromu da hazırlar mı?",
+    a: "Hayır. Saatleri, fazla mesaiyi, avansı ve kesintiyi hesaplar, cetveli ve hesap pusulasını verir. Vergi ve SGK hesabı ile resmî bordro mali müşavirinde kalır.",
+  },
+  {
     q: "Stok ve tedarik modülü fiyata dahil mi?",
-    a: "Bu modül henüz yayında değil, yakında. Hijyen defteri ise bugün her pakette var. Buradaki fiyatlar bugün çalışan özellikler içindir.",
+    a: "Bu modül henüz yayında değil, yakında. Hijyen defteri ise bugün herkese açık. Söylediğimiz fiyat bugün çalışan özellikler içindir.",
   },
   {
     q: "Verilerimi kim görebilir?",
@@ -54,7 +63,9 @@ const FAQ = [
 export default function PricingPage() {
   return (
     <main>
-      <PlanPicker />
+      <PriceAsk />
+
+      <Pricing hideHeader />
 
       <Section className="pt-0 sm:pt-0">
         <dl className="grid overflow-hidden rounded-xl border border-line md:grid-cols-3">
@@ -89,7 +100,7 @@ export default function PricingPage() {
         </div>
       </Section>
 
-      <NextUp href="/kaynaklar/kafe-rehberi" title="Kafe rehberi" text="rakamlarla ekip yönetimi" />
+      <NextUp href="/kaynaklar/ekip-rehberi" title="Ekip rehberi" text="rakamlarla ekip yönetimi" />
 
       <CtaBand title="Önce 30 gün kullan, sonra karar ver." />
     </main>

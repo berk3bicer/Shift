@@ -26,5 +26,8 @@ public record StaffDto(
     bool PayHidden, // yöneticiye ücret ve bordro kapalı; yalnız sahip görür
     Guid? CustomRoleId, // işletmenin kendi rolü (Roles = [6] iken)
     string? CustomRoleName,
-    bool CanDecide // isteyen bu kişinin talebine karar verebilir, hesabını yönetebilir (AccessScope.SubordinateIds)
+    bool CanDecide, // isteyen bu kişinin talebine karar verebilir, hesabını yönetebilir (AccessScope.SubordinateIds)
+    StaffOpenListDto? OpenList = null // süren işe giriş / çıkış listesi
 );
+
+public record StaffOpenListDto(Shift.Domain.Entities.StaffListKind Kind, int Done, int Total);

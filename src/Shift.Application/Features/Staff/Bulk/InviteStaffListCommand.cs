@@ -4,6 +4,7 @@ using MediatR;
 using Microsoft.EntityFrameworkCore;
 using Shift.Application.Common.Interfaces;
 using Shift.Application.Common.Services;
+using Shift.Application.Features.Staff.Lists;
 using Shift.Domain.Entities;
 
 namespace Shift.Application.Features.Staff.Bulk;
@@ -115,6 +116,8 @@ public class InviteStaffListHandler : IRequestHandler<InviteStaffListCommand, IR
 
         if (added.Count > 0)
         {
+            var (items, _) = await StaffListRules.TemplateAsync(_db, StaffListKind.Entry, ct);
+            foreach (var (_, user) in added) StaffListRules.Add(_db, user.Id, StaffListKind.Entry, null, items);
             var failed = await _invites.SendInvitesAsync(added.Select(a => a.User).ToList(), ct);
             foreach (var (index, user) in added)
                 results[index] = failed.Contains(user.Id)

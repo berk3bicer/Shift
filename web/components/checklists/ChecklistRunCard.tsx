@@ -1,7 +1,7 @@
 "use client";
 
 import { useRef, useState } from "react";
-import { Camera, CircleSlash, MessageSquareText, Minus, RotateCcw } from "lucide-react";
+import { Camera, CircleSlash, MessageSquareText, Minus, RotateCcw, Trash2 } from "lucide-react";
 import type { ChecklistRunDto, ChecklistRunItemDto } from "@/lib/types";
 import { formatAmount, isLate, isOut, limitLabel, parseAmount } from "@/lib/checklist";
 import { formatInstantTime, formatTime } from "@/lib/date";
@@ -21,8 +21,12 @@ export default function ChecklistRunCard({
   onCorrect,
   onComment,
   onPhoto,
+  onRemove,
+  removing = false,
 }: {
   run: ChecklistRunDto;
+  onRemove?: () => void; // yanlışlıkla açılan liste; yalnız el değmemişken
+  removing?: boolean;
   now: string; // duvar saati "YYYY-MM-DDTHH:mm"
   readOnly?: boolean;
   uploadingItemId: string | null;
@@ -34,6 +38,7 @@ export default function ChecklistRunCard({
   const done = run.items.filter((i) => i.isChecked || i.isSkipped).length;
   const total = run.items.length;
   const meta = metaOr(CHECKLIST_TYPE, run.type);
+  const untouched = run.items.every((i) => !i.isChecked && !i.isSkipped && !i.comment && !i.note && i.value === null && i.readings.length === 0 && i.attachments.length === 0);
   const info = [
     run.dueAt && `Bitirme saati ${formatTime(run.dueAt)}`,
     run.assignees.length > 0
@@ -66,6 +71,11 @@ export default function ChecklistRunCard({
           <span className="text-xs tabular-nums text-muted">
             {done}/{total}
           </span>
+          {onRemove && !readOnly && untouched && (
+            <IconButton type="button" size="sm" className="-my-2 -mr-2 text-faint!" label={`${run.checklistName}: açılan listeyi sil`} loading={removing} onClick={onRemove}>
+              <Trash2 />
+            </IconButton>
+          )}
         </div>
       </div>
 
@@ -343,7 +353,7 @@ function ItemRow({
             rows={2}
             maxLength={500}
             aria-label={`${item.text}: not`}
-            placeholder="Örn: iki kasa süt kaldı"
+            placeholder="Örn: iki koli kaldı"
             value={draft}
             onChange={(e) => setDraft(e.target.value)}
           />

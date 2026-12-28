@@ -54,6 +54,10 @@ public class ConsentRecordTests
         var c = await db.ConsentRecords.IgnoreQueryFilters().SingleAsync();
         Assert.Equal((r.TenantId, r.UserId, KvkkText.Version, ConsentSource.Register, "10.0.0.7"), (c.TenantId, c.UserId, c.TextVersion, c.Source, c.IpAddress));
         Assert.True(DateTime.UtcNow - c.CreatedAt < TimeSpan.FromMinutes(1));
+        // Yeni işletme iki mola türüyle başlar.
+        Assert.Equal([("Yemek molası", 60, BreakDeduction.All), ("Kısa mola", 15, BreakDeduction.None)],
+            (await db.BreakTypes.IgnoreQueryFilters().Where(t => t.TenantId == r.TenantId && t.IsActive).OrderBy(t => t.SortOrder).ToListAsync())
+            .Select(t => (t.Name, t.Minutes, t.Deduction)));
     }
 
     [Fact]

@@ -89,10 +89,10 @@ export default function StaffTraining({ training }: { training: MyTrainingDto })
     return <EmptyState bordered icon={<GraduationCap />} title="Henüz kart yok" description="Yöneticin iş kartlarını eklediğinde burada görünür." />;
 
   return (
-    <div className="space-y-6">
-      {error && <Alert ref={errorRef} tone="danger" onDismiss={() => setError(null)}>{error}</Alert>}
+    <div className="space-y-6 panel:lg:grid panel:lg:grid-cols-2 panel:lg:items-start panel:lg:gap-6 panel:lg:space-y-0">
+      {error && <Alert className="panel:lg:col-span-full" ref={errorRef} tone="danger" onDismiss={() => setError(null)}>{error}</Alert>}
       {training.waiting.length > 0 && (
-        <Card className="overflow-hidden">
+        <Card className="overflow-hidden panel:lg:col-span-full">
           <CardHeader divider title="Sana gösterecekler" description="İşi yaptır, olduysa onayla." />
           <ul className="divide-y divide-line">
             {training.waiting.map((w) => (

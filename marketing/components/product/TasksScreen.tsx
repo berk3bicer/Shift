@@ -3,27 +3,27 @@ import clsx from "clsx";
 import Hand from "./Hand";
 import { Avatar, Card, PageHead, Pill, PrimaryBtn, at } from "./parts";
 
-// web TaskBoard minyatürü. "Espresso makinesi temizliği" sahne görününce Tamamlandı'ya geçer.
+// web TaskBoard minyatürü. "Cihaz temizliği" sahne görününce Tamamlandı'ya geçer.
 type T = { title: string; who: string; tone: "danger" | "warn" | "neutral"; prio: string; photo?: boolean };
 const COLS: { label: string; dot: string; tasks: T[] }[] = [
   {
     label: "Yapılacak",
     dot: "bg-[#7f756a]",
     tasks: [
-      { title: "Süt buzdolabı sıcaklık kontrolü", who: "Deniz Koç", tone: "danger", prio: "Acil" },
+      { title: "Depo sayımını tamamla", who: "Deniz Koç", tone: "danger", prio: "Acil" },
       { title: "Cumartesi kampanya afişi", who: "Zeynep Ateş", tone: "neutral", prio: "Orta" },
     ],
   },
   {
     label: "Devam ediyor",
     dot: "bg-[#2b5c8a]",
-    tasks: [{ title: "Vitrin tatlılarını yenile", who: "Selin Arslan", tone: "warn", prio: "Yüksek" }],
+    tasks: [{ title: "Vitrini yenile", who: "Selin Arslan", tone: "warn", prio: "Yüksek" }],
   },
   {
     label: "Tamamlandı",
     dot: "bg-[#2f6b41]",
     tasks: [
-      { title: "Espresso makinesi temizliği", who: "Elif Şahin", tone: "warn", prio: "Yüksek", photo: true },
+      { title: "Cihaz temizliği", who: "Elif Şahin", tone: "warn", prio: "Yüksek", photo: true },
       { title: "Kasa açılışı", who: "Mert Aydın", tone: "neutral", prio: "Orta", photo: true },
     ],
   },

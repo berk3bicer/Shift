@@ -42,13 +42,22 @@ export default function ChecklistsBoard({
 }) {
   const router = useRouter();
   const { confirm, confirmDialog } = useConfirm();
-  const { runs, error, setError, flashError, startingId, start, uploadingItemId, save, correct, comment, addPhoto } =
+  const { runs, error, setError, flashError, startingId, start, removingId, removeRun, uploadingItemId, save, correct, comment, addPhoto } =
     useChecklistRuns(initialRuns, branch.id, today);
   const [form, setForm] = useState<{ editing: ChecklistDto | null } | null>(null);
   const [deletingId, setDeletingId] = useState<string | null>(null);
 
   const isToday = date === today;
   const yesterday = addDaysIso(today, -1);
+  async function confirmRemoveRun(runId: string, name: string) {
+    const ok = await confirm({
+      title: "Açılan liste silinsin mi?",
+      description: `"${name}" bugünkü listelerden kalkar, hazırladığın liste durur.`,
+      confirmLabel: "Listeyi sil",
+      tone: "danger",
+    });
+    if (ok) await removeRun(runId);
+  }
   const leftYesterday = history.filter((r) => r.runDate === yesterday && !r.completedAt);
 
   async function remove(list: ChecklistDto) {
@@ -140,6 +149,8 @@ export default function ChecklistsBoard({
               onCorrect={correct}
               onComment={comment}
               onPhoto={addPhoto}
+              removing={removingId === run.id}
+              onRemove={canEditTemplates ? () => void confirmRemoveRun(run.id, run.checklistName) : undefined}
             />
           ))}
         </section>

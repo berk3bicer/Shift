@@ -7,7 +7,7 @@ export default function Scene({ when, before, after, soon }: { when: string; bef
       <SectionHeading title={when} />
       <div className="mt-10 grid gap-4 md:grid-cols-2">
         <div data-rise className="rounded-[2rem] border-2 border-dashed border-line-strong p-7 sm:p-10">
-          <h3 className="text-base font-semibold text-espresso">Bugün çoğu kafede</h3>
+          <h3 className="text-base font-semibold text-espresso">Bugün çoğu işletmede</h3>
           <p className="mt-4 text-[clamp(1.25rem,2vw,1.625rem)] font-medium leading-snug text-muted">{before}</p>
         </div>
         <div data-rise className="stage rounded-[2rem] bg-night p-7 sm:p-10">

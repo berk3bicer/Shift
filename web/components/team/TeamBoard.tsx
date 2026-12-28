@@ -1,25 +1,26 @@
 "use client";
 
-import { useState, type CSSProperties } from "react";
-import { useRouter } from "next/navigation";
-import { ClipboardPaste, Pencil, Plus, UserPlus, Users } from "lucide-react";
+import { useEffect, useState, type CSSProperties } from "react";
+import Link from "next/link";
+import { useRouter, useSearchParams } from "next/navigation";
+import { ClipboardPaste, ListChecks, Pencil, Plus, UserPlus, Users } from "lucide-react";
 import { roleNameOf, RoleType, type BranchDto, type MeResponse, type PositionDto, type RoleDto, type StaffDto } from "@/lib/types";
-import { resendInvite, deactivateStaff, eraseStaff, reactivateStaff, ApiClientError } from "@/lib/api-client";
 import { formatMoney } from "@/lib/format";
 import { positionTone } from "@/lib/position-color";
 import { Permission } from "@/lib/permissions";
 import { can, isOwner } from "@/lib/roles";
 import { teamGroups } from "@/lib/team-groups";
-import { ActionMenu, Alert, Avatar, Button, Card, EmptyState, Input, PageHeader, useConfirm } from "@/components/ui";
+import { StaffListKind } from "@/lib/types";
+import { ActionMenu, Alert, Avatar, Button, Card, EmptyState, Input, PageHeader } from "@/components/ui";
 import BulkInviteModal from "./BulkInviteModal";
-import MemberModal, { type MemberAction } from "./MemberModal";
+import ListTemplateModal from "./ListTemplateModal";
 import PositionModal from "./PositionModal";
 import TeamModal from "./TeamModal";
 
 type Feedback = { type: "success" | "error"; text: string } | null;
 
 // Ekip, çizelgedeki düzenle: pozisyon bandı ve altında kişileri. Satırda yalnız sıra dışı olan
-// yazar (rol, bekleyen davet); e-posta, ücret ve bütün işlemler kişiye tıklayınca açılır.
+// yazar (rol, bekleyen davet, süren liste); e-posta, ücret ve bütün işlemler kişinin sayfasındadır.
 export default function TeamBoard({
   staff,
   branches,
@@ -40,17 +41,29 @@ export default function TeamBoard({
   const router = useRouter();
   const seesPay = can(me, Permission.Pay);
   const canSetRate = isOwner(me.roles); // saat ücreti, rol ve şube yalnız işletme sahibinde
-  const { confirm, confirmDialog } = useConfirm();
   const [modalOpen, setModalOpen] = useState(false);
   const [bulkOpen, setBulkOpen] = useState(openList);
   const [feedback, setFeedback] = useState<Feedback>(null);
-  const [query, setQuery] = useState("");
-  const [openId, setOpenId] = useState<string | null>(null);
-  const [busy, setBusy] = useState<MemberAction | null>(null);
+  const [query, setQuery] = useState(useSearchParams().get("ara") ?? "");
+  const [template, setTemplate] = useState(false);
   const [position, setPosition] = useState<PositionDto | "new" | null>(null);
 
   const { groups, passive, removed } = teamGroups(staff, positions, query);
-  const open = staff.find((m) => m.id === openId) ?? null;
+
+  // Arama adreste durur: kişi sayfasından geri dönünce yerinde kalır.
+  function search(value: string) {
+    setQuery(value);
+    window.history.replaceState(null, "", value ? `?ara=${encodeURIComponent(value)}` : "/ekip");
+  }
+
+  // Kişi sayfasında silinen kişinin haberi burada söylenir.
+  useEffect(() => {
+    const text = sessionStorage.getItem("ekip-haber");
+    if (!text) return;
+    sessionStorage.removeItem("ekip-haber");
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- tarayıcı deposu yalnız bağlandıktan sonra okunur
+    setFeedback({ type: "success", text });
+  }, []);
 
   // Herkeste aynı olan (Personel, Aktif, menüde seçili şube) yazılmaz.
   function noteOf(m: StaffDto): string {
@@ -82,56 +95,7 @@ export default function TeamBoard({
     router.refresh();
   }
 
-  async function onAction(member: StaffDto, action: MemberAction) {
-    if (action === "deactivate") {
-      const ok = await confirm({
-        title: `${member.fullName} pasifleştirilsin mi?`,
-        description: "Kişinin panele erişimi kapanır, başlamamış vardiyaları açık vardiyaya, bitmemiş görevleri atanmamışa döner. Bekleyen talepleri kapanır. Geçmiş kayıtları silinmez.",
-        confirmLabel: "Pasifleştir",
-        tone: "danger",
-      });
-      if (!ok) return;
-    }
-    const invited = !member.isActive && !member.inviteAccepted;
-    if (action === "erase") {
-      const ok = await confirm({
-        title: invited ? `${member.fullName} için davet silinsin mi?` : `${member.fullName} için bilgiler silinsin mi?`,
-        description: invited
-          ? "Davet bağlantısı çalışmaz olur, adı ve e-postası silinir. Yazıldığı vardiyalar açık vardiyaya döner."
-          : "Adı, iletişim bilgisi, izinleri, müsaitliği ve belgeleri kalıcı silinir, geri alınamaz. Saat ve bordro satırları “Silinen kişi” adıyla kalır. Adıyla saklaman gereken bordroyu önce indir. Başkalarının yazdığı notlarda adı geçiyorsa orada durur.",
-        confirmLabel: invited ? "Daveti sil" : "Kalıcı sil",
-        tone: "danger",
-      });
-      if (!ok) return;
-    }
-    setFeedback(null);
-    setBusy(action);
-    let left = "";
-    try {
-      if (action === "resend") await resendInvite(member.id);
-      else if (action === "deactivate") {
-        const { openedShifts, releasedTasks } = await deactivateStaff(member.id);
-        if (openedShifts > 0) left += ` ${openedShifts} vardiyası açığa çıktı, çizelgeden yerine birini yazabilirsin.`;
-        if (releasedTasks > 0) left += ` ${releasedTasks} görevi atanmamışa döndü.`;
-      }
-      else if (action === "erase") await eraseStaff(member.id);
-      else await reactivateStaff(member.id);
-      setFeedback({
-        type: "success",
-        text:
-          action === "resend" ? `Davet ${member.email} adresine yeniden gönderildi. Gelmediyse spam klasörüne de baksın.`
-          : action === "erase" ? (invited ? "Davet silindi." : `${member.fullName} için bilgiler silindi.`)
-          : action === "deactivate" ? `${member.fullName} pasifleştirildi.${left}`
-          : `${member.fullName} yeniden aktifleştirildi.`,
-      });
-      if (action !== "resend") router.refresh();
-    } catch (err) {
-      setFeedback({ type: "error", text: err instanceof ApiClientError ? err.message : "İşlem başarısız." });
-    } finally {
-      setBusy(null);
-      setOpenId(null); // sonuç bildirimi pencerenin arkasında kalmasın
-    }
-  }
+  const templateItem = { label: "Giriş ve çıkış listesi", icon: <ListChecks />, onSelect: () => setTemplate(true) };
 
   const inviteButton = (
     <div className="flex flex-wrap gap-2">
@@ -148,9 +112,9 @@ export default function TeamBoard({
     const note = noteOf(m);
     return (
       <li key={m.id} className="min-w-0">
-        <button
-          type="button"
-          onClick={() => setOpenId(m.id)}
+        <Link
+          href={`/ekip/${m.id}`}
+          onClick={() => sessionStorage.setItem("ekip-den", m.id)}
           className="flex min-h-12 w-full items-center gap-3 rounded-lg px-2 py-1.5 text-left transition-colors hover:bg-subtle"
         >
           <Avatar name={m.fullName} toned />
@@ -158,8 +122,13 @@ export default function TeamBoard({
             <span className="block text-sm font-medium text-ink">{m.fullName}</span>
             {note && <span className="block text-xs text-muted">{note}</span>}
             {!m.isActive && !m.inviteAccepted && <span className="block text-xs font-medium text-warning-ink">Davet bekliyor</span>}
+            {m.openList && (
+              <span className="block text-xs tabular-nums text-ink-soft">
+                {m.openList.kind === StaffListKind.Exit ? "Çıkış" : "Giriş"} listesi {m.openList.done}/{m.openList.total}
+              </span>
+            )}
           </span>
-        </button>
+        </Link>
       </li>
     );
   };
@@ -176,7 +145,10 @@ export default function TeamBoard({
         actions={
           staff.length > 0 && (
             <>
-              <div className="max-sm:hidden">{inviteButton}</div>
+              <div className="flex gap-2 max-sm:hidden">
+                {inviteButton}
+                {canSetRate && <ActionMenu label="Ekip işlemleri" items={[templateItem]} />}
+              </div>
               {/* Telefonda davet öne çıkar, seyrek işler üç noktada. */}
               <div className="flex gap-2 sm:hidden">
                 <Button type="button" leftIcon={<UserPlus />} onClick={() => setModalOpen(true)}>Davet et</Button>
@@ -185,6 +157,7 @@ export default function TeamBoard({
                   items={[
                     { label: "Listeden davet et", icon: <ClipboardPaste />, onSelect: () => setBulkOpen(true) },
                     { label: "Yeni pozisyon", icon: <Plus />, onSelect: () => setPosition("new") },
+                    ...(canSetRate ? [templateItem] : []),
                   ]}
                 />
               </div>
@@ -199,7 +172,7 @@ export default function TeamBoard({
               aria-label="Personel ara"
               placeholder="Personel ara"
               value={query}
-              onChange={(e) => setQuery(e.target.value)}
+              onChange={(e) => search(e.target.value)}
               className="sm:w-72!"
             />
             <Button type="button" variant="secondary" className="max-sm:hidden!" leftIcon={<Plus />} onClick={() => setPosition("new")}>
@@ -284,22 +257,10 @@ export default function TeamBoard({
         </div>
       )}
 
-      {open && (
-        <MemberModal
-          key={open.id}
-          member={open}
-          me={me}
-          branches={branches}
-          positions={positions}
-          roles={roles}
-          busy={busy}
-          onAction={(action) => onAction(open, action)}
-          onClose={() => setOpenId(null)}
-          onSaved={() => {
-            setFeedback({ type: "success", text: `${open.fullName} güncellendi.` });
-            setOpenId(null);
-            router.refresh();
-          }}
+      {template && (
+        <ListTemplateModal
+          onClose={() => setTemplate(false)}
+          onSaved={() => { setTemplate(false); setFeedback({ type: "success", text: "Liste kaydedildi." }); }}
         />
       )}
 
@@ -331,6 +292,7 @@ export default function TeamBoard({
       )}
       {bulkOpen && (
         <BulkInviteModal
+          branchId={branchId}
           branches={branches}
           positions={positions}
           teamEmails={staff.map((s) => s.email)}
@@ -339,7 +301,6 @@ export default function TeamBoard({
           onSent={onListSent}
         />
       )}
-      {confirmDialog}
     </>
   );
 }

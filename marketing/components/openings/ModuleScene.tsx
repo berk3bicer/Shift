@@ -13,10 +13,10 @@ const d = (ms: number) => ({ animationDelay: `${ms}ms` });
 function Shifts() {
   // [gün, satır, pozisyon, başlangıç, bitiş]
   const blocks: [number, number, Position, string, string][] = [
-    [0, 0, "Barista", "07:00", "15:00"], [2, 0, "Barista", "07:00", "15:00"], [4, 0, "Barista", "08:00", "16:00"],
-    [0, 1, "Garson", "10:00", "18:00"], [1, 1, "Garson", "10:00", "18:00"], [3, 1, "Garson", "10:00", "18:00"], [4, 1, "Garson", "12:00", "20:00"],
+    [0, 0, "Satış", "07:00", "15:00"], [2, 0, "Satış", "07:00", "15:00"], [4, 0, "Satış", "08:00", "16:00"],
+    [0, 1, "Karşılama", "10:00", "18:00"], [1, 1, "Karşılama", "10:00", "18:00"], [3, 1, "Karşılama", "10:00", "18:00"], [4, 1, "Karşılama", "12:00", "20:00"],
     [1, 2, "Kasiyer", "12:00", "20:00"], [2, 2, "Kasiyer", "16:00", "23:00"], [3, 2, "Kasiyer", "12:00", "20:00"],
-    [0, 3, "Komi", "16:00", "23:00"], [2, 3, "Komi", "07:30", "15:30"], [4, 3, "Komi", "07:00", "15:00"],
+    [0, 3, "Depo", "16:00", "23:00"], [2, 3, "Depo", "07:30", "15:30"], [4, 3, "Depo", "07:00", "15:00"],
   ];
   return (
     <>
@@ -27,7 +27,7 @@ function Shifts() {
         {blocks.map(([c, r, pos, from, to], i) => (
           <span
             key={i}
-            className={clsx("drop flex h-14 flex-col justify-center rounded-xl bg-tone px-2 text-[0.8125rem] font-semibold leading-tight tabular-nums sm:px-3", pos === "Komi" ? "text-espresso" : "text-milk")}
+            className={clsx("drop flex h-14 flex-col justify-center rounded-xl bg-tone px-2 text-[0.8125rem] font-semibold leading-tight tabular-nums sm:px-3", pos === "Depo" ? "text-espresso" : "text-milk")}
             style={{ gridColumn: c + 1, gridRow: r + 1, ...toneStyle(pos), ...d(200 + (c * 2 + r) * 110) }}
           >
             {from}
@@ -43,7 +43,7 @@ function Shifts() {
 }
 
 function Tasks() {
-  const list = ["Espresso makinesini ısıt", "Kasayı say", "Süt dolabını kontrol et", "Vitrini hazırla", "Kapıyı aç"];
+  const list = ["Cihazları aç", "Kasayı say", "Depoyu kontrol et", "Vitrini hazırla", "Kapıyı aç"];
   return (
     <>
       <p className="font-display text-h3 text-espresso">Açılış listesi</p>
@@ -107,7 +107,7 @@ function Swap() {
 }
 
 function Stock() {
-  const items: [string, number, boolean][] = [["Süt", 24, true], ["Çekirdek", 72, false], ["Şurup", 58, false], ["Bardak", 86, false]];
+  const items: [string, number, boolean][] = [["Poşet", 24, true], ["Etiket", 72, false], ["Koli", 58, false], ["Fiş rulosu", 86, false]];
   return (
     <>
       <div className="relative flex h-56 items-end gap-3">
@@ -120,14 +120,14 @@ function Stock() {
         <span aria-hidden="true" className="absolute inset-x-0 bottom-[42%] border-t-2 border-dashed border-terra" />
       </div>
       <p className="pop mt-5 inline-block rounded-full bg-foam px-4 py-2 text-sm font-semibold text-espresso" style={d(1300)}>
-        Süt kritik seviyenin altında
+        Poşet kritik seviyenin altında
       </p>
     </>
   );
 }
 
 function Hygiene() {
-  const rows = [["Süt dolabı", "3 °C"], ["Vitrin", "5 °C"], ["Derin dondurucu", "-19 °C"]];
+  const rows = [["Soğuk dolap", "3 °C"], ["Vitrin", "5 °C"], ["Derin dondurucu", "-19 °C"]];
   return (
     <ul className="space-y-3">
       {rows.map(([n, t], i) => (
@@ -145,7 +145,7 @@ function Hygiene() {
 }
 
 function Training() {
-  const jobs = ["Espresso çekme", "Süt köpürtme", "Kapanış"];
+  const jobs = ["Müşteri karşılama", "Ürün yerleştirme", "Kapanış"];
   const rows: [string, ("ok" | "ready" | "no")[]][] = [["Elif", ["ok", "ok", "ok"]], ["Emre", ["ok", "ready", "no"]], ["Selin", ["no", "no", "ok"]]];
   return (
     <>
@@ -171,7 +171,7 @@ function Training() {
         ))}
       </ul>
       <p className="pop mt-5 inline-flex items-center gap-2 rounded-full bg-night px-4 py-2 text-sm font-semibold text-milk" style={d(2600)}>
-        <Check size={16} aria-hidden="true" className="text-crema" /> Emre süt köpürtmeyi de yapıyor
+        <Check size={16} aria-hidden="true" className="text-crema" /> Emre ürün yerleştirmeyi de yapıyor
       </p>
     </>
   );
@@ -229,7 +229,7 @@ function Pulse() {
 }
 
 function Reports() {
-  const people: [string, Position, number, number][] = [["Elif", "Barista", 86, 7], ["Deniz", "Komi", 90, 3], ["Mert", "Kasiyer", 82, 2], ["Emre", "Barista", 78, 0], ["Ece", "Garson", 70, 0]];
+  const people: [string, Position, number, number][] = [["Elif", "Satış", 86, 7], ["Deniz", "Depo", 90, 3], ["Mert", "Kasiyer", 82, 2], ["Emre", "Satış", 78, 0], ["Ece", "Karşılama", 70, 0]];
   const h = [184, 185, 172, 166, 142];
   return (
     <>
@@ -254,9 +254,74 @@ function Reports() {
   );
 }
 
+// Dört adım sırayla tamamlanır, sonunda ay kapanır.
+function MonthEndScene() {
+  const steps = [["Saatler", "Eksik yok"], ["Ekip onayı", "8 / 8 onayladı"], ["Avans ve ek ödeme", "Bekleyen talep yok"], ["Kapat", "Ödenecek toplam ₺261.440"]];
+  return (
+    <>
+      <p className="font-display text-h3 text-espresso">Aralık 2026 kapanışı</p>
+      <ol className="mt-3 space-y-2">
+        {steps.map(([t, x], i) => (
+          <li key={t} className="drop flex items-center gap-3 rounded-2xl bg-foam px-4 py-3 text-espresso" style={d(100 + i * 90)}>
+            <span className="relative flex size-7 shrink-0 items-center justify-center rounded-full border-2 border-espresso text-sm font-bold">
+              {i + 1}
+              <span className="pop absolute -inset-0.5 flex items-center justify-center rounded-full bg-espresso text-crema" style={d(800 + i * 500)}>
+                <Check size={15} strokeWidth={3} aria-hidden="true" />
+              </span>
+            </span>
+            <span className="min-w-0 flex-1">
+              <span className="block font-semibold">{t}</span>
+              <span className="text-sm text-muted tabular-nums">{x}</span>
+            </span>
+          </li>
+        ))}
+      </ol>
+      <span className="relative mt-4 flex h-12 items-center justify-center rounded-full bg-night font-semibold text-milk">
+        Ayı kapat
+        <span className="pop absolute inset-0 flex items-center justify-center gap-2 rounded-full bg-ok" style={d(2900)}>
+          <Check size={18} strokeWidth={3} aria-hidden="true" /> Aralık kapandı
+        </span>
+      </span>
+    </>
+  );
+}
+
+// Seçilen günler dolar, kalan gün 14'ten 8'e iner.
+function LeaveScene() {
+  return (
+    <>
+      <p className="font-display text-h3 text-espresso">Ece Demirtaş</p>
+      <p className="text-muted">Yıllık izin, 14–20 Aralık</p>
+      <div className="mt-4 grid grid-cols-7 gap-1.5 text-center text-sm font-semibold text-espresso">
+        {["Pzt", "Sal", "Çar", "Per", "Cum", "Cmt", "Paz"].map((g, i) => (
+          <div key={g}>
+            {g}
+            <span className={clsx("relative mt-1 flex h-14 items-center justify-center rounded-xl tabular-nums", i === 6 ? "border-2 border-dashed border-line-strong text-muted" : "bg-foam")}>
+              {i < 6 && <span className="pop absolute inset-0 rounded-xl bg-crema" style={d(400 + i * 180)} />}
+              <span className="relative">{14 + i}</span>
+            </span>
+          </div>
+        ))}
+      </div>
+      <p className="mt-1.5 text-right text-sm text-muted">Pazar sayılmaz</p>
+      <div className="mt-4 flex items-end justify-between gap-3 rounded-2xl bg-foam p-4 text-espresso">
+        <span>
+          <span className="block text-sm text-muted">Kalan izin</span>
+          <span className="pop block whitespace-nowrap font-display text-5xl font-extrabold tabular-nums" style={d(1700)}>8 gün</span>
+          <span className="block text-sm text-muted tabular-nums">Onaydan önce 14 gün</span>
+        </span>
+        <span className="text-sm font-semibold">6 gün düşer</span>
+      </div>
+      <p className="pop mt-4 inline-flex items-center gap-2 rounded-full bg-night px-4 py-2 text-sm font-semibold text-milk" style={d(2400)}>
+        <Check size={16} aria-hidden="true" className="text-crema" /> Onaylandı, çizelge haberdar
+      </p>
+    </>
+  );
+}
+
 const SCENES = {
   shiftgrid: Shifts, kanban: Tasks, timeclock: Punch, pool: Swap, stock: Stock, hygiene: Hygiene,
-  training: Training, documents: Documents, pulse: Pulse, reports: Reports,
+  training: Training, documents: Documents, pulse: Pulse, reports: Reports, monthend: MonthEndScene, leave: LeaveScene,
 };
 
 export default function ModuleScene({ visual, soon }: { visual: keyof typeof SCENES; soon?: boolean }) {

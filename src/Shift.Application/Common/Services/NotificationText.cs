@@ -13,6 +13,7 @@ public static class NotificationText
     {
         NotificationType.LateClockIn or NotificationType.ShiftReminder or NotificationType.ForgotClockOut
             or NotificationType.NoShow or NotificationType.ChecklistDue or NotificationType.ChecklistMissed
+            or NotificationType.BreakLong
             => TimeSpan.FromHours(2),
         _ => TimeSpan.FromDays(3)
     };
@@ -69,6 +70,17 @@ public static class NotificationText
         NotificationType.ClockRequestDecided => "Giriş-çıkış isteğin",
         NotificationType.LateLeft => "Geç çıkış onayı bekliyor",
         NotificationType.LateLeaveDecided => "Geç çıkışın",
+        NotificationType.AdvanceRequested => "Avans talebi",
+        NotificationType.AdvanceDecided => "Avans talebin",
+        NotificationType.PayItemAdded => "Hesabına işlendi",
+        NotificationType.TimesheetSent => "Saatlerini kontrol et",
+        NotificationType.TimesheetDisputed => "Saatlere itiraz var",
+        NotificationType.BreakRequested => "Mola onayı bekliyor",
+        NotificationType.BreakDecided => "Molan",
+        NotificationType.BreakLong => "Moladan döndün mü?",
+        NotificationType.DocumentSubmitted => "Belge geldi",
+        NotificationType.DocumentAccepted => "Belgen kabul edildi",
+        NotificationType.DocumentRejected => "Belgen geri çevrildi",
         _ => "Yeni bildirim"
     };
 }

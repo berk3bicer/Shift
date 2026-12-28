@@ -2,16 +2,24 @@ import { cookies } from "next/headers";
 import { ArrowLeftRight, CalendarX2, ChevronRight, ClipboardCheck, Clock, FileCheck, HandCoins, GraduationCap, HeartHandshake, Hourglass, Megaphone, NotebookPen, Repeat } from "lucide-react";
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { getMe, getMyChecklists, getMyDocuments, getMyCoverOffers, getMyTips, getMyPulse, getMyShifts, getMyTimeClocks, getShiftNotes } from "@/lib/api-server";
+import { getClockRule, getMe, getMyChecklists, getMyDocuments, getMyCoverOffers, getMyHours, getMyTips, getMyPulse, getMyShifts, getMyTimeClocks, getMyTimeOffRequests, getShiftNotes } from "@/lib/api-server";
 import { addDaysIso, formatDayLong, formatDayShort, formatTime, greeting, nowWallClock, todayIso, thisMondayIso } from "@/lib/date";
 import { isLate } from "@/lib/checklist";
+import { weekAxis } from "@/lib/day-board";
+import { myWeeks } from "@/lib/my-weeks";
 import { workingBranch } from "@/lib/staff-branch";
+import { shiftMonth } from "@/lib/hours";
+import { monthName } from "@/lib/pay";
+import { TimesheetState } from "@/lib/types";
 import { positionTone } from "@/lib/position-color";
 import { PULSE_SKIP_COOKIE } from "@/lib/pulse";
 import PulseCard from "@/components/pulse/PulseCard";
 import { Badge, ButtonLink, Card, CardBody, CardHeader } from "@/components/ui";
 import StaffCover from "@/components/staff/StaffCover";
+import MyWeekCard from "@/components/staff/MyWeekCard";
 import TodayShift from "@/components/staff/TodayShift";
+import { BreakLeft } from "@/components/staff/BreakCountdown";
+import { clockState, currentBreak } from "@/lib/clock-state";
 import StaffHandover from "@/components/staff/StaffHandover";
 import InstallCard from "@/components/shell/InstallCard";
 import PushCard from "@/components/shell/PushCard";
@@ -41,9 +49,10 @@ const TIPS = { href: "/today/tips", title: "Bahşişim", icon: <HandCoins /> };
 export default async function StaffTodayPage() {
   const weekStart = thisMondayIso();
   const today = todayIso();
+  const previous = shiftMonth(today.slice(0, 7), -1);
   const rangeStart = `${weekStart}T00:00:00.000Z`;
   const rangeEnd = `${addDaysIso(weekStart, 28)}T00:00:00.000Z`;
-  const [me, shifts, offers, checklists, pulse, documents, tips, clocks, jar] = await Promise.all([
+  const [me, shifts, offers, checklists, pulse, documents, tips, clocks, timeOff, jar, lastHours, rule] = await Promise.all([
     getMe(),
     getMyShifts(rangeStart, rangeEnd),
     getMyCoverOffers().catch(() => []),
@@ -52,7 +61,10 @@ export default async function StaffTodayPage() {
     getMyDocuments().catch(() => []),
     getMyTips().catch(() => []),
     getMyTimeClocks(today, today, true).catch(() => []), // açık kayıt eskiyse de gelir
+    getMyTimeOffRequests().catch(() => []),
     cookies(),
+    getMyHours(previous).catch(() => null),
+    getClockRule().catch(() => null),
   ]);
 
   const now = nowWallClock();
@@ -66,6 +78,9 @@ export default async function StaffTodayPage() {
   const todayShift = todays.find((s) => s.endTime.slice(0, 16) > now) ?? todays.at(-1) ?? null;
   const nextShift = sorted.find((s) => s.startTime.slice(0, 10) > today) ?? null;
   const inside = clocks.find((c) => c.checkOutTime === null) ?? null;
+  const rest = clockState(inside) === "break" ? currentBreak(inside) : null;
+  const resting = rest && rule ? <BreakLeft rest={rest} serverNow={rule.serverNow} /> : undefined;
+  const week = myWeeks(shifts, timeOff, weekStart)[0];
   const firstName = me.name?.trim().split(/\s+/)[0] ?? "";
 
   return (
@@ -78,82 +93,99 @@ export default async function StaffTodayPage() {
         <p className="mt-1 text-sm text-muted">{formatDayLong(today)}</p>
       </header>
 
-      <InstallCard />
-      <PushCard />
+      {/* Telefonda alt alta, panelde iki sütun: solda bugünün işi, sağda hafta ve listeler. */}
+      <div className="space-y-6 panel:lg:grid panel:lg:grid-cols-2 panel:lg:items-start panel:lg:gap-6 panel:lg:space-y-0">
+        <div className="space-y-6">
+          <InstallCard />
+          <PushCard />
 
-      <StaffCover offers={offers} now={now} />
+          {lastHours?.approval.state === TimesheetState.Waiting && (
+            <Link href="/today/hours" className="flex min-h-12 items-center gap-3 rounded-xl border border-warning/20 bg-warning-soft px-4 py-3 text-sm font-medium text-warning-ink">
+              <span className="min-w-0 flex-1">{monthName(previous, "")} saatlerin onayını bekliyor</span>
+              <ChevronRight aria-hidden="true" className="size-4 shrink-0" />
+            </Link>
+          )}
 
-      {todayShift ? (
-        <TodayShift key={todayShift.id} shift={todayShift} checkedInAt={inside?.checkInTime ?? null} initialNow={now} />
-      ) : (
-        <Card>
-          <CardBody className="space-y-4">
-            <div>
-              <p className="text-lg font-semibold text-ink">Bugün vardiyan yok</p>
-              {inside && <Badge tone="success" dot className="mt-2">İçeridesin, giriş {formatTime(inside.checkInTime)}</Badge>}
-            </div>
-            <ButtonLink href="/today/clock" variant="secondary" size="lg" fullWidth leftIcon={<Clock />}>
-              Giriş / çıkış yap
-            </ButtonLink>
-          </CardBody>
-        </Card>
-      )}
+          <StaffCover offers={offers} now={now} />
 
-      {nextShift && (
-        <Link href="/today/shifts" className="group -mt-3! flex items-center gap-3 rounded-xl border border-line bg-surface px-4 py-3 shadow-card transition-colors active:bg-subtle">
-          <span aria-hidden="true" className="size-2.5 shrink-0 rounded-full" style={{ backgroundColor: positionTone(nextShift.positionColor) }} />
-          <span className="min-w-0 flex-1 text-sm text-muted">
-            Sıradaki
-            <span className="ml-2 font-medium tabular-nums text-ink">
-              {nextShift.startTime.slice(0, 10) === addDaysIso(today, 1) ? "Yarın" : formatDayShort(nextShift.startTime)}, {formatTime(nextShift.startTime)}–{formatTime(nextShift.endTime)}
-            </span>
-          </span>
-          <ChevronRight aria-hidden="true" className="size-4 shrink-0 text-faint" />
-        </Link>
-      )}
+          {todayShift ? (
+            <TodayShift key={todayShift.id} shift={todayShift} checkedInAt={inside?.checkInTime ?? null} resting={resting} initialNow={now} />
+          ) : (
+            <Card>
+              <CardBody className="space-y-4">
+                <div>
+                  <p className="text-lg font-semibold text-ink">Bugün vardiyan yok</p>
+                  {resting ? <p className="mt-2 text-sm text-ink">{resting}</p> : inside && <Badge tone="success" dot className="mt-2">İçeridesin, giriş {formatTime(inside.checkInTime)}</Badge>}
+                </div>
+                <ButtonLink href="/today/clock" variant="secondary" size="lg" fullWidth leftIcon={<Clock />}>
+                  Giriş / çıkış yap
+                </ButtonLink>
+              </CardBody>
+            </Card>
+          )}
 
-      {pulse && pulse.score === null && jar.get(PULSE_SKIP_COOKIE)?.value !== pulse.timeClockId && (
-        <PulseCard key={pulse.timeClockId} pulse={pulse} />
-      )}
+          {nextShift && (
+            <Link href="/today/shifts" className="group -mt-3! flex items-center gap-3 rounded-xl border border-line bg-surface px-4 py-3 shadow-card transition-colors active:bg-subtle">
+              <span aria-hidden="true" className="size-2.5 shrink-0 rounded-full" style={{ backgroundColor: positionTone(nextShift.positionColor) }} />
+              <span className="min-w-0 flex-1 text-sm text-muted">
+                Sıradaki
+                <span className="ml-2 font-medium tabular-nums text-ink">
+                  {nextShift.startTime.slice(0, 10) === addDaysIso(today, 1) ? "Yarın" : formatDayShort(nextShift.startTime)}, {formatTime(nextShift.startTime)}–{formatTime(nextShift.endTime)}
+                </span>
+              </span>
+              <ChevronRight aria-hidden="true" className="size-4 shrink-0 text-faint" />
+            </Link>
+          )}
 
-      {branch && <StaffHandover notes={unread} branchId={branch.id} userId={me.userId} />}
+          {pulse && pulse.score === null && jar.get(PULSE_SKIP_COOKIE)?.value !== pulse.timeClockId && (
+            <PulseCard key={pulse.timeClockId} pulse={pulse} />
+          )}
 
-      {checklists.length > 0 && (
-        <Card>
-          <CardHeader divider title="Sana düşen listeler" />
-          <ul className="divide-y divide-line">
-            {checklists.map((c) => (
-              <li key={c.runId}>
-                <Link href="/today/checklists" className="flex items-center gap-3 px-5 py-3.5 transition-colors hover:bg-subtle">
-                  <span className="min-w-0 flex-1">
-                    <span className="block text-sm font-medium text-ink">{c.name}</span>
-                    <span className="block text-[13px] tabular-nums text-muted">
-                      {c.done}/{c.total} madde · Bitirme saati {formatTime(c.dueAt)}
-                    </span>
-                  </span>
-                  {isLate({ completedAt: null, dueAt: c.dueAt }, now) && <Badge tone="warning">Saati geçti</Badge>}
-                  <ChevronRight className="size-4 shrink-0 text-faint" aria-hidden="true" />
+          {branch && <StaffHandover notes={unread} branchId={branch.id} userId={me.userId} />}
+
+        </div>
+        <div className="space-y-6">
+          <div className="hidden panel:block">
+            <MyWeekCard week={week} axis={weekAxis(week.days.flatMap((d) => d.shifts))} title="Bu hafta" today={today} now={now} />
+        </div>
+          {checklists.length > 0 && (
+            <Card>
+              <CardHeader divider title="Sana düşen listeler" />
+              <ul className="divide-y divide-line">
+                {checklists.map((c) => (
+                  <li key={c.runId}>
+                    <Link href="/today/checklists" className="flex items-center gap-3 px-5 py-3.5 transition-colors hover:bg-subtle">
+                      <span className="min-w-0 flex-1">
+                        <span className="block text-sm font-medium text-ink">{c.name}</span>
+                        <span className="block text-[13px] tabular-nums text-muted">
+                          {c.done}/{c.total} madde · Bitirme saati {formatTime(c.dueAt)}
+                        </span>
+                      </span>
+                      {isLate({ completedAt: null, dueAt: c.dueAt }, now) && <Badge tone="warning">Saati geçti</Badge>}
+                      <ChevronRight className="size-4 shrink-0 text-faint" aria-hidden="true" />
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </Card>
+          )}
+
+          {/* Alt çubukta olmayan yerler; panelde hepsi yan menüde. */}
+          <ul className="panel:hidden grid grid-cols-3 gap-2">
+            {[...QUICK, ...(tips.length > 0 ? [TIPS] : []), ...(documents.length > 0 ? [DOCUMENTS] : [])].map((q) => (
+              <li key={q.href}>
+                <Link
+                  href={q.href}
+                  className="flex h-full min-h-24 flex-col justify-between gap-3 rounded-xl border border-line bg-surface p-3 shadow-card transition-[scale,background-color] duration-150 hover:bg-subtle active:scale-[0.97] motion-reduce:active:scale-100"
+                >
+                  <span aria-hidden="true" className="flex size-9 items-center justify-center rounded-lg bg-accent-soft text-accent-ink [&_svg]:size-[18px] [&_svg]:stroke-[1.75]">{q.icon}</span>
+                  <span className="text-[13px] font-medium leading-4 text-ink">{q.title}</span>
                 </Link>
               </li>
             ))}
           </ul>
-        </Card>
-      )}
-
-      {/* Alt çubukta olmayan yerler. */}
-      <ul className="grid grid-cols-3 gap-2">
-        {[...QUICK, ...(tips.length > 0 ? [TIPS] : []), ...(documents.length > 0 ? [DOCUMENTS] : [])].map((q) => (
-          <li key={q.href}>
-            <Link
-              href={q.href}
-              className="flex h-full min-h-24 flex-col justify-between gap-3 rounded-xl border border-line bg-surface p-3 shadow-card transition-[scale,background-color] duration-150 hover:bg-subtle active:scale-[0.97] motion-reduce:active:scale-100"
-            >
-              <span aria-hidden="true" className="flex size-9 items-center justify-center rounded-lg bg-accent-soft text-accent-ink [&_svg]:size-[18px] [&_svg]:stroke-[1.75]">{q.icon}</span>
-              <span className="text-[13px] font-medium leading-4 text-ink">{q.title}</span>
-            </Link>
-          </li>
-        ))}
-      </ul>
+        </div>
+      </div>
     </div>
   );
 }

@@ -6,28 +6,22 @@ import { roleNameOf, RoleType, type BranchDto, type MeResponse, type PositionDto
 import { changeStaffPosition, setStaffRate, updateStaffAccess, ApiClientError } from "@/lib/api-client";
 import { formatInstantDate } from "@/lib/date";
 import { formatMoney } from "@/lib/format";
-import { hasLeft, isOwner } from "@/lib/roles";
+import { isOwner } from "@/lib/roles";
 import BranchAccess, { type BranchAccessValue } from "./BranchAccess";
 import PayAccess from "./PayAccess";
 import RoleSelect, { type RoleValue } from "./RoleSelect";
-import { Alert, Button, Field, Input, Modal, ModalBody, ModalFooter, Select } from "@/components/ui";
-
-export type MemberAction = "resend" | "deactivate" | "reactivate" | "erase";
+import { Alert, Button, Card, CardBody, CardFooter, Field, Input, Select } from "@/components/ui";
 
 const sameSet = (a: string[], b: string[]) => a.length === b.length && a.every((x) => b.includes(x));
 
-// Bir kişinin her şeyi tek pencerede: pozisyon, ücret, rol, şube ve hesap durumu.
-// Ücret, rol ve şubeyi yalnız işletme sahibi değiştirir; yetkisi olmayan yalnız bilgiyi görür.
-// Yeni ücret SONRAKİ hesaplara yansır, kapanmış bordro kayıtları donmuş kalır.
-export default function MemberModal({
+// Kişinin pozisyonu, ücreti, rolü ve şubeleri. Ücret, rol ve şubeyi yalnız işletme sahibi değiştirir;
+// yetkisi olmayan yalnız bilgiyi görür. Yeni ücret SONRAKİ hesaplara yansır, kapanmış bordro kayıtları donmuş kalır.
+export default function MemberForm({
   member,
   me,
   branches,
   positions,
   roles,
-  busy,
-  onAction,
-  onClose,
   onSaved,
 }: {
   member: StaffDto;
@@ -35,16 +29,11 @@ export default function MemberModal({
   branches: BranchDto[];
   positions: PositionDto[];
   roles: RoleDto[];
-  busy: MemberAction | null;
-  onAction: (action: MemberAction) => void;
-  onClose: () => void;
   onSaved: () => void;
 }) {
   const router = useRouter();
   const canSetRate = isOwner(me.roles);
   const canEdit = member.canDecide;
-  // Başka şubede de çalışan kişinin hesabını sahip kapatıp açar (yönetici yalnız kendi şubelerini görür).
-  const canClose = canSetRate || (!member.allBranches && member.branchIds.every((id) => branches.some((b) => b.id === id)));
   const canSetAccess = canSetRate && !member.roles.includes(RoleType.Owner);
   const currentRole = member.roles.length ? Math.min(...member.roles) : RoleType.Staff;
 
@@ -55,7 +44,6 @@ export default function MemberModal({
   const [payHidden, setPayHidden] = useState(member.payHidden);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const locked = saving || busy !== null;
 
   async function onSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -82,7 +70,7 @@ export default function MemberModal({
       });
       onSaved();
     } catch (err) {
-      // Bir kısmı kaydedildiyse liste eski kalmasın; tekrar Kaydet yalnız kalanı gönderir.
+      // Bir kısmı kaydedildiyse sayfa eski kalmasın; tekrar Kaydet yalnız kalanı gönderir.
       if (partlySaved) router.refresh();
       setError(err instanceof ApiClientError ? err.message : "Kaydedilemedi. Tekrar dene.");
     } finally {
@@ -102,28 +90,11 @@ export default function MemberModal({
   const anyLocked = !canSetRate && positions.some((p) => p.isActive && rateLocked(p.hourlyRate ?? null));
   const options = positions.filter((p) => p.isActive || p.id === member.positionId);
 
-  const status = hasLeft(member)
-    ? { text: "Pasif, panele giremez.", label: "Yeniden aç", action: "reactivate" as const }
-    : !member.isActive
-      ? { text: "Hesabını henüz açmadı.", label: "Daveti yeniden gönder", action: "resend" as const }
-      : null;
-
   return (
-    <Modal title={member.fullName} description={member.email} onClose={onClose} dismissible={!locked}>
+    <Card>
       <form onSubmit={onSubmit}>
-        <ModalBody>
+        <CardBody className="space-y-4">
           {error && <Alert tone="danger">{error}</Alert>}
-          {status && (
-            <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 rounded-lg bg-warning-soft py-2 pl-3.5 pr-2 text-sm text-warning-ink">
-              {status.text}
-              {canEdit && (canClose || status.action !== "reactivate") && (
-                <Button type="button" variant="secondary" size="sm" loading={busy === status.action} disabled={locked} onClick={() => onAction(status.action)}>
-                  {status.label}
-                </Button>
-              )}
-            </div>
-          )}
-
           {canEdit ? (
             <Field label="Pozisyon" htmlFor="member-position" hint={anyLocked ? "Saat ücreti farklı pozisyona yalnızca işletme sahibi geçirebilir." : undefined}>
               <Select id="member-position" value={positionId} onChange={(e) => setPositionId(e.target.value)}>
@@ -156,32 +127,20 @@ export default function MemberModal({
             <Info label="Rol" value={roleNameOf(member)} />
           )}
 
-          {canEdit && !canClose && <p className="text-[13px] text-muted">Başka bir şubede de çalışıyor. Hesabını yalnız işletme sahibi kapatıp açabilir.</p>}
           {member.kvkkAcceptedAt && <p className="text-xs text-muted">KVKK metnini okudu: {formatInstantDate(member.kvkkAcceptedAt)}</p>}
-        </ModalBody>
+        </CardBody>
 
         {canEdit && (
-          <ModalFooter>
-            {member.isActive && canClose && member.id !== me.userId && (
-              <Button type="button" variant="ghost" className="text-danger! hover:bg-danger-soft! sm:-ml-2 sm:mr-auto" loading={busy === "deactivate"} disabled={locked} onClick={() => onAction("deactivate")}>
-                Pasifleştir
-              </Button>
-            )}
-            {!member.isActive && canSetRate && (
-              <Button type="button" variant="ghost" className="text-danger! hover:bg-danger-soft! sm:-ml-2 sm:mr-auto" loading={busy === "erase"} disabled={locked} onClick={() => onAction("erase")}>
-                {hasLeft(member) ? "Bilgilerini sil" : "Daveti sil"}
-              </Button>
-            )}
-            <Button type="button" variant="secondary" onClick={onClose} disabled={locked}>Vazgeç</Button>
-            <Button type="submit" loading={saving} disabled={locked}>Kaydet</Button>
-          </ModalFooter>
+          <CardFooter className="flex justify-end">
+            <Button type="submit" loading={saving} className="max-sm:w-full">Kaydet</Button>
+          </CardFooter>
         )}
       </form>
-    </Modal>
+    </Card>
   );
 }
 
-function Info({ label, value }: { label: string; value: string }) {
+export function Info({ label, value }: { label: string; value: string }) {
   return (
     <div>
       <p className="text-[13px] font-medium text-ink-soft">{label}</p>

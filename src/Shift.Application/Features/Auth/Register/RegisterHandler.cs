@@ -61,6 +61,8 @@ public class RegisterHandler : IRequestHandler<RegisterCommand, RegisterResult>
             RoleId = ownerRoleId
         });
 
+        _db.BreakTypes.AddRange(BreakType.Defaults(tenant.Id));
+
         _db.ConsentRecords.Add(new ConsentRecord
         {
             TenantId = tenant.Id, UserId = user.Id, TextVersion = request.KvkkVersion!,

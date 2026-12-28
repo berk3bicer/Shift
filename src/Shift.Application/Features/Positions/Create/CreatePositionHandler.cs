@@ -16,15 +16,23 @@ public class CreatePositionHandler : IRequestHandler<CreatePositionCommand, Crea
 
     public async Task<CreatePositionResult> Handle(CreatePositionCommand request, CancellationToken ct)
     {
-        // Aynı isimde pozisyon var mı? (global filter → sadece bu tenant)
-        var nameExists = await _db.Positions
-            .AnyAsync(p => p.Name == request.Name, ct);
-
-        if (nameExists)
+        // Aynı isimde pozisyon var mı? (global filter → sadece bu tenant) Kullanımdan kalkmış olan geri açılır.
+        var existing = await _db.Positions.FirstOrDefaultAsync(p => p.Name == request.Name, ct);
+        if (existing is { IsActive: true })
             throw new InvalidOperationException("Bu isimde bir pozisyon zaten var.");
 
         if (!request.CanSetRate && request.HourlyRate is not null)
             throw new Shift.Application.Common.Exceptions.ForbiddenAccessException("Saat ücretini yalnızca işletme sahibi belirleyebilir.");
+
+        if (existing is not null)
+        {
+            existing.IsActive = true;
+            existing.ColorCode = request.ColorCode;
+            if (request.CanSetRate) existing.HourlyRate = request.HourlyRate;
+            existing.UpdatedAt = DateTime.UtcNow;
+            await _db.SaveChangesAsync(ct);
+            return new CreatePositionResult(existing.Id);
+        }
 
         var position = new Position
         {

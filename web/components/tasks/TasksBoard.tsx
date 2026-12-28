@@ -1,9 +1,9 @@
 "use client";
 
 import { useState } from "react";
-import type { TaskItemDto, BranchDto, PositionDto, StaffDto } from "@/lib/types";
-import { moveTask, createTask, deleteDoneTasks, deleteTask, uploadPhoto } from "@/lib/api-client";
-import { Plus, Trash2, GripVertical, Camera, ArrowRight, ListTodo } from "lucide-react";
+import type { TaskItemDto, FavoriteTaskDto, BranchDto, PositionDto, StaffDto } from "@/lib/types";
+import { addFavorite, deleteFavorite, moveTask, createTask, deleteDoneTasks, deleteTask, uploadPhoto } from "@/lib/api-client";
+import { Plus, Trash2, GripVertical, Camera, ArrowRight, ListTodo, Star } from "lucide-react";
 import { useRouter } from "next/navigation";
 import {
   Alert, Avatar, Badge, Button, IconButton, Input, Modal, ModalBody, ModalFooter,
@@ -12,6 +12,8 @@ import {
 import { TASK_PRIORITY, TASK_STATUS, metaOr } from "@/lib/status";
 import { CATEGORY_LABEL } from "@/lib/taskMeta";
 import DoneTaskPicker from "./DoneTaskPicker";
+import FavoritesModal from "./FavoritesModal";
+import { findFavorite } from "@/lib/favorites";
 import TaskDue from "./TaskDue";
 import TaskReply from "./TaskReply";
 import { useDropQuery } from "@/lib/useDropQuery";
@@ -23,6 +25,7 @@ export default function TasksBoard({
   branch,
   positions,
   staff,
+  favorites,
   openNew = false,
 }: {
   openNew?: boolean; // ana sayfadaki kısayoldan gelince pencere açık başlar
@@ -30,6 +33,7 @@ export default function TasksBoard({
   branch: BranchDto;
   positions: PositionDto[];
   staff: StaffDto[];
+  favorites: FavoriteTaskDto[];
 }) {
   const router = useRouter();
   const { confirm, confirmDialog } = useConfirm();
@@ -155,6 +159,26 @@ export default function TasksBoard({
     }
   };
 
+  const [favoritesOpen, setFavoritesOpen] = useState(false);
+  const [starring, setStarring] = useState<string | null>(null); // yıldızı işlenen görev
+  const [keepFavorite, setKeepFavorite] = useState(false);
+
+  const toggleFavorite = async (task: TaskItemDto) => {
+    if (starring) return;
+    const existing = findFavorite(favorites, task.title);
+    setStarring(task.id);
+    setError(null);
+    try {
+      if (existing) await deleteFavorite(existing.id);
+      else await addFavorite({ title: task.title, description: task.description, priority: task.priority, category: task.category, requiresPhoto: task.requiresPhoto, assignedPositionId: task.assignedPositionId });
+    } catch (err) {
+      setError(errMsg(err) || "Favoriler güncellenemedi.");
+    } finally {
+      setStarring(null);
+      router.refresh();
+    }
+  };
+
   const handlePhotoUpload = async (taskId: string, e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
@@ -228,6 +252,14 @@ export default function TasksBoard({
       setAssigneeId("");
       setDueDate("");
       setRequiresPhoto(false);
+      setKeepFavorite(false);
+      if (keepFavorite && !findFavorite(favorites, payload.title)) {
+        const { title, description, priority, category, requiresPhoto, assignedPositionId } = payload;
+        // Görev eklendi; favori eklenemezse yalnız onu söyle.
+        await addFavorite({ title, description, priority, category, requiresPhoto, assignedPositionId }).catch((err) =>
+          setError(errMsg(err) || "Görev eklendi ama favorilere eklenemedi."),
+        );
+      }
       router.refresh();
     } catch (err) {
       setTasks((prev) => prev.filter((t) => t.id !== tempId)); // rollback — hayalet kart kalmasın
@@ -252,9 +284,14 @@ export default function TasksBoard({
         title="Görevler"
         description="Ekibe iş ata, ilerlemeyi takip et."
         actions={
-          <Button type="button" leftIcon={<Plus />} onClick={() => setIsModalOpen(true)}>
-            Görev ekle
-          </Button>
+          <>
+            <Button type="button" variant="secondary" leftIcon={<Star />} onClick={() => setFavoritesOpen(true)}>
+              Favoriler
+            </Button>
+            <Button type="button" leftIcon={<Plus />} onClick={() => setIsModalOpen(true)}>
+              Görev ekle
+            </Button>
+          </>
         }
       />
 
@@ -325,6 +362,7 @@ export default function TasksBoard({
                   {colTasks.map((task) => {
                     const prio = metaOr(TASK_PRIORITY, task.priority);
                     const isDone = task.status === 2;
+                    const starred = !!findFavorite(favorites, task.title);
                     return (
                       <div
                         key={task.id}
@@ -370,7 +408,7 @@ export default function TasksBoard({
 
                         <TaskReply task={task} className="mt-3" />
 
-                        <div className="mt-1.5 flex items-center justify-between gap-2">
+                        <div className="mt-1.5 flex flex-wrap items-center justify-between gap-x-2">
                           <div className="flex min-w-0 items-center gap-1.5 text-xs text-muted">
                             {task.assignedUserName ? (
                               <>
@@ -384,7 +422,7 @@ export default function TasksBoard({
                             )}
                           </div>
 
-                          <div className="-mr-1.5 flex shrink-0 items-center [&_button]:text-faint [&_label]:text-faint group-hover:[&_button]:text-muted group-hover:[&_label]:text-muted">
+                          <div className="-mr-1.5 ml-auto flex shrink-0 items-center [&_button]:text-faint [&_label]:text-faint group-hover:[&_button]:text-muted group-hover:[&_label]:text-muted">
                             {uploadingTaskId === task.id ? (
                               <span className="flex size-8 touch:size-10 items-center justify-center">
                                 <Spinner />
@@ -415,6 +453,17 @@ export default function TasksBoard({
                                 <ArrowRight />
                               </IconButton>
                             )}
+                            <IconButton
+                              type="button"
+                              size="sm"
+                              label={starred ? "Favorilerden çıkar" : "Favorilere ekle"}
+                              aria-pressed={starred}
+                              loading={starring === task.id}
+                              disabled={task.id.startsWith("temp-")}
+                              onClick={() => void toggleFavorite(task)}
+                            >
+                              <Star className={starred ? "fill-accent text-accent" : undefined} />
+                            </IconButton>
                             <IconButton
                               type="button"
                               size="sm"
@@ -452,6 +501,17 @@ export default function TasksBoard({
         </div>
       )}
 
+      {favoritesOpen && (
+        <FavoritesModal
+          favorites={favorites}
+          branchId={branch.id}
+          positions={positions.filter((p) => p.isActive)}
+          staff={staff}
+          onClose={() => setFavoritesOpen(false)}
+          onChanged={() => router.refresh()}
+        />
+      )}
+
       {isModalOpen && (
         <Modal title="Görev ekle" size="lg" onClose={() => setIsModalOpen(false)}>
           <form onSubmit={handleCreate}>
@@ -462,7 +522,7 @@ export default function TasksBoard({
                   required
                   value={title}
                   onChange={(e) => setTitle(e.target.value)}
-                  placeholder="Örn: Mutfak derin temizliği"
+                  placeholder="Örn: Depo derin temizliği"
                 />
               </Field>
 
@@ -559,6 +619,11 @@ export default function TasksBoard({
                   </Select>
                 </Field>
               )}
+
+              <label className="flex cursor-pointer items-center gap-3 text-sm text-ink">
+                <Checkbox checked={keepFavorite} onChange={(e) => setKeepFavorite(e.target.checked)} />
+                Favorilere de ekle
+              </label>
 
               <label className="flex cursor-pointer items-start gap-3">
                 <Checkbox className="mt-0.5" checked={requiresPhoto} onChange={(e) => setRequiresPhoto(e.target.checked)} />

@@ -5,6 +5,7 @@ using Shift.Application.Features.Overtime.Summary;
 using Shift.Application.Features.Overtime.Approvals;
 using Shift.Application.Features.Overtime.Close;
 using Shift.Application.Features.Overtime.Mine;
+using Shift.Application.Features.Overtime.Readiness;
 using Shift.Application.Features.Overtime.Records.List;
 using Shift.Application.Features.Overtime.Records.Get;
 using Shift.Application.Features.Overtime.Records.Export;
@@ -38,6 +39,12 @@ public class OvertimeController : ControllerBase
             new GetOvertimeSummaryQuery(userId, from, to), ct);
         return Ok(result);
     }
+
+    // Ay sonu hazırlığı: kapatmadan önce ne eksik. ?month=2026-12-01
+    [HttpGet("readiness")]
+    [Authorize(Roles = Roles.Managers)]
+    public async Task<IActionResult> Readiness([FromQuery] DateOnly month, CancellationToken ct)
+        => Ok(await _mediator.Send(new MonthReadinessQuery(month), ct));
 
     // Kendi ayım: saatler ve (işletme açıksa) tahmini kazanç. Kimlik token'dan. ?month=2026-12-01
     [HttpGet("mine")]

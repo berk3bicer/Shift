@@ -63,7 +63,7 @@ public class ListClockScreensHandler(IShiftDbContext db) : IRequestHandler<ListC
             .ToListAsync(ct);
 }
 
-// Kaldırılan cihaz bir sonraki kod isteğinde (en geç 20 sn) boş kalır.
+// Kaldırılan cihaz bir sonraki kod isteğinde (en geç 10 sn) boş kalır.
 public record RemoveClockScreenCommand(Guid Id) : IRequest;
 
 public class RemoveClockScreenHandler(IShiftDbContext db) : IRequestHandler<RemoveClockScreenCommand>

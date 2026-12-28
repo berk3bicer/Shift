@@ -1,9 +1,9 @@
 import { Card, PageHead, Pill, PrimaryBtn } from "./parts";
 
 const ITEMS = [
-  { t: "Cumartesi kampanya günü", b: "Tüm filtre kahvelerde ikinci bardak yarı fiyat. Vitrin düzeni Cuma kapanışında hazırlanacak.", when: "Bugün 09:10", tone: "accent" as const, tag: "Yeni" },
+  { t: "Cumartesi kampanya günü", b: "Seçili ürünlerde ikincisi yarı fiyat. Vitrin düzeni Cuma kapanışında hazırlanacak.", when: "Bugün 09:10", tone: "accent" as const, tag: "Yeni" },
   { t: "Yeni hafta çizelgesi yayında", b: "7–13 Aralık programı yayınlandı. Değişiklik talepleri havuzdan yapılır.", when: "Pzt 07:45", tone: "ok" as const, tag: "Yayında" },
-  { t: "Hijyen denetimi Salı günü", b: "Mutfak ve tezgah alanları Salı sabahı kontrol edilecek.", when: "Çar 18:20", tone: "neutral" as const, tag: "Tüm ekip" },
+  { t: "Genel denetim Salı günü", b: "Depo ve satış alanı Salı sabahı kontrol edilecek.", when: "Çar 18:20", tone: "neutral" as const, tag: "Tüm ekip" },
 ];
 
 export default function AnnouncementsScreen() {

@@ -7,7 +7,7 @@ import NextUp from "@/components/openings/NextUp";
 import CtaBand from "@/components/CtaBand";
 import HoursRuler from "@/components/visuals/HoursRuler";
 
-// /kaynaklar/kafe-rehberi — İÇERİK SAYFASI (Tur 7, EN HASSAS SAYFA).
+// /kaynaklar/ekip-rehberi — İÇERİK SAYFASI (Tur 7, EN HASSAS SAYFA).
 // DÜRÜSTLÜK ÇERÇEVESİ (Berke onaylı): kendi anketimiz/verimiz YOK.
 // Bu yüzden "biz araştırdık" tonu YASAK. Burada yalnızca
 // (1) resmi mevzuat, (2) üçüncü taraf/akademik araştırma atıfları kullanılır — her veri
@@ -15,9 +15,9 @@ import HoursRuler from "@/components/visuals/HoursRuler";
 // verilmeden, gözlem tonunda anlatılır. Pilot verisi geldiğinde kendi verimizle güçlenecek.
 
 export const metadata: Metadata = {
-  title: "Kafe Operasyonu Rehberi: Verilerle Ekip Yönetimi — Shiftle",
+  title: "Ekip Yönetimi Rehberi: Kaynaklı Veriler | Shiftle",
   description:
-    "Bağımsız kafe işletmek zor. Resmi mevzuat ve sektör verileri sorunları gösteriyor: dar kâr marjı, yüksek personel devri, İş Kanunu limitleri. Kaynaklı rehber.",
+    "Vardiyalı ekip yönetmek zor. Resmi mevzuat ve sektör verileri sorunları gösteriyor: dar kâr marjı, yüksek personel devri, İş Kanunu limitleri. Kaynaklı rehber.",
 };
 
 // Her insight: gerçek veri + görünür kaynak atfı + Shift bağlantısı. `stat` yoksa niteliksel
@@ -41,17 +41,26 @@ const INSIGHTS: {
     link: { href: "/moduller/giris-cikis", label: "Giriş-Çıkış & Mesai modülü" },
   },
   {
+    stat: { to: 14, suffix: " gün" },
+    statLabel: "beş yıla kadar çalışanın yıllık izni, en az",
+    title: "Yıllık izin defterden takip edilince unutulur",
+    body: "4857 sayılı İş Kanunu'na göre yıllık izin, beş yıla kadar çalışanda en az 14, beş yılı geçende 20, on beş yılı dolduranda 26 gündür. İzne rastlayan hafta tatili ve resmî tatiller izin süresinden sayılmaz; kimin ne kadar izin kullandığını gösteren kaydı işveren tutar.",
+    source: { label: "4857 sayılı İş Kanunu (Md. 53, 56) — mevzuat.gov.tr", url: "https://www.mevzuat.gov.tr/mevzuatmetin/1.5.4857.pdf" },
+    solution: "Shiftle hakkı işe giriş tarihinden ekler, tatil günlerini düşmez, kalan günü talebin yanında gösterir. Kişinin izin kartı kayıt olarak durur.",
+    link: { href: "/moduller/izin", label: "İzin & Müsaitlik modülü" },
+  },
+  {
     stat: { prefix: "%3–", to: 9, suffix: "" },
-    statLabel: "ortalama restoran net kâr marjı",
+    statLabel: "ABD restoran sektöründe ortalama net kâr marjı",
     title: "Kâr marjı dar — işgücü maliyeti sürprizi kaldırmaz",
-    body: "Sektör analizlerine göre restoran ve kafelerde ortalama net kâr marjı %3–9 bandındadır; gelirin yaklaşık üçte biri işgücüne gider. Bu kadar dar marjda planlanmamış fazla mesai, doğrudan kârdan yer.",
+    body: "Emek yoğun işlerde işgücü en büyük giderlerden biridir. Bir örnek: ABD restoran sektöründe ortalama net kâr marjı %3–9 bandındadır, gelirin yaklaşık üçte biri işgücüne gider. Bu kadar dar marjda planlanmamış fazla mesai, doğrudan kârdan yer.",
     source: { label: "ABD restoran sektörü kâr marjı analizi (2025, İngilizce)", url: "https://pos.toasttab.com/blog/on-the-line/average-restaurant-profit-margin" },
     solution: "Shiftle haftalık 45 saat aşıldığında uyarır ve mesaiyi İş Kanunu'na göre hesaplar — ay sonu bordro sürprizi yerine planlı işgücü maliyeti.",
     link: { href: "/moduller/vardiya", label: "Vardiya & Planlama modülü" },
   },
   {
     title: "Personel devri yüksek — her ayrılık yeniden eğitim demek",
-    body: "Türkiye'de perakende ve hizmet sektörleri, personel devir hızının en yüksek seyrettiği alanlar arasında gösterilir; kafe ve restoranlar bu grupta yer alır (organize perakende üzerine akademik çalışmalar bu ilişkiyi inceler). Sürekli yeni eleman, sürekli eğitim maliyeti ve operasyon bilgisinin kapıdan çıkması demektir.",
+    body: "Türkiye'de perakende ve hizmet sektörleri, personel devir hızının en yüksek seyrettiği alanlar arasında gösterilir (organize perakende üzerine akademik çalışmalar bu ilişkiyi inceler). Sürekli yeni eleman, sürekli eğitim maliyeti ve operasyon bilgisinin kapıdan çıkması demektir.",
     source: {
       label: "Ciro ve Personel Devir Hızı İlişkisi — akademik çalışma (organize perakende, Türkiye)",
       url: "https://www.researchgate.net/publication/264129664_Ciro_ve_Personel_Devir_Hizi_Iliskisi_-_Revenue_and_Turnover_Relation",
@@ -97,7 +106,7 @@ function MarginBar() {
   );
 }
 
-export default function CafeGuidePage() {
+export default function TeamGuidePage() {
   return (
     <main>
 <GuideOpening items={INSIGHTS.map((i) => i.title)} />
@@ -107,7 +116,7 @@ export default function CafeGuidePage() {
           <p className="text-base text-espresso">
             <strong className="font-semibold">Şeffaflık notu:</strong> Bu rehberdeki veriler resmi
             mevzuata ve üçüncü taraf araştırmalara dayanır; kendi anketimiz henüz yok. Pilot
-            kafelerimizden gerçek veri geldikçe bu sayfa kendi bulgularımızla güncellenecek.
+            işletmelerimizden gerçek veri geldikçe bu sayfa kendi bulgularımızla güncellenecek.
           </p>
         </div>
 

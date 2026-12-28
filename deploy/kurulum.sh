@@ -105,6 +105,9 @@ Push__Subject=mailto:merhaba@shiftle.com.tr
 Jwt__Key=$(secret)
 FileStorage__SigningSecret=$(secret)
 Bff__SharedSecret=$bff
+# Belge dosyalarının şifre anahtarı: DEĞİŞTİRME, sunucu dışında bir kopyasını sakla.
+Documents__BasePath=/var/lib/shiftle/belgeler
+Documents__Key=$(openssl rand -base64 32)
 EOF
   cat > /etc/shiftle/web.env <<EOF
 API_BASE_URL=http://127.0.0.1:5203

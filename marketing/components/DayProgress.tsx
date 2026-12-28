@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, type ReactNode } from "react";
 
-// "Bir kafe günü" bölümünün tek kaydırma anı (taste-skill moment, emil-design-eng):
+// "Bir iş günü" bölümünün tek kaydırma anı (taste-skill moment, emil-design-eng):
 // zaman çizgisi kaydırdıkça crema ile dolar, çizgi bir saate ulaştığında o saatin noktası
 // yanar. Yalnız bu bölümün içinde, yalnız transform/renk; pasif dinleyici + rAF.
 // JS yoksa ya da reduced-motion açıksa her şey bitmiş hâlinde (dolu çizgi) durur.

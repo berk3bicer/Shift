@@ -6,12 +6,12 @@ import { LOGIN_URL } from "@/lib/config";
 
 export const metadata: Metadata = { title: "Sayfa bulunamadı — Shiftle" };
 
-// Kafenin menü tahtası: aranan sayfa yok, olanlar tahtada.
+// İlan tahtası: aranan sayfa yok, olanlar tahtada.
 const MENU: [label: string, desc: string, href: string][] = [
   ["Modüller", "Panelde neler var", "/moduller"],
   ["Neden Shiftle", "Kâğıdın yerine", "/neden-shift"],
-  ["Fiyatlar", "Kişi sayına göre", "/fiyatlar"],
-  ["Kafe rehberi", "Ekip yönetimi üzerine", "/kaynaklar/kafe-rehberi"],
+  ["Fiyat iste", "Kişi sayına göre", "/fiyatlar"],
+  ["Ekip rehberi", "Ekip yönetimi üzerine", "/kaynaklar/ekip-rehberi"],
   ["Giriş yap", "Panelini aç", LOGIN_URL],
 ];
 
@@ -19,9 +19,9 @@ export default function NotFound() {
   return (
     <Container className="grid items-center gap-12 pb-20 pt-24 sm:pb-28 sm:pt-32 lg:grid-cols-[minmax(0,1fr)_minmax(0,30rem)] lg:gap-16">
       <div>
-        <h1 className="font-display text-display text-espresso">Bu sayfa menüde yok.</h1>
+        <h1 className="font-display text-display text-espresso">Bu sayfa çizelgede yok.</h1>
         <p className="mt-5 max-w-[44ch] text-lead text-muted">
-          Adres yanlış yazılmış ya da sayfa kaldırılmış olabilir. Aradığın belki tahtadadır.
+          Adres yanlış yazılmış ya da sayfa kaldırılmış olabilir. Aradığın belki yan listededir.
         </p>
         <ButtonLink href="/" size="lg" className="mt-8">
           Ana sayfaya dön
@@ -30,7 +30,7 @@ export default function NotFound() {
       </div>
 
       <nav aria-label="Sitedeki sayfalar" className="rounded-3xl bg-espresso px-6 pb-4 pt-7 text-milk sm:px-9 sm:pb-6 sm:pt-9">
-        <h2 className="font-display text-h2">Menüdekiler</h2>
+        <h2 className="font-display text-h2">Buradakiler</h2>
         <ul className="mt-4 divide-y divide-espresso-line">
           {MENU.map(([label, desc, href]) => (
             <li key={href} className="border-espresso-line">

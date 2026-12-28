@@ -39,7 +39,8 @@ public class MyTimeOffHandler
                 t.Status,
                 t.DecidedByUserId,
                 t.DecisionNote,
-                t.CreatedAt))
+                t.CreatedAt,
+                t.DeductedDays))
             .ToListAsync(ct);
 
         return items;

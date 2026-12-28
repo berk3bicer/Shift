@@ -44,6 +44,7 @@ public class GetOvertimeSettingsHandler
             settings.RequireOvertimeApproval,
             settings.PremiumOnlyAffectedHours,
             settings.RequireLateLeaveApproval,
-            settings.LateLeaveGraceMinutes);
+            settings.LateLeaveGraceMinutes,
+            settings.TrackBreaks);
     }
 }

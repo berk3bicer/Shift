@@ -20,7 +20,7 @@ export default function Footer() {
                 <Wordmark className="text-xl text-milk" />
               </Link>
               <p className="mt-3 text-[0.9375rem] leading-relaxed text-foam-ink">
-                Kafe ve restoran ekibin için vardiya, görev ve mesai tek yerde.
+                Vardiyayla çalışan ekibin için plan, görev ve mesai tek yerde.
               </p>
             </div>
             <nav aria-label="Alt menü" className="grid grid-cols-2 gap-x-5 gap-y-8 sm:grid-cols-4 sm:gap-8 [&>:first-child]:row-span-2 sm:[&>:first-child]:col-span-2 sm:[&>:first-child]:row-span-1">
@@ -30,8 +30,8 @@ export default function Footer() {
                 links={[
                   ["Tüm modüller", "/moduller"],
                   ["Neden Shiftle", "/neden-shift"],
-                  ["Fiyatlar", "/fiyatlar"],
-                  ["Kafe rehberi", "/kaynaklar/kafe-rehberi"],
+                  ["Fiyat iste", "/fiyatlar"],
+                  ["Ekip rehberi", "/kaynaklar/ekip-rehberi"],
                 ]}
               />
               <Col

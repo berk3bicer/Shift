@@ -1,9 +1,14 @@
 import { ChevronDown, ChevronLeft, ChevronRight, Hourglass } from "lucide-react";
-import { getMyHours, getMyTimeClocks } from "@/lib/api-server";
+import { getMyHours, getMyPayItems, getMyTimeClocks } from "@/lib/api-server";
 import { lateLeaveText } from "@/lib/clock-source";
 import { addDaysIso, formatDayRange, formatDayShort, formatMonthYear, formatTime, formatWeekdayShort, todayIso } from "@/lib/date";
-import { formatDuration, formatMoney } from "@/lib/format";
-import { payLines, pickMonth, shiftMonth, weeksWithDays } from "@/lib/hours";
+import { formatDuration } from "@/lib/format";
+import { pickMonth, shiftMonth, weeksWithDays } from "@/lib/hours";
+import { slipLines } from "@/lib/pay";
+import { TimesheetState } from "@/lib/types";
+import PaySlip from "@/components/pay/PaySlip";
+import TimesheetConfirm from "@/components/staff/TimesheetConfirm";
+import AdvanceRequest from "@/components/staff/AdvanceRequest";
 import { Alert, Badge, ButtonLink, Card, CardHeader, EmptyState, PageHeader } from "@/components/ui";
 
 export const metadata = { title: "Saatlerim | Shiftle" };
@@ -17,17 +22,41 @@ export default async function StaffHoursPage({ searchParams }: { searchParams: P
   const thisMonth = today.slice(0, 7);
   const month = pickMonth((await searchParams).month, today);
   const lastDay = addDaysIso(`${shiftMonth(month, 1)}-01`, -1);
-  const [hours, records] = await Promise.all([getMyHours(month), getMyTimeClocks(`${month}-01`, lastDay)]);
+  // Onaya gönderilen ay çoğu zaman biten aydır: içinde bulunulan aya bakarken de sorulur.
+  const previous = shiftMonth(thisMonth, -1);
+  const [hours, records, money, lastHours] = await Promise.all([
+    getMyHours(month),
+    getMyTimeClocks(`${month}-01`, lastDay),
+    getMyPayItems().catch(() => null),
+    month === previous ? null : getMyHours(previous).catch(() => null),
+  ]);
+  const asked = [
+    { month, data: hours },
+    ...(lastHours ? [{ month: previous, data: lastHours }] : []),
+  ].filter((a) => a.data.approval.state === TimesheetState.Waiting && a.data.approval.id);
 
   const weeks = weeksWithDays(hours.weeks, records);
   const isOpen = records.some((r) => !r.checkOutTime);
   const { pay } = hours;
+  const slip = slipLines(
+    {
+      normalHours: hours.normalHours,
+      overtimeHours: hours.overtimeHours,
+      rate: pay?.hourlyRate ?? null,
+      multiplier: pay?.overtimeMultiplier ?? null,
+    },
+    pay,
+  );
 
   return (
     <div className="space-y-5">
       <PageHeader keepDescription title="Saatlerim" description="Çalıştığın saatler giriş ve çıkışlarından hesaplanır." />
 
-      <nav aria-label="Ay seç" className="flex items-center justify-between">
+      {asked.map((a) => (
+        <TimesheetConfirm key={a.data.approval.id} approvalId={a.data.approval.id!} month={a.month} totalHours={a.data.totalHours} days={a.data.days} shownBelow={a.month === month} />
+      ))}
+
+      <nav aria-label="Ay seç" className="flex items-center justify-between panel:justify-start panel:gap-3">
         {hours.hasEarlier ? (
           <ButtonLink href={`/today/hours?month=${shiftMonth(month, -1)}`} variant="secondary" size="lg" iconOnly aria-label="Önceki ay">
             <ChevronLeft />
@@ -46,52 +75,45 @@ export default async function StaffHoursPage({ searchParams }: { searchParams: P
       </nav>
 
       {isOpen && <Alert tone="info">Süren vardiyan, çıkış yaptığında buraya eklenir.</Alert>}
+      {!money && <Alert tone="danger">Avans bilgisi alınamadı. Sayfayı yenile.</Alert>}
+      {money && <AdvanceRequest allowed={money.allowRequests} pending={money.pending} />}
 
-      {weeks.length === 0 ? (
+      {weeks.length === 0 && hours.items.length === 0 && hours.paidLeaveDays === 0 ? (
         <EmptyState bordered icon={<Hourglass />} title="Bu ay kaydın yok" description="Giriş ve çıkış yaptıkça saatlerin burada toplanır." />
       ) : (
-        <>
+        <div className="space-y-5 panel:lg:grid panel:lg:grid-cols-[minmax(0,26rem)_minmax(0,1fr)] panel:lg:items-start panel:lg:gap-6 panel:lg:space-y-0">
           <Card>
-            <dl className={pay ? "grid grid-cols-2 divide-x divide-line" : ""}>
-              <div className="px-4 py-4">
-                <dt className="text-[13px] text-muted">Toplam saat</dt>
-                <dd className="mt-1 whitespace-nowrap text-xl font-semibold tabular-nums text-ink">{asTime(hours.totalHours)}</dd>
-                {hours.overtimeHours > 0 && (
-                  <dd className="mt-1 text-[13px] text-muted">{asTime(hours.overtimeHours)} fazla mesai</dd>
-                )}
-              </div>
-              {pay && (
-                <div className="px-4 py-4">
-                  <dt className="text-[13px] text-muted">{hours.isClosed ? "Kazancın" : "Tahmini kazancın"}</dt>
-                  <dd className="mt-1 whitespace-nowrap text-xl font-semibold tabular-nums text-ink">{formatMoney(pay.total)}</dd>
-                  <dd className="mt-1 text-[13px] text-muted">Saat ücretin {formatMoney(pay.hourlyRate)}</dd>
-                </div>
-              )}
-            </dl>
-            {pay && payLines(pay).length > 1 && (
-              <dl className="space-y-2 border-t border-line px-4 py-3.5 text-sm">
-                {payLines(pay).map((l) => (
-                  <div key={l.label} className="flex justify-between gap-3">
-                    <dt className="text-muted">{l.label}</dt>
-                    <dd className="font-medium tabular-nums text-ink">{formatMoney(l.amount)}</dd>
-                  </div>
-                ))}
-              </dl>
-            )}
-            {hours.payVisible && (
-              <p className="border-t border-line px-4 py-3 text-[13px] text-muted">
-                {!pay
-                  ? "Saat ücretin girilmediği için kazancın hesaplanamadı. İşletme sahibine sorabilirsin."
-                  : hours.isClosed
-                    ? "Bu ay kapandı, bordroya bu tutar yazıldı. Vergi, kesinti, avans ve bahşiş hesaba katılmadı."
-                    : "Ay kapanana kadar değişebilir. Vergi, kesinti, avans ve bahşiş hesaba katılmadı."}
-              </p>
-            )}
+            <div className="border-b border-line px-4 py-4">
+              <p className="text-[13px] text-muted">Toplam saat</p>
+              <p className="mt-1 text-xl font-semibold tabular-nums text-ink">{asTime(hours.totalHours)}</p>
+              {hours.overtimeHours > 0 && <p className="mt-1 text-[13px] text-muted">{asTime(hours.overtimeHours)} fazla mesai</p>}
+            </div>
+            <div className="px-4 py-3.5">
+              <PaySlip
+                viewer="staff"
+                money={pay !== null}
+                lines={slip}
+                gross={pay?.total ?? null}
+                items={hours.items}
+                payable={hours.payable}
+                paidLeaveDays={hours.paidLeaveDays}
+                note={
+                  !hours.payVisible
+                    ? undefined
+                    : !pay
+                      ? "Saat ücretin girilmediği için kazancın hesaplanamadı. İşletme sahibine sorabilirsin."
+                      : hours.isClosed
+                        ? "Bu ay kapandı. Vergi ve SGK hesaba katılmadı."
+                        : "Ay kapanana kadar değişebilir. Vergi ve SGK hesaba katılmadı."
+                }
+              />
+            </div>
           </Card>
 
           <Card>
             <CardHeader divider title="Hafta hafta" />
             <div className="divide-y divide-line">
+              {weeks.length === 0 && <p className="px-5 py-4 text-sm text-muted">Bu ay giriş çıkış kaydın yok.</p>}
               {weeks.map((w, i) => (
                 <details key={w.weekStart} open={i === 0} className="group">
                   <summary className="flex min-h-14 cursor-pointer list-none items-center gap-3 px-5 py-3 transition-colors hover:bg-subtle [&::-webkit-details-marker]:hidden">
@@ -136,8 +158,8 @@ export default async function StaffHoursPage({ searchParams }: { searchParams: P
             </div>
           </Card>
 
-          <p className="text-[13px] text-muted">Bir gün eksik ya da yanlışsa yöneticine söyle, kaydı o düzeltir.</p>
-        </>
+          <p className="text-[13px] text-muted panel:lg:col-span-full">Bir gün eksik ya da yanlışsa yöneticine söyle, kaydı o düzeltir.</p>
+        </div>
       )}
     </div>
   );

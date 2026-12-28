@@ -60,13 +60,13 @@ const SECTIONS: LegalSection[] = [
         <ul>
           <li>Verileri yalnız hizmeti sunmak için ve işletmenin talimatıyla işleriz. Paneli kullanman ve ayarların bu talimattır.</li>
           <li>
-            İşlenen veriler: ekibin kimlik ve iletişim bilgileri, vardiya, giriş çıkış, ücret, mesai, izin, müsaitlik,
-            görev, not, fotoğraf, eğitim, belge takibi ve bahşiş kayıtları.
+            İşlenen veriler: ekibin kimlik ve iletişim bilgileri, vardiya, giriş çıkış, ücret, avans, kesinti, mesai, izin, müsaitlik,
+            görev, not, fotoğraf, eğitim, belge takibi, yüklenen belge dosyaları, işe giriş ve çıkış listesi ve bahşiş kayıtları.
           </li>
           <li>Verileri gizli tutarız; bu yükümlülük sözleşme bittikten sonra da sürer.</li>
           <li>
             Şifreli bağlantı, şifrelerin özetlenerek saklanması, rol bazlı yetki ve her işletmenin yalnız kendi verisini
-            görmesi gibi güvenlik önlemlerini uygularız.
+            görmesi ve belge dosyalarının şifreli saklanması gibi güvenlik önlemlerini uygularız.
           </li>
           <li>Verileri Türkiye&rsquo;de tutan bir sunucu firması ve bir e-posta gönderim firmasıyla çalışırız.</li>
           <li>Bir veri ihlali öğrenirsek işletmene gecikmeden haber veririz.</li>
@@ -76,7 +76,7 @@ const SECTIONS: LegalSection[] = [
         <h3>İşletme</h3>
         <ul>
           <li>Çalışanlarını, verilerinin neden tutulduğu konusunda kendisi bilgilendirir.</li>
-          <li>Yalnız işin gerektirdiği veriyi girer. Not, açıklama ve fotoğraflara hastalık ayrıntısı, kimlik kartı veya sağlık raporu koymaz.</li>
+          <li>Yalnız işin gerektirdiği veriyi girer. Not, açıklama, fotoğraf ve belge dosyalarına hastalık ayrıntısı, sağlık raporu, sabıka kaydı veya kimlik kartı kopyası koymaz.</li>
         </ul>
       </>
     ),

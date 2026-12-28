@@ -2,7 +2,7 @@ import { Check, Clock, X } from "lucide-react";
 import clsx from "clsx";
 import { Avatar, Card, PageHead, PrimaryBtn, at } from "./parts";
 
-// web/components/documents/DocumentsBoard minyatürü. Dosya yüklenmez, yalnız var mı yok mu işaretlenir. Örnek veri.
+// web/components/documents/DocumentsBoard minyatürü (dosyalar kutuya dokununca açılır). Örnek veri.
 export const DOCS = ["İş sözleşmesi", "SGK işe giriş", "Hijyen eğitimi", "İSG eğitimi"];
 type State = "ok" | "soon" | "missing";
 export const DOC_ROWS: [string, State[]][] = [
@@ -29,7 +29,7 @@ export function StateBox({ state, delay = 0, className }: { state: State; delay?
 export default function DocumentsScreen() {
   return (
     <div>
-      <PageHead title="Belgeler" sub="Kimin hangi belgesi eksik. Bu sayfayı yalnız sen görürsün.">
+      <PageHead title="Belgeler" sub="Kimin hangi belgesi eksik.">
         <PrimaryBtn>Belge ekle</PrimaryBtn>
       </PageHead>
       <Card className="overflow-hidden">

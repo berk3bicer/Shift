@@ -7,7 +7,7 @@ export default function manifest(): MetadataRoute.Manifest {
   return {
     name: "Shiftle",
     short_name: "Shiftle",
-    description: "Kafe & restoran operasyonunu dijitalleştir.",
+    description: "Vardiyalı ekipler için personel ve operasyon yönetimi.",
     start_url: "/",
     display: "standalone",
     background_color: "#faf7f2",

@@ -10,7 +10,8 @@ import Scene from "@/components/openings/Scene";
 import NextUp from "@/components/openings/NextUp";
 import CtaBand from "@/components/CtaBand";
 import {
-  DocumentsScreen, HygieneScreen, PanelFrame, PayrollScreen, PoolScreen, PulseScreen, ReportsScreen, ScheduleScreen, TimeclockScreen, TrainingScreen,
+  DocumentsScreen, HygieneScreen, LeaveScreen, PanelFrame, PayrollScreen, PoolScreen, PulseScreen, ReportsScreen, ScheduleScreen, TimeclockScreen,
+  TimesheetScreen, TrainingScreen,
   type NavLabel,
 } from "@/components/product";
 import ModuleIcon from "@/components/ModuleIcon";
@@ -65,9 +66,17 @@ function Visual({ visual }: { visual: ModulePage["visual"] }) {
         <div className="space-y-4">
           <ClockFlow />
           <Desk active="Puantaj"><TimeclockScreen requests /></Desk>
-          <Desk active="Bordro"><PayrollScreen /></Desk>
         </div>
       );
+    case "monthend":
+      return (
+        <div className="space-y-4">
+          <Desk active="Bordro"><PayrollScreen /></Desk>
+          <Desk active="Puantaj Cetveli"><TimesheetScreen /></Desk>
+        </div>
+      );
+    case "leave":
+      return <Desk active="İzinler"><LeaveScreen /></Desk>;
     case "pool":
       return (
         <div className="space-y-4">
@@ -98,6 +107,8 @@ const CLOSING: Record<string, string> = {
   vardiya: "Gelecek haftayı şimdi kur.",
   gorev: "Yarının açılış listesini bugün yaz.",
   "giris-cikis": "Bu ayın mesaisini elle sayma.",
+  "ay-sonu": "Bu ayı dört adımda kapat.",
+  izin: "Kalan izinleri bir kez yaz, bir daha sayma.",
   "vardiya-havuzu": "Bir sonraki “gelemiyorum”a hazır ol.",
   "stok-tedarik": "Stok gelene kadar ekibini düzene koy.",
   hijyen: "Yarın sabahın ölçümünü telefondan yazdır.",
@@ -147,7 +158,7 @@ export default async function ModuleDetailPage({ params }: { params: Promise<{ s
       </Section>
 
       <Section className="pt-0 sm:pt-0">
-        <SectionHeading title="Üç adımda" />
+        <SectionHeading title={mod.how.length === 4 ? "Dört adımda" : "Üç adımda"} />
         <ol className="mt-8 sm:mt-10">
           {mod.how.map((s, i) => (
             <li

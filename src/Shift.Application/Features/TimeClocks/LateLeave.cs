@@ -54,12 +54,12 @@ public static class LateLeave
         return end;
     }
 
-    // Karar verebilecek kişilere: yöneticinin geç çıkışı sahibe gider.
-    public static async Task NotifyAsync(IShiftDbContext db, TimeClock record, CancellationToken ct)
+    // Karar verebilecek kişilere (Notifier'daki alıcı kuralı).
+    public static async Task NotifyAsync(IShiftDbContext db, TimeClock record, CancellationToken ct, string extra = "")
     {
         var name = await db.Users.Where(u => u.Id == record.UserId).Select(u => u.FullName).FirstOrDefaultAsync(ct);
         await Notifier.AddToApproversAsync(db, record.BranchId, [record.UserId], Permission.ClockFix, NotificationType.LateLeft,
             $"{name} {record.LateLeaveFrom:HH:mm} biten vardiyasından {Duration(Minutes(record.LateLeaveFrom!.Value, record.CheckOutTime!.Value))} geç çıktı. "
-            + "Onaylarsan bu süre ücrete girer.", record.Id, ct);
+            + "Onaylarsan bu süre ücrete girer." + extra, record.Id, ct);
     }
 }

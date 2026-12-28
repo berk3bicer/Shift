@@ -11,11 +11,13 @@ import {
   HeartHandshake,
   LayoutDashboard,
   ListTodo,
+  Banknote,
   Megaphone,
   MonitorSmartphone,
   NotebookPen,
   Palmtree,
   Settings,
+  Sheet,
   Thermometer,
   Users,
   Wallet,
@@ -43,6 +45,8 @@ export type NavLabel =
   | "Vardiya Defteri"
   | "Duyurular"
   | "Bordro"
+  | "Avans ve Ek Ödeme"
+  | "Puantaj Cetveli"
   | "Raporlar"
   | "Ayarlar";
 
@@ -75,6 +79,8 @@ const NAV: { label?: string; items: { label: NavLabel; icon: LucideIcon }[] }[] 
     label: "Finans",
     items: [
       { label: "Bordro", icon: Wallet },
+      { label: "Avans ve Ek Ödeme", icon: Banknote },
+      { label: "Puantaj Cetveli", icon: Sheet },
       { label: "Raporlar", icon: ChartColumn },
     ],
   },
@@ -84,12 +90,12 @@ function Item({ label, icon: Icon, active }: { label: NavLabel; icon: LucideIcon
   return (
     <div
       className={clsx(
-        "flex h-7 items-center gap-2 rounded-md px-2 text-[11px] font-medium",
+        "flex min-h-7 items-center gap-2 rounded-md px-2 py-0.5 text-[11px] font-medium leading-[13px]",
         active ? "bg-white text-[#1c1713] shadow-[var(--shadow-chip)] ring-1 ring-[#1c1713]/[0.07]" : "text-[#3a322b]",
       )}
     >
       <Icon aria-hidden="true" strokeWidth={1.85} className={clsx("size-[14px] shrink-0", active ? "text-[#1c1713]" : "text-muted")} />
-      <span className="truncate">{label}</span>
+      <span className="min-w-0">{label}</span>
     </div>
   );
 }

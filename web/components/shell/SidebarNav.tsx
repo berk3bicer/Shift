@@ -6,7 +6,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { cn } from "@/lib/cn";
 import type { Access } from "@/lib/roles";
-import { footerNavFor, isActivePath, navFor, type NavItem } from "./nav";
+import { footerNavFor, isActivePath, navFor, type NavItem, type StaffExtras } from "./nav";
 import { useMenuOpen } from "./Shell";
 
 type Tip = { label: string; left: number; top: number };
@@ -49,13 +49,13 @@ function NavLink({ item, active, onTip }: { item: NavItem; active: boolean; onTi
   );
 }
 
-export function SidebarNav({ me }: { me: Access }) {
+export function SidebarNav({ me, staff }: { me: Access; staff?: StaffExtras }) {
   const pathname = usePathname();
   const [tip, setTip] = useState<Tip | null>(null);
   return (
     <div className="flex min-h-full flex-col">
       <nav aria-label="Ana menü" className="space-y-5 [@media(max-height:1010px)]:space-y-3 rail:space-y-2!">
-        {navFor(me).map((group, i) => (
+        {navFor(me, staff).map((group, i) => (
           <div key={group.label ?? i} className={cn(i > 0 && "rail:border-t rail:border-line rail:pt-2")}>
             {group.label && (
               <p className="mb-1 px-2.5 text-xs text-muted rail:hidden">{group.label}</p>
@@ -63,7 +63,7 @@ export function SidebarNav({ me }: { me: Access }) {
             <ul className="space-y-0.5">
               {group.items.map((item) => (
                 <li key={item.href}>
-                  <NavLink item={item} active={isActivePath(pathname, item.href)} onTip={setTip} />
+                  <NavLink item={item} active={isActivePath(pathname, item.href, item.exact)} onTip={setTip} />
                 </li>
               ))}
             </ul>
@@ -71,8 +71,8 @@ export function SidebarNav({ me }: { me: Access }) {
         ))}
       </nav>
       <div className="mt-auto space-y-0.5 pt-6 [@media(max-height:1010px)]:pt-3">
-        {footerNavFor(me).map((item) => (
-          <NavLink key={item.href} item={item} active={isActivePath(pathname, item.href)} onTip={setTip} />
+        {footerNavFor(me, staff).map((item) => (
+          <NavLink key={item.href} item={item} active={isActivePath(pathname, item.href, item.exact)} onTip={setTip} />
         ))}
       </div>
       {/* Liste kaydığı için ipucu listenin içinde kesilirdi, sayfanın köküne çizilir. */}

@@ -218,11 +218,11 @@ public class FlexibilityRulesTests
     {
         var u = Guid.NewGuid();
         var rules = new ClockPayRules(0, 0, 0, 6m, 30);
-        var items = new List<(Guid, DateTime, DateTime)>
+        var items = new List<(Guid, DateTime, DateTime, int?)>
         {
-            (u, Mon, Mon.AddHours(4)),                       // 4 sa
-            (u, Mon.AddHours(5), Mon.AddHours(9)),           // 4 sa → toplam 8 > 6
-            (u, Mon.AddDays(1), Mon.AddDays(1).AddHours(5)), // ertesi gün 5 sa: eşik altı
+            (u, Mon, Mon.AddHours(4), null),                       // 4 sa
+            (u, Mon.AddHours(5), Mon.AddHours(9), null),           // 4 sa → toplam 8 > 6
+            (u, Mon.AddDays(1), Mon.AddDays(1).AddHours(5), null), // ertesi gün 5 sa: eşik altı
         };
         var b = PaidTime.DailyBreaks(items, rules);
         Assert.Equal(30, b[0] + b[1]);

@@ -10,11 +10,11 @@ import { Check, ChevronLeft, Plus } from "lucide-react";
 import { positionTone } from "@/lib/position-color";
 import type { BranchDto, PositionDto } from "@/lib/types";
 
-// Kafe için hazır pozisyon önerileri (tek tıkla ekle). Renkler backend #RRGGBB kuralına uyar.
+// Hazır pozisyon önerileri (tek tıkla ekle). Renkler backend #RRGGBB kuralına uyar.
 const SUGGESTED = [
-  { name: "Barista", colorCode: "#22C55E" },
+  { name: "Satış", colorCode: "#22C55E" },
   { name: "Kasiyer", colorCode: "#3B82F6" },
-  { name: "Komi", colorCode: "#F59E0B" },
+  { name: "Depo", colorCode: "#F59E0B" },
 ];
 
 // Manuel eklenen pozisyonlara döngüsel varsayılan renk ata (kullanıcı sonra değiştirebilir).

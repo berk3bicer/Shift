@@ -1,7 +1,7 @@
 // Durum/tür → Türkçe etiket + rozet tonu. Tek kaynak: ekranlar renk/etiketi burada
 // bulur, inline eşleme yazmaz (eskiden izin durumu 3 ayrı yerde farklı renkteydi).
 import type { BadgeTone } from "@/components/ui/Badge";
-import { AvailabilityStatus, TimeOffStatus, TimeOffType } from "@/lib/types";
+import { AvailabilityStatus, PayKind, TimeOffStatus, TimeOffType, TimesheetState } from "@/lib/types";
 
 type StatusMeta = { label: string; tone: BadgeTone };
 
@@ -24,6 +24,29 @@ export const TIME_OFF_TYPE: Record<number, string> = {
   [TimeOffType.Unpaid]: "Ücretsiz izin",
   [TimeOffType.Sick]: "Hastalık izni",
   [TimeOffType.Excuse]: "Mazeret izni",
+};
+
+// Cetvelde ve ay sonu pusulasında izin harfleri; açıklaması ekranda ve kâğıtta yazar.
+export const LEAVE_LETTER: Record<number, string> = {
+  [TimeOffType.Annual]: "Yİ",
+  [TimeOffType.Unpaid]: "Üİ",
+  [TimeOffType.Sick]: "R",
+  [TimeOffType.Excuse]: "M",
+};
+
+export const PAY_KIND: Record<number, string> = {
+  [PayKind.Advance]: "Avans",
+  [PayKind.Deduction]: "Kesinti",
+  [PayKind.Bonus]: "Ek ödeme",
+};
+
+// Personelin aylık saat onayı. Beklenen durumlar sakin (quiet) yazılır.
+export const TIMESHEET_STATE: Record<number, StatusMeta> = {
+  [TimesheetState.NotSent]: { label: "Gönderilmedi", tone: "neutral" },
+  [TimesheetState.Waiting]: { label: "Onayı bekleniyor", tone: "neutral" },
+  [TimesheetState.Approved]: { label: "Onayladı", tone: "success" },
+  [TimesheetState.Disputed]: { label: "İtiraz etti", tone: "warning" },
+  [TimesheetState.Outdated]: { label: "Saatler değişti", tone: "warning" },
 };
 
 // Görev durumu (0=ToDo, 1=InProgress, 2=Done)

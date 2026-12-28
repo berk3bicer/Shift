@@ -1,11 +1,13 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import type { OvertimeRecordDto, OvertimeSummaryDto, StaffDto } from "@/lib/types";
+import type { MonthReadinessDto, OvertimeRecordDto, OvertimeSummaryDto, PayItemsDto, StaffDto } from "@/lib/types";
+import { PayStatus } from "@/lib/types";
 import { closePeriod, setOvertimeApproval, unlockRecord, exportOvertimeCsv, ApiClientError } from "@/lib/api-client";
-import { Check, Download, LockOpen, Wallet } from "lucide-react";
-import { formatDayShort, formatMonthYear, todayIso } from "@/lib/date";
-import { formatHours, formatMoney } from "@/lib/format";
+import { Download, Wallet } from "lucide-react";
+import { addDaysIso, formatDayShort, formatMonthYear, todayIso } from "@/lib/date";
+import { formatHours, formatMoney, formatNumber } from "@/lib/format";
+import { grossParts, itemsNet, payable, slipLines } from "@/lib/pay";
 import { useReveal } from "@/lib/use-reveal";
 import {
   Alert,
@@ -27,30 +29,15 @@ import {
   useConfirm,
 } from "@/components/ui";
 import { useRouter } from "next/navigation";
+import CloseSteps from "./CloseSteps";
+import PaySlipModal, { type Slip } from "./PaySlipModal";
 
-// Brüt tutarın içindeki primler (gece, hafta sonu, resmi tatil); hiç yoksa satır çıkmaz.
+// Pusulaya yazılan rakamlar: kapanan ayda donmuş kayıt, açık ayda canlı özet.
 type Figures = Pick<
   OvertimeSummaryDto,
-  "totalHours" | "normalHours" | "overtimeHours" | "nightPremium" | "weekendPremium" | "holidayPremium" | "grossAmount"
+  | "totalHours" | "normalHours" | "overtimeHours" | "appliedHourlyRate" | "overtimeMultiplier"
+  | "nightPremium" | "weekendPremium" | "holidayPremium" | "grossAmount"
 >;
-
-function PremiumNote({ record }: { record: Figures }) {
-  const parts = [
-    ["Gece", record.nightPremium],
-    ["Hafta sonu", record.weekendPremium],
-    ["Resmi tatil", record.holidayPremium],
-  ].filter((p): p is [string, number] => typeof p[1] === "number" && p[1] > 0);
-  if (parts.length === 0) return null;
-  return (
-    <span className="mt-0.5 block text-xs text-muted">
-      {parts.map(([label, amount]) => (
-        <span key={label} className="block">
-          {label} {formatMoney(amount)}
-        </span>
-      ))}
-    </span>
-  );
-}
 
 export default function PayrollBoard({
   initialRecords,
@@ -60,6 +47,9 @@ export default function PayrollBoard({
   requireOvertimeApproval = false,
   summaries = [],
   summaryMonth = "",
+  payData = null,
+  readiness = null,
+  canFixHours = false,
 }: {
   initialRecords: OvertimeRecordDto[];
   staff: StaffDto[];
@@ -68,6 +58,9 @@ export default function PayrollBoard({
   requireOvertimeApproval?: boolean;
   summaries?: OvertimeSummaryDto[];
   summaryMonth?: string;
+  payData?: PayItemsDto | null; // seçili ayın kalemleri; alınamadıysa null: ödenecek yazılmaz
+  readiness?: MonthReadinessDto | null;
+  canFixHours?: boolean;
 }) {
   const router = useRouter();
   const { confirm, confirmDialog } = useConfirm();
@@ -84,6 +77,7 @@ export default function PayrollBoard({
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
   const errorRef = useReveal(error);
+  const [openUser, setOpenUser] = useState<string | null>(null);
 
   // Dönem sınırları DATE-ONLY "yyyy-MM-dd" (backend DateOnly bekler — ISO datetime
   // bind OLMAZ). from = ayın 1'i, to = ayın son günü.
@@ -101,16 +95,28 @@ export default function PayrollBoard({
     // (kilidi açılmış kayıttaki eski rakam değil: onaylanınca zaten yeniden hesaplanır).
     const live = selectedMonth === summaryMonth ? summaries.find((x) => x.userId === s.id) : undefined;
     const figures: Figures | null = record?.isLocked ? record : (live ?? record ?? null);
-    return { staff: s, record: record || null, figures };
+    const locked = !!record?.isLocked;
+    const pay = selectedMonth === summaryMonth ? payData : null;
+    const items = pay?.items.filter((i) => i.userId === s.id && i.status === PayStatus.Active && i.month === periodStart) ?? [];
+    const gross = figures?.grossAmount ?? null;
+    // Kapanan ayın rakamı sunucudan; açık ayda brüt + geçerli kalemler.
+    const due = locked ? (record.payable ?? null) : pay ? payable(gross, items) : null;
+    const net = locked ? { plus: record.bonus ?? 0, minus: (record.advance ?? 0) + (record.deduction ?? 0) } : itemsNet(items);
+    const paidLeaveDays = pay?.paidLeaves.find((l) => l.userId === s.id)?.days ?? 0;
+    return { staff: s, record: record || null, figures, items, due, net, paidLeaveDays };
   // Bilgileri silinen kişi yalnız kaydı olan ya da silindiği dönemden önceki aylarda görünür.
   }).filter(({ staff: s, record }) => record || !s.erasedAt || s.erasedAt.slice(0, 10) >= periodStart);
 
-  const totalNormal = gridData.reduce((acc, row) => acc + (row.figures?.normalHours || 0), 0);
   const totalOvertime = gridData.reduce((acc, row) => acc + (row.figures?.overtimeHours || 0), 0);
   const totalGrand = gridData.reduce((acc, row) => acc + (row.figures?.totalHours || 0), 0);
 
   const lockedCount = gridData.filter(row => row.record?.isLocked).length;
   const totalGross = gridData.reduce((acc, row) => acc + (row.figures?.grossAmount || 0), 0);
+  const totalDue = gridData.reduce((acc, row) => acc + Math.round((row.due ?? 0) * 100), 0) / 100;
+  const totalNet = {
+    plus: gridData.reduce((acc, row) => acc + Math.round(row.net.plus * 100), 0) / 100,
+    minus: gridData.reduce((acc, row) => acc + Math.round(row.net.minus * 100), 0) / 100,
+  };
 
   // Fazla mesai onayı: canlı özet yalnız içinde bulunulan ay için gelir. Fazla mesaisi olan
   // haftalar kişi bazında listelenir; onaysız hafta varsa o kişinin dönemi kapatılamaz.
@@ -144,7 +150,7 @@ export default function PayrollBoard({
       }
 
       if (toClose.length === 0) {
-        setSuccess("Bu dönemde kapatılacak kayıt yok (tümü kilitli).");
+        setSuccess("Bu dönemde kapatılacak kayıt yok, hepsi kapalı.");
         setTimeout(() => setSuccess(null), 3000);
         return;
       }
@@ -162,9 +168,9 @@ export default function PayrollBoard({
         }
       }
 
-      if (failures.length > 0) setError(failures.join(" "));
+      if (failures.length > 0) setError(failures.join("\n"));
       if (closed > 0) setSuccess(
-        `${closed} personelin dönemi gerçek puantajdan hesaplandı ve kilitlendi.` +
+        `${closed} personelin ayı kapandı.` +
           (skipped > 0 ? ` ${skipped} personel fazla mesai onayı bekliyor, atlandı.` : ""),
       );
       router.refresh();
@@ -192,9 +198,9 @@ export default function PayrollBoard({
 
   async function handleUnlock(id: string) {
     const ok = await confirm({
-      title: "Kilit açılsın mı?",
-      description: "Kayıt yeniden düzenlenebilir olur. İşlem denetim izine yazılır.",
-      confirmLabel: "Kilidi aç",
+      title: "Bu kişinin ayı yeniden açılsın mı?",
+      description: "Kalemleri ve saatleri yeniden değişebilir. Kimin açtığı kayda geçer.",
+      confirmLabel: "Ayı aç",
       tone: "danger",
     });
     if (!ok) return;
@@ -208,7 +214,7 @@ export default function PayrollBoard({
       // Optimistic illüzyon yok: kilidi gerçekten açtıktan sonra DB'den tazele.
       router.refresh();
     } catch (err) {
-      setError(err instanceof ApiClientError ? err.message : "Kilit açılamadı.");
+      setError(err instanceof ApiClientError ? err.message : "Ay açılamadı.");
     } finally {
       setLoading(null);
     }
@@ -220,13 +226,13 @@ export default function PayrollBoard({
   async function handleExportCsv() {
     setError(null);
     if (!gridData.some(row => row.record?.isLocked)) {
-      setError("Dışa aktarılacak kilitli bordro kaydı bulunmuyor.");
+      setError("Dışa aktarılacak kayıt yok. Önce ayı kapat.");
       return;
     }
     setLoading("export");
     try {
       await exportOvertimeCsv(periodStart, periodEnd);
-      setSuccess("Bordro CSV indirildi (kilitli kayıtlar).");
+      setSuccess("Bordro CSV indirildi. Yalnız ayı kapanan personel var.");
       setTimeout(() => setSuccess(null), 3000);
     } catch (err) {
       setError(err instanceof ApiClientError ? err.message : "CSV dışa aktarılamadı.");
@@ -235,16 +241,50 @@ export default function PayrollBoard({
     }
   }
 
-  // Eylem sütunu boşsa hiç çizilmez, rakamlar kartın sağ kenarında biter.
-  const hasActions = gridData.some(
-    (r) => (canClose && r.record?.isLocked) || (!r.record?.isLocked && overtimeWeeksOf(r.staff.id).some((w) => w.approved === false)),
-  );
+  const statusOf = (row: (typeof gridData)[number]) =>
+    row.record?.isLocked ? <Badge tone="success" quiet>Kapandı</Badge> : row.figures ? <Badge quiet>Taslak</Badge> : <Badge quiet>Hesaplanmadı</Badge>;
+
+  const opened = gridData.find((row) => row.staff.id === openUser) ?? null;
+  const slipOf = (row: (typeof gridData)[number]): Slip => {
+    const f = row.figures;
+    const hours = {
+      normalHours: f?.normalHours ?? 0,
+      overtimeHours: f?.overtimeHours ?? 0,
+      rate: f?.appliedHourlyRate ?? null,
+      multiplier: f?.overtimeMultiplier ?? null,
+    };
+    const gross = f?.grossAmount ?? null;
+    const parts = f && gross !== null ? grossParts(hours, { night: f.nightPremium, weekend: f.weekendPremium, holiday: f.holidayPremium }, gross) : null;
+    return {
+      userId: row.staff.id,
+      name: row.staff.fullName,
+      lines: f ? slipLines(hours, parts) : [],
+      gross,
+      payable: row.due,
+      items: row.items,
+      paidLeaveDays: row.paidLeaveDays,
+      locked: !!row.record?.isLocked,
+    };
+  };
+
+  const netText = (net: { plus: number; minus: number }) =>
+    net.plus || net.minus ? (
+      [net.plus ? `+${formatNumber(net.plus)}` : null, net.minus ? `−${formatNumber(net.minus)}` : null].filter(Boolean).join(" / ")
+    ) : (
+      <span className="text-faint">—</span>
+    );
+
+  function open(userId: string) {
+    setError(null);
+    setSuccess(null);
+    setOpenUser(userId);
+  }
 
   return (
     <>
       <PageHeader
         title="Bordro"
-        description={`${formatMonthYear(periodStart)} dönemi puantajlarını ${canClose ? "incele, onayla ve dışa aktar" : "incele ve dışa aktar"}.`}
+        description={`${formatMonthYear(periodStart)} dönemi puantajlarını ${canClose ? "incele, ayı kapat ve dışa aktar" : "incele ve dışa aktar"}.`}
         actions={
           <>
             <Input
@@ -268,41 +308,43 @@ export default function PayrollBoard({
               onClick={handleExportCsv}
               loading={loading === "export"}
               disabled={!gridData.some(r => r.record?.isLocked)}
-              title="Yalnız onaylanan kayıtları dışa aktarır"
+              title="Yalnız kapanan kayıtları dışa aktarır"
             >
               CSV indir
             </Button>
-            {canClose && (
-              <Button
-                type="button"
-                variant="success"
-                className="max-sm:w-full"
-                leftIcon={<Check />}
-                onClick={handleBulkClose}
-                loading={loading === "bulk-close"}
-                disabled={isAllLocked || periodOpen}
-                title={periodOpen ? "Dönem bitince onaylanabilir" : undefined}
-              >
-                {isAllLocked ? "Tümü onaylandı" : "Tümünü onayla"}
-              </Button>
-            )}
           </>
         }
       />
 
-      <div className="space-y-6">
-        {error && <Alert ref={errorRef} tone="danger" onDismiss={() => setError(null)}>{error}</Alert>}
+      <div className={monthPending ? "space-y-6 opacity-60 transition-opacity" : "space-y-6"} aria-busy={monthPending}>
+        {error && !opened && <Alert ref={errorRef} tone="danger" className="whitespace-pre-line" onDismiss={() => setError(null)}>{error}</Alert>}
         {success && <Alert tone="success" onDismiss={() => setSuccess(null)}>{success}</Alert>}
-        {canClose && periodOpen && !isAllLocked && (
-          <Alert tone="info">
-            Rakamlar şu ana kadarki puantajdan, taslak. Bu dönem {formatDayShort(periodEnd)} günü bitiyor, onay ondan sonra açılır.
-          </Alert>
+        {!payData && (
+          <Alert tone="danger">Avans ve ek ödemeler alınamadı, bu yüzden açık dönemde ödenecek tutar yazılmıyor. Sayfayı yenile.</Alert>
+        )}
+
+        {gridData.length > 0 && !isAllLocked && selectedMonth === summaryMonth && (
+          <CloseSteps
+            key={selectedMonth}
+            month={selectedMonth}
+            readiness={readiness}
+            opensOn={periodOpen ? addDaysIso(periodEnd, 1) : null}
+            canClose={canClose}
+            closing={loading === "bulk-close"}
+            onCloseAll={handleBulkClose}
+            canFixHours={canFixHours}
+          />
         )}
 
         <StatGroup className="grid-cols-2 sm:grid-cols-3">
           <StatCard label="Toplam saat" value={formatHours(totalGrand)} hint={`${formatHours(totalOvertime)} fazla mesai`} />
-          <StatCard label="Toplam tutar" value={formatMoney(totalGross)} hint={lockedCount < gridData.length ? "Brüt, onaylanana kadar taslak" : "Brüt, ücreti tanımlı personel"} className="max-sm:order-first max-sm:col-span-2" />
-          <StatCard label="Onaylanan" value={`${lockedCount} / ${gridData.length}`} hint="Personel" attention={lockedCount < gridData.length} />
+          <StatCard
+            label="Ödenecek toplam"
+            value={payData ? formatMoney(totalDue) : "—"}
+            hint={<span className="whitespace-normal">Brüt + ek ödeme − avans − kesinti. Vergi ve SGK dahil değil.</span>}
+            className="max-sm:order-first max-sm:col-span-2"
+          />
+          <StatCard label="Ayı kapanan" value={`${lockedCount} / ${gridData.length}`} hint="Personel" attention={lockedCount < gridData.length} />
         </StatGroup>
 
         <Card className="overflow-hidden">
@@ -314,48 +356,39 @@ export default function PayrollBoard({
                 <TR className="hover:bg-transparent">
                   <TH>Personel</TH>
                   <TH className="max-sm:hidden">Durum</TH>
-                  <TH align="right" className="max-sm:hidden">Normal</TH>
-                  <TH align="right" className="max-sm:hidden">Fazla mesai</TH>
-                  <TH align="right" className="max-sm:px-2 max-[359px]:hidden">Toplam</TH>
-                  <TH align="right" className="max-sm:pl-2 max-sm:pr-4!">Brüt tutar</TH>
-                  {hasActions && <TH align="right" className="max-sm:hidden"><span className="sr-only">Eylemler</span></TH>}
+                  <TH align="right" className="max-sm:px-2 max-[359px]:hidden">Toplam saat</TH>
+                  <TH align="right" className="max-sm:hidden">Brüt</TH>
+                  <TH align="right" className="max-sm:hidden">Ek ve kesinti</TH>
+                  <TH align="right" className="max-sm:pl-2 max-sm:pr-4!">Ödenecek</TH>
                 </TR>
               </THead>
               <TBody>
                 {gridData.map((row) => {
                   const otWeeks = overtimeWeeksOf(row.staff.id);
-                  const pending = otWeeks.some((w) => w.approved === false);
                   const f = row.figures;
-                  const status = row.record?.isLocked ? (
-                    <Badge tone="success" quiet>Onaylandı</Badge>
-                  ) : f ? (
-                    <Badge quiet>Taslak</Badge>
-                  ) : (
-                    <Badge quiet>Hesaplanmadı</Badge>
-                  );
-                  const unlock = canClose && row.record?.isLocked && (
-                        <Button
-                          type="button"
-                          variant="secondary"
-                          size="sm"
-                          leftIcon={<LockOpen />}
-                          onClick={() => handleUnlock(row.record!.id)}
-                          loading={loading === `unlock-${row.record.id}`}
-                          disabled={loading !== null}
-                        >
-                          Kilidi aç
-                        </Button>
-                  );
+                  const status = statusOf(row);
                   return (
-                  <TR key={row.staff.id}>
+                  <TR
+                    key={row.staff.id}
+                    className="cursor-pointer"
+                    onClick={(e) => {
+                      if (!(e.target as HTMLElement).closest("button, a")) open(row.staff.id);
+                    }}
+                  >
                     <TD>
                       <div className="flex items-center gap-3">
                         <Avatar name={row.staff.fullName} className="max-sm:hidden" />
                         <div className="min-w-0">
-                          <span className="font-medium text-ink">{row.staff.fullName}</span>
-                          {/* Telefonda durum ve kilit adın altında, saatlerin dökümü toplamın altında durur. */}
-                          <div className="mt-0.5 sm:hidden">{status}</div>
-                          {unlock && <div className="mt-1.5 sm:hidden">{unlock}</div>}
+                          <button
+                            type="button"
+                            aria-haspopup="dialog"
+                            onClick={() => open(row.staff.id)}
+                            className="min-h-10 rounded-sm text-left font-medium text-ink underline-offset-4 hover:underline desk:min-h-0"
+                          >
+                            {row.staff.fullName}
+                          </button>
+                          {/* Telefonda durum adın altında durur. */}
+                          <div className="sm:hidden">{status}</div>
                           {otWeeks.length > 0 && (
                             <ul className="mt-1.5 space-y-1">
                               {otWeeks.map((w) => {
@@ -386,44 +419,25 @@ export default function PayrollBoard({
                         </div>
                       </div>
                     </TD>
-                    <TD className="max-sm:hidden">
-                      {status}
-                    </TD>
-                    <TD align="right" className="text-ink-soft max-sm:hidden whitespace-nowrap max-sm:px-2">
-                      {f ? formatHours(f.normalHours) : <span className="text-faint">—</span>}
-                    </TD>
-                    <TD align="right" className="text-ink-soft max-sm:hidden whitespace-nowrap max-sm:px-2">
-                      {f ? formatHours(f.overtimeHours) : <span className="text-faint">—</span>}
-                    </TD>
-                    <TD align="right" className="font-medium text-ink whitespace-nowrap max-sm:px-2 max-[359px]:hidden">
+                    <TD className="max-sm:hidden">{status}</TD>
+                    <TD align="right" className="whitespace-nowrap text-ink max-sm:px-2 max-[359px]:hidden">
                       {f ? formatHours(f.totalHours) : <span className="text-faint">—</span>}
-                      {!!f?.overtimeHours && (
-                        <span className="block text-xs font-normal text-muted sm:hidden">{formatHours(f.overtimeHours)} mesai</span>
-                      )}
+                      {!!f?.overtimeHours && <span className="block text-xs text-muted">{formatHours(f.overtimeHours)} fazla mesai</span>}
                     </TD>
-                    <TD align="right" className="text-ink whitespace-nowrap max-sm:pl-2 max-sm:pr-4!">
-                      {f && (f.grossAmount !== null || f.totalHours > 0) ? (
-                        f.grossAmount !== null ? (
-                          <>
-                            {formatMoney(f.grossAmount)}
-                            <span className="block text-xs text-muted min-[360px]:hidden">{formatHours(f.totalHours)}</span>
-                            <PremiumNote record={f} />
-                          </>
-                        ) : (
-                          <span title="Personele saatlik ücret tanımlanmamış">
-                            <Badge tone="warning">Ücret yok</Badge>
-                          </span>
-                        )
+                    <TD align="right" className="whitespace-nowrap text-ink-soft max-sm:hidden">
+                      {f && f.grossAmount !== null ? (
+                        formatMoney(f.grossAmount)
+                      ) : f && f.totalHours > 0 ? (
+                        <span title="Personele saatlik ücret tanımlanmamış"><Badge tone="warning">Ücret yok</Badge></span>
                       ) : (
                         <span className="text-faint">—</span>
                       )}
                     </TD>
-                    {hasActions && <TD align="right" className="max-sm:hidden">
-                      {!row.record?.isLocked && pending && (
-                        <span className="text-xs text-muted">Fazla mesai onay bekliyor</span>
-                      )}
-                      {unlock}
-                    </TD>}
+                    <TD align="right" className="whitespace-nowrap text-ink-soft max-sm:hidden">{netText(row.net)}</TD>
+                    <TD align="right" className="whitespace-nowrap font-semibold text-ink max-sm:pl-2 max-sm:pr-4!">
+                      {row.due !== null ? formatMoney(row.due) : <span className="font-normal text-faint">—</span>}
+                      {f && f.grossAmount === null && f.totalHours > 0 && <span className="block text-xs font-normal text-warning-ink sm:hidden">Ücret yok</span>}
+                    </TD>
                   </TR>
                   );
                 })}
@@ -432,17 +446,31 @@ export default function PayrollBoard({
                 <tr>
                   <TD className="font-medium text-ink">Aylık toplam</TD>
                   <TD className="max-sm:hidden" />
-                  <TD align="right" className="font-medium text-ink-soft max-sm:hidden whitespace-nowrap max-sm:px-2">{formatHours(totalNormal)}</TD>
-                  <TD align="right" className="font-medium text-ink-soft max-sm:hidden whitespace-nowrap max-sm:px-2">{formatHours(totalOvertime)}</TD>
-                  <TD align="right" className="font-semibold text-ink whitespace-nowrap max-sm:px-2 max-[359px]:hidden">{formatHours(totalGrand)}</TD>
-                  <TD align="right" className="font-semibold text-ink whitespace-nowrap max-sm:pl-2 max-sm:pr-4!">{formatMoney(totalGross)}</TD>
-                  {hasActions && <TD className="max-sm:hidden" />}
+                  <TD align="right" className="whitespace-nowrap font-medium text-ink max-sm:px-2 max-[359px]:hidden">{formatHours(totalGrand)}</TD>
+                  <TD align="right" className="whitespace-nowrap font-medium text-ink-soft max-sm:hidden">{formatMoney(totalGross)}</TD>
+                  <TD align="right" className="whitespace-nowrap font-medium text-ink-soft max-sm:hidden">{netText(totalNet)}</TD>
+                  <TD align="right" className="whitespace-nowrap font-semibold text-ink max-sm:pl-2 max-sm:pr-4!">{payData ? formatMoney(totalDue) : "—"}</TD>
                 </tr>
               </tfoot>
             </Table>
           )}
         </Card>
       </div>
+      {opened && (
+        <PaySlipModal
+          slip={slipOf(opened)}
+          month={selectedMonth}
+          monthLabel={formatMonthYear(periodStart)}
+          businessName={readiness?.businessName ?? ""}
+          status={statusOf(opened)}
+          canEdit={canClose && (payData?.canEdit ?? false)}
+          unlocking={!!opened.record && loading === `unlock-${opened.record.id}`}
+          error={error}
+          onUnlock={canClose && opened.record?.isLocked ? () => handleUnlock(opened.record!.id) : null}
+          onChanged={() => router.refresh()}
+          onClose={() => { setOpenUser(null); setError(null); }}
+        />
+      )}
       {confirmDialog}
     </>
   );

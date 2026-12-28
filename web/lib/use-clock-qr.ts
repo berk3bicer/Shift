@@ -10,10 +10,13 @@ type Rotating = ClockQrCode & { secondsLeft: number; now?: string };
 // Sunucu süresi yeni dolan kodu 20 sn daha kabul eder: yenisi gelene kadar eskisi durabilir.
 const GRACE_MS = 5000;
 
+// Sabit durmalı: her çizimde yeni bir işlev olursa etki baştan kurulur ve kod durmadan yeniden istenir.
+const always = () => true;
+
 // Dönen kodu yeniler ve görsele çevirir. Panelin QR penceresi ve şube ekranı kullanır.
 // Yenilenemeyen kod birkaç saniye sonra kalkar (`image` boşalır): okutulamayacak kod ekranda durmaz.
-// `load` sabit kalmalı (useCallback). retry(err) false dönerse yeniden denenmez.
-export function useClockQr<T extends Rotating>(load: () => Promise<T>, retry: (err: unknown) => boolean = () => true) {
+// `load` ve `retry` sabit kalmalı (useCallback ya da bileşen dışında). retry(err) false dönerse yeniden denenmez.
+export function useClockQr<T extends Rotating>(load: () => Promise<T>, retry: (err: unknown) => boolean = always) {
   const [code, setCode] = useState<T | null>(null);
   const [image, setImage] = useState<string | null>(null);
   const [error, setError] = useState<unknown>(null);

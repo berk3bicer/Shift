@@ -203,7 +203,7 @@ export default function ChecklistForm({
             </Button>
             {rows.some((r) => r.kind === 1) && (
               <p className="text-xs text-muted">
-                Ölçüm sınırın dışına çıkarsa yöneticiye haber gider, iş durmaz. Doğru değerleri sen ya da gıda danışmanın belirler; boş bırakırsan uyarı çıkmaz.
+                Ölçüm sınırın dışına çıkarsa yöneticiye haber gider, iş durmaz. Doğru değerleri sen ya da danışmanın belirler; boş bırakırsan uyarı çıkmaz.
               </p>
             )}
           </fieldset>

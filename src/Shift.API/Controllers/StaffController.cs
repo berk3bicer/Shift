@@ -7,6 +7,8 @@ using Shift.Application.Features.Staff.Bulk;
 using Shift.Application.Features.Staff.ChangePosition;
 using Shift.Application.Features.Staff.Create;
 using Shift.Application.Features.Staff.Deactivate;
+using Shift.Application.Features.Staff.Detail;
+using Shift.Application.Features.Staff.Lists;
 using Shift.Application.Features.Staff.Erase;
 using Shift.Application.Features.Staff.List;
 using Shift.Application.Features.Staff.Reactivate;
@@ -51,6 +53,84 @@ public class StaffController : ControllerBase
     {
         var result = await _mediator.Send(new ListStaffQuery());
         return Ok(result);
+    }
+
+    // Kişi sayfası.
+    [HttpGet("{id:guid}")]
+    public async Task<IActionResult> Get(Guid id) => Ok(await _mediator.Send(new StaffDetailQuery(id)));
+
+    // ── İşe giriş ve çıkış listesi ──
+
+    public record StartListBody(StaffListKind Kind, DateOnly? LeavingOn = null);
+    public record LeavingOnBody(DateOnly? LeavingOn);
+    public record StepBody(string? Title);
+    public record StepDoneBody(bool Done);
+    public record TemplateBody(ListTemplateItemDto[]? Items);
+
+    [Authorize(Roles = Roles.Managers)]
+    [HttpGet("{id:guid}/lists")]
+    public async Task<IActionResult> Lists(Guid id) => Ok(await _mediator.Send(new StaffListsQuery(id)));
+
+    [Authorize(Roles = Roles.Managers)]
+    [HttpPost("{id:guid}/lists")]
+    public async Task<IActionResult> StartList(Guid id, [FromBody] StartListBody body)
+        => Ok(new { id = await _mediator.Send(new StartStaffListCommand(id, body.Kind, body.LeavingOn)) });
+
+    [Authorize(Roles = Roles.Managers)]
+    [HttpPut("lists/{id:guid}")]
+    public async Task<IActionResult> LeavingOn(Guid id, [FromBody] LeavingOnBody body)
+    {
+        await _mediator.Send(new SetLeavingOnCommand(id, body.LeavingOn));
+        return NoContent();
+    }
+
+    [Authorize(Roles = Roles.Managers)]
+    [HttpPost("lists/{id:guid}/close")]
+    public async Task<IActionResult> CloseList(Guid id)
+    {
+        await _mediator.Send(new CloseStaffListCommand(id));
+        return NoContent();
+    }
+
+    [Authorize(Roles = Roles.Managers)]
+    [HttpDelete("lists/{id:guid}")]
+    public async Task<IActionResult> DeleteList(Guid id)
+    {
+        await _mediator.Send(new DeleteStaffListCommand(id));
+        return NoContent();
+    }
+
+    [Authorize(Roles = Roles.Managers)]
+    [HttpPost("lists/{id:guid}/steps")]
+    public async Task<IActionResult> AddStep(Guid id, [FromBody] StepBody body)
+        => Ok(new { id = await _mediator.Send(new AddListStepCommand(id, body.Title ?? "")) });
+
+    [Authorize(Roles = Roles.Managers)]
+    [HttpPut("list-steps/{id:guid}")]
+    public async Task<IActionResult> SetStep(Guid id, [FromBody] StepDoneBody body)
+    {
+        await _mediator.Send(new SetListStepCommand(id, body.Done));
+        return NoContent();
+    }
+
+    [Authorize(Roles = Roles.Managers)]
+    [HttpDelete("list-steps/{id:guid}")]
+    public async Task<IActionResult> DeleteStep(Guid id)
+    {
+        await _mediator.Send(new DeleteListStepCommand(id));
+        return NoContent();
+    }
+
+    [Authorize(Roles = Roles.Owner)]
+    [HttpGet("list-template")]
+    public async Task<IActionResult> Template([FromQuery] StaffListKind kind) => Ok(await _mediator.Send(new ListTemplateQuery(kind)));
+
+    [Authorize(Roles = Roles.Owner)]
+    [HttpPut("list-template")]
+    public async Task<IActionResult> SaveTemplate([FromQuery] StaffListKind kind, [FromBody] TemplateBody body)
+    {
+        await _mediator.Send(new SaveListTemplateCommand(kind, body.Items!));
+        return NoContent();
     }
 
     // Daveti tekrar gönder (yalnız davet-bekleyen/pasif kullanıcıya; eski linkler iptal olur).

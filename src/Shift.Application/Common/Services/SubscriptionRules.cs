@@ -36,6 +36,20 @@ public static class SubscriptionRules
     // Ek süre hariç bitiş.
     public static DateTime End(Tenant t) => t.PaidUntil > t.TrialEndsAt ? t.PaidUntil.Value : t.TrialEndsAt;
 
+    // Gün ekler (eksi: düzeltme). Ödeyen işletmede ödenmiş dönem, denemedekinde deneme uzar;
+    // süresi biten işletme bugünden başlar.
+    public static void AddDays(Tenant t, int days, DateTime utcNow)
+    {
+        var end = End(t);
+        var next = (days > 0 && end < utcNow ? utcNow : end).AddDays(days);
+        if (t.PaidUntil is null) t.TrialEndsAt = next;
+        else
+        {
+            t.PaidUntil = next;
+            if (t.TrialEndsAt > next) t.TrialEndsAt = next; // eksi düzeltmede deneme tarihi önde kalmasın
+        }
+    }
+
     // Ödeme: kalan süre yanmaz, üstüne eklenir. Ek sürede ödeyen gecikilen günleri de öder;
     // salt okunura düşmüş işletme kullanamadığı günleri ödemez, bugünden başlar.
     public static DateTime AfterPayment(Tenant t, int months, DateTime utcNow)
@@ -49,7 +63,7 @@ public static class SubscriptionRules
 }
 
 // Fiyat yalnız şubede çalışan kişi sayısına bağlı; her pakette bütün özellikler açık.
-// Pazarlama sitesindeki fiyatlarla aynı olmalı (marketing/lib/content.ts, PRICING).
+// Yalnız yönetim ekranında (/yonetim) görünür; sitede ve işletmenin panelinde fiyat yazmaz.
 public static class Pricing
 {
     public record Tier(int? MaxPeople, decimal Monthly);

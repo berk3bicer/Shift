@@ -7,6 +7,8 @@ Wants=network-online.target
 DynamicUser=true
 WorkingDirectory=/opt/shiftle/guncel/marketing
 Environment=NODE_ENV=production NEXT_TELEMETRY_DISABLED=1
+# Fiyat isteğini API'ye iletmek için: API'nin adresi ve ortak sır (panelle aynı dosya).
+EnvironmentFile=/etc/shiftle/web.env
 ExecStart=/usr/local/bin/node node_modules/next/dist/bin/next start -H 127.0.0.1 -p 3001
 Restart=on-failure
 RestartSec=5

@@ -24,6 +24,10 @@ public class Tenant : BaseEntity
     // Sahip ana sayfadaki "Başlangıç" kartını kapattı.
     public DateTime? SetupGuideClosedAt { get; set; }
 
+    // Giriş / çıkış listesi şablonu bir kez düzenlendi: boş liste de sahibin kararıdır, önerilen geri gelmez.
+    public bool EntryListEdited { get; set; }
+    public bool ExitListEdited { get; set; }
+
     public const int TrialDays = 30;
 
     // Bir Tenant'ın birden çok kullanıcısı olur
@@ -35,8 +39,16 @@ public class Tenant : BaseEntity
 
 public enum BusinessType
 {
+    // 0–3 eski kayıtların değerleri; yeni kayıt 4 ve sonrasını seçer.
     Cafe = 0,
     Restaurant = 1,
     Bakery = 2,
-    FastFood = 3
+    FastFood = 3,
+    Retail = 4,
+    FoodService = 5,
+    Hospitality = 6,
+    Production = 7,
+    Wellness = 8,
+    Services = 9,
+    Other = 10
 }

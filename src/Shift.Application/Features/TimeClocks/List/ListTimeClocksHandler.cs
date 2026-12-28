@@ -41,12 +41,12 @@ public class ListTimeClocksHandler
         }
 
         // Tarih aralığı (opsiyonel) — giriş anına göre filtrele.
+        var waiting = ClockPending.Listed(_db);
         if (request.From is not null)
             query = query.Where(tc => tc.CheckInTime >= request.From.Value
-                || (request.WithOpen && tc.RejectedAt == null && (tc.CheckOutTime == null || tc.CheckInPending || tc.CheckOutPending
-                    || (tc.LateLeaveFrom != null && tc.LateLeaveApproved == null))));
+                || (request.WithOpen && tc.RejectedAt == null && (tc.CheckOutTime == null || waiting.Contains(tc.Id))));
         if (request.PendingOnly)
-            query = query.Where(tc => tc.CheckInPending || tc.CheckOutPending || (tc.LateLeaveFrom != null && tc.LateLeaveApproved == null));
+            query = query.Where(tc => waiting.Contains(tc.Id));
         if (request.To is not null)
             query = query.Where(tc => tc.CheckInTime <= request.To.Value);
 
@@ -70,16 +70,24 @@ public class ListTimeClocksHandler
         var settings = await _db.OvertimeSettings.FirstOrDefaultAsync(ct);
         var rules = ClockPayRules.From(settings);
 
-        var shiftIds = rows.Where(r => r.ShiftId != null).Select(r => r.ShiftId!.Value).Distinct().ToList();
+        // Mola kişi+günün BÜTÜN kayıtlarından hesaplanır; süzgecin dışında kalanlar da okunur ki liste
+        // bordroyla aynı sonucu versin.
+        var ids = rows.Select(r => r.Id).ToList();
+        var others = await OtherRecordsAsync(rows.Select(r => (r.UserId, r.CheckInTime)).ToList(), ids, ct);
+        var allIds = ids.Concat(others.Select(o => o.Id)).ToList();
+        var breaks = (await _db.ClockBreaks.Where(b => allIds.Contains(b.TimeClockId)).ToListAsync(ct))
+            .OrderBy(b => b.StartTime ?? b.RequestedAt).ToLookup(b => b.TimeClockId);
+
+        var shiftIds = rows.Select(r => r.ShiftId).Concat(others.Select(o => o.ShiftId)).OfType<Guid>().Distinct().ToList();
         var shifts = shiftIds.Count == 0
             ? new Dictionary<Guid, (DateTime Start, DateTime End)>()
             : (await _db.Shifts.Where(s => shiftIds.Contains(s.Id))
                 .Select(s => new { s.Id, s.StartTime, s.EndTime }).ToListAsync(ct))
                 .ToDictionary(s => s.Id, s => (s.StartTime, s.EndTime));
 
-        // Mola hariç ücrete esas saatler; mola kişi+gün başına bir kez dağıtılır (aynı gün 2 kayıt = tek mola).
+        // Mola hariç ücrete esas saatler; mola kişi+gün başına dağıtılır.
         var noBreakRules = rules with { AutoBreakAfterHours = 0m };
-        var net = rows.Select(r =>
+        (DateTime? Start, DateTime? End, (DateTime In, DateTime Out)? Paid) Net(Span r)
         {
             DateTime? sStart = null, sEnd = null;
             if (r.ShiftId is { } sid && shifts.TryGetValue(sid, out var t))
@@ -91,16 +99,24 @@ public class ListTimeClocksHandler
                 p = (pi, po);
             }
             return (sStart, sEnd, p);
-        }).ToList();
+        }
+        var spans = rows.Select(r => new Span(r.Id, r.UserId, r.CheckInTime, r.CheckOutTime, r.ShiftId, r.LateApproved,
+            r.EarlyLeaveApproved, r.PaidUntil, r.Rejected)).Concat(others).ToList();
+        var net = spans.Select(Net).ToList();
 
-        var closedIdx = net.Select((n, i) => (n, i)).Where(t => t.n.p is not null).ToList();
+        var closed = net.Select((n, i) => (n, i)).Where(t => t.n.Paid is not null).ToList();
         var dayBreaks = PaidTime.DailyBreaks(
-            closedIdx.Select(t => (rows[t.i].UserId, t.n.p!.Value.In, t.n.p!.Value.Out)).ToList(), rules);
-        var breakOf = closedIdx.Select((t, k) => (t.i, Brk: dayBreaks[k])).ToDictionary(x => x.i, x => x.Brk);
+            closed.Select(t =>
+            {
+                var (paidIn, paidOut) = t.n.Paid!.Value;
+                var finished = breaks[spans[t.i].Id].Select(PaidTime.Deducted).OfType<(DateTime, DateTime)>();
+                return (spans[t.i].UserId, paidIn, paidOut, PaidTime.RecordedMinutes(finished, paidIn, paidOut));
+            }).ToList(), rules);
+        var breakOf = closed.Select((t, k) => (t.i, Brk: dayBreaks[k])).ToDictionary(x => x.i, x => x.Brk);
 
         var items = rows.Select((r, i) =>
         {
-            var (sStart, sEnd, p) = net[i];
+            var (sStart, sEnd, p) = net[i]; // ilk rows.Count girdi listenin satırları
             double? worked = null, paid = null;
             var breakMin = 0;
             if (r.CheckOutTime is { } co && p is { } pp)
@@ -115,9 +131,38 @@ public class ListTimeClocksHandler
                 r.CorrectedAt != null, r.CorrectionNote, r.OriginalCheckInTime, r.OriginalCheckOutTime, breakMin,
                 r.CheckOutMethod, r.CodeUserId, r.CodeUserName, r.CheckOutCodeUserId, r.CheckOutCodeUserName,
                 r.CheckInPending, r.CheckOutPending, r.RequestNote, r.Rejected, r.RejectNote,
-                r.LateLeaveFrom, r.LateLeaveApproved, r.LateLeaveNote);
+                r.LateLeaveFrom, r.LateLeaveApproved, r.LateLeaveNote,
+                breaks[r.Id].Select(b => new ClockBreakDto(b.Id, b.RequestedAt, b.StartTime, b.EndTime,
+                    b.StartMethod.ToString(), b.EndMethod?.ToString(), b.EndPending, b.StartTime == null && b.RejectedAt == null,
+                    b.RequestNote, b.RejectedAt != null, b.RejectNote, b.CorrectedAt != null, b.CorrectionNote,
+                    b.BreakTypeId, b.TypeName, b.PlannedMinutes, b.Deduction,
+                    // Bu molanın kendisinden düşen: ücrete esas aralıkla kesişimi (kayıt açıkken ya da reddedilmişken 0).
+                    b.RejectedAt == null && p is { } paidRange && PaidTime.Deducted(b) is { } cut
+                        ? PaidTime.RecordedMinutes([cut], paidRange.In, paidRange.Out) ?? 0 : 0)).ToList());
         }).ToList();
 
         return items;
+    }
+
+    // Ücrete esas süreyi hesaplamaya yeten alanlar.
+    private sealed record Span(Guid Id, Guid UserId, DateTime CheckInTime, DateTime? CheckOutTime, Guid? ShiftId,
+        bool LateApproved, bool EarlyLeaveApproved, DateTime? PaidUntil, bool Rejected);
+
+    // Listedeki kişilerin aynı günlerdeki, listeye girmeyen kapalı kayıtları.
+    private async Task<List<Span>> OtherRecordsAsync(
+        List<(Guid UserId, DateTime CheckInTime)> rows, List<Guid> listed, CancellationToken ct)
+    {
+        if (rows.Count == 0) return [];
+        var users = rows.Select(r => r.UserId).Distinct().ToList();
+        var days = rows.Select(r => (r.UserId, r.CheckInTime.Date)).ToHashSet();
+        var from = days.Min(d => d.Date);
+        var to = days.Max(d => d.Date).AddDays(1);
+        var found = await _db.TimeClocks
+            .Where(t => users.Contains(t.UserId) && t.CheckOutTime != null && t.CheckInTime >= from && t.CheckInTime < to
+                     && !listed.Contains(t.Id))
+            .Select(t => new Span(t.Id, t.UserId, t.CheckInTime, t.CheckOutTime, t.ShiftId, t.LateApproved,
+                t.EarlyLeaveApproved, t.LateLeaveApproved == true ? null : t.LateLeaveFrom, false))
+            .ToListAsync(ct);
+        return found.Where(f => days.Contains((f.UserId, f.CheckInTime.Date))).ToList();
     }
 }

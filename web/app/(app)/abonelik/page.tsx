@@ -3,7 +3,7 @@ import Link from "next/link";
 import { getSubscription } from "@/lib/api-server";
 import { requireOwner } from "@/lib/require-access";
 import { formatInstantDate } from "@/lib/date";
-import { formatMoney } from "@/lib/format";
+import { CardCode } from "@/components/subscription/CardCode";
 import { SUBSCRIPTION_BADGE } from "@/lib/subscription";
 import { SubscriptionState, type SubscriptionDto } from "@/lib/types";
 import { Badge, Card, CardBody, CardHeader, PageHeader, TBody, TD, TH, THead, TR, Table } from "@/components/ui";
@@ -22,12 +22,13 @@ const EXPLAIN: Record<SubscriptionState, (end: string, days: number) => string> 
 
 export default async function SubscriptionPage() {
   await requireOwner();
-  const { businessName, status, branches, monthlyTotal, tiers, billing } = await getSubscription();
+  const { businessName, status, branches, billing, codeOpen, codeUsedAt } =
+    await getSubscription();
   const badge = SUBSCRIPTION_BADGE[status.state];
 
   return (
     <>
-      <PageHeader title="Abonelik" description="Durumunu, aylık ücretini ve nasıl ödeyeceğini gör." />
+      <PageHeader title="Abonelik" description="Durumunu gör, fiyatını bizden öğren." />
       <div className="space-y-6">
         <Card>
           <CardHeader title="Durumun" actions={<Badge tone={badge.tone}>{badge.label}</Badge>} />
@@ -36,18 +37,19 @@ export default async function SubscriptionPage() {
           </CardBody>
         </Card>
 
+        <CardCode codeOpen={codeOpen} codeUsedAt={codeUsedAt} daysLeft={status.daysLeft} />
+
         <Card className="overflow-hidden">
           <CardHeader
             divider
-            title="Aylık ücret"
-            description="Ücret, şubede hesabı açık olan kişi sayısına göre belirlenir. Her özellik her işletmeye açık."
+            title="Kişi sayısı"
+            description="Fiyatını şubelerinde hesabı açık olan kişi sayısına göre söyleriz. Her özellik her işletmeye açık."
           />
           <Table>
             <THead>
               <tr>
                 <TH>Şube</TH>
                 <TH align="right">Kişi</TH>
-                <TH align="right">Aylık</TH>
               </tr>
             </THead>
             <TBody>
@@ -55,23 +57,14 @@ export default async function SubscriptionPage() {
                 <TR key={b.id}>
                   <TD className="font-medium text-ink">{b.name}</TD>
                   <TD align="right">{b.people}</TD>
-                  <TD align="right">{formatMoney(b.monthly)}</TD>
                 </TR>
               ))}
-              <TR>
-                <TD className="font-semibold text-ink">Toplam</TD>
-                <TD />
-                <TD align="right" className="font-semibold text-ink">
-                  {formatMoney(monthlyTotal)}
-                </TD>
-              </TR>
             </TBody>
           </Table>
-          <p className="border-t border-line px-5 py-3 text-[13px] text-muted">{tierText(tiers)}</p>
         </Card>
 
         <Card>
-          <CardHeader title="Nasıl ödenir" />
+          <CardHeader title="Fiyat ve ödeme" />
           <CardBody className="pt-1 text-sm text-ink-soft">
             <PaymentSteps billing={billing} businessName={businessName} />
           </CardBody>
@@ -103,17 +96,17 @@ function PaymentSteps({ billing, businessName }: { billing: SubscriptionDto["bil
   if (!iban && !hasContact)
     return (
       <p>
-        Aboneliğini başlatmak için{" "}
+        Fiyatını öğrenmek ve aboneliğini başlatmak için{" "}
         <Link href="/bize-yaz" className="font-medium text-ink underline underline-offset-4">
           bize yaz
         </Link>
         , biz seni arayalım.
       </p>
     );
-  if (!iban) return <p>Aboneliğini başlatmak için bize ulaş: {contact}</p>;
+  if (!iban) return <p>Fiyatını öğrenmek ve aboneliğini başlatmak için bize ulaş: {contact}</p>;
   return (
     <div className="space-y-3">
-      <p>Havale ya da EFT ile öde. Ödemen elimize geçince aboneliğini açarız.</p>
+      <p>Konuştuğumuz tutarı havale ya da EFT ile öde. Ödemen elimize geçince aboneliğini açarız.</p>
       <dl className="grid gap-x-4 gap-y-2 sm:grid-cols-[auto_1fr]">
         {accountName && (
           <>
@@ -126,17 +119,7 @@ function PaymentSteps({ billing, businessName }: { billing: SubscriptionDto["bil
         <dt className="text-muted">Açıklama</dt>
         <dd className="font-medium text-ink">{businessName}</dd>
       </dl>
-      {hasContact && <p>Sorun olursa: {contact}</p>}
+      {hasContact && <p>Fiyat ve soruların için: {contact}</p>}
     </div>
   );
-}
-
-function tierText(tiers: SubscriptionDto["tiers"]): string {
-  let from = 1;
-  const parts = tiers.map((t) => {
-    const range = t.maxPeople === null ? `${from} ve üzeri kişi` : `${from}–${t.maxPeople} kişi`;
-    from = (t.maxPeople ?? 0) + 1;
-    return `${range} ${formatMoney(t.monthly)}`;
-  });
-  return `Şube başına aylık: ${parts.join(", ")}.`;
 }

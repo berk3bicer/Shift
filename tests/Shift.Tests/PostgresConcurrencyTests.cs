@@ -11,7 +11,11 @@ using Shift.Application.Features.Shifts.Delete;
 using Shift.Application.Features.ShiftCover;
 using Shift.Application.Features.ScheduleTemplates;
 using MediatR;
+using Shift.Application.Common.Services.Overtime;
+using Shift.Application.Features.PayrollFiles;
+using Microsoft.Extensions.Logging;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Npgsql;
@@ -27,10 +31,14 @@ using Shift.Application.Features.Feedbacks;
 using Shift.Application.Features.Branches.Create;
 using Shift.Application.Features.Branches.List;
 using Shift.Application.Features.Subscription;
+using Shift.Application.Features.Documents;
+using Shift.Application.Features.Staff.Lists;
 using Shift.Application.Features.ShiftPool;
 using Shift.Application.Features.ShiftPool.Take;
 using Shift.Application.Features.Shifts.Create;
+using Shift.Application.Features.TimeClocks.Breaks;
 using Shift.Application.Features.TimeClocks.ClockIn;
+using Shift.Application.Features.TimeClocks.Scan;
 using Shift.Application.Features.TimeClocks.Decide;
 using Shift.Application.Features.TimeClocks.List;
 using Shift.Application.Features.TimeClocks.Screens;
@@ -72,6 +80,7 @@ public sealed class PostgresFactAttribute : FactAttribute
 public sealed class PostgresFixture : IAsyncLifetime
 {
     private string? _connection;
+    public string Documents { get; } = Path.Combine(Path.GetTempPath(), $"shift_belge_{Guid.NewGuid():N}");
     public ServiceProvider Services { get; private set; } = null!;
 
     public async Task InitializeAsync()
@@ -84,6 +93,8 @@ public sealed class PostgresFixture : IAsyncLifetime
         {
             ["ConnectionStrings:DefaultConnection"] = _connection,
             ["Jwt:Key"] = new string('t', 40),
+            ["Documents:Key"] = Convert.ToBase64String(new byte[32]),
+            ["Documents:BasePath"] = Documents,
         }).Build();
         Services = new ServiceCollection()
             .AddSingleton<IConfiguration>(config)
@@ -103,6 +114,7 @@ public sealed class PostgresFixture : IAsyncLifetime
         await using (var scope = Services.CreateAsyncScope())
             await scope.ServiceProvider.GetRequiredService<ShiftDbContext>().Database.EnsureDeletedAsync();
         await Services.DisposeAsync();
+        if (Directory.Exists(Documents)) Directory.Delete(Documents, true);
     }
 }
 
@@ -132,6 +144,7 @@ public class PostgresConcurrencyTests : IClassFixture<PostgresFixture>
             var branch = new Branch { Name = "Şube" };
             var position = new Position { Name = "Barista", HourlyRate = 100 };
             db.AddRange(branch, position);
+            db.BreakTypes.AddRange(BreakType.Defaults(tenant.Id));
             var roles = await db.Roles.ToDictionaryAsync(r => r.Type, r => r.Id);
             User Person(string name, RoleType role)
             {
@@ -226,6 +239,62 @@ public class PostgresConcurrencyTests : IClassFixture<PostgresFixture>
         Assert.Equal(1, await AsAsync(w.Tenant, null, sp => sp.GetRequiredService<ShiftDbContext>().TimeClocks.CountAsync()));
     }
 
+    // Testler aynı veritabanını paylaşır: her çağrı yeni kodlar ekler.
+    private async Task<string[]> CodesAsync(int count)
+    {
+        var codes = Enumerable.Range(0, count).Select(_ => Guid.NewGuid().ToString("N")[..12].ToUpperInvariant()).ToArray();
+        await AsAsync(Guid.NewGuid(), null, async sp =>
+        {
+            var db = sp.GetRequiredService<ShiftDbContext>();
+            db.CardCodes.AddRange(codes.Select(c => new CardCode { Code = c }));
+            return await db.SaveChangesAsync();
+        });
+        return codes;
+    }
+
+    [PostgresFact]
+    public async Task Ayni_Anda_Ayni_Isletme_Tek_Kart_Kodu_Kullanir()
+    {
+        var w = await SeedAsync();
+        var codes = await CodesAsync(6);
+        var (ok, errors) = await RaceAsync(w, codes.Select(c => (w.Owner, (IRequest<RedeemCodeResult>)new RedeemCodeCommand(c))));
+
+        Assert.Equal(1, ok);
+        Assert.All(errors, e => Assert.Contains("daha önce bir kart kodu", e.Message));
+        Assert.Equal(1, await AsAsync(w.Tenant, null, sp => sp.GetRequiredService<ShiftDbContext>().CardCodes
+            .CountAsync(c => codes.Contains(c.Code) && c.UsedAt != null)));
+    }
+
+    [PostgresFact]
+    public async Task Ayni_Anda_Farkli_Isletmeler_Tek_Kodu_Yalniz_Bir_Kez_Kullanir()
+    {
+        var worlds = new List<World>();
+        for (var i = 0; i < 6; i++) worlds.Add(await SeedAsync());
+        var code = (await CodesAsync(1))[0];
+        Task<DateTime[]> Ends() => AsAsync(Guid.NewGuid(), null, async sp =>
+        {
+            var db = sp.GetRequiredService<ShiftDbContext>();
+            var list = new List<DateTime>();
+            foreach (var w in worlds) list.Add(await db.Tenants.AsNoTracking().Where(t => t.Id == w.Tenant).Select(t => t.TrialEndsAt).SingleAsync());
+            return list.ToArray();
+        });
+        var before = await Ends();
+
+        var errors = await Task.WhenAll(worlds.Select(w => Task.Run(async () =>
+        {
+            try { await AsAsync(w.Tenant, w.Owner, sp => sp.GetRequiredService<IMediator>().Send(new RedeemCodeCommand(code))); return null; }
+            catch (Exception ex) { return ex; }
+        })));
+
+        Assert.Single(errors, e => e is null);
+        Assert.All(errors.OfType<Exception>(), e => Assert.Equal("Bu kod daha önce kullanılmış.", e.Message));
+        var after = await Ends();
+        Assert.Single(before.Zip(after), p => p.Second > p.First);
+        var ids = worlds.Select(w => w.Tenant).ToList();
+        Assert.Equal(1, await AsAsync(Guid.NewGuid(), null, sp => sp.GetRequiredService<ShiftDbContext>().SubscriptionEvents
+            .IgnoreQueryFilters().CountAsync(e => ids.Contains(e.TenantId))));
+    }
+
     // Cihaz oturumsuzdur: kod sorgusu işletme bağlamı olmadan, gerçek istek hattından geçer.
     [PostgresFact]
     public async Task Sube_Ekrani_Oturumsuz_Kod_Alir_Personel_Okutup_Girer_Reddedilen_Giris_Yenisini_Engellemez()
@@ -316,6 +385,98 @@ public class PostgresConcurrencyTests : IClassFixture<PostgresFixture>
             return await db.SaveChangesAsync();
         }));
         Assert.Equal(409, GlobalExceptionHandler.Describe(ex).Status);
+    }
+
+    // Gerçek istek hattı: okutma → bilet → mola → istek onayı; aynı anda gelenlerden biri geçer.
+    [PostgresFact]
+    public async Task Mola_Gercek_Veritabaninda_Bilet_Tek_Acik_Mola_Ve_Tek_Karar()
+    {
+        var w = await SeedAsync();
+        var who = w.Staff[0];
+        Task<T> Send<T>(Guid user, IRequest<T> r) => AsAsync(w.Tenant, user, sp => sp.GetRequiredService<IMediator>().Send(r));
+        Task<bool> Do(Guid user, IRequest r) => AsAsync(w.Tenant, user, async sp => { await sp.GetRequiredService<IMediator>().Send(r); return true; });
+        string Code() => _pg.Services.GetRequiredService<IClockQrService>().Issue(w.Branch, null).Token;
+        Task<int> Age() => AsAsync(w.Tenant, null, async sp =>
+        {
+            var db = sp.GetRequiredService<ShiftDbContext>();
+            foreach (var t in await db.TimeClocks.ToListAsync()) t.CheckInTime = t.CheckInTime.AddMinutes(-2);
+            foreach (var b in await db.ClockBreaks.ToListAsync())
+                (b.StartTime, b.EndTime) = (b.StartTime?.AddMinutes(-1), b.EndTime?.AddMinutes(-1));
+            return await db.SaveChangesAsync();
+        });
+
+        Assert.Equal("in", (await Send(who, new ScanClockCommand(w.Branch, Code()))).Action);
+        await Age();
+        var choose = await Send(who, new ScanClockCommand(w.Branch, Code()));
+        var meal = await AsAsync(w.Tenant, null, sp => sp.GetRequiredService<ShiftDbContext>().BreakTypes.Where(t => t.SortOrder == 0).Select(t => t.Id).SingleAsync());
+        var (ok, _) = await RaceAsync(w, Enumerable.Range(0, 3).Select(_ => (who, (IRequest<ScanClockResult>)new ScanClockCommand(w.Branch, Action: "break", Ticket: choose.Ticket, BreakTypeId: meal))));
+        Assert.Equal(1, ok);
+        await Age();
+        Assert.Equal("back", (await Send(who, new ScanClockCommand(w.Branch, Code()))).Action);
+
+        var (asked, _) = await RaceAsync(w, Enumerable.Range(0, 3).Select(_ => (who, (IRequest<BreakResult>)new StartBreakCommand(ClockMethod.Request, BreakTypeId: meal))));
+        Assert.Equal(1, asked);
+        var pending = (await Send(w.Owner, new ListTimeClocksQuery(false, w.Branch, null, null, PendingOnly: true))).Single().Breaks.Single(b => b.Waiting);
+        var results = await Task.WhenAll(Enumerable.Range(0, 2).Select(_ => Task.Run(async () =>
+        {
+            try { await Do(w.Owner, new DecideClockBreakCommand(pending.Id, true)); return null; }
+            catch (InvalidOperationException ex) { return ex.Message; }
+        })));
+        Assert.Contains("başka biri karar vermiş olabilir", Assert.Single(results, r => r is not null));
+
+        var ex = await Assert.ThrowsAsync<DbUpdateException>(() => AsAsync(w.Tenant, null, async sp =>
+        {
+            var db = sp.GetRequiredService<ShiftDbContext>();
+            var record = await db.TimeClocks.SingleAsync();
+            db.ClockBreaks.Add(new ClockBreak { TimeClockId = record.Id, UserId = who });
+            return await db.SaveChangesAsync();
+        }));
+        Assert.Equal(409, GlobalExceptionHandler.Describe(ex).Status);
+        await Send(who, new Shift.Application.Features.TimeClocks.ClockOut.ClockOutCommand(Request: true));
+        Assert.All(await AsAsync(w.Tenant, null, sp => sp.GetRequiredService<ShiftDbContext>().ClockBreaks.ToListAsync()), b => Assert.NotNull(b.EndTime));
+    }
+
+    // Eski satırlar: migration'ın eklediği sütun açık başlar.
+    [PostgresFact]
+    public async Task Mola_Ayarlari_Eski_Satirlarda_Acik_Baslar()
+    {
+        var w = await SeedAsync();
+        var track = await AsAsync(w.Tenant, null, sp => sp.GetRequiredService<ShiftDbContext>().Database.SqlQueryRaw<string>(
+            "SELECT column_default AS \"Value\" FROM information_schema.columns WHERE table_name = 'OvertimeSettings' AND column_name = 'TrackBreaks'").ToListAsync());
+        Assert.Equal("true", Assert.Single(track));
+    }
+
+    // Migration var olan her işletmeye iki mola türü yazar: önceki sürüme kur, işletme ekle, yükselt.
+    [PostgresFact]
+    public async Task Mola_Turleri_Var_Olan_Isletmelere_Migration_Ile_Gelir()
+    {
+        var connection = new Npgsql.NpgsqlConnectionStringBuilder(Environment.GetEnvironmentVariable(PostgresFactAttribute.Variable))
+            { Database = $"shift_test_{Guid.NewGuid():N}" }.ConnectionString;
+        await using var db = new ShiftDbContext(new DbContextOptionsBuilder<ShiftDbContext>().UseNpgsql(connection).Options,
+            new FakeTenantProvider());
+        try
+        {
+            var migrator = db.GetService<Microsoft.EntityFrameworkCore.Migrations.IMigrator>();
+            await migrator.MigrateAsync("CardCodeSeen");
+            // Eski şemaya model üzerinden yazılamaz (yeni sütunlar yok); işletme satırı elle eklenir.
+            var required = await db.Database.SqlQueryRaw<string>(
+                "SELECT column_name || ':' || data_type AS \"Value\" FROM information_schema.columns WHERE table_name = 'Tenants' AND is_nullable = 'NO' AND column_default IS NULL").ToListAsync();
+            var values = required.Select(c => c.Split(':')).Select(c => (Name: $"\"{c[0]}\"", Value: c[1] switch
+            {
+                "uuid" => "gen_random_uuid()", "boolean" => "true", "integer" => "0", "text" or "character varying" => "'x'", _ => "now()"
+            })).ToList();
+            var insert = $"INSERT INTO \"Tenants\" ({string.Join(",", values.Select(v => v.Name))}) VALUES ({string.Join(",", values.Select(v => v.Value))})";
+            await db.Database.ExecuteSqlRawAsync(insert);
+            await db.Database.ExecuteSqlRawAsync(insert);
+            await migrator.MigrateAsync();
+
+            var types = await db.BreakTypes.IgnoreQueryFilters().OrderBy(t => t.TenantId).ThenBy(t => t.SortOrder).ToListAsync();
+            Assert.Equal(4, types.Count);
+            Assert.All(types.GroupBy(t => t.TenantId), g => Assert.Equal(
+                BreakType.Defaults(g.Key).Select(t => (t.Name, t.Minutes, t.Deduction, t.SortOrder, t.IsActive)),
+                g.Select(t => (t.Name, t.Minutes, t.Deduction, t.SortOrder, t.IsActive))));
+        }
+        finally { await db.Database.EnsureDeletedAsync(); }
     }
 
     // Aynı e-posta iki işletmede olamaz: giriş yalnız e-postayla yapılıyor.
@@ -576,4 +737,91 @@ public class PostgresConcurrencyTests : IClassFixture<PostgresFixture>
         await Do(w.Staff[0], new DeletePulseCommand(clock));
         Assert.Empty((await Send(w.Owner, new PulseWeekQuery(w.Branch, day))).Answers);
     }
+    // Belge: aynı anda yükleme tek satır olur, iki karar birden verilemez, tek açık liste kalır.
+    [PostgresFact]
+    public async Task Belge_Ayni_Anda_Yuklenir_Ve_Karara_Baglanir_Diskte_Fazlasi_Kalmaz()
+    {
+        var w = await SeedAsync();
+        Task<T> Send<T>(Guid user, IRequest<T> r) => AsAsync(w.Tenant, user, sp => sp.GetRequiredService<IMediator>().Send(r));
+        var type = await Send(w.Owner, new SaveDocumentTypeCommand(null, "Sözleşme", null, false, false));
+        byte[] pdf = "%PDF-1.7 aynı dosya"u8.ToArray();
+
+        var (ok, errors) = await RaceAsync(w, Enumerable.Range(0, 4).Select(_ =>
+            (w.Staff[0], (IRequest<DocumentFileDto>)new UploadMyDocumentFileCommand(pdf, "a.pdf", type))));
+        Assert.Equal((4, 0), (ok, errors.Count));
+        var file = await AsAsync(w.Tenant, null, sp => sp.GetRequiredService<ShiftDbContext>().DocumentFiles.SingleAsync());
+        string[] Disk() => Directory.GetFiles(Path.Combine(_pg.Documents, w.Tenant.ToString("N")));
+        Assert.Single(Disk());
+
+        async Task<Exception?> Decide(bool accept)
+        {
+            try { await AsAsync(w.Tenant, w.Owner, async sp => { await sp.GetRequiredService<IMediator>().Send(new DecideDocumentFileCommand(file.Id, accept, Note: accept ? null : "Olmadı")); return 0; }); return null; }
+            catch (InvalidOperationException ex) { return ex; }
+        }
+        var decisions = await Task.WhenAll(Decide(true), Decide(false), Decide(true));
+        Assert.Equal(1, decisions.Count(e => e is null));
+        var content = await Send(w.Owner, new DocumentFileQuery(file.Id));
+        Assert.Equal(pdf, content.Content);
+
+        var (started, _) = await RaceAsync(w, Enumerable.Range(0, 4).Select(_ =>
+            (w.Owner, (IRequest<Guid>)new StartStaffListCommand(w.Staff[1], StaffListKind.Exit))));
+        Assert.Equal(1, started);
+    }
+
+    private sealed class Capture : ILoggerProvider, ILogger
+    {
+        public readonly System.Collections.Concurrent.ConcurrentQueue<string> Lines = new();
+        public ILogger CreateLogger(string name) => this;
+        public IDisposable? BeginScope<TState>(TState state) where TState : notnull => null;
+        public bool IsEnabled(LogLevel level) => true;
+        public void Log<TState>(LogLevel level, EventId id, TState state, Exception? e, Func<TState, Exception?, string> format)
+            => Lines.Enqueue(format(state, e) + e);
+        public void Dispose() { }
+    }
+
+    [PostgresFact]
+    public async Task Bordro_Dosyasi_Duzeni_Kaydeder_Icerik_Gunluge_Ve_Hataya_Yazilmaz()
+    {
+        var w = await SeedAsync();
+        var log = new Capture();
+        _pg.Services.GetRequiredService<ILoggerFactory>().AddProvider(log);
+        var month = PayrollMonth.Of(DateOnly.FromDateTime(BusinessTime.Now())).AddMonths(-1);
+        Task<T> Send<T>(IRequest<T> r) => AsAsync(w.Tenant, w.Owner, sp => sp.GetRequiredService<IMediator>().Send(r));
+        await AsAsync(w.Tenant, w.Owner, async sp =>
+        {
+            await sp.GetRequiredService<IMediator>().Send(new SetPayrollPeopleCommand(
+                w.Staff.Append(w.Owner).Select(id => new PayrollPersonSetting(id, null, PayrollBasis.FullMonth)).ToList()));
+            // Kişiler o aydan önce işe girmiş (hesabı yeni açılan ve kaydı olmayan kişi dosyaya girmez).
+            await sp.GetRequiredService<IShiftDbContext>().Users
+                .ExecuteUpdateAsync(u => u.SetProperty(x => x.EmploymentStartDate, month.AddMonths(-1)));
+            return 0;
+        });
+
+        const string secret = "GIZLI10000000146";
+        var file = System.Text.Encoding.UTF8.GetBytes($"Ad Soyad;Çalışılan Gün;Not\r\npersonel1;;{secret}\r\n");
+        var request = new PayrollFillRequest(month, 1, 2, new() { [0] = "name", [1] = "workedDays" });
+        var output = await Send(new FillPayrollFileCommand(file, "a.csv", request));
+        Assert.Contains(secret, System.Text.Encoding.UTF8.GetString(output.Content));
+        var read = await Send(new ReadPayrollFileQuery(file, "a.csv"));
+        Assert.NotNull(read.MappingId);
+
+        // Bozuk dosyalar ve istekler: ne hata metni ne günlük içerik taşır.
+        byte[][] broken =
+        [
+            System.Text.Encoding.UTF8.GetBytes(secret),
+            [.. "PK"u8, .. System.Text.Encoding.UTF8.GetBytes(secret)],
+            System.Text.Encoding.UTF8.GetBytes($"Ad;{secret}\r\n" + new string('\n', 2100) + "a;b\r\n")
+        ];
+        foreach (var content in broken)
+        {
+            var error = await Assert.ThrowsAnyAsync<Exception>(() => Send(new ReadPayrollFileQuery(content, "a.xlsx")));
+            Assert.IsType<InvalidOperationException>(error);
+            Assert.DoesNotContain(secret, error.ToString());
+            Assert.Equal(400, GlobalExceptionHandler.Describe(error).Status);
+        }
+        Assert.DoesNotContain(log.Lines, l => l.Contains(secret));
+        var stored = await AsAsync(w.Tenant, w.Owner, sp => sp.GetRequiredService<ShiftDbContext>().PayrollLayouts.SingleAsync());
+        Assert.DoesNotContain(secret, stored.Settings + stored.Name);
+    }
+
 }

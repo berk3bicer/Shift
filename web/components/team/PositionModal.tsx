@@ -2,15 +2,16 @@
 
 import { useState } from "react";
 import { Check } from "lucide-react";
+import { useRouter } from "next/navigation";
 import { ShiftStatus, type PositionDto } from "@/lib/types";
-import { createPosition, updatePosition, ApiClientError } from "@/lib/api-client";
+import { createPosition, deletePosition, updatePosition, ApiClientError } from "@/lib/api-client";
 import { POSITION_COLORS, positionTone } from "@/lib/position-color";
 import ShiftCard from "@/components/schedule/ShiftCard";
-import { Alert, Button, Field, Input, Modal, ModalBody, ModalFooter } from "@/components/ui";
+import { Alert, Button, Field, Input, Modal, ModalBody, ModalFooter, useConfirm } from "@/components/ui";
 
 // Pozisyonun adı, rengi ve SAAT ÜCRETİ. Ücret çizelgedeki işçilik maliyetini ve bordroyu besler.
-// Silme yok: vardiya ve bordro geçmişi pozisyona bağlı, bu yüzden "Kaldır" var
-// (aktif personeli olan pozisyon kaldırılamaz, API söyler).
+// Silme kuralı sunucuda: hiç kullanılmadıysa silinir, yalnız geçmişte kullanıldıysa listelerden
+// kalkar, aktif kişisi ya da gelecek vardiyası varsa hata döner.
 export default function PositionModal({
   position,
   others,
@@ -36,6 +37,8 @@ export default function PositionModal({
   const clash = usedBy(color);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const router = useRouter();
+  const { confirm, confirmDialog } = useConfirm();
 
   async function onSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -60,26 +63,48 @@ export default function PositionModal({
     }
   }
 
-  async function toggleActive(p: PositionDto) {
+  async function act(action: () => Promise<string>) {
     setError(null);
     setSaving(true);
     try {
-      await updatePosition(p.id, { name: p.name, colorCode: p.colorCode, hourlyRate: p.hourlyRate, isActive: !p.isActive });
-      onSaved(p.isActive ? `${p.name} kaldırıldı.` : `${p.name} geri açıldı.`);
+      onSaved(await action());
     } catch (err) {
       setError(err instanceof ApiClientError ? err.message : "İşlem başarısız.");
+      router.refresh();
     } finally {
       setSaving(false);
     }
   }
 
+  const reopen = (p: PositionDto) =>
+    act(async () => {
+      await updatePosition(p.id, { name: p.name, colorCode: p.colorCode, hourlyRate: p.hourlyRate, isActive: true });
+      return `${p.name} geri açıldı.`;
+    });
+
+  async function remove(p: PositionDto) {
+    const ok = await confirm({
+      title: `${p.name} silinsin mi?`,
+      description: "Hiç kullanılmadıysa silinir, geçmişte kullanıldıysa yalnız listelerden kalkar.",
+      confirmLabel: "Pozisyonu sil",
+      tone: "danger",
+    });
+    if (!ok) return;
+    await act(async () => {
+      const { deleted } = await deletePosition(p.id);
+      return deleted ? `${p.name} silindi.` : `${p.name} geçmişte kullanıldığı için listelerden kaldırıldı.`;
+    });
+  }
+
   return (
+    <>
+    {confirmDialog}
     <Modal title={position ? "Pozisyonu düzenle" : "Yeni pozisyon"} onClose={onClose} dismissible={!saving}>
       <form onSubmit={onSubmit}>
         <ModalBody>
           {error && <Alert tone="danger">{error}</Alert>}
           <Field label="Ad" htmlFor="pos-name">
-            <Input id="pos-name" value={name} maxLength={100} onChange={(e) => setName(e.target.value)} placeholder="Örn: Barista" data-autofocus />
+            <Input id="pos-name" value={name} maxLength={100} onChange={(e) => setName(e.target.value)} placeholder="Örn: Kasiyer" data-autofocus />
           </Field>
           {seesPay && (
             <Field label="Saat ücreti (₺)" htmlFor="pos-rate" optional hint={canSetRate ? "Brüt saatlik ücret. Boş bırakılırsa maliyet ve bordro hesabına katılmaz." : "Saat ücretini yalnızca işletme sahibi değiştirir."}>
@@ -128,14 +153,22 @@ export default function PositionModal({
         </ModalBody>
         <ModalFooter>
           {position && (
-            <Button type="button" variant="ghost" className="sm:mr-auto sm:-ml-2" disabled={saving} onClick={() => toggleActive(position)}>
-              {position.isActive ? "Pozisyonu kaldır" : "Geri aç"}
-            </Button>
+            <div className="flex gap-1 max-sm:justify-center sm:-ml-2 sm:mr-auto">
+              <Button type="button" variant="ghost" disabled={saving} onClick={() => void remove(position)}>
+                Pozisyonu sil
+              </Button>
+              {!position.isActive && (
+                <Button type="button" variant="ghost" disabled={saving} onClick={() => void reopen(position)}>
+                  Geri aç
+                </Button>
+              )}
+            </div>
           )}
           <Button type="button" variant="secondary" onClick={onClose} disabled={saving}>Vazgeç</Button>
           <Button type="submit" loading={saving}>Kaydet</Button>
         </ModalFooter>
       </form>
     </Modal>
+    </>
   );
 }

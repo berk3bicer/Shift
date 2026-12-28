@@ -13,7 +13,7 @@ export default function Hero() {
     <section id="top" className="relative bg-milk">
       <Container className="pb-12 pt-28 sm:pb-16 sm:pt-36">
         <h1 style={{ "--d": "0ms" } as CSSProperties} className="anim-enter max-w-[18ch] font-display text-display text-espresso sm:max-w-[20ch]">
-          Kafeni WhatsApp grubundan değil, tek bir panelden yönet.
+          Ekibini WhatsApp grubundan değil, tek bir panelden yönet.
         </h1>
         <p style={{ "--d": "90ms" } as CSSProperties} className="anim-enter mt-6 max-w-[62ch] text-lead text-muted">
           Vardiya planı, açılış listeleri, giriş-çıkış ve ay sonu mesai hesabı aynı yerde. Ekibin telefonundan görür,

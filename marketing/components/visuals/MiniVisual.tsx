@@ -36,6 +36,27 @@ export default function MiniVisual({ slug }: { slug: string }) {
           </div>
         </div>
       )}
+      {slug === "ay-sonu" && (
+        <div className="w-full max-w-56 space-y-1.5">
+          <div className="grid grid-cols-4 gap-1.5">
+            {[0, 1, 2, 3].map((i) => (
+              <span key={i} className={clsx("flex h-9 items-center justify-center rounded-md", move, i < 3 ? "bg-ok" : "border border-line-strong bg-milk group-hover:bg-ok group-focus-visible:bg-ok")}>
+                <span className="h-3 w-1.5 -translate-y-px rotate-45 border-b-2 border-r-2 border-milk" />
+              </span>
+            ))}
+          </div>
+          <p className="rounded-md bg-milk py-2 text-center font-display text-2xl font-bold tabular-nums text-espresso">₺37.140</p>
+        </div>
+      )}
+      {slug === "izin" && (
+        <div className="grid w-full max-w-56 grid-cols-7 gap-1">
+          {[14, 15, 16, 17, 18, 19, 20].map((n, i) => (
+            <span key={n} className={clsx("flex h-16 items-center justify-center rounded-md text-xs font-semibold tabular-nums text-espresso", move, i === 6 ? "border border-dashed border-line-strong" : i < 2 ? "bg-crema" : "bg-milk group-hover:bg-crema group-focus-visible:bg-crema")}>
+              {n}
+            </span>
+          ))}
+        </div>
+      )}
       {slug === "vardiya-havuzu" && (
         <div className="flex w-full max-w-56 items-center justify-between">
           <span className="flex size-12 items-center justify-center rounded-full bg-milk font-semibold text-espresso">M</span>

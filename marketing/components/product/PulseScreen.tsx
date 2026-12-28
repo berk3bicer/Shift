@@ -11,7 +11,7 @@ const FACES: Record<number, [LucideIcon, string]> = {
 };
 const DAYS: [string, number, string][] = [["Pzt", 4, "4"], ["Sal", 4, "4,3"], ["Çar", 2, "2,3"], ["Per", 4, "3,7"], ["Cum", 5, "4,6"]];
 const ANSWERS: [string, number, string, string][] = [
-  ["Selin Arslan", 5, "Çok iyi, 11 Ara", "Yeni bar düzeni işimizi hızlandırdı."],
+  ["Selin Arslan", 5, "Çok iyi, 11 Ara", "Yeni depo düzeni işimizi hızlandırdı."],
   ["Hakan Yıldız", 2, "Zor, 9 Ara", "Öğlen iki kişi kaldık, yetişemedik."],
 ];
 

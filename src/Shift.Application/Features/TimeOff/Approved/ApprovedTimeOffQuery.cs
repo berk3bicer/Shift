@@ -23,7 +23,7 @@ public class ApprovedTimeOffHandler(IShiftDbContext db, ICurrentUserProvider cur
                      && subordinates.Contains(t.UserId))
             .OrderBy(t => t.StartDate).ThenBy(t => t.User.FullName)
             .Select(t => new TimeOffListItem(t.Id, t.UserId, t.User.FullName, t.StartDate, t.EndDate, t.Type, t.Reason,
-                t.Status, t.DecidedByUserId, t.DecisionNote, t.CreatedAt))
+                t.Status, t.DecidedByUserId, t.DecisionNote, t.CreatedAt, t.DeductedDays))
             .ToListAsync(ct);
     }
 }

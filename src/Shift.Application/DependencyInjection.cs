@@ -18,6 +18,7 @@ public static class DependencyInjection
             cfg.AddOpenBehavior(typeof(Common.Behaviors.AuthorizationBehavior<,>));
             cfg.AddOpenBehavior(typeof(Common.Behaviors.SubscriptionBehavior<,>));
             cfg.AddOpenBehavior(typeof(Common.Behaviors.ValidationBehavior<,>));
+            cfg.AddOpenBehavior(typeof(Common.Behaviors.DocumentCleanupBehavior<,>));
             cfg.AddOpenBehavior(typeof(Common.Behaviors.TenantLockBehavior<,>));
         });
 
@@ -25,6 +26,7 @@ public static class DependencyInjection
         services.AddValidatorsFromAssembly(assembly);
 
         services.AddScoped<Common.Authorization.AccessPolicy>();
+        services.AddScoped<Common.Services.DocumentTrash>();
 
         // Vardiya iş kuralları servisi — Create ve Update handler'ları kullanır.
         // Scoped: DbContext ile aynı yaşam döngüsü (her HTTP isteğinde bir örnek).
@@ -40,6 +42,7 @@ public static class DependencyInjection
         // E-posta doğrulama bağlantısı — kayıt ve "yeniden gönder" paylaşır.
         services.AddScoped<Common.Services.EmailVerificationService>();
         services.AddScoped<Common.Services.NewSignupNotice>();
+        services.AddScoped<Common.Services.CardCodeNotice>();
 
         // Kurucunun yönetim ekranı (işletme oturumundan ayrı).
         services.AddScoped<Features.Admin.TenantAdminService>();

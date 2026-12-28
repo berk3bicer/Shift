@@ -106,7 +106,7 @@ public class PushDispatcher
         if (subs.Count == 0) return;
 
         // Uygulama simgesindeki kırmızı sayı.
-        var unread = await db.Notifications.IgnoreQueryFilters().CountAsync(n => n.UserId == job.UserId && !n.IsRead, ct);
+        var unread = await db.Notifications.IgnoreQueryFilters().CountAsync(n => n.UserId == job.UserId && !n.IsRead && n.DismissedAt == null, ct);
 
         var (title, url) = NotificationText.For(job.Type);
         // Bildirimin kimliği adreste gider: dokunulunca okundu sayılır.

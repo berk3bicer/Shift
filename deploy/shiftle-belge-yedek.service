@@ -1,0 +1,16 @@
+[Unit]
+Description=Shiftle belge dosyalarının günlük kopyası
+
+[Service]
+Type=oneshot
+User=shiftle
+UMask=0077
+ExecStart=/bin/sh /opt/shiftle/guncel/deploy/belge-yedek.sh
+NoNewPrivileges=true
+CapabilityBoundingSet=
+ProtectSystem=strict
+ReadWritePaths=/var/backups/shiftle-belgeler
+ProtectHome=true
+PrivateTmp=true
+PrivateDevices=true
+IPAddressDeny=any

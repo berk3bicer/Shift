@@ -6,11 +6,19 @@ import { PanelLeft } from "lucide-react";
 import { IconButton } from "@/components/ui/Button";
 import { MENU_COOKIE, type MenuState } from "@/lib/menu-cookie";
 
-// Yönetici kabuğu. Menü içeriğin ÜSTÜNE açılmaz: yer açar, içerik daralır (--side, globals.css).
+// Yönetici ve personel kabuğu. Menü içeriğin ÜSTÜNE açılmaz: yer açar, içerik daralır (--side, globals.css).
 // Bir kez açılınca açık kalır; başka yere tıklamak ya da sayfa değiştirmek kapatmaz.
 // "auto" = hiç dokunulmamış: geniş ekranda açık, tablette dar şerit.
 const WIDE = "(min-width: 64rem)";
 const EASE = "cubic-bezier(0.23, 1, 0.32, 1)";
+
+// Personelde yan çevrilmiş telefon da alt çubuklu kalır (panel:, globals.css).
+const SIDE = {
+  manager:
+    "print:hidden sm:fixed sm:inset-y-0 sm:left-0 sm:z-40 sm:flex sm:w-(--side) sm:flex-col sm:border-r sm:border-line sm:bg-sidebar sm:pl-[env(safe-area-inset-left)] sm:pt-[env(safe-area-inset-top)]",
+  staff:
+    "print:hidden! panel:fixed panel:inset-y-0 panel:left-0 panel:z-40 panel:flex panel:w-(--side) panel:flex-col panel:border-r panel:border-line panel:bg-sidebar panel:pl-[env(safe-area-inset-left)] panel:pt-[env(safe-area-inset-top)]",
+};
 
 const watchWide = (notify: () => void) => {
   const mq = window.matchMedia(WIDE);
@@ -20,7 +28,7 @@ const watchWide = (notify: () => void) => {
 
 const MenuContext = createContext<{ open: boolean; toggle: () => void }>({ open: true, toggle: () => {} });
 
-export function Shell({ initialMenu, side, bar, children }: { initialMenu: MenuState; side: ReactNode; bar: ReactNode; children: ReactNode }) {
+export function Shell({ initialMenu, side, bar, staff = false, children }: { initialMenu: MenuState; staff?: boolean; side: ReactNode; bar: ReactNode; children: ReactNode }) {
   const [menu, setMenu] = useState(initialMenu);
   const isWide = useSyncExternalStore(watchWide, () => window.matchMedia(WIDE).matches, () => true);
   const open = menu === "auto" ? isWide : menu === "open";
@@ -47,11 +55,11 @@ export function Shell({ initialMenu, side, bar, children }: { initialMenu: MenuS
 
   return (
     <MenuContext value={{ open, toggle }}>
-      <div data-menu={menu} className="ui-shell min-h-dvh overflow-x-clip bg-canvas">
+      <div data-menu={menu} data-staff={staff || undefined} className="ui-shell min-h-dvh overflow-x-clip bg-canvas">
         {/* Telefonda yalnız üst şerit (kendisi sabit), 640px'ten sonra soldaki menü. */}
         <div
           ref={sideRef}
-          className="print:hidden sm:fixed sm:inset-y-0 sm:left-0 sm:z-40 sm:flex sm:w-(--side) sm:flex-col sm:border-r sm:border-line sm:bg-sidebar sm:pl-[env(safe-area-inset-left)] sm:pt-[env(safe-area-inset-top)]"
+          className={staff ? SIDE.staff : SIDE.manager}
         >
           {side}
         </div>
@@ -70,7 +78,7 @@ export function Shell({ initialMenu, side, bar, children }: { initialMenu: MenuS
 export function MenuToggle() {
   const { open, toggle } = useContext(MenuContext);
   return (
-    <IconButton label={open ? "Menüyü daralt" : "Menüyü aç"} type="button" onClick={toggle} aria-expanded={open} aria-controls="yan-menu" className="max-sm:hidden!">
+    <IconButton label={open ? "Menüyü daralt" : "Menüyü aç"} type="button" onClick={toggle} aria-expanded={open} aria-controls="yan-menu" className="max-sm:hidden! [@media(max-height:500px)_and_(pointer:coarse)]:in-data-staff:hidden!">
       <PanelLeft />
     </IconButton>
   );

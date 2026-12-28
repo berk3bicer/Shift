@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { CalendarDays, Clock, House, ListTodo, Palmtree, type LucideIcon } from "lucide-react";
+import { cn } from "@/lib/cn";
 import { TabFace, TAB_BAR, TAB_ITEM } from "./TabItem";
 
 // Personel alt sekme çubuğu (mobil uygulama hissi). Eskiden her alt sayfada ayrı
@@ -28,7 +29,7 @@ const TABS: Tab[] = [
 export function StaffTabBar() {
   const pathname = usePathname();
   return (
-    <nav aria-label="Personel menüsü" className={TAB_BAR}>
+    <nav aria-label="Personel menüsü" className={cn(TAB_BAR, "print:hidden panel:hidden")}>
       <ul className="mx-auto grid max-w-lg grid-cols-5 px-1">
         {TABS.map((t) => {
           const active = t.match(pathname);

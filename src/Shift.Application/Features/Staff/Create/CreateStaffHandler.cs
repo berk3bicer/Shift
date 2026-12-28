@@ -2,6 +2,7 @@ using MediatR;
 using Microsoft.EntityFrameworkCore;
 using Shift.Application.Common.Interfaces;
 using Shift.Application.Common.Services;
+using Shift.Application.Features.Staff.Lists;
 using Shift.Domain.Entities;
 
 namespace Shift.Application.Features.Staff.Create;
@@ -65,6 +66,10 @@ public class CreateStaffHandler : IRequestHandler<CreateStaffCommand, CreateStaf
         _db.UserRoles.Add(new UserRole { UserId = user.Id, RoleId = role.Id });
         foreach (var id in branchIds)
             _db.UserBranches.Add(new UserBranch { UserId = user.Id, BranchId = id });
+
+        // İşe giriş listesi kendiliğinden açılır.
+        var (items, _) = await StaffListRules.TemplateAsync(_db, StaffListKind.Entry, ct);
+        StaffListRules.Add(_db, user.Id, StaffListKind.Entry, null, items);
 
         // Token üret + kaydet (bekleyen User/rol/şube ekleriyle tek SaveChanges) + e-posta.
         await _invites.SendInviteAsync(user, ct);

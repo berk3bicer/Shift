@@ -6,7 +6,7 @@ import { useScrollVar } from "./useScrollVar";
 
 // Kaydırdıkça kelime kelime yanan anlatı. JS yoksa / hareket kapalıysa tamamı okunur (--p varsayılanı 1).
 const TEXT =
-  "Bir kafeyi kahve taşır ama ekip ayakta tutar. Kim açacak, kim kapatacak, süt kaldı mı, bu ay kaç saat çalışıldı. Cevaplar beş ayrı yerde durunca yorulan sen olursun. Shiftle hepsini tek yere koyar.";
+  "Bir işletmeyi ürünü taşır ama ekibi ayakta tutar. Kim açacak, kim kapatacak, ne eksik, bu ay kaç saat çalışıldı. Cevaplar beş ayrı yerde durunca yorulan sen olursun. Shiftle hepsini tek yere koyar.";
 const WORDS = TEXT.split(" ");
 const progress = (r: DOMRect, vh: number) => (vh * 0.8 - r.top) / (r.height + vh * 0.25);
 

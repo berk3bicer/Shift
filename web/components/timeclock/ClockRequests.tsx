@@ -1,81 +1,127 @@
 "use client";
 
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
-import { Check, Hourglass, LogIn, LogOut, Pencil } from "lucide-react";
-import { ApiClientError, decideClockRequest } from "@/lib/api-client";
+import { Check, CheckCheck, Coffee, Hourglass, LogIn, LogOut, Pencil, Undo2 } from "lucide-react";
+import { ApiClientError, decideClockBreak, decideClockRequest } from "@/lib/api-client";
 import { againstShift, isLateLeavePending, lateLeaveMinutes } from "@/lib/clock-source";
+import { atTime, bulkApprovable, codelessLabel, tookText, type PendingItem } from "@/lib/clock-state";
 import { cn } from "@/lib/cn";
 import { formatDayShort, formatTime, todayIso } from "@/lib/date";
 import { formatDuration } from "@/lib/format";
-import type { TimeClockDto } from "@/lib/types";
-import { Alert, Avatar, Badge, Button, Card, CardHeader, Field, Modal, ModalBody, ModalFooter, Textarea } from "@/components/ui";
+import { useWallClock } from "@/lib/use-wall-clock";
+import type { ClockBreakDto, TimeClockDto } from "@/lib/types";
+import { Alert, Avatar, Badge, Button, Card, CardHeader, Checkbox, Field, Modal, ModalBody, ModalFooter, Textarea } from "@/components/ui";
 
-type Side = { leaving: boolean; at: string; planned: string | null; noCode: boolean };
+type Side = { leaving: boolean; at: string; planned: string | null; how: string | null };
+type Of<K extends PendingItem["kind"]> = Extract<PendingItem, { kind: K }>;
 
 const isCodeless = (c: TimeClockDto) => c.checkInPending || c.checkOutPending;
 
 // Karar bekleyen saatler: giriş, çıkış ya da ikisi birden.
 function sides(c: TimeClockDto): Side[] {
   const list: Side[] = [];
-  if (c.checkInPending) list.push({ leaving: false, at: c.checkInTime, planned: c.scheduledStart, noCode: true });
-  if ((c.checkOutPending || isLateLeavePending(c)) && c.checkOutTime) list.push({ leaving: true, at: c.checkOutTime, planned: c.lateLeaveFrom ?? c.scheduledEnd, noCode: c.checkOutPending });
+  if (c.checkInPending) list.push({ leaving: false, at: c.checkInTime, planned: c.scheduledStart, how: codelessLabel(c.method) });
+  if ((c.checkOutPending || isLateLeavePending(c)) && c.checkOutTime)
+    list.push({ leaving: true, at: c.checkOutTime, planned: c.lateLeaveFrom ?? c.scheduledEnd, how: c.checkOutPending ? codelessLabel(c.checkOutMethod) : null });
   return list;
 }
 
 const what = (c: TimeClockDto) => sides(c).map((s) => `${formatTime(s.at)} ${s.leaving ? "çıkışı" : "girişi"}`).join(" ve ");
-// Girişi onaylanan kaydın sonradan çıkışı da onaya düşebilir: o yeni bir istektir.
-const keyOf = (c: TimeClockDto) => `${c.id}-${c.checkInPending}-${c.checkOutPending}-${isLateLeavePending(c)}`;
 
 // Kodsuz girişin reddi kaydı saydırmaz; geç çıkışın reddi yalnız vardiya sonrası süreyi ücretin dışında bırakır.
-function outcome(c: TimeClockDto, rejected: boolean): string {
+function outcome(item: PendingItem, rejected: boolean): string {
+  if (item.kind === "ask") return rejected ? "mola isteği reddedildi" : "molası başladı";
+  if (item.kind === "back") return `${formatTime(item.rest.endTime!)} moladan dönüşü onaylandı`;
+  const c = item.clock;
   if (rejected && c.checkInPending) return `${what(c)} reddedildi`;
   const extra = isLateLeavePending(c) ? `${formatDuration(lateLeaveMinutes(c)!)} ${rejected ? "ücrete eklenmedi" : "ücrete eklendi"}` : null;
   return [isCodeless(c) && `${what(c)} onaylandı`, extra].filter(Boolean).join(", ");
 }
 
-function describe(requests: TimeClockDto[]): string {
-  const late = requests.some(isLateLeavePending);
-  if (!late) return "Kod okutulmadan yapılan giriş ve çıkışlar. Karar verene kadar dönem kapanmaz.";
-  return `${requests.some(isCodeless) ? "Kod okutulmadan yapılan giriş-çıkışlar ve geç çıkışlar." : "Vardiyasından geç çıkanlar."} Vardiya sonrası süre onaylayana kadar ücrete girmez, dönem de kapanmaz.`;
+function describe(rows: PendingItem[]): string {
+  const parts: string[] = [];
+  if (rows.some((r) => r.kind === "ask")) parts.push("Mola isteği sen onaylayınca başlar, kişi o ana kadar çalışıyor sayılır.");
+  if (rows.some((r) => r.kind !== "ask")) {
+    const late = rows.some((r) => r.kind === "clock" && isLateLeavePending(r.clock));
+    parts.push(late
+      ? "Vardiya sonrası süre onaylayana kadar ücrete girmez, karar verene kadar dönem de kapanmaz."
+      : "Düğmeyle ya da kod okutulmadan yazılan saatler. Karar verene kadar dönem kapanmaz.");
+  }
+  return parts.join(" ");
 }
 
-type Settled = { clock: TimeClockDto; rejected: boolean; step: "told" | "closing" | "gone" };
+// deduct: yalnız yönetici kutuya dokunduysa gider, yoksa molanın türündeki kural geçer.
+const approve = (item: PendingItem, deduct?: boolean) =>
+  item.kind === "clock" ? decideClockRequest(item.clock.id, true, null, false, deduct) : decideClockBreak(item.rest.id, true, null, deduct);
+const failure = (err: unknown) => (err instanceof ApiClientError ? err.message : "Karar kaydedilemedi.");
 
-// Kod okutulmadan yapılan giriş-çıkışlar ve geç çıkışlar: onayla, saati düzelt ya da reddet.
-// Karar verilene kadar bordro dönemi kapanmaz; kodsuz kaydın saati sayılır, geç çıkışın fazlası sayılmaz. Sonuçlanan satır ne olduğunu
+type Settled = { item: PendingItem; rejected: boolean; step: "told" | "closing" | "gone" };
+
+// Karar bekleyenler: mola istekleri, düğmeyle ya da kodsuz yapılan işlemler ve geç çıkışlar.
+// Saatler için karar verilene kadar bordro dönemi kapanmaz. Sonuçlanan satır ne olduğunu
 // söyler, sonra kapanır; son satır da kapanınca kart kalkar.
-export default function ClockRequests({ requests, onCorrect }: { requests: TimeClockDto[]; onCorrect: (c: TimeClockDto) => void }) {
+export default function ClockRequests({ requests, onCorrect }: { requests: PendingItem[]; onCorrect: (c: TimeClockDto, breaks: boolean) => void }) {
   const router = useRouter();
   const [settled, setSettled] = useState<Record<string, Settled>>({});
-  const [busyId, setBusyId] = useState<string | null>(null);
-  const [rejecting, setRejecting] = useState<TimeClockDto | null>(null);
+  const [busyKey, setBusyKey] = useState<string | null>(null);
+  const [bulk, setBulk] = useState(false);
+  const [rejecting, setRejecting] = useState<PendingItem | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [deducts, setDeducts] = useState<Record<string, boolean | undefined>>({});
 
-  const waiting = requests.filter((c) => !settled[keyOf(c)]);
-  const leaving = Object.values(settled).filter((s) => s.step !== "gone");
-  const rows = [...waiting, ...leaving.map((s) => s.clock)].sort((a, b) => b.checkInTime.localeCompare(a.checkInTime));
-  if (rows.length === 0) return null;
+  const waiting = requests.filter((i) => !settled[i.key]);
+  const shown = Object.values(settled).filter((s) => s.step !== "gone");
+  // Sonuçlanan satır kapanana kadar yerinde dursun.
+  const rows = [...requests.filter((i) => !settled[i.key] || settled[i.key].step !== "gone"), ...shown.map((s) => s.item).filter((i) => !requests.some((r) => r.key === i.key))];
+  // Hata, satır tazelemeyle kalksa da okunana kadar kalır.
+  if (rows.length === 0 && !error && !rejecting) return null;
+  // Kesinti kutusuna dokunulan satır kendi Onayla'sını bekler: toplu onay seçimi göndermez.
+  const eligible = waiting.filter((i) => bulkApprovable(i) && deducts[i.key] === undefined);
+  const locked = busyKey !== null || bulk;
 
-  function settle(clock: TimeClockDto, rejected: boolean) {
-    const move = (step: Settled["step"]) => setSettled((all) => ({ ...all, [keyOf(clock)]: { clock, rejected, step } }));
+  function settle(item: PendingItem, rejected: boolean) {
+    const move = (step: Settled["step"]) => setSettled((all) => ({ ...all, [item.key]: { item, rejected, step } }));
     move("told");
     setTimeout(() => move("closing"), 1500);
     setTimeout(() => move("gone"), 1750);
     router.refresh();
   }
 
-  async function approve(c: TimeClockDto) {
+  async function approveOne(item: PendingItem) {
+    if (locked) return;
     setError(null);
-    setBusyId(c.id);
+    setBusyKey(item.key);
     try {
-      await decideClockRequest(c.id, true);
-      settle(c, false);
+      await approve(item, deducts[item.key]);
+      settle(item, false);
     } catch (err) {
-      setError(err instanceof ApiClientError ? err.message : "Karar kaydedilemedi.");
+      setError(`${item.clock.userFullName}: ${failure(err)}`);
+      router.refresh();
     } finally {
-      setBusyId(null);
+      setBusyKey(null);
     }
+  }
+
+  async function approveAll() {
+    if (locked) return;
+    setError(null);
+    setBulk(true);
+    let done = 0;
+    for (const item of eligible) {
+      try {
+        setBusyKey(item.key);
+        await approve(item);
+        settle(item, false);
+        done++;
+      } catch (err) {
+        setError(`${done} tanesi onaylandı, ${eligible.length - done} tanesi kaldı. ${item.clock.userFullName}: ${failure(err)}`);
+        router.refresh();
+        break;
+      }
+    }
+    setBusyKey(null);
+    setBulk(false);
   }
 
   return (
@@ -91,98 +137,245 @@ export default function ClockRequests({ requests, onCorrect }: { requests: TimeC
           </span>
         }
         description={describe(rows)}
+        actions={eligible.length >= 2 || bulk ? (
+          <Button type="button" size="sm" variant="secondary" leftIcon={<CheckCheck />} loading={bulk} disabled={locked} onClick={approveAll}>
+            Hepsini onayla
+          </Button>
+        ) : undefined}
       />
       {error && <Alert tone="danger" className="mx-5 mt-4" onDismiss={() => setError(null)}>{error}</Alert>}
       <ul className="divide-y divide-line">
-        {rows.map((c) => {
-          const done = settled[keyOf(c)];
+        {rows.map((item) => {
+          const done = settled[item.key];
+          const actions: Actions = {
+            busy: busyKey === item.key,
+            locked,
+            name: item.clock.userFullName ?? "",
+            deduct: deducts[item.key],
+            onDeduct: (on: boolean | undefined) => setDeducts((all) => ({ ...all, [item.key]: on })),
+            onApprove: () => approveOne(item),
+            onCorrect: () => onCorrect(item.clock, item.kind === "back"),
+            onReject: () => { setError(null); setRejecting(item); },
+          };
           return (
-            <li key={keyOf(c)} className="ui-collapse" data-closing={done?.step === "closing"}>
+            <li key={item.key} className="ui-collapse" data-closing={done?.step === "closing"}>
               <div className="min-h-0 overflow-hidden">
-                {done ? <Told clock={c} rejected={done.rejected} /> : (
-                  <Request clock={c} busy={busyId === c.id} locked={busyId !== null} onApprove={() => approve(c)} onCorrect={() => onCorrect(c)} onReject={() => setRejecting(c)} />
-                )}
+                {done ? <Told item={done.item} rejected={done.rejected} />
+                  : item.kind === "ask" ? <Ask item={item} {...actions} />
+                  : item.kind === "back" ? <Back item={item} {...actions} />
+                  : <Request item={item} {...actions} />}
               </div>
             </li>
           );
         })}
       </ul>
-      {rejecting && <RejectModal clock={rejecting} onClose={() => setRejecting(null)} onRejected={() => settle(rejecting, true)} />}
+      {rejecting?.kind === "clock" && <RejectModal clock={rejecting.clock} onClose={() => setRejecting(null)} onRejected={() => settle(rejecting, true)} />}
+      {rejecting?.kind === "ask" && <RejectBreakModal item={rejecting} onClose={() => setRejecting(null)} onRejected={() => settle(rejecting, true)} />}
     </Card>
   );
 }
 
-function Told({ clock, rejected }: { clock: TimeClockDto; rejected: boolean }) {
+type Actions = { name: string; deduct: boolean | undefined; onDeduct: (on: boolean | undefined) => void; busy: boolean; locked: boolean; onApprove: () => void; onCorrect: () => void; onReject: () => void };
+
+function Told({ item, rejected }: { item: PendingItem; rejected: boolean }) {
   return (
     <p role="status" className={cn("flex animate-rise-in items-center gap-3 px-5 py-4 text-sm font-medium", rejected ? "bg-danger-soft/60 text-danger-ink" : "bg-success-soft/70 text-success-ink")}>
       <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.25" strokeLinecap="round" strokeLinejoin="round" className="size-5 shrink-0">
         <path pathLength="1" className="ui-draw" d={rejected ? "M7 7l10 10M17 7L7 17" : "M5 12.5l4.5 4.5L19 7.5"} />
       </svg>
-      {clock.userFullName}, {outcome(clock, rejected)}
+      {item.clock.userFullName}, {outcome(item, rejected)}
     </p>
   );
 }
 
-// Karar için gereken üç şey yan yana: kim, hangi saat, vardiyasına göre nerede.
-function Request({ clock, busy, locked, onApprove, onCorrect, onReject }: {
-  clock: TimeClockDto;
-  busy: boolean;
-  locked: boolean;
-  onApprove: () => void;
-  onCorrect: () => void;
-  onReject: () => void;
-}) {
-  const day = clock.checkInTime.slice(0, 10);
-  const planned = clock.scheduledStart && clock.scheduledEnd ? `vardiyası ${formatTime(clock.scheduledStart)}–${formatTime(clock.scheduledEnd)}` : null;
+// Onayla'nın altındaki kutu, molanın türüyle dolu gelir; eski hâline dönerse türün kuralı geçer (undefined).
+function Deduct({ rest, name, deduct, locked, onDeduct }: { rest: ClockBreakDto } & Actions) {
+  return (
+    <div className="basis-full!">
+      <label className="flex min-h-10 cursor-pointer items-center gap-2.5 text-[13px] text-ink-soft desk:min-h-8">
+        <Checkbox checked={deduct ?? rest.deduction !== 0} disabled={locked} onChange={(e) => onDeduct(e.target.checked === (rest.deduction !== 0) ? undefined : e.target.checked)} />
+        <span>Çalışma saatinden düşülsün<span className="sr-only">: {name}</span></span>
+      </label>
+      {rest.deduction === 2 && deduct === undefined && <p className="pl-7 text-xs text-muted">Yalnız süreyi aşan kısım düşer.</p>}
+    </div>
+  );
+}
+
+// Karar için gereken üç şey yan yana: kim, hangi saat ve düğmeler.
+function Row({ clock, meta, note, children, buttons }: { clock: TimeClockDto; meta: string; note: string | null; children: ReactNode; buttons: ReactNode }) {
   return (
     <div className="grid items-center gap-x-6 gap-y-4 px-5 py-4 @min-[52rem]:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)_20.5rem]">
       <div className="flex min-w-0 items-start gap-3">
         <Avatar name={clock.userFullName} size="lg" />
         <div className="min-w-0">
           <p className="text-[15px] font-semibold leading-5 text-ink">{clock.userFullName}</p>
-          <p className="mt-0.5 text-[13px] tabular-nums text-muted">
-            {day === todayIso() ? "Bugün" : formatDayShort(day)}
-            {planned && `, ${planned}`}
-          </p>
-          {clock.requestNote && (
-            <p className="mt-2 w-fit rounded-lg rounded-tl-sm bg-subtle px-2.5 py-1.5 text-[13px] leading-[1.125rem] text-ink-soft wrap-anywhere">{clock.requestNote}</p>
+          <p className="mt-0.5 text-[13px] tabular-nums text-muted">{meta}</p>
+          {note && (
+            <p className="mt-2 w-fit rounded-lg rounded-tl-sm bg-subtle px-2.5 py-1.5 text-[13px] leading-[1.125rem] text-ink-soft wrap-anywhere">{note}</p>
           )}
         </div>
       </div>
-      <div className="flex flex-wrap gap-x-8 gap-y-3">
-        {sides(clock).map((s) => (
-          <div key={s.at + s.leaving} className="flex items-center gap-3">
-            <span className="grid size-10 shrink-0 place-items-center rounded-lg bg-warning-soft text-warning-ink [&_svg]:size-[18px]">
-              {s.leaving ? <LogOut aria-hidden="true" /> : <LogIn aria-hidden="true" />}
-            </span>
-            <div>
-              <p className="text-title leading-6 tabular-nums text-ink">
-                {formatTime(s.at)} <span className="text-sm font-medium text-ink-soft">{s.leaving ? "çıkış" : "giriş"}</span>
-              </p>
-              <p className="text-balance text-[13px] tabular-nums text-muted">{s.noCode && "Kod okutulmadı, "}{againstShift(s.at, s.planned, s.leaving)}</p>
-            </div>
-          </div>
-        ))}
-      </div>
-      <div className="flex flex-wrap gap-2 @max-[52rem]:*:flex-1">
-        <Button type="button" variant="success" leftIcon={<Check />} disabled={locked} loading={busy} onClick={onApprove}>
-          Onayla
-        </Button>
-        <Button type="button" variant="secondary" leftIcon={<Pencil />} disabled={locked} onClick={onCorrect}>
-          Saati düzelt
-        </Button>
-        {(clock.checkInPending || isLateLeavePending(clock)) && (
-          <Button type="button" variant="ghost" disabled={locked} onClick={onReject}>
-            Reddet
-          </Button>
-        )}
+      <div className="flex flex-wrap gap-x-8 gap-y-3">{children}</div>
+      <div className="flex flex-wrap gap-2 @max-[52rem]:*:flex-1">{buttons}</div>
+    </div>
+  );
+}
+
+function Moment({ icon, title, unit, detail }: { icon: ReactNode; title: string; unit: string; detail: string }) {
+  return (
+    <div className="flex min-w-0 items-center gap-3">
+      <span aria-hidden="true" className="grid size-10 shrink-0 place-items-center rounded-lg bg-warning-soft text-warning-ink [&_svg]:size-[18px]">{icon}</span>
+      <div className="min-w-0">
+        <p className="text-title leading-6 tabular-nums text-ink">
+          {title} <span className="text-sm font-medium text-ink-soft">{unit}</span>
+        </p>
+        <p className="text-balance text-[13px] tabular-nums text-muted">{detail}</p>
       </div>
     </div>
   );
 }
 
+const dayText = (iso: string) => (iso.slice(0, 10) === todayIso() ? "Bugün" : formatDayShort(iso.slice(0, 10)));
+
+const ApproveButton = ({ name, busy, locked, onApprove }: Actions) => (
+  <Button type="button" aria-label={`Onayla: ${name}`} variant="success" leftIcon={<Check />} disabled={locked} loading={busy} onClick={onApprove}>
+    Onayla
+  </Button>
+);
+
+const CorrectButton = ({ name, locked, onCorrect }: Actions) => (
+  <Button type="button" aria-label={`Saati düzelt: ${name}`} variant="secondary" leftIcon={<Pencil />} disabled={locked} onClick={onCorrect}>
+    Saati düzelt
+  </Button>
+);
+
+const RejectButton = ({ name, locked, onReject }: Actions) => (
+  <Button type="button" aria-label={`Reddet: ${name}`} variant="ghost" disabled={locked} onClick={onReject}>
+    Reddet
+  </Button>
+);
+
+function Ask({ item, ...actions }: { item: Of<"ask"> } & Actions) {
+  const now = useWallClock();
+  const at = item.rest.requestedAt!;
+  const ago = now ? Math.max(0, Math.round((Date.parse(now) - Date.parse(at.slice(0, 16))) / 60_000)) : null;
+  return (
+    <Row
+      clock={item.clock}
+      meta={`${item.rest.typeName}, ${item.rest.plannedMinutes} dk. ${dayText(item.clock.checkInTime)} ${item.nth}. molası${item.total > 0 ? `, şimdiye kadar ${formatDuration(item.total)}` : ""}`}
+      note={item.rest.requestNote}
+      buttons={<><ApproveButton {...actions} /><RejectButton {...actions} /><Deduct rest={item.rest} {...actions} /></>}
+    >
+      <Moment
+        icon={<Coffee />}
+        title="Molaya çıkmak istiyor"
+        unit=""
+        detail={`${atTime(at)} sordu${ago === null ? "" : ago < 1 ? " (az önce)" : ` (${formatDuration(ago)} önce)`}. ${codelessLabel(item.rest.startMethod)}.`}
+      />
+    </Row>
+  );
+}
+
+function Back({ item, ...actions }: { item: Of<"back"> } & Actions) {
+  const { rest, forgot } = item;
+  const took = tookText(rest);
+  return (
+    <Row
+      clock={item.clock}
+      meta={`${dayText(item.clock.checkInTime)}, ${rest.typeName}`}
+      note={rest.requestNote}
+      buttons={<><ApproveButton {...actions} /><CorrectButton {...actions} /><Deduct rest={rest} {...actions} /></>}
+    >
+      <Moment
+        icon={<Undo2 />}
+        title={formatTime(rest.endTime!)}
+        unit={forgot ? "dönüş yazılmamış" : "moladan döndü"}
+        detail={forgot ? `Mola çıkışla kapandı. ${took}.` : `${codelessLabel(rest.endMethod)}. ${took}.`}
+      />
+    </Row>
+  );
+}
+
+function Request({ item, ...actions }: { item: Of<"clock"> } & Actions) {
+  const { clock, rest } = item;
+  const planned = clock.scheduledStart && clock.scheduledEnd ? `vardiyası ${formatTime(clock.scheduledStart)}–${formatTime(clock.scheduledEnd)}` : null;
+  return (
+    <Row
+      clock={clock}
+      meta={`${dayText(clock.checkInTime)}${planned ? `, ${planned}` : ""}`}
+      note={clock.requestNote}
+      buttons={<>
+        <ApproveButton {...actions} />
+        <CorrectButton {...actions} />
+        {(clock.checkInPending || isLateLeavePending(clock)) && <RejectButton {...actions} />}
+        {rest && <Deduct rest={rest} {...actions} />}
+      </>}
+    >
+      {sides(clock).map((s) => (
+        <Moment
+          key={s.at + s.leaving}
+          icon={s.leaving ? <LogOut /> : <LogIn />}
+          title={formatTime(s.at)}
+          unit={s.leaving ? "çıkış" : "giriş"}
+          detail={`${s.how ? `${s.how}, ` : ""}${againstShift(s.at, s.planned, s.leaving)}`}
+        />
+      ))}
+      {rest && (
+        <p className="basis-full text-[13px] tabular-nums text-warning-ink">
+          Moladan dönüşü yazılmamış: {formatTime(rest.startTime!)} {rest.typeName} çıkışla kapandı, {tookText(rest)}. Onayla ikisini birden onaylar.
+        </p>
+      )}
+    </Row>
+  );
+}
+
+function RejectBreakModal({ item, onClose, onRejected }: { item: Of<"ask">; onClose: () => void; onRejected: () => void }) {
+  const router = useRouter();
+  const [note, setNote] = useState("");
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  async function handleSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    if (saving) return;
+    setError(null);
+    setSaving(true);
+    try {
+      await decideClockBreak(item.rest.id, false, note.trim() || null);
+      onClose();
+      onRejected();
+    } catch (err) {
+      setError(failure(err));
+      setSaving(false);
+      router.refresh();
+    }
+  }
+
+  return (
+    <Modal title="Mola isteği reddedilsin mi?" description={`${item.clock.userFullName} çalışmaya devam eder, bildirim gider.`} onClose={onClose} dismissible={!saving}>
+      <form onSubmit={handleSubmit}>
+        <ModalBody>
+          {error && <Alert tone="danger" onDismiss={() => setError(null)}>{error}</Alert>}
+          <Field label="Neden" htmlFor="reject-break-note" optional hint="Kişiye bildirimle gider.">
+            <Textarea id="reject-break-note" value={note} onChange={(e) => setNote(e.target.value)} maxLength={300} placeholder="Örn. on dakika sonra sor" data-autofocus />
+          </Field>
+        </ModalBody>
+        <ModalFooter>
+          <Button type="button" variant="secondary" onClick={onClose} disabled={saving}>
+            Vazgeç
+          </Button>
+          <Button type="submit" variant="danger" loading={saving}>
+            Reddet
+          </Button>
+        </ModalFooter>
+      </form>
+    </Modal>
+  );
+}
+
 // change: karar verilmiş geç çıkış tablodan çevriliyor.
 export function RejectModal({ clock, change = false, onClose, onRejected }: { clock: TimeClockDto; change?: boolean; onClose: () => void; onRejected: () => void }) {
+  const router = useRouter();
   const [note, setNote] = useState("");
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -200,8 +393,9 @@ export function RejectModal({ clock, change = false, onClose, onRejected }: { cl
       onClose();
       onRejected();
     } catch (err) {
-      setError(err instanceof ApiClientError ? err.message : "Karar kaydedilemedi.");
+      setError(failure(err));
       setSaving(false);
+      router.refresh();
     }
   }
 

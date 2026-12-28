@@ -46,7 +46,7 @@ public class MyPulseHandlers : IRequestHandler<MyPulseQuery, MyPulseDto?>, IRequ
 
         var owners = await NamesAsync(_db.Users.Where(u => u.IsActive
             && _db.UserRoles.Any(r => r.UserId == u.Id && r.Role.Type == RoleType.Owner)), ct);
-        var holders = Notifier.Holders(_db, [last.BranchId], Permission.Pulse);
+        var holders = Notifier.Managers(_db, [last.BranchId], Permission.Pulse);
         var managers = me.UnderOwner ? [] : await NamesAsync(_db.Users.Where(u => u.IsActive && u.Id != me.UserId && holders.Contains(u.Id)
             && !_db.UserRoles.Any(r => r.UserId == u.Id && r.Role.Type == RoleType.Owner)), ct);
         var given = await _db.ShiftPulses.Where(p => p.TimeClockId == last.ClockId)

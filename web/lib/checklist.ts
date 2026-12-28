@@ -67,37 +67,37 @@ export const formatAmount = (value: number, unit: string | null) => {
 
 const check = (text: string): ChecklistItemInput => ({ text, kind: 0, unit: null, min: null, max: null });
 const amount = (text: string, unit: string): ChecklistItemInput => ({ text, kind: 1, unit, min: null, max: null });
-// Sınırlar boş gelir: doğru değeri işletme ya da gıda danışmanı bilir.
-const FRIDGES = [amount("Süt dolabı", "°C"), amount("Tatlı vitrini", "°C"), amount("Derin dondurucu", "°C")];
+// Sınırlar boş gelir: doğru değeri işletme ya da danışmanı bilir.
+const FRIDGES = [amount("Soğuk dolap", "°C"), amount("Vitrin dolabı", "°C"), amount("Derin dondurucu", "°C")];
 
 const photo = (text: string): ChecklistItemInput => ({ text, kind: 2, unit: null, min: null, max: null });
 
 // Hazır başlangıç listeleri: kısa tutulur, işletme kendine göre düzeltir. `days` boşsa her gün.
 export const PRESETS: { label: string; type: number; name: string; logbook?: true; days?: number; items: ChecklistItemInput[] }[] = [
   {
-    label: "Kafe açılışı",
+    label: "Açılış",
     type: 0,
     name: "Açılış listesi",
     items: [
-      check("Espresso makinesini aç, ısınmasını bekle"),
-      check("Değirmen ayarını kontrol et, deneme shot'ı çek"),
-      check("Süt ve ekmek teslimatını say"),
-      check("Vitrini doldur"),
-      check("Masaları ve girişi temizle"),
+      check("Işıkları ve cihazları aç, çalıştığını gör"),
+      check("Dünden kalan notları oku"),
+      check("Gelen teslimatı say"),
+      check("Rafları ve vitrini doldur"),
+      check("Girişi ve çalışma alanını temizle"),
       amount("Kasa açılış tutarı", "TL"),
     ],
   },
   {
-    label: "Kafe kapanışı",
+    label: "Kapanış",
     type: 1,
     name: "Kapanış listesi",
     items: [
-      check("Espresso makinesini ve süt çubuğunu temizle"),
-      check("Vitrini boşalt, kalanları etiketle"),
+      check("Cihazları temizle ve kapat"),
+      check("Rafları düzenle, eksikleri yaz"),
       check("Çöpleri çıkar"),
-      check("Yerleri ve tezgâhı sil"),
+      check("Yerleri ve çalışma yüzeylerini sil"),
       amount("Kasa kapanış tutarı", "TL"),
-      check("Ocak, ışık ve alarmı kontrol et, kapıyı kilitle"),
+      check("Elektrik, ışık ve alarmı kontrol et, kapıyı kilitle"),
     ],
   },
   { label: "Sabah sıcaklıkları", type: 0, name: "Sabah sıcaklık kaydı", logbook: true, items: FRIDGES },
@@ -118,10 +118,10 @@ export const PRESETS: { label: string; type: number; name: string; logbook?: tru
     items: [
       check("Son kullanma tarihlerini kontrol et"),
       check("Açılmış ürünlerin etiketini kontrol et"),
-      amount("Süt dolabı", "°C"),
+      amount("Soğuk dolap", "°C"),
       amount("Derin dondurucu", "°C"),
-      check("Çiğ ve hazır ürünlerin ayrı durduğunu kontrol et"),
-      photo("Tezgâh ve kesim yüzeyleri temiz"),
+      check("Ürünlerin yerinde ve düzgün istiflendiğini kontrol et"),
+      photo("Çalışma yüzeyleri temiz"),
       check("El yıkama lavabosunda sabun ve havluyu tamamla"),
       check("Çöp kovalarının temiz ve kapalı olduğunu kontrol et"),
       check("Ekibin hijyen eğitimi belgelerini kontrol et"),

@@ -13,7 +13,7 @@ export const LEGAL_READY = Object.values(LEGAL).every(Boolean);
 
 // Panel, kişiye gösterdiği sürümü sunucuya kaydeder. İki metinden biri ya da kutuların cümlesi değişince
 // web/lib/kvkk.ts ve KvkkText.cs ile birlikte artır; web testleri ("kvkk:") unutulanı yakalar.
-export const LEGAL_VERSION = "2026-12-24";
+export const LEGAL_VERSION = "2026-12-28";
 
 export const LEGAL_DATE = new Intl.DateTimeFormat("tr-TR", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" })
   .format(new Date(LEGAL_VERSION.slice(0, 10)));

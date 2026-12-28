@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Shift.Application.Features.Announcements.Create;
 using Shift.Application.Features.Announcements.List;
+using Shift.Application.Features.Announcements.Manage;
 using Shift.Application.Features.Announcements.Get;
 using Shift.Application.Features.Announcements.Mine;
 
@@ -46,6 +47,25 @@ public class AnnouncementsController : ControllerBase
     [Authorize(Roles = Roles.Team)]
     [HttpGet("mine")]
     public async Task<IActionResult> Mine() => Ok(await _mediator.Send(new MyAnnouncementsQuery()));
+
+    // Başlık ve metin; hedef değişmez.
+    [Authorize(Roles = Roles.Managers)]
+    [HttpPut("{id:guid}")]
+    public async Task<IActionResult> Update(Guid id, [FromBody] UpdateBody body)
+    {
+        await _mediator.Send(new UpdateAnnouncementCommand(id, body.Title, body.Body));
+        return NoContent();
+    }
+
+    [Authorize(Roles = Roles.Managers)]
+    [HttpDelete("{id:guid}")]
+    public async Task<IActionResult> Delete(Guid id)
+    {
+        await _mediator.Send(new DeleteAnnouncementCommand(id));
+        return NoContent();
+    }
+
+    public record UpdateBody(string Title, string Body);
 
     // Tek duyuru: personel bildirimden tıklayıp okur.
     [Authorize(Roles = Roles.Team)]

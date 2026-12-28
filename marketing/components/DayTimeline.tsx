@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
 import DayProgress from "@/components/DayProgress";
 import { Section, SectionHeading } from "@/components/ui";
 
-// "Bir kafe günü": kahramanın hemen altındaki anlatı. Saatler gerçek bir sıra olduğu için
+// "Bir iş günü": kahramanın hemen altındaki anlatı. Saatler gerçek bir sıra olduğu için
 // yapı taşıdır. Sağdaki küçük ürün parçaları panel diliyle (beyaz çip, 3px pozisyon şeridi,
 // Inter, shadow-chip) bu dosyada yerel; components/product/ kullanılmaz.
 
@@ -11,7 +11,7 @@ const STEPS: { time: string; title: string; text: string; chip: ReactNode }[] = 
   {
     time: "07:30",
     title: "Açılış listesi tamam",
-    text: "Espresso makinesi, vitrin, kasa: her madde işaretlendi, yönetici sabah gelmeden görür.",
+    text: "Cihazlar, vitrin, kasa: her madde işaretlendi, yönetici sabah gelmeden görür.",
     chip: <ChecklistChip />,
   },
   {
@@ -22,7 +22,7 @@ const STEPS: { time: string; title: string; text: string; chip: ReactNode }[] = 
       <Chip color="var(--color-pos-barista)">
         <span className="text-[13px] font-medium text-espresso">Elif Şahin</span>
         <span className="mt-0.5 block text-xs tabular-nums text-muted">08:00–16:00</span>
-        <span className="block text-xs text-muted">Barista, telefondan giriş</span>
+        <span className="block text-xs text-muted">Satış, telefondan giriş</span>
       </Chip>
     ),
   },
@@ -52,7 +52,7 @@ const STEPS: { time: string; title: string; text: string; chip: ReactNode }[] = 
       <Chip color="var(--color-pos-komi)">
         <span className="text-xs text-muted">Vardiya notu</span>
         <span className="mt-0.5 block text-[13px] leading-snug text-espresso">
-          Badem sütü bitti, 18:00&apos;de 8 kişilik rezervasyon var.
+          Poşet bitti, 18:00&apos;de teslimat gelecek.
         </span>
       </Chip>
     ),
@@ -91,7 +91,7 @@ export default function DayTimeline() {
   return (
     <Section id="gun">
       <SectionHeading
-        title="Bir kafe günü, baştan sona"
+        title="Bir iş günü, baştan sona"
         lead="Shiftle'nin gün içinde nerede devreye girdiğine bak."
       />
       <DayProgress>

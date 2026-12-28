@@ -1,0 +1,10 @@
+[Unit]
+Description=Her gece 03.45'te belge kopyası
+
+[Timer]
+OnCalendar=*-*-* 03:45
+# O saatte sunucu kapalıysa açılınca alınır.
+Persistent=true
+
+[Install]
+WantedBy=timers.target

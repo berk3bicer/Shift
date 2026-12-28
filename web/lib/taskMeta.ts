@@ -11,4 +11,4 @@ export const PRIORITY_BADGE = [
   "bg-danger-soft text-danger-ink",
 ];
 
-export const CATEGORY_LABEL = ["Temizlik", "Servis", "Mutfak", "Tedarik", "Teknik", "Eğitim"];
+export const CATEGORY_LABEL = ["Temizlik", "Servis", "Hazırlık", "Tedarik", "Teknik", "Eğitim"];

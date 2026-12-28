@@ -32,15 +32,19 @@ async function forward(req: NextRequest) {
     },
     body: reqBody && reqBody.byteLength > 0 ? reqBody : undefined,
     cache: "no-store",
-  });
+  }).catch(() => null);
+  if (!upstream) return NextResponse.json({ title: "Sunucuya ulaşılamadı. Biraz sonra tekrar dene." }, { status: 502 });
 
   // Yanıt da arrayBuffer ile yansıtılır (indirilen görsel/PDF binary bozulmasın).
   // Set-Cookie/token ASLA kopyalanmaz. 204/304/boş → body NULL (Response ctor patlamasın).
   const resBuf = await upstream.arrayBuffer();
-  return new NextResponse(resBuf.byteLength === 0 ? null : resBuf, {
-    status: upstream.status,
-    headers: { "content-type": upstream.headers.get("content-type") ?? "application/json" },
-  });
+  const headers: Record<string, string> = { "content-type": upstream.headers.get("content-type") ?? "application/json" };
+  // Dosya yanıtlarının koruma başlıkları (belgeler: önbelleğe alınmaz, adıyla iner, içinde betik çalışmaz).
+  for (const name of ["cache-control", "content-disposition", "content-security-policy"]) {
+    const value = upstream.headers.get(name);
+    if (value) headers[name] = value;
+  }
+  return new NextResponse(resBuf.byteLength === 0 ? null : resBuf, { status: upstream.status, headers });
 }
 
 export const GET = forward;

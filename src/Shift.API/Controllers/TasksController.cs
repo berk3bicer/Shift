@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Mvc;
 using Shift.Application.Features.Tasks.Create;
 using Shift.Application.Features.Tasks.Update;
 using Shift.Application.Features.Tasks.Delete;
+using Shift.Application.Features.Tasks.Favorites;
 using Shift.Application.Features.Tasks.List;
 using Shift.Application.Features.Tasks.Mine;
 using Shift.Application.Features.Tasks.Move;
@@ -79,6 +80,37 @@ public class TasksController : ControllerBase
     [HttpPost("delete-done")]
     public async Task<IActionResult> DeleteDone([FromBody] DeleteDoneTasksCommand command)
         => Ok(new { deleted = await _mediator.Send(command) });
+
+    // ── Favori görevler ──
+    [Authorize(Roles = Roles.Panel)]
+    [HttpGet("favorites")]
+    public async Task<IActionResult> Favorites() => Ok(await _mediator.Send(new ListFavoriteTasksQuery()));
+
+    [Authorize(Roles = Roles.Panel)]
+    [HttpPost("favorites")]
+    public async Task<IActionResult> AddFavorite([FromBody] SaveFavoriteTaskCommand command)
+        => Ok(new { id = await _mediator.Send(command with { Id = null }) });
+
+    [Authorize(Roles = Roles.Panel)]
+    [HttpPut("favorites/{id:guid}")]
+    public async Task<IActionResult> UpdateFavorite(Guid id, [FromBody] SaveFavoriteTaskCommand command)
+    {
+        await _mediator.Send(command with { Id = id });
+        return NoContent();
+    }
+
+    [Authorize(Roles = Roles.Panel)]
+    [HttpDelete("favorites/{id:guid}")]
+    public async Task<IActionResult> DeleteFavorite(Guid id)
+    {
+        await _mediator.Send(new DeleteFavoriteTaskCommand(id));
+        return NoContent();
+    }
+
+    [Authorize(Roles = Roles.Panel)]
+    [HttpPost("from-favorites")]
+    public async Task<IActionResult> FromFavorites([FromBody] CreateTasksFromFavoritesCommand command)
+        => Ok(await _mediator.Send(command));
 
     // Kanban sütun taşıma (state machine). Personel de kendi görevini ilerletebilir
     // → Owner/Manager/Staff hepsi. Body: { "newStatus": 1 } (TaskItemStatus).

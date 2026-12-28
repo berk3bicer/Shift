@@ -7,7 +7,7 @@ export default function manifest(): MetadataRoute.Manifest {
     id: "/", // kurulu uygulamanın kimliği; start_url değişse de aynı uygulama sayılır
     name: "Shiftle — Vardiya",
     short_name: "Shiftle",
-    description: "Kafe/restoran vardiya ve operasyon uygulaması",
+    description: "Vardiyalı ekipler için personel ve operasyon uygulaması",
     start_url: "/",
     scope: "/",
     display: "standalone",

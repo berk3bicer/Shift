@@ -70,7 +70,19 @@ public static class DependencyInjection
         services.AddScoped<IFileStorage>(sp => sp.GetRequiredService<LocalFileStorage>());
         services.AddScoped<Shift.Infrastructure.Background.PhotoCleanup>();
 
-        // Dönen giriş-çıkış QR kodu (imzalı, 20 sn).
+        // Belge dosyaları: ayrı klasör, diskte şifreli.
+        services.Configure<DocumentStorageOptions>(opt =>
+        {
+            opt.BasePath = configuration["Documents:BasePath"] is { Length: > 0 } path ? path : opt.BasePath;
+            opt.Key = configuration["Documents:Key"] ?? opt.Key;
+            if (int.TryParse(fsSection["MinFreeGb"], out var gb)) opt.MinFreeGb = gb;
+        });
+        services.AddScoped<EncryptedDocumentStore>();
+        services.AddScoped<IDocumentStore>(sp => sp.GetRequiredService<EncryptedDocumentStore>());
+        services.AddScoped<Shift.Infrastructure.Background.DocumentCleanup>();
+        services.AddScoped<Shift.Infrastructure.Background.PriceRequestCleanup>();
+
+        // Dönen giriş-çıkış QR kodu (imzalı, 10 sn).
         services.AddScoped<IClockQrService, Shift.Infrastructure.Authentication.ClockQrService>();
 
         // E-posta: SMTP ayarı varsa gerçek gönderim (MailKit), yoksa dev fallback —

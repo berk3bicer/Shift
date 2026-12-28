@@ -148,7 +148,7 @@ public class ShiftCoverTests
         await Respond("Ege", false);   // geç kalan "gelemem" hata vermez
         Assert.Equal(1, await Told("Ayşe", NotificationType.ShiftCancelled));
         Assert.Equal(1, await Told("Müdür", NotificationType.CoverAnswered));
-        Assert.Equal(1, await Told("Sahip", NotificationType.CoverAnswered));
+        Assert.Equal(0, await Told("Sahip", NotificationType.CoverAnswered)); // müdür var: sahibe gitmez
         await Assert.ThrowsAsync<InvalidOperationException>(() => Respond("Can", true));   // ikinci basış
     }
 

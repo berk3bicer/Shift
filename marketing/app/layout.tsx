@@ -23,14 +23,14 @@ const inter = Inter({
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
-  title: "Shiftle — Kafe & Restoran Operasyonunu Dijitalleştir",
+  title: "Shiftle: Vardiyalı ekipler için personel yönetimi",
   description:
-    "Vardiya, görev, giriş-çıkış, kontrol listesi ve duyuru tek panelde. Kafe ve restoranlar için Türkçe operasyon yazılımı; fazla mesai İş Kanunu'na göre hesaplanır.",
+    "Vardiya, görev, giriş-çıkış, kontrol listesi ve duyuru tek panelde. Vardiyayla çalışan işletmeler için Türkçe İK ve operasyon programı; fazla mesai İş Kanunu'na göre hesaplanır.",
   keywords: [
-    "kafe vardiya programı",
-    "restoran personel yönetimi",
+    "vardiya programı",
+    "personel yönetim programı",
     "vardiya planlama",
-    "kafe operasyon yazılımı",
+    "İK programı",
     "puantaj",
     "giriş çıkış takibi",
   ],

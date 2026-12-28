@@ -23,6 +23,9 @@ public class ShiftDbContext : DbContext, IShiftDbContext
     public DbSet<Availability> Availabilities => Set<Availability>();
     public DbSet<TimeOffRequest> TimeOffRequests => Set<TimeOffRequest>();
     public DbSet<Notification> Notifications => Set<Notification>();
+    public DbSet<LeaveEntry> LeaveEntries => Set<LeaveEntry>();
+    public DbSet<PayItem> PayItems => Set<PayItem>();
+    public DbSet<TimesheetApproval> TimesheetApprovals => Set<TimesheetApproval>();
     public DbSet<OvertimeSettings> OvertimeSettings => Set<OvertimeSettings>();
     public DbSet<OvertimeRecord> OvertimeRecords => Set<OvertimeRecord>();
     public DbSet<OvertimeApproval> OvertimeApprovals => Set<OvertimeApproval>();
@@ -34,6 +37,9 @@ public class ShiftDbContext : DbContext, IShiftDbContext
     public DbSet<CoverRequest> CoverRequests => Set<CoverRequest>();
     public DbSet<CoverOffer> CoverOffers => Set<CoverOffer>();
     public DbSet<TaskItem> Tasks => Set<TaskItem>();
+    public DbSet<FavoriteTask> FavoriteTasks => Set<FavoriteTask>();
+    public DbSet<DayClose> DayCloses => Set<DayClose>();
+    public DbSet<PayrollLayout> PayrollLayouts => Set<PayrollLayout>();
     public DbSet<Checklist> Checklists => Set<Checklist>();
     public DbSet<ChecklistItem> ChecklistItems => Set<ChecklistItem>();
     public DbSet<ChecklistRun> ChecklistRuns => Set<ChecklistRun>();
@@ -47,11 +53,17 @@ public class ShiftDbContext : DbContext, IShiftDbContext
     public DbSet<TrainingProgress> TrainingProgresses => Set<TrainingProgress>();
     public DbSet<DocumentType> DocumentTypes => Set<DocumentType>();
     public DbSet<StaffDocument> StaffDocuments => Set<StaffDocument>();
+    public DbSet<DocumentFile> DocumentFiles => Set<DocumentFile>();
+    public DbSet<StaffListTemplateItem> StaffListTemplateItems => Set<StaffListTemplateItem>();
+    public DbSet<StaffList> StaffLists => Set<StaffList>();
+    public DbSet<StaffListStep> StaffListSteps => Set<StaffListStep>();
     public DbSet<TipPool> TipPools => Set<TipPool>();
     public DbSet<TipShare> TipShares => Set<TipShare>();
     public DbSet<Announcement> Announcements => Set<Announcement>();
     public DbSet<Attachment> Attachments => Set<Attachment>();
     public DbSet<TimeClock> TimeClocks => Set<TimeClock>();
+    public DbSet<ClockBreak> ClockBreaks => Set<ClockBreak>();
+    public DbSet<BreakType> BreakTypes => Set<BreakType>();
     public DbSet<ClockScreen> ClockScreens => Set<ClockScreen>();
     public DbSet<User> Users => Set<User>();
     public DbSet<Role> Roles => Set<Role>();
@@ -66,6 +78,8 @@ public class ShiftDbContext : DbContext, IShiftDbContext
     public DbSet<SubscriptionEvent> SubscriptionEvents => Set<SubscriptionEvent>();
     public DbSet<TenantNote> TenantNotes => Set<TenantNote>();
     public DbSet<Feedback> Feedbacks => Set<Feedback>();
+    public DbSet<CardCode> CardCodes => Set<CardCode>();
+    public DbSet<PriceRequest> PriceRequests => Set<PriceRequest>();
     public DbSet<DeletionRecord> DeletionRecords => Set<DeletionRecord>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
@@ -191,6 +205,38 @@ public class ShiftDbContext : DbContext, IShiftDbContext
         // Notification tenant'a ait -> global filtre
         modelBuilder.Entity<Notification>().HasQueryFilter(
             n => n.TenantId == _tenantProvider.GetTenantId());
+
+        // ── Ay sonu: izin defteri, avans/kesinti, puantaj onayı ──
+        modelBuilder.Entity<TimeOffRequest>().Property(t => t.DeductedDays).HasPrecision(5, 1);
+        modelBuilder.Entity<LeaveEntry>(e =>
+        {
+            e.HasOne(x => x.User).WithMany().HasForeignKey(x => x.UserId).OnDelete(DeleteBehavior.Restrict);
+            e.Property(x => x.Days).HasPrecision(5, 1);
+            e.Property(x => x.Note).HasMaxLength(200);
+            e.HasIndex(x => x.UserId);
+            // Kişi başına tek açılış bakiyesi.
+            e.HasIndex(x => x.UserId, "IX_LeaveEntries_OneOpeningPerUser").IsUnique().HasFilter("\"Kind\" = 0");
+            e.HasQueryFilter(x => x.TenantId == _tenantProvider.GetTenantId());
+        });
+        modelBuilder.Entity<PayItem>(e =>
+        {
+            e.HasOne(x => x.User).WithMany().HasForeignKey(x => x.UserId).OnDelete(DeleteBehavior.Restrict);
+            e.Property(x => x.Amount).HasPrecision(10, 2);
+            e.Property(x => x.Note).HasMaxLength(200);
+            e.Property(x => x.DecisionNote).HasMaxLength(200);
+            e.HasIndex(x => new { x.TenantId, x.Month });
+            e.HasIndex(x => new { x.UserId, x.Month });
+            e.HasQueryFilter(x => x.TenantId == _tenantProvider.GetTenantId());
+        });
+        modelBuilder.Entity<TimesheetApproval>(e =>
+        {
+            e.HasOne(x => x.User).WithMany().HasForeignKey(x => x.UserId).OnDelete(DeleteBehavior.Restrict);
+            e.Property(x => x.Fingerprint).HasMaxLength(64);
+            e.Property(x => x.TotalHours).HasPrecision(7, 2);
+            e.Property(x => x.Note).HasMaxLength(500);
+            e.HasIndex(x => new { x.UserId, x.Month, x.SentAt });
+            e.HasQueryFilter(x => x.TenantId == _tenantProvider.GetTenantId());
+        });
 
         // ── OvertimeSettings (Mesai Ayarları) ──
         // Tenant başına TEK kayıt olmalı → TenantId üzerinde unique index.
@@ -381,6 +427,29 @@ public class ShiftDbContext : DbContext, IShiftDbContext
             e.HasQueryFilter(TimeClock.RejectedFilter, tc => tc.RejectedAt == null);
         });
 
+        modelBuilder.Entity<ClockBreak>(e =>
+        {
+            e.HasOne<TimeClock>().WithMany(t => t.Breaks).HasForeignKey(b => b.TimeClockId).OnDelete(DeleteBehavior.Cascade);
+            e.HasIndex(b => b.TimeClockId);
+            // Bir kayıtta tek bekleyen ya da süren mola: son güvence DB'de.
+            e.HasIndex(b => b.TimeClockId, "IX_ClockBreaks_OneUnfinished")
+                .IsUnique()
+                .HasFilter("\"EndTime\" IS NULL AND \"RejectedAt\" IS NULL");
+            e.HasIndex(b => b.UserId);
+            e.Property(b => b.RequestNote).HasMaxLength(200);
+            e.Property(b => b.RejectNote).HasMaxLength(300);
+            e.Property(b => b.CorrectionNote).HasMaxLength(300);
+            e.Property(b => b.TypeName).HasMaxLength(40);
+            e.HasQueryFilter(b => b.TenantId == _tenantProvider.GetTenantId());
+        });
+
+        modelBuilder.Entity<BreakType>(e =>
+        {
+            e.HasIndex(t => t.TenantId);
+            e.Property(t => t.Name).HasMaxLength(40);
+            e.HasQueryFilter(t => t.TenantId == _tenantProvider.GetTenantId());
+        });
+
         modelBuilder.Entity<ClockScreen>(e =>
         {
             e.Property(s => s.Name).HasMaxLength(60);
@@ -446,6 +515,40 @@ public class ShiftDbContext : DbContext, IShiftDbContext
         // TaskItem tenant'a ait -> global filtre (tenant izolasyonu)
         modelBuilder.Entity<TaskItem>().HasQueryFilter(
             t => t.TenantId == _tenantProvider.GetTenantId());
+
+        modelBuilder.Entity<FavoriteTask>(e =>
+        {
+            e.Property(f => f.Title).HasMaxLength(200);
+            e.Property(f => f.Description).HasMaxLength(2000);
+            e.HasOne(f => f.AssignedPosition).WithMany().HasForeignKey(f => f.AssignedPositionId).OnDelete(DeleteBehavior.SetNull);
+            e.HasIndex(f => f.TenantId);
+            e.HasQueryFilter(f => f.TenantId == _tenantProvider.GetTenantId());
+        });
+
+        modelBuilder.Entity<User>().Property(u => u.PayrollCode).HasMaxLength(30);
+
+        modelBuilder.Entity<PayrollLayout>(e =>
+        {
+            e.Property(l => l.Name).HasMaxLength(100);
+            e.Property(l => l.HeaderKey).HasMaxLength(64);
+            e.Property(l => l.Settings).HasColumnType("jsonb");
+            e.HasIndex(l => new { l.TenantId, l.HeaderKey }).IsUnique();
+            e.HasQueryFilter(l => l.TenantId == _tenantProvider.GetTenantId());
+        });
+
+        modelBuilder.Entity<DayClose>(e =>
+        {
+            e.Property(d => d.Note).HasMaxLength(1000);
+            e.HasOne(d => d.Branch).WithMany().HasForeignKey(d => d.BranchId).OnDelete(DeleteBehavior.Restrict);
+            e.HasOne(d => d.ClosedByUser).WithMany().HasForeignKey(d => d.ClosedByUserId).OnDelete(DeleteBehavior.SetNull);
+            e.HasIndex(d => new { d.BranchId, d.Date }).IsUnique();
+            e.OwnsMany(d => d.Summary, b =>
+            {
+                b.ToJson();
+                b.OwnsMany(i => i.Rows);
+            });
+            e.HasQueryFilter(d => d.TenantId == _tenantProvider.GetTenantId());
+        });
 
         // ── Checklist (Kontrol Listesi ŞABLONU) ──
         // Şablon maddeleri şablonla yaşar/ölür → Cascade.
@@ -629,9 +732,49 @@ public class ShiftDbContext : DbContext, IShiftDbContext
         {
             e.HasOne(d => d.Type).WithMany().HasForeignKey(d => d.TypeId).OnDelete(DeleteBehavior.Cascade);
             e.HasOne(d => d.User).WithMany().HasForeignKey(d => d.UserId).OnDelete(DeleteBehavior.Cascade);
+            e.HasOne<User>().WithMany().HasForeignKey(d => d.ReceivedByUserId).OnDelete(DeleteBehavior.SetNull);
+            e.Property(d => d.Title).HasMaxLength(80);
             e.HasIndex(d => new { d.TypeId, d.UserId }).IsUnique();
             e.HasIndex(d => d.ExpiresOn);
             e.HasQueryFilter(d => d.TenantId == _tenantProvider.GetTenantId());
+        });
+        modelBuilder.Entity<DocumentFile>(e =>
+        {
+            e.HasOne(f => f.StaffDocument).WithMany(d => d.Files).HasForeignKey(f => f.StaffDocumentId).OnDelete(DeleteBehavior.Cascade);
+            e.HasOne(f => f.User).WithMany().HasForeignKey(f => f.UserId).OnDelete(DeleteBehavior.Cascade);
+            e.HasOne(f => f.UploadedByUser).WithMany().HasForeignKey(f => f.UploadedByUserId).OnDelete(DeleteBehavior.SetNull);
+            e.Property(f => f.StorageKey).HasMaxLength(100);
+            e.Property(f => f.FileName).HasMaxLength(120);
+            e.Property(f => f.ContentType).HasMaxLength(50);
+            e.Property(f => f.ContentHash).HasMaxLength(64);
+            e.Property(f => f.RejectNote).HasMaxLength(200);
+            e.HasIndex(f => f.StorageKey).IsUnique();
+            e.HasIndex(f => f.TenantId);
+            e.HasQueryFilter(f => f.TenantId == _tenantProvider.GetTenantId());
+        });
+        modelBuilder.Entity<StaffListTemplateItem>(e =>
+        {
+            e.Property(i => i.Title).HasMaxLength(100);
+            e.Property(i => i.Note).HasMaxLength(200);
+            e.HasIndex(i => new { i.TenantId, i.Kind });
+            e.HasQueryFilter(i => i.TenantId == _tenantProvider.GetTenantId());
+        });
+        modelBuilder.Entity<StaffList>(e =>
+        {
+            e.HasOne(l => l.User).WithMany().HasForeignKey(l => l.UserId).OnDelete(DeleteBehavior.Cascade);
+            e.HasOne(l => l.ClosedByUser).WithMany().HasForeignKey(l => l.ClosedByUserId).OnDelete(DeleteBehavior.SetNull);
+            // Kişi başına her türden en çok bir açık liste.
+            e.HasIndex(l => new { l.UserId, l.Kind }).IsUnique().HasFilter("\"ClosedAt\" IS NULL");
+            e.HasIndex(l => l.TenantId);
+            e.HasQueryFilter(l => l.TenantId == _tenantProvider.GetTenantId());
+        });
+        modelBuilder.Entity<StaffListStep>(e =>
+        {
+            e.HasOne(x => x.StaffList).WithMany(l => l.Steps).HasForeignKey(x => x.StaffListId).OnDelete(DeleteBehavior.Cascade);
+            e.HasOne(x => x.DoneByUser).WithMany().HasForeignKey(x => x.DoneByUserId).OnDelete(DeleteBehavior.SetNull);
+            e.Property(x => x.Title).HasMaxLength(100);
+            e.Property(x => x.Note).HasMaxLength(200);
+            e.HasQueryFilter(x => x.TenantId == _tenantProvider.GetTenantId());
         });
 
         modelBuilder.Entity<Position>().Property(p => p.TipPoints).HasPrecision(4, 2);
@@ -878,6 +1021,28 @@ public class ShiftDbContext : DbContext, IShiftDbContext
         modelBuilder.Entity<SubscriptionEvent>().HasIndex(e => new { e.TenantId, e.CreatedAt });
         modelBuilder.Entity<SubscriptionEvent>().HasQueryFilter(
             e => e.TenantId == _tenantProvider.GetTenantId());
+
+        // CardCode: işletmeye ait değil, filtre yok. Varsayılanlar düz SQL ile kod eklenebilsin diye.
+        modelBuilder.Entity<CardCode>(e =>
+        {
+            e.Property(c => c.Id).HasDefaultValueSql("gen_random_uuid()");
+            e.Property(c => c.CreatedAt).HasDefaultValueSql("now()");
+            e.Property(c => c.Days).HasDefaultValue(30);
+            e.Property(c => c.Code).HasMaxLength(16);
+            e.HasIndex(c => c.Code).IsUnique();
+            e.Property(c => c.UsedAt).IsConcurrencyToken();
+        });
+
+        // PriceRequest: siteden gelir, işletmeye ait değil, filtre yok.
+        modelBuilder.Entity<PriceRequest>(e =>
+        {
+            e.Property(r => r.Name).HasMaxLength(150);
+            e.Property(r => r.Business).HasMaxLength(150);
+            e.Property(r => r.Email).HasMaxLength(200);
+            e.Property(r => r.Phone).HasMaxLength(25);
+            e.Property(r => r.Message).HasMaxLength(1000);
+            e.HasIndex(r => r.CreatedAt);
+        });
 
         // TenantNote: kurucunun görüşme notu. Feedback: sahibin kurucuya mesajı.
         modelBuilder.Entity<TenantNote>()

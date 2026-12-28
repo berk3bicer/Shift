@@ -25,8 +25,8 @@ const TARGETS: Record<number, Target> = {
   14: { audience: "self", panel: "/schedule", staff: "/today/shifts" },
   15: { audience: "self", panel: "/timeclock", staff: "/today/clock" },
   16: { audience: "self", panel: "/timeclock", staff: "/today/clock" },
-  17: { audience: "self", panel: "/payroll", staff: "/today/clock" },
-  18: { audience: "self", panel: "/payroll", staff: "/today/clock" },
+  17: { audience: "self", panel: "/payroll", staff: "/today/hours" },
+  18: { audience: "self", panel: "/payroll", staff: "/today/hours" },
   19: { audience: "self", panel: "/ekip", staff: "/today" },
   20: { audience: Permission.Team, panel: "/ekip", staff: "/today" },
   21: { audience: "self", panel: "/schedule", staff: "/today" },
@@ -58,6 +58,17 @@ const TARGETS: Record<number, Target> = {
   47: { audience: "self", panel: "/timeclock", staff: "/today/clock" },
   48: { audience: Permission.ClockFix, panel: "/timeclock", staff: "/today/clock" },
   49: { audience: "self", panel: "/timeclock", staff: "/today/clock" },
+  50: { audience: Permission.Pay, panel: "/avans", staff: "/today/hours" },
+  51: { audience: "self", panel: "/payroll", staff: "/today/hours" },
+  52: { audience: "self", panel: "/payroll", staff: "/today/hours" },
+  53: { audience: "self", panel: "/payroll", staff: "/today/hours" },
+  54: { audience: Permission.ClockFix, panel: "/cetvel", staff: "/today/hours" },
+  55: { audience: Permission.ClockFix, panel: "/timeclock", staff: "/today/clock" },
+  56: { audience: "self", panel: "/timeclock", staff: "/today/clock" },
+  57: { audience: "self", panel: "/timeclock", staff: "/today/clock" },
+  58: { audience: Permission.Documents, panel: "/documents", staff: "/today/documents" },
+  59: { audience: "self", panel: "/documents", staff: "/today/documents" },
+  60: { audience: "self", panel: "/documents", staff: "/today/documents" },
 };
 
 export function notificationTarget(type: number, me: Access): string {

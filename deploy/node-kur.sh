@@ -13,3 +13,6 @@ if [ "$(node -v 2>/dev/null || true)" != "$(cut -d- -f2 <<<"$file")" ]; then
   (cd "$tmp" && sha256sum -c sums)
   tar -xJf "$tmp/$file" -C /usr/local --strip-components=1 --no-same-owner
 fi
+
+# Belge klasörü, şifre anahtarı ve kopyası (her yayında denetlenir; var olana dokunmaz).
+bash "$(dirname "$0")/belge-hazirla.sh"

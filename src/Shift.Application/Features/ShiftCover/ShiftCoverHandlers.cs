@@ -191,7 +191,7 @@ public class ShiftCoverHandlers :
 
         if (from is { } previous)
             Notifier.Add(_db, previous, NotificationType.ShiftCancelled, $"{original} vardiyanı {myName} aldı.", shift.Id, branchId: shift.BranchId);
-        var told = await ManagerIdsAsync(shift.BranchId, ct);
+        var told = await Notifier.RecipientsAsync(_db, shift.BranchId, Permission.Schedule, me, ct);
         foreach (var id in told.Append(request.CreatedByUserId).Distinct().Where(id => id != me && id != from))
             Notifier.Add(_db, id, NotificationType.CoverAnswered, $"{myName} {original} vardiyasını aldı{late}.", shift.Id, branchId: shift.BranchId);
         await _db.SaveChangesAsync(ct);
@@ -207,7 +207,4 @@ public class ShiftCoverHandlers :
         return at > start ? at : start;
     }
 
-    private async Task<List<Guid>> ManagerIdsAsync(Guid branchId, CancellationToken ct)
-        => [.. await _db.UserRoles.Where(ur => ur.Role.Type == RoleType.Owner).Select(ur => ur.UserId).ToListAsync(ct),
-            .. await Notifier.Holders(_db, [branchId], Permission.Schedule).ToListAsync(ct)];
 }

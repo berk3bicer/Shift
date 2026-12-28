@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { useRouter } from "next/navigation";
 import {
+  Banknote,
   Bell,
   BellOff,
   CalendarDays,
@@ -10,6 +11,8 @@ import {
   CircleCheck,
   Clock,
   ClipboardCheck,
+  Coffee,
+  Trash2,
   ListTodo,
   NotebookPen,
   UserCheck,
@@ -20,11 +23,12 @@ import {
   Megaphone,
   Palmtree,
   Repeat,
-  type LucideIcon, FileClock, GraduationCap, HandCoins, HeartHandshake, Thermometer } from "lucide-react";
+  type LucideIcon, FileCheck, FileClock, FileX, GraduationCap, HandCoins, HeartHandshake, Thermometer } from "lucide-react";
 import type { NotificationDto } from "@/lib/types";
-import { markAllNotificationsAsRead, markNotificationAsRead, fetchNotifications } from "@/lib/api-client";
+import { deleteNotification, deleteReadNotifications, markAllNotificationsAsRead, markNotificationAsRead, fetchNotifications } from "@/lib/api-client";
 import { NEWS_EVENT } from "@/components/shell/RefreshOnReturn";
-import { Button } from "@/components/ui/Button";
+import { Button, IconButton } from "@/components/ui/Button";
+import { useConfirm } from "@/components/ui/useConfirm";
 import { cn } from "@/lib/cn";
 import { rememberBranch } from "@/lib/branchCookie";
 import { notificationBranch, notificationTarget } from "@/lib/notification-target";
@@ -95,6 +99,17 @@ const NOTIFICATION_META: Record<number, { label: string; icon: LucideIcon }> = {
   47: { label: "Giriş-çıkış isteğin", icon: Clock },
   48: { label: "Geç çıkış onayı bekliyor", icon: Clock },
   49: { label: "Geç çıkışın", icon: Clock },
+  50: { label: "Avans talebi", icon: Banknote },
+  51: { label: "Avans talebin yanıtlandı", icon: Banknote },
+  52: { label: "Hesabında yeni kalem", icon: Wallet },
+  53: { label: "Saatlerini kontrol et", icon: ClipboardCheck },
+  54: { label: "Saatlere itiraz", icon: Clock },
+  55: { label: "Mola onayı bekliyor", icon: Coffee },
+  56: { label: "Molan", icon: Coffee },
+  57: { label: "Moladan döndün mü?", icon: Coffee },
+  58: { label: "Belge geldi", icon: FileCheck },
+  59: { label: "Belgen kabul edildi", icon: FileCheck },
+  60: { label: "Belgen geri çevrildi", icon: FileX },
 };
 
 function relativeTime(iso: string): string {
@@ -107,18 +122,18 @@ function relativeTime(iso: string): string {
   return date.toLocaleDateString("tr-TR", { day: "numeric", month: "short" });
 }
 
-// align: "right" → panel zilin sağ kenarına yaslanır (personel başlığı). Telefonda zilin sağındaki
+// align: "staff" → personel: telefonda panel zilin sağ kenarına, yan menüde soluna yaslanır. Telefonda zilin sağındaki
 // çıkış düğmesi kadar (42px) taşar; yoksa panel ekranın solundan kesilir.
 // "responsive" → telefonda sağa, geniş ekranda (zil soldaki menünün tepesinde) sola yaslanıp
 // içerik alanına doğru açılır.
 export default function NotificationBell({
   initialNotifications,
   me,
-  align = "right",
+  align = "staff",
 }: {
   initialNotifications: NotificationDto[];
   me: Access;
-  align?: "right" | "responsive";
+  align?: "staff" | "responsive";
 }) {
   const router = useRouter();
   const [notifications, setNotifications] = useState<NotificationDto[]>(initialNotifications);
@@ -132,6 +147,11 @@ export default function NotificationBell({
   const [pushBusy, setPushBusy] = useState(false);
   const [pushError, setPushError] = useState<string | null>(null);
   const [readError, setReadError] = useState(false);
+  const [deleteError, setDeleteError] = useState(false);
+  const [deleting, setDeleting] = useState(false);
+  const { confirm, confirmDialog } = useConfirm();
+  // Silinenler: yoldaki bir yoklama geri getirmesin.
+  const goneRef = useRef<Set<string>>(new Set());
   // Daha önce görülmüş id'ler: yalnız GERÇEKTEN yeni gelenler ses çalar.
   const seenRef = useRef<Set<string>>(new Set(initialNotifications.map((n) => n.id)));
 
@@ -163,7 +183,7 @@ export default function NotificationBell({
         if (incoming.length > 0 && (!pushOnRef.current || (document.hasFocus() && !phoneRings()))) playNotificationSound();
         if (incoming.length > 0) window.dispatchEvent(new Event(NEWS_EVENT)); // açık sayfa da tazelensin
         setNotifications(
-          fresh.map((n) => (readIdsRef.current.has(n.id) ? { ...n, isRead: true } : n)),
+          fresh.filter((n) => !goneRef.current.has(n.id)).map((n) => (readIdsRef.current.has(n.id) ? { ...n, isRead: true } : n)),
         );
       } catch {
         // Sessiz geç — zil kritik değil, bir sonraki tur yeniden dener.
@@ -198,7 +218,8 @@ export default function NotificationBell({
       if (rootRef.current && !rootRef.current.contains(e.target as Node)) setIsOpen(false);
     }
     function onKey(e: KeyboardEvent) {
-      if (e.key === "Escape") setIsOpen(false);
+      // Onay penceresi açıkken Esc onu kapatsın, paneli değil.
+      if (e.key === "Escape" && !rootRef.current?.querySelector("dialog")) setIsOpen(false);
     }
     document.addEventListener("pointerdown", onDown);
     document.addEventListener("keydown", onKey);
@@ -228,6 +249,33 @@ export default function NotificationBell({
     }
   };
 
+  // Önce listeden kalkar; sunucu reddederse sunucudaki hâl geri gelir.
+  async function removeRows(ids: string[], request: () => Promise<unknown>) {
+    setDeleteError(false);
+    setDeleting(true);
+    ids.forEach((id) => goneRef.current.add(id));
+    setNotifications((prev) => prev.filter((n) => !goneRef.current.has(n.id)));
+    try {
+      await request();
+      void clearDelivered(ids).catch(() => {});
+    } catch {
+      ids.forEach((id) => goneRef.current.delete(id));
+      setDeleteError(true);
+      await fetchNotifications().then(setNotifications).catch(() => {});
+    } finally {
+      setDeleting(false);
+    }
+  }
+
+  async function removeOne(notif: NotificationDto) {
+    await removeRows([notif.id], () => deleteNotification(notif.id));
+  }
+
+  async function removeRead() {
+    const ok = await confirm({ title: "Okunanlar silinsin mi?", description: "Okuduğun bildirimlerin hepsi listenden kalkar.", confirmLabel: "Okunanları sil", tone: "danger" });
+    if (ok) await removeRows(notifications.filter((n) => n.isRead).map((n) => n.id), deleteReadNotifications);
+  }
+
   const handleNotificationClick = async (notif: NotificationDto) => {
     void clearDelivered([notif.id]).catch(() => {});
     if (!notif.isRead) {
@@ -252,6 +300,7 @@ export default function NotificationBell({
 
   return (
     <div ref={rootRef} className="relative">
+      {confirmDialog}
       <button
         type="button"
         onClick={() => setIsOpen((o) => !o)}
@@ -275,7 +324,7 @@ export default function NotificationBell({
         <div
           className={cn(
             "absolute top-full z-50 mt-2 w-[min(22rem,calc(100vw-1.5rem))] animate-pop-in overflow-hidden rounded-xl border border-line bg-surface shadow-float",
-            align === "responsive" ? "right-0 origin-top-right sm:left-0 sm:right-auto sm:origin-top-left" : "-right-[42px] origin-top-right sm:right-0",
+            align === "responsive" ? "right-0 origin-top-right sm:left-0 sm:right-auto sm:origin-top-left" : "-right-[42px] origin-top-right sm:right-0 panel:left-0 panel:right-auto panel:origin-top-left",
           )}
         >
           <div className="flex items-center justify-between border-b border-line px-4 py-3">
@@ -380,14 +429,11 @@ export default function NotificationBell({
                   const meta = NOTIFICATION_META[notif.type];
                   const Icon = meta?.icon ?? Bell;
                   return (
-                    <li key={notif.id}>
+                    <li key={notif.id} className={cn("flex items-start", !notif.isRead && "bg-accent-soft/40")}>
                       <button
                         type="button"
                         onClick={() => handleNotificationClick(notif)}
-                        className={cn(
-                          "flex w-full gap-3 px-4 py-3 text-left transition-colors hover:bg-subtle",
-                          !notif.isRead && "bg-accent-soft/40",
-                        )}
+                        className="flex min-w-0 flex-1 gap-3 py-3 pl-4 pr-1 text-left transition-colors hover:bg-subtle"
                       >
                         <span
                           className={cn(
@@ -422,12 +468,25 @@ export default function NotificationBell({
                           </span>
                         </span>
                       </button>
+                      <IconButton type="button" size="sm" label={`Bildirimi sil: ${meta?.label ?? "Bildirim"}`} className="mr-1 mt-2 text-faint!" onClick={() => void removeOne(notif)}>
+                        <Trash2 />
+                      </IconButton>
                     </li>
                   );
                 })}
               </ul>
             )}
           </div>
+          {(deleteError || notifications.some((n) => n.isRead)) && (
+            <div className="flex items-center justify-between gap-3 border-t border-line py-1 pl-4 pr-2">
+              <p role="status" className="text-xs text-danger-ink">{deleteError && "Silinemedi, tekrar dene."}</p>
+              {notifications.some((n) => n.isRead) && (
+                <Button type="button" variant="ghost" size="sm" loading={deleting} onClick={() => void removeRead()}>
+                  Okunanları temizle
+                </Button>
+              )}
+            </div>
+          )}
         </div>
       )}
     </div>

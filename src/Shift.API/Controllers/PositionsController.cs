@@ -2,6 +2,7 @@ using MediatR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Shift.Application.Features.Positions.Create;
+using Shift.Application.Features.Positions.Delete;
 using Shift.Application.Features.Positions.List;
 using Shift.Application.Features.Positions.Update;
 
@@ -45,6 +46,11 @@ public class PositionsController : ControllerBase
         await _mediator.Send(new UpdatePositionCommand(id, body.Name, body.ColorCode, body.HourlyRate, body.IsActive, User.IsInRole("Owner")));
         return NoContent();
     }
+
+    // Kullanılmamışsa siler, geçmişi olanı kullanımdan kaldırır.
+    [Authorize(Roles = Roles.Managers)]
+    [HttpDelete("{id:guid}")]
+    public async Task<IActionResult> Delete(Guid id) => Ok(await _mediator.Send(new DeletePositionCommand(id)));
 
     public record UpdateBody(string Name, string? ColorCode, decimal? HourlyRate, bool IsActive);
 }

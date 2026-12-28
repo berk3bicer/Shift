@@ -97,9 +97,9 @@ public class AvailabilityRequestTests
 
         Assert.Empty(await Approved(_staff));
         Assert.Empty(await MondayWarnings());
-        // Karar verebilecekler haber alır: şube yöneticisi + sahip, başka şubeninki değil.
+        // Haber şube yöneticisine gider; müdür varken sahibe ve başka şubeninkine gitmez.
         var told = await _db.Notifications.Where(n => n.Type == NotificationType.AvailabilitySubmitted).Select(n => n.UserId).ToListAsync();
-        Assert.Equal(new[] { _manager, _owner }.Order(), told.Order());
+        Assert.Equal([_manager], told);
         Assert.Equal(2, (await Pending(_manager)).Count);
         Assert.Empty(await Pending(_otherManager));
 

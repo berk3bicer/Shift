@@ -35,7 +35,7 @@ export default async function StaffShiftsPage() {
           description="Önümüzdeki 4 hafta için yayınlanmış vardiyan yok."
         />
       ) : (
-        <div className="space-y-4">
+        <div className="space-y-4 panel:xl:grid panel:xl:grid-cols-2 panel:xl:items-start panel:xl:space-y-0 panel:xl:gap-4">
           {myWeeks(shifts, timeOff, monday).map((week) => (
             <MyWeekCard
               key={week.start}

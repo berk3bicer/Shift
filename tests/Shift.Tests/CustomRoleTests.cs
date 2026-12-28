@@ -98,6 +98,7 @@ public class CustomRoleTests
         [
             (Permission.Schedule, new PublishWeekCommand(a, monday, monday.AddDays(7))),
             (Permission.ShiftRequests, new PendingShiftSwapsQuery()),
+            (Permission.Pay, new Shift.Application.Features.PayrollFiles.PayrollFileQuery(day)),
             (Permission.TimeOff, new PendingTimeOffQuery()),
             (Permission.TimeOff, new PendingAvailabilitiesQuery()),
             (Permission.TimeClock, new ListTimeClocksQuery(false, a, null, null)),
@@ -114,6 +115,9 @@ public class CustomRoleTests
             (Permission.Hygiene, new LogbookQuery(a, day, day)),
             (Permission.Announcements, new ListAnnouncementsQuery(a, null)),
             (Permission.Pulse, new PulseWeekQuery(a, day)),
+            (Permission.ClockSettings, new Shift.Application.Features.TimeClocks.Qr.UpdateClockModeCommand(true, true)),
+            (Permission.DayClose, new Shift.Application.Features.DayClosing.DayCloseHistoryQuery(a)),
+            (Permission.Documents, new Shift.Application.Features.Documents.DocumentBoardQuery(a)),
         ];
         // Seçilebilen her iznin burada bir karşılığı var (yönetici notları aşağıda ayrıca denenir).
         Assert.Equal(Permissions.All, work.Aggregate(Permission.ManagerNotes, (all, x) => all | x.Opens));
@@ -179,8 +183,8 @@ public class CustomRoleTests
     }
 
     [Theory]
-    [InlineData("personel", new[] { "sahip", "yonetici", "sef" })]
-    [InlineData("sef", new[] { "sahip", "yonetici" })]
+    [InlineData("personel", new[] { "yonetici", "sef" })]
+    [InlineData("sef", new[] { "yonetici" })]
     [InlineData("muhasebe", new[] { "sahip" })]
     [InlineData("yonetici", new[] { "sahip" })]
     public async Task Izin_Bildirimi_Yalniz_Karar_Verebilene_Gider(string requester, string[] expected)

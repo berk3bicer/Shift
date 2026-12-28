@@ -1,6 +1,7 @@
 using MediatR;
 using Microsoft.EntityFrameworkCore;
 using Shift.Application.Common.Interfaces;
+using Shift.Application.Features.Staff.Lists;
 
 namespace Shift.Application.Features.Staff.Reactivate;
 
@@ -30,7 +31,9 @@ public class ReactivateStaffHandler : IRequestHandler<ReactivateStaffCommand>
                 "Bu kişi daveti henüz kabul etmedi. Daveti yeniden gönder.");
 
         user.IsActive = true;
+        (user.DeactivatedAt, user.EmploymentEndDate) = (null, null);
         user.UpdatedAt = DateTime.UtcNow;
+        await StaffListRules.OnReactivateAsync(_db, user.Id, ct);
         await _db.SaveChangesAsync(ct);
     }
 }

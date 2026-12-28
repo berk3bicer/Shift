@@ -5,7 +5,7 @@
 
 ## 1. Brief
 
-- **Kime:** Türkiye'de 1–5 şubeli kafe/restoran işletmecisi ve müdürü.
+- **Kime:** Vardiyayla çalışan işletmelerin sahibi ve yöneticisi (mağaza, yeme içme, konaklama, üretim, bakım). Metinde tek sektörün adı ve malzemesi geçmez: "işletme", "şube", "ekip".
 - **Sitenin işi:** "Vardiya WhatsApp'ta, hijyen kâğıtta, mesai hesap makinesinde" düzeninden çıkmak
   isteyene ürünü GÖSTERMEK ve ücretsiz kayda (`REGISTER_URL`) götürmek.
 - **Konunun dünyası:** duvardaki haftalık vardiya panosu, açılış/kapanış listesi, giriş-çıkış,
@@ -51,18 +51,18 @@ Koyu bantta metin: `text-milk` başlık, `text-foam-ink` (#CFC6BC) ikincil.
 - Başlık bloğu: `SectionHeading` (H2 + lead). Üstüne etiket/eyebrow KONMAZ.
 
 ```
-[Nav: logo  Modüller▾  Neden Shiftle  Fiyatlar  Kaynaklar▾ ............ Giriş yap (Ücretsiz başla)]
+[Nav: logo  Modüller▾  Neden Shiftle  Fiyat iste  Kaynaklar▾ .......... Giriş yap (Ücretsiz başla)]
 
 H1  "Haftanın vardiyası, ekibin işleri,            (Ücretsiz başla) (Nasıl çalışır?)
      ay sonu mesai. Hepsi tek yerde."              küçük not: 10 dakikada kurulum, kart gerekmez
 ┌─ foam masa ─ panel çerçevesi: canlı haftalık çizelge (tam genişlik) ─────────────────────────┐
 │ Pzt 7  Sal 8  Çar 9  Per 10  [Cum 11]  Cmt 12  Paz 13   → vardiyalar güne güne düşer          │
 └───────────────────────────────────────────────────────────────────────────────────────────────┘
-Bir kafe günü    07:30 açılış listesi → 08:00 giriş → 11:00 görev → 15:30 devir notu → 16:00 havuz → ay sonu bordro
+Bir iş günü      07:30 açılış listesi → 08:00 giriş → 11:00 görev → 15:30 devir notu → 16:00 havuz → ay sonu bordro
 Modül gezgini    solda modül listesi (sekme) | sağda o modülün ekranı (foam masa)
 Kurallar sistemde  mesai hesabı "fişi" (Elif, Aralık) + İş Kanunu / KVKK maddeleri
 Ekibin cebinde   telefon çerçevesinde personel "Bugün" ekranı + 3 kısa madde
-Fiyatlar         kişi sayısına göre 3 aralık + koyu panelde herkese açık özellik listesi (paket yok)
+Fiyat            "Fiyat iste" düğmesi + koyu panelde herkese açık özellik listesi (rakam ve paket yok)
 [espresso bant]  büyük kapanış başlığı + CTA → footer aynı bantta devam
 ```
 
@@ -78,7 +78,7 @@ Fiyatlar         kişi sayısına göre 3 aralık + koyu panelde herkese açık 
   sütun/satır olarak, ayırıcı çizgiyle. Gölge yalnız ürün çerçevesinde (yükseklik anlatır).
 - **Hareket (v5, "sinematik kaydırma"; v4'ün "sayfada tek imza anı" kuralı kullanıcı isteğiyle kalktı).**
   Koyu sahne (`night` zemin, `.stage`), kelime kelime yükselen dev başlık (`text-mega`), kaydırdıkça
-  doğrulan ürün, sabit kalan "kafede bir gün", üst üste binen modül kartları, akan yazı şeridi,
+  doğrulan ürün, sabit kalan "bir iş günü", üst üste binen modül kartları, akan yazı şeridi,
   `data-rise` ile bölüm girişleri, canlı ışık zemini. Koyu zeminde `crema` başlık vurgusu olabilir.
   Şartlar: her hareket reduced-motion'da durur ve içerik bitmiş hâlde görünür; JS yoksa hiçbir şey
   gizli kalmaz; sürekli akan şeridin durdurma düğmesi vardır; yalnız transform/opacity; bounce yok.
@@ -103,7 +103,7 @@ Görsel kontrol: Browser paneli ekran dışı bölümleri basmayabilir → böl�
 (kopya yeniden yazılabilir; veri yapısı bozulmaz).
 
 ## Sayfa açılışları ve butonlar (v5.1)
-- Her menü sayfasının açılışı farklıdır: modüller dağıtılan karo masası; modül detayı kendi rengi ve canlı sahnesi; Neden Shiftle dağınık mesajlar; Fiyatlar ekip sayısı sürgüsü; Rehber dergi kapağı. Ana sayfa sahnesi alt sayfalarda tekrarlanmaz.
+- Her menü sayfasının açılışı farklıdır: modüller dağıtılan karo masası; modül detayı kendi rengi ve canlı sahnesi; Neden Shiftle dağınık mesajlar; Fiyat iste ekip sayısı sürgüsü ve form; Rehber dergi kapağı. Ana sayfa sahnesi alt sayfalarda tekrarlanmaz.
 - Butonlar yalnız `buttonClass` / `.btn`: hap biçimi, zemin alttan dolar, ok döner.
 - Üst menü yüzen koyu kapsül; altında kaydırma ilerlemesi. Kapanış crema, footer koyu.
 - Canlandırmalar bir kez oynar ("Tekrar oynat" ile yeniden); hareket kapalıyken bitmiş hâl görünür.
@@ -125,9 +125,9 @@ Görsel kontrol: Browser paneli ekran dışı bölümleri basmayabilir → böl�
   `data-play` ile ekrana girince bir kez oynar. JS yoksa ve azaltılmış harekette bitmiş hâli görünür.
 - **Kahraman hikâyesi (v5.6):** imleç dört bölüm oynar: açık vardiyayı ver → fazla saati gör → haftayı yayınla → gelemeyenin yerine bul. Bölümler `hero/StoryRail`'den tek tek de oynatılır; çizelgeye dokunulunca durur, ekrandan çıkınca bekler. İmleç gerçek düğmelere basar, ziyaretçi aynı işleri kendisi yapabilir. Yapılanın karşılığı çalışanın telefonunda görünür (`hero/StaffPhone`; dar ekranda bildirim). Sıra ürüne uyar: taslak vardiya ekibe sorulmaz, önce yayın.
 - **Sahne imleci (`product/Hand`):** bir sonucun sebebi görünsün diye düğmeye gelir ve basar; basış `at + 1100 ms`, sonuç ondan sonra gelir. Sahnede tek imleç olur.
-- **Küçük işler (`cine/DetailBoard`):** ana modüllerin dışındaki dokuz iş, her karo üründen tek anı büyütür.
-  Masaüstünde 4+2 / 2+4 / 4+2 / 2+2+2, telefonda yana kayan şerit. Yeni özellik eklenince yeni bölüm değil, buraya karo; `Strip count` da artar.
-- **Şube ekranı (`product/BranchScreen`, v5.8):** açık yüzde kod, koyu yüzde şube adı, gün, dönen saat ve üç blok. Ölçüler kabın genişliğinden (`cqi`) gelir;
+- **Küçük işler (`cine/DetailBoard`):** ana modüllerin dışındaki on bir iş, her karo üründen tek anı büyütür.
+  Masaüstünde 4+2 / 2+4 / 4+2 / 2+4 / 2+2+2, telefonda yana kayan şerit. Yeni özellik eklenince yeni bölüm değil, buraya karo; `Strip count` da artar.
+- **Şube ekranı (`product/BranchScreen`, v5.8):** açık yüzde kod, koyu yüzde şube adı, gün, dönen saat ve kodun ömrünü gösteren çubuk. Ölçüler kabın genişliğinden (`cqi`) gelir;
   sahnede bir kez dakika döner (`.drum`, `.code-in`, `.minute-*`). Saat kadranı çizilmez. Metinde "şube cihazı" denir; "tezgâhtaki tablet" yazılmaz, her işletmede tablet yoktur. Kod örnektir, hiçbir yere bağlanmaz.
 - **Denetime hazırlık (`cine/AuditReady`, v5.7):** kendi listen → bulunan eksik → imzalı döküm; altında denetçinin baktığı dört yer ve önceden nasıl hazır tutulduğu.
   Denetçi soru sorup kayıt beklemez, kendi kontrol eder; metin böyle yazılır.
@@ -151,6 +151,13 @@ Görsel kontrol: Browser paneli ekran dışı bölümleri basmayabilir → böl�
 
 ### v5.5 küçük düzeltmeler (2026-12-23)
 - Zeminli (`bg-foam`) bölüm ip cümlesine yapışmaz: boşluk kutunun dışındadır (`.flow .thread + div:has(> section.bg-foam)`).
-- Fiyat kartında yalnız rakam ve "TL/ay" yazar; "şube başına" bir kez, başlığın altında söylenir.
+- Sitede ve panelde fiyat rakamı YAZMAZ (2026-12-28). Fiyat `/fiyatlar` formuyla istenir: üç adım (işletme, ihtiyaç, iletişim) → site sunucusu → API → yönetimdeki İstekler.
 - SSS geniş ekranda iki sütun: başlık solda sabit, sorular sağda. Modül sayfasında özellikler kart değil, çizgili listedir.
 - Footer'da modül listesi geniş ekranda iki sütuna bölünür.
+
+## Ay sonu (v5.9)
+
+- **Örnek veri tek yerde:** `product/month.ts` (Aralık 2026; Elif ödenecek ₺37.140, toplam ödenecek ₺261.440). Bordro, cetvel ve hesap pusulası (`product/PaySlip`) buradaki rakamları gösterir; "bugün" 11 Aralık olan telefon ekranlarında biten ay Kasım'dır.
+- **`cine/MonthEnd`:** crema masada Puantaj Cetveli, üstüne binen onay telefonu, altında gerçek sırayla dört numaralı adım. Tek imleç.
+- **Küçük işler** artık 11 karo (4+2 / 2+4 / 4+2 / 2+4 / 2+2+2), **modül** sayısı 12.
+- **İddia kuralı:** resmî bordro, vergi ya da SGK hesabı yapılıyormuş gibi yazılmaz; bunlar mali müşavirde kalır.

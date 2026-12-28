@@ -49,44 +49,46 @@ export default function StaffNotes({
   );
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 panel:lg:grid panel:lg:grid-cols-[minmax(0,26rem)_minmax(0,1fr)] panel:lg:items-start panel:lg:gap-6 panel:lg:space-y-0">
       {confirmDialog}
-      {error && <Alert ref={errorRef} tone="danger" onDismiss={() => setError(null)}>{error}</Alert>}
+      {error && <Alert className="panel:lg:col-span-full" ref={errorRef} tone="danger" onDismiss={() => setError(null)}>{error}</Alert>}
 
       <Card>
         <NoteForm branchId={branchId} noteDate={null} subjects={subjects} controlSize="lg" onSaved={refresh} />
       </Card>
 
-      {older.length > 0 && (
-        <Card className="overflow-hidden">
-          <CardHeader divider title="Bekleyenler" description="Daha önce yazılan arıza ve ürünler" />
-          <ul className="divide-y divide-line">{older.map((n) => item(n, true))}</ul>
-        </Card>
-      )}
+      <div className="space-y-6">
+        {older.length > 0 && (
+          <Card className="overflow-hidden">
+            <CardHeader divider title="Bekleyenler" description="Daha önce yazılan arıza ve ürünler" />
+            <ul className="divide-y divide-line">{older.map((n) => item(n, true))}</ul>
+          </Card>
+        )}
 
-      {unread.length > 0 && (
-        <Button type="button" variant="secondary" size="lg" fullWidth loading={busyId === "read"} onClick={() => read(unread.map((n) => n.id))}>
-          {unread.length} yeni notu okudum
-        </Button>
-      )}
+        {unread.length > 0 && (
+          <Button type="button" variant="secondary" size="lg" fullWidth loading={busyId === "read"} onClick={() => read(unread.map((n) => n.id))}>
+            {unread.length} yeni notu okudum
+          </Button>
+        )}
 
-      {notes.length === 0 ? (
-        <EmptyState
-          bordered
-          icon={<NotebookPen />}
-          title="Bu hafta not yok"
-          description="Sen ya da bir arkadaşın not bıraktığında burada görünür."
-        />
-      ) : (
-        byDay(notes).map(([day, list]) => (
-          <section key={day} className="space-y-3">
-            <h2 className="text-heading text-ink">{dayLabel(day, today)}</h2>
-            <Card className="overflow-hidden">
-              <ul className="divide-y divide-line">{list.map((n) => item(n))}</ul>
-            </Card>
-          </section>
-        ))
-      )}
+        {notes.length === 0 ? (
+          <EmptyState
+            bordered
+            icon={<NotebookPen />}
+            title="Bu hafta not yok"
+            description="Sen ya da bir arkadaşın not bıraktığında burada görünür."
+          />
+        ) : (
+          byDay(notes).map(([day, list]) => (
+            <section key={day} className="space-y-3">
+              <h2 className="text-heading text-ink">{dayLabel(day, today)}</h2>
+              <Card className="overflow-hidden">
+                <ul className="divide-y divide-line">{list.map((n) => item(n))}</ul>
+              </Card>
+            </section>
+          ))
+        )}
+      </div>
     </div>
   );
 }

@@ -13,6 +13,9 @@ public static class ProductionConfigGuard
         "dev-local-storage-signing-secret-change-me",
     ];
 
+    // appsettings.Development.json'daki belge anahtarı.
+    private const string DevelopmentDocumentKey = "Z2VsaXN0aXJtZS1iZWxnZS1hbmFodGFyaS0zMmJ5dGU=";
+
     public static IReadOnlyList<string> Problems(IConfiguration config)
     {
         var problems = new List<string>();
@@ -25,6 +28,13 @@ public static class ProductionConfigGuard
             else if (LeakedSecrets.Contains(value))
                 problems.Add($"{key}: geliştirme anahtarı canlıda kullanılamaz, yenisini üretin.");
         }
+
+        var documentKey = config["Documents:Key"];
+        Span<byte> bytes = stackalloc byte[48];
+        if (string.IsNullOrWhiteSpace(documentKey) || !Convert.TryFromBase64String(documentKey, bytes, out var length) || length != 32)
+            problems.Add("Documents:Key: 32 baytlık rastgele anahtarı base64 olarak verin (openssl rand -base64 32).");
+        else if (documentKey == DevelopmentDocumentKey)
+            problems.Add("Documents:Key: geliştirme anahtarı canlıda kullanılamaz, yenisini üretin.");
 
         if (string.IsNullOrWhiteSpace(config.GetConnectionString("DefaultConnection")))
             problems.Add("ConnectionStrings:DefaultConnection: veritabanı bağlantısını verin.");

@@ -9,7 +9,7 @@ using Shift.Domain.Entities;
 namespace Shift.Application.Features.Staff.Erase;
 
 // Ayrılan (ya da daveti hiç kabul etmemiş) kişinin bilgilerini siler; geri alınamaz.
-// Kimliği, izinleri, müsaitliği, belgeleri, eğitimi ve yorumları gider. Çalıştığı saatler, bordro ve bahşiş
+// Kimliği, izinleri, müsaitliği, belgeleri ve dosyaları, giriş/çıkış listeleri, eğitimi ve yorumları gider. Çalıştığı saatler, bordro ve bahşiş
 // satırları işletmenin kaydıdır: "Silinen kişi" adıyla durur, toplamlar değişmez. Hiç kaydı yoksa satırı da silinir.
 public record EraseStaffCommand(Guid UserId) : IRequest;
 
@@ -20,10 +20,13 @@ public class EraseStaffHandler : IRequestHandler<EraseStaffCommand>
     private readonly IShiftDbContext _db;
     private readonly ICurrentUserProvider _currentUser;
 
-    public EraseStaffHandler(IShiftDbContext db, ICurrentUserProvider currentUser)
+    private readonly DocumentTrash _trash;
+
+    public EraseStaffHandler(IShiftDbContext db, ICurrentUserProvider currentUser, DocumentTrash? trash = null)
     {
         _db = db;
         _currentUser = currentUser;
+        _trash = trash ?? new DocumentTrash();
     }
 
     public async Task Handle(EraseStaffCommand request, CancellationToken ct)
@@ -42,8 +45,18 @@ public class EraseStaffHandler : IRequestHandler<EraseStaffCommand>
         await StaffRelease.RunAsync(_db, user, me, ct);
 
         await RemoveAsync(_db.Availabilities, x => x.UserId == id, ct);
+        // Molalar saatlerle birlikte işletmenin kaydıdır; yalnız yanıtsız istek ve yazılan notlar gider.
+        await RemoveAsync(_db.ClockBreaks, x => x.UserId == id && x.StartTime == null && x.RejectedAt == null, ct);
+        foreach (var b in await _db.ClockBreaks.Where(b => b.UserId == id).ToListAsync(ct))
+            b.RequestNote = b.RejectNote = b.CorrectionNote = null;
+        await RemoveAsync(_db.LeaveEntries, x => x.UserId == id, ct);
         await RemoveAsync(_db.TimeOffRequests, x => x.UserId == id, ct);
+        // Dosyalar kayıt kalıcılaştıktan sonra diskten de silinir (DocumentCleanupBehavior).
+        _trash.Obsolete.AddRange(await _db.DocumentFiles.Where(f => f.UserId == id).Select(f => f.StorageKey).ToListAsync(ct));
+        await RemoveAsync(_db.DocumentFiles, x => x.UserId == id, ct);
         await RemoveAsync(_db.StaffDocuments, x => x.UserId == id, ct);
+        await RemoveAsync(_db.StaffListSteps, x => x.StaffList.UserId == id, ct);
+        await RemoveAsync(_db.StaffLists, x => x.UserId == id, ct);
         await RemoveAsync(_db.TrainingProgresses, x => x.UserId == id, ct);
         await RemoveAsync(_db.ShiftPulses, x => x.UserId == id, ct);
         await RemoveAsync(_db.ShiftThanks, x => x.ToUserId == id, ct);
@@ -59,11 +72,24 @@ public class EraseStaffHandler : IRequestHandler<EraseStaffCommand>
 
         foreach (var c in await Clocks(id).Where(c => c.CorrectionNote != null || c.RequestNote != null || c.RejectNote != null || c.LateLeaveNote != null).ToListAsync(ct))
             c.CorrectionNote = c.RequestNote = c.RejectNote = c.LateLeaveNote = null;
+        // Avans ve kesinti satırları işletmenin para kaydıdır; yazılan notlar gider.
+        foreach (var p in await _db.PayItems.Where(p => p.UserId == id).ToListAsync(ct)) p.Note = p.DecisionNote = null;
+        // Saat onayı bordronun dayanağıdır, saatlerle birlikte durur.
+        foreach (var a in await _db.TimesheetApprovals.Where(a => a.UserId == id && a.Note != null).ToListAsync(ct)) a.Note = null;
+        (user.EmploymentStartDate, user.WeeklyRestDay, user.LeaveMinimumTwenty) = (null, null, false);
+        (user.PayrollCode, user.PayrollBasis, user.EmploymentEndDate) = (null, PayrollBasis.Unset, null);
         foreach (var t in await _db.ShiftTrades.Where(t => t.RequesterUserId == id && t.Note != null).ToListAsync(ct)) t.Note = null;
         foreach (var c in await _db.CoverRequests.Where(c => c.FromUserId == id && c.Note != null).ToListAsync(ct)) c.Note = null;
         foreach (var t in await _db.Tasks.Where(t => t.ReplyByUserId == id).ToListAsync(ct)) (t.Reply, t.ReplyByUserId) = (null, null);
         foreach (var r in await _db.ChecklistRuns.Include(r => r.Items).Where(r => r.Items.Any(i => i.CommentByUserId == id)).ToListAsync(ct))
             foreach (var i in r.Items.Where(i => i.CommentByUserId == id)) (i.Comment, i.CommentByUserId) = (null, null);
+        // Gün kapanışı özetlerinde adı kalmasın.
+        foreach (var d in await _db.DayCloses.ToListAsync(ct))
+        {
+            d.Note = d.Note?.Replace(name, ErasedName);
+            foreach (var row in d.Summary.SelectMany(i => i.Rows))
+                (row.Text, row.Detail) = (row.Text.Replace(name, ErasedName), row.Detail?.Replace(name, ErasedName));
+        }
         foreach (var i in await _db.ScheduleTemplateItems.Where(i => i.UserId == id).ToListAsync(ct)) i.UserId = null;
 
         if (await HasHistoryAsync(id, ct))
@@ -93,8 +119,12 @@ public class EraseStaffHandler : IRequestHandler<EraseStaffCommand>
             || await _db.Shifts.AnyAsync(x => x.UserId == id && x.StartTime <= now, ct) // sonrakiler az önce açığa çıktı
             || await _db.OvertimeRecords.AnyAsync(x => x.UserId == id || x.LockedByUserId == id || x.UnlockedByUserId == id, ct)
             || await _db.TipShares.AnyAsync(x => x.UserId == id, ct)
+            || await _db.PayItems.AnyAsync(x => x.UserId == id || x.DecidedByUserId == id, ct)
+            || await _db.LeaveEntries.AnyAsync(x => x.CreatedByUserId == id && x.UserId != id, ct)
+            || await _db.TimesheetApprovals.AnyAsync(x => x.UserId == id || x.SentByUserId == id, ct)
             || await _db.ShiftSwaps.AnyAsync(x => x.RequestedByUserId == id, ct)
             || await _db.TimeOffRequests.AnyAsync(x => x.DecidedByUserId == id, ct)
+            || await _db.DayCloses.AnyAsync(x => x.ClosedByUserId == id, ct)
             || await _db.LaborRuleReasons.AnyAsync(x => x.UserId == id || x.CreatedByUserId == id, ct);
     }
 

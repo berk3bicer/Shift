@@ -8,7 +8,7 @@ export const metadata = { title: "Teşekkürler | Shiftle" };
 export default async function StaffThanksPage() {
   const thanks = await getMyThanks();
   return (
-    <div>
+    <div className="panel:max-w-3xl">
       <PageHeader keepDescription title="Teşekkürler" description="Emeğin için sana yazılanlar. Yalnız sen ve yöneticilerin görür." />
       {thanks.length === 0 ? (
         <EmptyState bordered icon={<HeartHandshake />} title="Henüz teşekkür yok" description="Yöneticin sana teşekkür yazdığında burada görünür." />

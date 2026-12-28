@@ -115,7 +115,7 @@ export default function RoleModal({ role, roles, people, onClose, onSaved }: {
 
           <p className="text-[13px] text-muted">
             Ana sayfa, vardiya defteri ve listeleri doldurma her rolde açıktır. Yalnız kendi şubesini görür.
-            Şubeler, roller, ücret belirleme, bordro kapatma, belgeler, ayar değiştirme ve abonelik yalnız sende kalır.
+            Şubeler, roller, ücret belirleme, bordro kapatma, istenen belge listesi, abonelik ve giriş-çıkış dışındaki ayarlar yalnız sende kalır.
           </p>
         </ModalBody>
         <ModalFooter>

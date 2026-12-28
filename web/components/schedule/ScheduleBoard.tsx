@@ -56,7 +56,7 @@ const PART = "  •  ";
 
 const UNDO_MS = 8000;
 
-type Placement = Pick<ShiftDto, "userId" | "startTime" | "endTime">;
+type Placement = Pick<ShiftDto, "userId" | "startTime" | "endTime" | "positionId" | "positionName" | "positionColor">;
 // Son sürüklemeyi geri almak için: taşınan eski yerine döner, kopya silinir.
 type Undo = { text: string } & ({ shift: ShiftDto; back: Placement } | { copyId: string });
 
@@ -198,7 +198,7 @@ export default function ScheduleBoard({
   const placeName = (to: DropTarget) => `${to.userId ? nameOf(to.userId) : "Açık vardiyalar"}, ${formatDayLong(to.dayIso)}`;
   const nameOf = (userId: string) => staffById.get(userId) ?? shifts.find((s) => s.userId === userId)?.userFullName ?? "Bu kişi";
   const placement = (shift: ShiftDto, to: DropTarget, copy: boolean) =>
-    checkPlacement({ shift, ...to, copy, shifts, staff, availabilities, timeOff });
+    checkPlacement({ shift, ...to, copy, shifts, staff, positions, availabilities, timeOff });
 
   // Kişi, gün ya da ikisi birden: hemen ekranda değişir, sunucu kabul etmezse geri döner.
   async function change(shift: ShiftDto, next: Placement, name?: string): Promise<boolean> {
@@ -221,8 +221,8 @@ export default function ScheduleBoard({
   }
 
   async function moveShift(shift: ShiftDto, to: DropTarget) {
-    const { startTime, endTime } = placement(shift, to, false);
-    const next = { userId: to.userId, startTime, endTime };
+    const { startTime, endTime, positionId, positionName, positionColor } = placement(shift, to, false);
+    const next = { userId: to.userId, startTime, endTime, positionId, positionName, positionColor };
     setLandedId(shift.id);
     // Havuzdaki ya da yerine kişi aranan vardiya taşınınca o arama kapanır, geri almak onu açmaz.
     const reversible = shift.status !== ShiftStatus.UpForGrabs && !covers.some((c) => c.shiftId === shift.id);
@@ -232,15 +232,15 @@ export default function ScheduleBoard({
   }
 
   async function copyShift(shift: ShiftDto, to: DropTarget) {
-    const { startTime, endTime } = placement(shift, to, true);
-    const next = { positionId: shift.positionId, userId: to.userId, startTime, endTime, notes: shift.notes };
+    const { startTime, endTime, positionId, positionName, positionColor } = placement(shift, to, true);
+    const next = { positionId, userId: to.userId, startTime, endTime, notes: shift.notes };
     setUndoIds([]);
     setUndo(null);
     setFeedback(null);
     try {
       const { shiftId, warnings } = await createShift({ branchId, ...next });
       setLandedId(shiftId);
-      setShifts((cur) => [...cur, { ...shift, ...next, id: shiftId, userFullName: to.userId ? nameOf(to.userId) : null, status: ShiftStatus.Draft }]);
+      setShifts((cur) => [...cur, { ...shift, ...next, positionName, positionColor, id: shiftId, userFullName: to.userId ? nameOf(to.userId) : null, status: ShiftStatus.Draft }]);
       if (warnings.length > 0) setFeedback({ type: "warning", text: warnings.join(PART) });
       setUndo({ text: `Taslak olarak kopyalandı: ${placeName(to)}`, copyId: shiftId });
       void refreshIssues();
@@ -267,9 +267,9 @@ export default function ScheduleBoard({
     setUndo(null);
     setFeedback(null);
     if ("shift" in undo) {
-      const { userId, startTime, endTime } = undo.back;
+      const { userId, startTime, endTime, positionId, positionName, positionColor } = undo.back;
       setLandedId(undo.shift.id);
-      await change(undo.shift, { userId, startTime, endTime });
+      await change(undo.shift, { userId, startTime, endTime, positionId, positionName, positionColor });
       return;
     }
     try {
@@ -728,7 +728,7 @@ export default function ScheduleBoard({
       {coverFor && (
         <CoverModal
           shift={coverFor}
-          onAssign={(userId, name) => { setCoverFor(null); void change(coverFor, { userId, startTime: coverFor.startTime, endTime: coverFor.endTime }, name); }}
+          onAssign={(userId, name) => { setCoverFor(null); void change(coverFor, { ...coverFor, userId }, name); }}
           onChanged={refreshCovers}
           onClose={() => setCoverFor(null)}
         />

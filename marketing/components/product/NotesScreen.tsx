@@ -3,9 +3,9 @@ import { Avatar, Card, GhostBtn, PageHead, Pill, at } from "./parts";
 
 // web/components/shiftnotes/ShiftNotesBoard minyatürü. Örnek veri; en üstteki not sahnede düşer.
 const NOTES = [
-  { who: "Elif Şahin", when: "15:30", tag: "Biten ürün", tone: "warn" as const, subject: "Badem sütü", t: "Son kutu açıldı, sabaha yetmez.", state: "Görev: Emre Doğan, yarın" },
-  { who: "Deniz Koç", when: "14:58", tag: "Arıza", tone: "danger" as const, subject: "Öğütücü", t: "İnce ayarda takılıyor, ilk shot'ı kontrol edin.", action: "Giderildi" },
-  { who: "Selin Arslan", when: "14:45", t: "Yarın 19.00 için 8 kişilik masa ayrıldı.", state: "Okuyan: Ece Demirtaş, Zeynep Ateş" },
+  { who: "Elif Şahin", when: "15:30", tag: "Biten ürün", tone: "warn" as const, subject: "Poşet", t: "Son koli açıldı, sabaha yetmez.", state: "Görev: Emre Doğan, yarın" },
+  { who: "Deniz Koç", when: "14:58", tag: "Arıza", tone: "danger" as const, subject: "Barkod okuyucu", t: "Arada bağlantısı kopuyor, açıp kapatınca düzeliyor.", action: "Giderildi" },
+  { who: "Selin Arslan", when: "14:45", t: "Yarın 19.00'da büyük teslimat gelecek.", state: "Okuyan: Ece Demirtaş, Zeynep Ateş" },
 ];
 const SUMMARY = [["Plan", "6 vardiya, 47 sa"], ["Geç gelen", "Selin Arslan, 12 dk"], ["Listeler", "3 listenin 2'si tamam"]];
 

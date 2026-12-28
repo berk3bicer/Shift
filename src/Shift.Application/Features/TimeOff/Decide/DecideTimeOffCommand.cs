@@ -9,7 +9,8 @@ namespace Shift.Application.Features.TimeOff.Decide;
 public record DecideTimeOffCommand(
     Guid Id,
     TimeOffDecision Decision,
-    string? DecisionNote
+    string? DecisionNote,
+    decimal? Days = null   // yıllık izin onayında bakiyeden düşülecek gün; boşsa hesaplanır
 ) : IRequest<DecideTimeOffResult>;
 
 // Komut seviyesinde sadece iki meşru karar var. Domain'deki TimeOffStatus'tan

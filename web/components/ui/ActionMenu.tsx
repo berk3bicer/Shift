@@ -28,7 +28,10 @@ export function ActionMenu({ label, items }: { label: string; items: MenuAction[
   };
 
   function onKey(e: ReactKeyboardEvent<HTMLDivElement>) {
-    if (e.key === "Escape") return close();
+    if (e.key === "Escape") {
+      e.preventDefault(); // içinde durduğu pencere kapanmasın
+      return close();
+    }
     if (e.key === "Tab") return setOpen(false);
     const all = Array.from(e.currentTarget.querySelectorAll("button"));
     const i = all.indexOf(document.activeElement as HTMLButtonElement);

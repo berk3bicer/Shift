@@ -139,7 +139,7 @@ public static class LaborRules
     public static List<(DateOnly Week, decimal Hours, List<Guid> Ids)> WeeklyHours(
         IReadOnlyList<PlannedShift> shifts, ClockPayRules pay)
     {
-        var breaks = PaidTime.DailyBreaks(shifts.Select(s => (Guid.Empty, s.Start, s.End)).ToList(), pay);
+        var breaks = PaidTime.DailyBreaks(shifts.Select(s => (Guid.Empty, s.Start, s.End, (int?)null)).ToList(), pay);
         return shifts.Select((s, i) => (s, Minutes: PaidTime.PaidMinutes(s.Start, s.End, breaks[i])))
             .GroupBy(x => PayrollWeek.StartOf(DateOnly.FromDateTime(x.s.Start)))
             .OrderBy(g => g.Key)

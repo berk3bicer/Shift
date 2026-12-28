@@ -2,6 +2,8 @@ using MediatR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Shift.Application.Features.TimeOff.Approved;
+using Shift.Application.Features.TimeOff.Balance;
+using Shift.Domain.Entities;
 using Shift.Application.Features.TimeOff.Cancel;
 using Shift.Application.Features.TimeOff.Create;
 using Shift.Application.Features.TimeOff.Decide;
@@ -31,6 +33,18 @@ public class TimeOffRequestsController : ControllerBase
         var result = await _mediator.Send(command);
         return Ok(result);
     }
+
+    // Gün sayısı ve bakiye önizlemesi: personel kendisi için (userId boş), yönetici ekibi için.
+    [HttpGet("preview")]
+    public async Task<IActionResult> Preview([FromQuery] Guid? userId, [FromQuery] DateOnly startDate, [FromQuery] DateOnly endDate,
+        [FromQuery] TimeOffType type, [FromQuery] Guid? exceptId)
+        => Ok(await _mediator.Send(new TimeOffPreviewQuery(userId, startDate, endDate, type, exceptId)));
+
+    // Yönetici personel adına izin işler (doğrudan onaylı).
+    [Authorize(Roles = Roles.Managers)]
+    [HttpPost("record")]
+    public async Task<IActionResult> Record([FromBody] RecordTimeOffCommand command)
+        => Ok(new { timeOffRequestId = await _mediator.Send(command) });
 
     // Personelin KENDİ talepleri (UserId token'dan). Login olan herkes.
     [HttpGet("mine")]
@@ -69,7 +83,7 @@ public class TimeOffRequestsController : ControllerBase
     [HttpPost("{id}/approve")]
     public async Task<IActionResult> Approve(Guid id, [FromBody] DecideTimeOffBody? body)
     {
-        var command = new DecideTimeOffCommand(id, TimeOffDecision.Approve, body?.DecisionNote);
+        var command = new DecideTimeOffCommand(id, TimeOffDecision.Approve, body?.DecisionNote, body?.Days);
         var result = await _mediator.Send(command);
         return Ok(result);
     }
@@ -103,4 +117,4 @@ public class TimeOffRequestsController : ControllerBase
 }
 
 // approve/reject body'si sadece opsiyonel not taşır.
-public record DecideTimeOffBody(string? DecisionNote);
+public record DecideTimeOffBody(string? DecisionNote, decimal? Days = null);

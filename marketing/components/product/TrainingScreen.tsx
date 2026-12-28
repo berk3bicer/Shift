@@ -3,7 +3,7 @@ import clsx from "clsx";
 import { Card, PageHead, Pill, PrimaryBtn, at } from "./parts";
 
 // web/components/training/TrainingBoard minyatürü: beceri tablosu. "Göstermeye hazır" kutusu sahnede onaylanır.
-export const SKILLS = ["Espresso çekme", "Süt köpürtme", "Kasa ve sipariş", "Kapanış"];
+export const SKILLS = ["Müşteri karşılama", "Ürün yerleştirme", "Kasa ve sipariş", "Kapanış"];
 type Mark = "ok" | "ready" | "no" | "na";
 export const SKILL_ROWS: [string, Mark[]][] = [
   ["Elif Şahin", ["ok", "ok", "ok", "ok"]],
@@ -56,11 +56,11 @@ export default function TrainingScreen() {
         </Card>
         <Card className="overflow-hidden">
           <div className="border-b border-line px-3 py-2.5">
-            <p className="text-[12px] font-semibold text-[#1c1713]">Espresso çekme</p>
-            <p className="mt-1 flex gap-1.5"><Pill tone="neutral">Barista</Pill><Pill tone="neutral">3. günün işi</Pill></p>
+            <p className="text-[12px] font-semibold text-[#1c1713]">Müşteri karşılama</p>
+            <p className="mt-1 flex gap-1.5"><Pill tone="neutral">Satış</Pill><Pill tone="neutral">3. günün işi</Pill></p>
           </div>
           <ol className="space-y-2 p-3 text-[12px] leading-snug text-[#3a322b]">
-            {["Portafiltreyi boşalt, sil ve kurula.", "Dozu tart, dağıt ve düz bas.", "Grubu kısa süre akıt, portafiltreyi tak, hemen başlat."].map((s, i) => (
+            {["Göz teması kur, selam ver.", "Ne aradığını sor, sonuna kadar dinle.", "Bilmiyorsan vardiya sorumlusuna sor."].map((s, i) => (
               <li key={s} className="flex gap-2"><span className="w-3 shrink-0 font-semibold tabular-nums text-[#1c1713]">{i + 1}</span>{s}</li>
             ))}
           </ol>

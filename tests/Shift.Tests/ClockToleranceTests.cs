@@ -180,7 +180,7 @@ public class ClockToleranceTests
     }
 
     [Fact]
-    public void QrServisi_20sn_Doner_Bir_Onceki_Dilim_Gecer_Eskisi_Gecmez_Baska_Sube_Gecmez()
+    public void QrServisi_10sn_Doner_Onceki_Iki_Dilim_Gecer_Eskisi_Gecmez_Baska_Sube_Gecmez()
     {
         var cfg = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?> { ["Jwt:Key"] = "test-anahtar-en-az-32-karakter-uzunlugunda-xx" }).Build();
         var clock = new FixedClock(new DateTimeOffset(2026, 6, 1, 9, 0, 5, TimeSpan.Zero));
@@ -192,12 +192,15 @@ public class ClockToleranceTests
         var screen = svc.Issue(branch, null);
         Assert.Equal(new ClockQrSource(null), svc.Read(branch, screen.Token));   // şube ekranı
 
-        clock.Now = clock.Now.AddSeconds(20);                      // bir dilim sonra
+        clock.Now = clock.Now.AddSeconds(10);                      // bir dilim sonra
         var second = svc.Issue(branch, manager);
         Assert.NotEqual(first.Token, second.Token);                // kod değişti
         Assert.NotNull(svc.Read(branch, first.Token));             // okutma sırasında yenilenmiş → hâlâ geçer
 
-        clock.Now = clock.Now.AddSeconds(20);                      // iki dilim sonra
+        clock.Now = clock.Now.AddSeconds(10);                      // iki dilim sonra
+        Assert.NotNull(svc.Read(branch, first.Token));             // sayfa yavaş açıldı → hâlâ geçer
+
+        clock.Now = clock.Now.AddSeconds(10);                      // üç dilim sonra
         Assert.Null(svc.Read(branch, first.Token));                // artık geçmez
         Assert.Null(svc.Read(Guid.NewGuid(), second.Token));       // başka şube
         Assert.Null(svc.Read(branch, second.Token + "x"));         // kurcalanmış

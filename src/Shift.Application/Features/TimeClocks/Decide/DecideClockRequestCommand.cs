@@ -12,7 +12,9 @@ namespace Shift.Application.Features.TimeClocks.Decide;
 // kabul eder, geç çıkışta vardiya sonrası süre ücrete girer; saat yanlışsa CorrectTimeClockCommand düzeltir
 // ve onay yerine geçer. Ret kodsuz girişte kaydı saydırmaz (kişi gelmemiştir), geç çıkışta yalnız vardiya
 // sonrası süreyi ücretin dışında bırakır. Change: geç çıkışa verilmiş karar sonradan değiştiriliyor.
-public record DecideClockRequestCommand(Guid TimeClockId, bool Approve, string? Note = null, bool Change = false) : IRequest;
+// Deduct yalnız çıkışla kapanan ve bu kararla onaylanan molaya uygulanır.
+public record DecideClockRequestCommand(Guid TimeClockId, bool Approve, string? Note = null, bool Change = false,
+    bool? Deduct = null) : IRequest;
 
 public class DecideClockRequestValidator : AbstractValidator<DecideClockRequestCommand>
 {
@@ -43,6 +45,14 @@ public class DecideClockRequestHandler(IShiftDbContext db, ICurrentUserProvider 
             record.RejectedAt = DateTime.UtcNow;
             record.RejectedByUserId = currentUser.GetUserId();
             record.RejectNote = request.Note!.Trim();
+            // Kayıt sayılmıyor: yanıtsız mola isteği silinir, süren mola kapanır, bekleyen dönüş kalmaz.
+            var breaks = await db.ClockBreaks.Where(b => b.TimeClockId == record.Id && b.RejectedAt == null).ToListAsync(ct);
+            db.ClockBreaks.RemoveRange(breaks.Where(b => b.StartTime == null));
+            foreach (var b in breaks.Where(b => b.StartTime != null))
+            {
+                b.EndTime ??= record.CheckOutTime ?? Shift.Application.Common.Services.BusinessTime.Now();
+                b.EndPending = false;
+            }
             Notifier.Add(db, record.UserId, NotificationType.ClockRequestDecided,
                 $"{day} {record.CheckInTime:HH:mm} girişin onaylanmadı, saatlerine sayılmayacak. Neden: {record.RejectNote}", record.Id, branchId: record.BranchId);
         }
@@ -55,6 +65,17 @@ public class DecideClockRequestHandler(IShiftDbContext db, ICurrentUserProvider 
             var codeless = record is { CheckInPending: true, CheckOutPending: true } ? $"{record.CheckInTime:HH:mm} girişin ve {record.CheckOutTime:HH:mm} çıkışın"
                 : record.CheckInPending ? $"{record.CheckInTime:HH:mm} girişin"
                 : record.CheckOutPending ? $"{record.CheckOutTime:HH:mm} çıkışın" : null;
+            // Çıkışla kapanan mola aynı saattir: tek karar ikisine de yeter.
+            var closedByOut = record.CheckOutPending
+                ? await db.ClockBreaks.Where(b => b.TimeClockId == record.Id && b.EndPending && b.EndTime == record.CheckOutTime).ToListAsync(ct)
+                : [];
+            foreach (var b in closedByOut)
+            {
+                b.EndPending = false;
+                if (request.Approve) Breaks.BreakPick.Override(b, request.Deduct);
+                b.DecidedByUserId = currentUser.GetUserId();
+                b.UpdatedAt = DateTime.UtcNow;
+            }
             record.CheckInPending = record.CheckOutPending = false;
 
             var extra = "";
@@ -67,8 +88,9 @@ public class DecideClockRequestHandler(IShiftDbContext db, ICurrentUserProvider 
                 extra = $"Vardiyandan sonraki {LateLeave.Duration(LateLeave.Minutes(record.LateLeaveFrom!.Value, record.CheckOutTime!.Value))} "
                     + (request.Approve ? "ücretine giriyor." : $"ücretine eklenmedi. Neden: {record.LateLeaveNote}");
             }
+            var rest = closedByOut.Count > 0 ? "Çıkışla kapanan molan da onaylandı. " : "";
             if (codeless is not null)
-                Notifier.Add(db, record.UserId, NotificationType.ClockRequestDecided, $"{day} {codeless} onaylandı. {extra}".TrimEnd(), record.Id, branchId: record.BranchId);
+                Notifier.Add(db, record.UserId, NotificationType.ClockRequestDecided, $"{day} {codeless} onaylandı. {rest}{extra}".TrimEnd(), record.Id, branchId: record.BranchId);
             else
                 Notifier.Add(db, record.UserId, NotificationType.LateLeaveDecided, $"{day}: {extra}", record.Id, branchId: record.BranchId);
         }

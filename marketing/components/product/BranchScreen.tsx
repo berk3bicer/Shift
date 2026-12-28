@@ -5,7 +5,7 @@ import { QrArt } from "./Qr";
 import { at } from "./parts";
 
 // Şube ekranı (web ClockScreen): işletmedeki cihaz (bilgisayar, tablet; belli bir cihaz gibi anlatılmaz). Açık yüzde yalnız kod, koyu yüzde saat ve ne yapılacağı.
-// Sahnede bir kez dakika döner: yeni kod iner, saat 07:59'dan 08:00'e geçer, 20 saniyelik ilk blok dolmaya başlar.
+// Sahnede bir kez dakika döner: yeni kod iner, saat 07:59'dan 08:00'e geçer, 10 saniyelik çubuk yeniden dolmaya başlar.
 // Ölçüler kabın genişliğinden gelir (cqi). [data-play] içinde kullan.
 export default function BranchScreen({ delay = 0, className }: { delay?: number; className?: string }) {
   return (
@@ -25,13 +25,9 @@ export default function BranchScreen({ delay = 0, className }: { delay?: number;
             <span className="block w-fit">
               <span className="block text-[max(10px,2.9cqi)] leading-none text-foam-ink @max-[17rem]:hidden">11 Aralık Cuma</span>
               <BigClock time="08:00" from="07:59" delay={delay} className="-ml-[0.04em] text-[14.5cqi]" />
-              <span className="flex gap-[1.4cqi]">
-                {[0, 1, 2].map((i) => (
-                  <span key={i} className="relative h-[1.6cqi] min-h-1 flex-1 overflow-hidden rounded-[2px] bg-espresso-line">
-                    <span className={clsx("minute-done absolute inset-0", i === 2 ? "bg-crema" : "bg-[#e8d5c0]")} style={at(delay + i * 50)} />
-                    {i === 0 && <span className="minute-fill absolute inset-0 bg-crema" style={at(delay)} />}
-                  </span>
-                ))}
+              <span className="relative block h-[1.6cqi] min-h-1 overflow-hidden rounded-[2px] bg-espresso-line">
+                <span className="minute-done absolute inset-0 bg-[#e8d5c0]" style={at(delay)} />
+                <span className="minute-fill absolute inset-0 bg-crema" style={at(delay)} />
               </span>
             </span>
             <span className="block text-[max(9.5px,4cqi)] font-semibold leading-[1.18] tracking-[-0.02em]">Giriş ve çıkış için telefonunla okut</span>

@@ -28,6 +28,9 @@ public static class HolidayCalendar
 
     public static bool IsFullHoliday(DateOnly day) => StartsAt(day) == TimeOnly.MinValue;
 
+    // Ulusal bayram ve sabit genel tatil (dinî bayram değil). Yarım gün olan 28 Ekim de buna girer.
+    public static bool IsNational(DateOnly day) => IsFixedHoliday(day) || day is { Month: 10, Day: 28 };
+
     // [from, to) içinde resmi tatile düşen süre (saat).
     public static double OverlapHours(DateTime from, DateTime to)
     {

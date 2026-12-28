@@ -6,7 +6,7 @@ import { CalendarDays, ChevronLeft, ChevronRight, RotateCwSquare, X } from "luci
 import type { ShiftDto, TeamScheduleDto } from "@/lib/types";
 import { addDaysIso, formatDayRange, weekDays } from "@/lib/date";
 import { buildScheduleGrid, type GridRow } from "@/lib/schedule-grid";
-import { Button, ButtonLink, EmptyState, IconTile, Select } from "@/components/ui";
+import { Button, ButtonLink, Card, EmptyState, IconTile, Select } from "@/components/ui";
 import DayAgenda from "@/components/schedule/DayAgenda";
 import ShiftBlock from "@/components/schedule/ShiftBlock";
 import ShiftCard from "@/components/schedule/ShiftCard";
@@ -65,11 +65,11 @@ export default function TeamSchedule({ team, weekStart, todayStr, meId, branch, 
   return (
     <div>
       {branches.length > 1 && (
-        <Select aria-label="Şube" wrapperClassName="mb-2" value={branch.id} onChange={(e) => router.push(branches.find((b) => b.id === e.target.value)!.href)}>
+        <Select aria-label="Şube" wrapperClassName="mb-2 panel:max-w-xs" value={branch.id} onChange={(e) => router.push(branches.find((b) => b.id === e.target.value)!.href)}>
           {branches.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}
         </Select>
       )}
-      <div className="flex min-h-11 items-center justify-between gap-2">
+      <div className="flex min-h-11 items-center justify-between gap-2 panel:mb-3 panel:justify-start">
         {week}
         {hrefs.current && <ButtonLink href={hrefs.current} variant="secondary" size="sm">Bu hafta</ButtonLink>}
       </div>
@@ -78,20 +78,26 @@ export default function TeamSchedule({ team, weekStart, todayStr, meId, branch, 
         <EmptyState bordered className="mt-3" icon={<CalendarDays />} title={`${label} için yayınlanmış vardiya yok`} description="Yönetici haftayı yayınlayınca ekibin çizelgesi burada görünür." />
       ) : (
         <>
-          <button
-            type="button"
-            onClick={() => setWhole(true)}
-            className="mb-4 mt-2 flex w-full items-center gap-3 rounded-xl border border-line bg-surface p-3 text-left shadow-card transition-[scale,background-color] duration-150 hover:bg-subtle active:scale-[0.98] motion-reduce:active:scale-100"
-          >
-            <IconTile><RotateCwSquare /></IconTile>
-            <span className="min-w-0 flex-1">
-              <span className="block text-sm font-medium text-ink">Haftanın tamamını gör</span>
-              <span className="block text-[13px] text-muted touch:hidden">Yedi gün tek tabloda</span>
-              <span className="block text-[13px] text-muted desk:hidden">Telefonu yan çevirince de açılır</span>
-            </span>
-            <ChevronRight aria-hidden="true" className="size-4 shrink-0 text-faint" />
-          </button>
-          <DayAgenda key={`${branch.id}-${weekStart}`} grid={grid} days={days} todayStr={todayStr} renderShift={block} />
+          {/* Panelde haftanın tamamı sayfada durur, ayrıca açmak gerekmez. */}
+          <Card className="hidden overflow-x-auto panel:block">
+            <TeamWeekTable grid={grid} days={days} todayStr={todayStr} meId={meId} renderCard={card} />
+          </Card>
+          <div className="panel:hidden">
+            <button
+              type="button"
+              onClick={() => setWhole(true)}
+              className="mb-4 mt-2 flex w-full items-center gap-3 rounded-xl border border-line bg-surface p-3 text-left shadow-card transition-[scale,background-color] duration-150 hover:bg-subtle active:scale-[0.98] motion-reduce:active:scale-100"
+            >
+              <IconTile><RotateCwSquare /></IconTile>
+              <span className="min-w-0 flex-1">
+                <span className="block text-sm font-medium text-ink">Haftanın tamamını gör</span>
+                <span className="block text-[13px] text-muted touch:hidden">Yedi gün tek tabloda</span>
+                <span className="block text-[13px] text-muted desk:hidden">Telefonu yan çevirince de açılır</span>
+              </span>
+              <ChevronRight aria-hidden="true" className="size-4 shrink-0 text-faint" />
+            </button>
+            <DayAgenda key={`${branch.id}-${weekStart}`} grid={grid} days={days} todayStr={todayStr} renderShift={block} />
+          </div>
         </>
       )}
 

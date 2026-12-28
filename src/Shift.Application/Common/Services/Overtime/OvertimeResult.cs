@@ -41,4 +41,12 @@ public record StaffOvertimeSummary(
     decimal? HolidayPremium,     // Resmi tatil primi (çarpan−1 farkı; HolidayCalendar)
 
     decimal? GrossAmount         // Brüt = normal×ücret + fazla×ücret×fazlaÇarpan + gecePrim + haftaSonuPrim + tatilPrim
-);
+)
+{
+    // Aynı hesabın gün gün hali (puantaj cetveli). Yalnız çıkışı girilmiş kayıtlar.
+    public IReadOnlyList<WorkedDay> Days { get; init; } = [];
+}
+
+// Hours: günlerin toplamı dönem toplamına kuruşu kuruşuna eşittir (yuvarlama farkı günlere dağılır).
+// Day: girişin günü. FirstIn/LastOut gerçek saatlerdir; dakikalar ücrete esas süredir.
+public record WorkedDay(DateOnly Day, int PaidMinutes, int BreakMinutes, DateTime FirstIn, DateTime LastOut, int Records, decimal Hours = 0);

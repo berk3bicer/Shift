@@ -19,6 +19,7 @@ const EMPTY: StaffRowInput = { fullName: "", email: "", position: "" };
 // tabloda kalır, giden satır çıkar; aynı kişiye ikinci davet gitmez.
 export default function BulkInviteModal({
   branches,
+  branchId: selected,
   positions,
   teamEmails,
   emailVerified,
@@ -26,6 +27,7 @@ export default function BulkInviteModal({
   onSent,
 }: {
   branches: BranchDto[];
+  branchId: string | null; // menüde seçili şube
   positions: PositionDto[];
   teamEmails: string[];
   emailVerified: boolean;
@@ -37,7 +39,7 @@ export default function BulkInviteModal({
   const { confirm, confirmDialog } = useConfirm();
   const [text, setText] = useState("");
   const [rows, setRows] = useState<Row[] | null>(null); // null = yapıştırma adımı
-  const [branchId, setBranchId] = useState(branches[0]?.id ?? "");
+  const [branchId, setBranchId] = useState(selected ?? branches[0]?.id ?? "");
   const [checked, setChecked] = useState(false); // sorunlar ilk gönderme denemesinden sonra da, yapıştırınca hemen de görünür
   const [sent, setSent] = useState<{ invited: number; mailFailed: string[] }>({ invited: 0, mailFailed: [] }); // önceki gönderimler dahil
   const [progress, setProgress] = useState<number | null>(null);
@@ -144,7 +146,7 @@ export default function BulkInviteModal({
                   rows={9}
                   value={text}
                   onChange={(e) => setText(e.target.value)}
-                  placeholder={"Ayşe Yılmaz, ayse@ornek.com, Barista\nCan Er, can@ornek.com, Kasiyer"}
+                  placeholder={"Ayşe Yılmaz, ayse@ornek.com, Satış\nCan Er, can@ornek.com, Kasiyer"}
                   spellCheck={false}
                 />
               </Field>

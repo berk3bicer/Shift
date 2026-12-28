@@ -28,6 +28,9 @@ public class Notification : BaseEntity, ITenantEntity
     public Guid? BranchId { get; set; }
 
     public bool IsRead { get; set; } = false;
+
+    // Kişi sildi: satır durur (otomatik hatırlatma yeniden gitmesin), listede ve sayaçta görünmez.
+    public DateTime? DismissedAt { get; set; }
 }
 
 // Bildirim tipleri. Şimdilik tek tip; her yeni olay buraya eklenir
@@ -83,5 +86,16 @@ public enum NotificationType
     ClockRequested = 46,          // Kod okutulmadan giriş/çıkış yapıldı (yöneticiye — aksiyon gerekir)
     ClockRequestDecided = 47,     // Kodsuz girişin/çıkışın onaylandı ya da reddedildi (personele)
     LateLeft = 48,                // Vardiyasından geç çıktı, fazla süre karar bekliyor (yöneticiye — aksiyon gerekir)
-    LateLeaveDecided = 49         // Geç çıkışındaki fazla süre ücretine eklendi ya da eklenmedi (personele)
+    LateLeaveDecided = 49,        // Geç çıkışındaki fazla süre ücretine eklendi ya da eklenmedi (personele)
+    AdvanceRequested = 50,        // Personel avans istiyor (sahibe — aksiyon gerekir)
+    AdvanceDecided = 51,          // Avans talebin yanıtlandı (personele)
+    PayItemAdded = 52,            // Hesabına avans/kesinti/ek ödeme işlendi ya da iptal edildi (personele)
+    TimesheetSent = 53,           // Aylık saatlerini kontrol et (personele)
+    TimesheetDisputed = 54,       // Saatlere itiraz var (yöneticiye — aksiyon gerekir)
+    BreakRequested = 55,          // Mola isteği ya da moladan dönüş onay bekliyor (yöneticiye — aksiyon gerekir)
+    BreakDecided = 56,            // Mola isteğin ya da dönüşün yanıtlandı (personele)
+    BreakLong = 57,               // Molan 60 dakikayı geçti (personele, otomatik)
+    DocumentSubmitted = 58,       // Personel belge gönderdi (yetkiliye — aksiyon gerekir)
+    DocumentAccepted = 59,        // Gönderdiğin belge kabul edildi (personele)
+    DocumentRejected = 60         // Gönderdiğin belge geri çevrildi (personele)
 }

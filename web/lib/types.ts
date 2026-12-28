@@ -37,10 +37,10 @@ export interface SubscriptionStatus {
 export interface SubscriptionDto {
   businessName: string;
   status: SubscriptionStatus;
-  branches: { id: string; name: string; people: number; monthly: number }[];
-  monthlyTotal: number;
-  tiers: { maxPeople: number | null; monthly: number }[];
+  branches: { id: string; name: string; people: number }[];
   billing: { accountName: string | null; iban: string | null; contactEmail: string | null; contactPhone: string | null };
+  codeUsedAt: string | null;
+  codeOpen: boolean;
 }
 
 // Kurucunun yönetim ekranı (/yonetim). İşletmelerin ücret verisi bilerek YOK.
@@ -76,6 +76,32 @@ export interface AdminMessageDto {
   handledAt: string | null;
 }
 
+// Sitedeki "Fiyat iste" formu. type ve needs değerleri: lib/price-request.ts.
+export interface AdminPriceRequestDto {
+  id: string;
+  name: string;
+  business: string;
+  email: string;
+  phone: string | null;
+  people: number;
+  branches: number;
+  type: number;
+  needs: number;
+  message: string | null;
+  createdAt: string;
+  handledAt: string | null;
+}
+
+export interface AdminCardCodeDto {
+  id: string;
+  code: string; // çizgisiz; ekranda cardCodeText ile
+  days: number;
+  usedAt: string | null;
+  tenantId: string | null; // kullanılmadıysa ya da işletme silindiyse boş
+  tenantName: string | null;
+  seenAt: string | null;
+}
+
 export interface AdminHistoryDto {
   events: AdminEventDto[];
   notes: { id: string; text: string; by: string; createdAt: string }[];
@@ -84,7 +110,7 @@ export interface AdminHistoryDto {
 
 export interface AdminEventDto {
   id: string;
-  type: number; // 0 süre · 1 ödeme · 2 askıya alındı · 3 açıldı
+  type: number; // 0 süre · 1 ödeme · 2 askıya alındı · 3 açıldı · 4 kart kodu
   days: number | null;
   months: number | null;
   amount: number | null;
@@ -188,7 +214,7 @@ export const ASSIGNABLE_ROLES: { value: RoleType; label: string; description: st
   { value: RoleType.Manager, label: "Yönetici", description: "Seçtiğin şubede çizelgeyi, izinleri ve ekibi yönetir" },
 ];
 
-// Şubenin dönen QR kodu (GET /api/timeclocks/qr?branchId=). ~20 sn'de yenilenir.
+// Şubenin dönen QR kodu (GET /api/timeclocks/qr?branchId=). ~10 sn'de yenilenir.
 export interface ClockQrDto {
   token: string;
   stepSeconds: number;
@@ -231,6 +257,7 @@ export interface StaffDto {
   customRoleName: string | null;
   canDecide: boolean; // bu kişi için karar verebilir miyim (onay, düzeltme, pasifleştirme); kuralı sunucuda
   inviteAccepted: boolean; // pasif + true = ayrılmış (yeniden açılır); pasif + false = davet bekliyor
+  openList?: { kind: number; done: number; total: number } | null; // süren işe giriş / çıkış listesi
 }
 
 // Removed old TaskDto
@@ -310,10 +337,71 @@ export interface TimeOffRequestDto {
   decisionNote: string | null;
   decidedByUserId: string | null;
   decidedByUserFullName: string | null;
+  deductedDays?: number | null; // onaylı yıllık izinde bakiyeden düşen gün
 }
 
 // ── Giriş-Çıkış (Time Clock) ──
+// Saatler işletme duvar saati. waiting: istek onay bekliyor (mola başlamadı); endPending: dönüş onay bekliyor.
+export interface ClockBreakDto {
+  id: string;
+  requestedAt: string | null;
+  startTime: string | null;
+  endTime: string | null;
+  startMethod: string;
+  endMethod: string | null;
+  endPending: boolean;
+  waiting: boolean;
+  requestNote: string | null;
+  rejected: boolean;
+  rejectNote: string | null;
+  corrected: boolean;
+  correctionNote: string | null;
+  // Molaya çıkıldığı andaki tür; tür sonradan değişse de bu kalır.
+  typeId: string | null;
+  typeName: string;
+  plannedMinutes: number;
+  deduction: BreakDeduction;
+  deductedMinutes: number; // bu moladan fiilen düşen
+}
+
+// 0 = düşülmez, 1 = tamamı düşülür, 2 = yalnız süreyi aşan kısım düşülür.
+export type BreakDeduction = 0 | 1 | 2;
+
+export interface BreakTypeDto {
+  id: string;
+  name: string;
+  minutes: number;
+  deduction: BreakDeduction;
+}
+
+// Günlük işlerin bildirimi kime gidiyor (yalnız sahip).
+export interface DailyWorkDto {
+  runsDailyWork: boolean;
+  branches: { branchId: string; name: string; managers: string[] }[];
+}
+
+// Giriş-çıkış ekranının kuralı. needsApproval: düğmeyle / kodsuz işlem onaya düşer mi (sahipte false).
+export interface ClockRuleDto {
+  requireQr: boolean;
+  trackBreaks: boolean;
+  needsApproval: boolean;
+  breakNeedsApproval: boolean; // müdürün molası onay beklemeden başlayabilir
+  serverNow: string; // işletme duvar saati, saniyeli (geri sayım için)
+  breakTypes: BreakTypeDto[];
+}
+
+// QR okutmanın sonucu. "choose": hiçbir şey yazılmadı, seçim bu biletle gönderilir.
+export interface ScanResultDto {
+  action: "in" | "out" | "break" | "back" | "choose";
+  at: string;
+  isLate: boolean;
+  lateLeaveMinutes: number | null;
+  breakMinutes: number | null;
+  ticket: string | null;
+}
+
 export interface TimeClockDto {
+  breaks: ClockBreakDto[];
   id: string;
   userId: string;
   userFullName: string | null;
@@ -328,7 +416,7 @@ export interface TimeClockDto {
   lateApproved: boolean; // yönetici: geç giriş haberimdeydi (kesinti yok)
   earlyLeaveApproved: boolean;
   paidMinutes: number | null; // bordroya esas süre (tolerans + onay + yuvarlama + mola uygulanmış)
-  breakMinutes: number; // otomatik düşülen mola
+  breakMinutes: number; // düşülen mola (kaydedilen ve otomatik)
   corrected: boolean; // yönetici düzeltti
   correctionNote: string | null;
   originalCheckInTime: string | null;
@@ -359,7 +447,8 @@ export interface OvertimeSettingsDto {
   holidayMultiplier: number;
   lateGraceMinutes: number; // geç giriş toleransı (dk): içindeyse kesinti yok
   earlyLeaveGraceMinutes: number; // erken çıkış toleransı (dk)
-  requireQrClock: boolean; // true → giriş/çıkış yalnız şubenin QR'ıyla
+  requireQrClock: boolean; // true → giriş/çıkış yalnız şubenin QR'ıyla (ayrı uçtan değişir)
+  trackBreaks: boolean; // mola kaydı açık (ayrı uçtan değişir)
   clockRoundingMinutes: number; // 0 | 5 | 10 | 15: ücretlendirilen giriş-çıkış en yakın dakikaya
   autoBreakAfterHours: number; // ücrete esas süre bunu aşarsa mola düşülür (0 = kapalı)
   autoBreakMinutes: number;
@@ -398,6 +487,11 @@ export interface MyHoursDto {
   hasEarlier: boolean;
   payVisible: boolean; // işletme kazancı gösteriyor mu
   pay: MyPayDto | null; // gizliyse ya da saat ücreti girilmemişse null
+  items: MyPayItemDto[]; // bu ayın geçerli avans, kesinti ve ek ödemeleri
+  payable: number | null; // kazanç görünmüyorsa null
+  approval: TimesheetApprovalDto;
+  days: { day: string; paidMinutes: number }[]; // onaylanan şeyin gün gün hali
+  paidLeaveDays: number; // o aya düşen yıllık izin; ücreti saatlere dahil değildir
 }
 
 export interface MyPayDto {
@@ -439,6 +533,11 @@ export interface OvertimeRecordDto {
   weekendPremium: number | null;
   holidayPremium: number | null;
   grossAmount: number | null;
+  // O ayın geçerli ek ödeme, avans ve kesintisi; payable = brüt + ek − avans − kesinti (brüt yoksa null).
+  bonus?: number;
+  advance?: number;
+  deduction?: number;
+  payable?: number | null;
   isLocked: boolean;
   lockedAt: string | null;
   unlockedAt: string | null;
@@ -729,6 +828,63 @@ export interface AnnouncementDto {
   createdByUserId: string | null;
   createdByUserName: string | null;
   createdAt: string;
+  updatedAt: string | null; // düzenlendiyse
+  canEdit: boolean; // düzenle ve sil
+}
+
+// Sık verilen görevin kişisiz, tarihsiz kopyası (işletmenin ortak listesi).
+export interface FavoriteTaskDto {
+  id: string;
+  title: string;
+  description: string | null;
+  priority: number;
+  category: number;
+  requiresPhoto: boolean;
+  assignedPositionId: string | null;
+  assignedPositionName: string | null;
+}
+
+// ── Günü kapat ──
+export type DayCloseKey = "openClocks" | "pendingClocks" | "noShows" | "checklists" | "tasks" | "notes" | "tomorrow";
+
+export interface DayCloseItem {
+  key: DayCloseKey;
+  count: number; // gerçek sayı; rows en çok 20
+  ok: boolean;
+  rows: { id: string | null; text: string; detail: string | null }[];
+  // yalnız "tomorrow"
+  published?: boolean | null;
+  draftCount?: number | null;
+  openShiftCount?: number | null;
+  firstStart?: string | null; // "HH:mm"
+  people?: number | null;
+}
+
+export interface DayCloseDto {
+  date: string;
+  isToday: boolean;
+  canClose: boolean;
+  openCount: number; // yarının çizelgesi sayılmaz
+  closed: {
+    id: string;
+    byName: string | null;
+    at: string;
+    note: string | null;
+    carriedCount: number;
+    openCount: number;
+    canReopen: boolean;
+    items: DayCloseItem[];
+  } | null;
+  items: DayCloseItem[];
+}
+
+export interface DayCloseHistoryDto {
+  date: string;
+  closed: boolean;
+  id: string | null;
+  byName: string | null;
+  at: string | null;
+  openCount: number | null;
 }
 
 // -----------------------------------------------------------------------------
@@ -1100,9 +1256,10 @@ export interface SkillGapDto {
   gaps: { start: string; end: string; onShift: string[] }[];
 }
 
-// ── Personel belge takibi (/api/documents): yalnız var/yok ve son tarih, dosya yok ──
+// ── Personel belge takibi (/api/documents): durum, son tarih ve dosyalar tek kayıtta ──
 
-export const DocumentState = { Missing: 0, Ok: 1, Expiring: 2, Expired: 3 } as const;
+export const DocumentState = { Missing: 0, Ok: 1, Expiring: 2, Expired: 3, Pending: 4 } as const;
+export const DocumentFileStatus = { Accepted: 0, Pending: 1, Rejected: 2 } as const;
 
 export interface DocumentTypeDto {
   id: string;
@@ -1111,13 +1268,39 @@ export interface DocumentTypeDto {
   positionName: string | null;
   hasExpiry: boolean;
   warnOnSchedule: boolean;
+  fileCount: number; // silme onayında yazar
 }
 
 export interface DocumentStateDto {
-  typeId: string;
+  id: string | null; // kayıt yoksa null
+  typeId: string | null; // null → listede olmayan "başka belge"
   name: string;
   state: number; // DocumentState
   expiresOn: string | null; // yyyy-MM-dd
+  onPaper: boolean; // elden alındı
+  pending: boolean; // bakılmayı bekleyen dosyası var
+  fileCount: number;
+  hasExpiry: boolean;
+}
+
+export interface DocumentFileDto {
+  id: string;
+  name: string;
+  contentType: string;
+  size: number;
+  uploadedAt: string;
+  uploadedByName: string | null;
+  status: number; // DocumentFileStatus
+  proposedExpiresOn: string | null;
+  rejectNote: string | null;
+}
+
+export type DocumentDetailDto = DocumentStateDto & { files: DocumentFileDto[]; previous?: DocumentFileDto[] };
+
+export interface PersonDocumentsDto {
+  userId: string;
+  canEdit: boolean;
+  documents: DocumentDetailDto[];
 }
 
 export interface DocumentPersonDto {
@@ -1130,6 +1313,47 @@ export interface DocumentPersonDto {
 export interface DocumentBoardDto {
   types: DocumentTypeDto[];
   people: DocumentPersonDto[];
+}
+
+// ── Kişi sayfası: ayrıntı ve işe giriş / çıkış listesi ──
+
+export type StaffDetailDto = StaffDto & {
+  employmentStartDate: string | null;
+  employmentEndDate: string | null;
+  phoneNumber?: string | null;
+};
+
+export const StaffListKind = { Entry: 0, Exit: 1 } as const;
+
+export interface StaffListStepDto {
+  id: string | null; // otomatik satırda yok
+  title: string;
+  note: string | null;
+  done: boolean;
+  doneAt: string | null;
+  doneByName: string | null;
+  auto: boolean;
+  target: "info" | "documents" | "payroll" | null;
+}
+
+export interface StaffListDto {
+  id: string;
+  kind: number; // StaffListKind
+  startedAt: string;
+  closedAt: string | null;
+  closedByName: string | null;
+  leavingOn: string | null; // yyyy-MM-dd
+  steps: StaffListStepDto[];
+}
+
+export interface StaffListsDto {
+  open: StaffListDto | null;
+  closed: StaffListDto[];
+}
+
+export interface ListTemplateDto {
+  items: { id: string | null; title: string; note: string | null }[];
+  isSuggested: boolean;
 }
 
 export interface ScheduleDocumentDto {
@@ -1197,4 +1421,183 @@ export interface MyTipDto {
   amount: number;
   isAdjusted: boolean;
   paidAt: string | null;
+}
+
+// ── Ay sonu: avans ve ek ödeme ──
+export const PayKind = { Advance: 0, Deduction: 1, Bonus: 2 } as const;
+export type PayKind = (typeof PayKind)[keyof typeof PayKind];
+export const PayStatus = { Requested: 0, Active: 1, Rejected: 2, Cancelled: 3 } as const;
+export type PayStatus = (typeof PayStatus)[keyof typeof PayStatus];
+
+export interface MyPayItemDto {
+  id: string;
+  kind: PayKind;
+  amount: number;
+  month: string; // ayın ilk günü
+  givenOn: string;
+  note: string | null;
+  status: PayStatus;
+  decisionNote: string | null;
+  partNo: number;
+  partCount: number;
+}
+
+export interface PayItemDto extends MyPayItemDto {
+  userId: string;
+  fullName: string;
+  byStaff: boolean;
+  decidedBy: string | null;
+  decidedAt: string | null;
+  groupId: string | null;
+  monthClosed: boolean;
+  createdAt: string;
+}
+
+export interface PayItemsDto {
+  month: string;
+  canEdit: boolean;
+  items: PayItemDto[]; // seçili ayın kalemleri ve (hangi ayda olursa olsun) bekleyen talepler
+  paidLeaves: { userId: string; days: number }[];
+}
+
+export interface MyPayItemsDto {
+  allowRequests: boolean;
+  pending: MyPayItemDto | null;
+  items: MyPayItemDto[];
+}
+
+export interface AdvanceSettingsDto {
+  allowAdvanceRequests: boolean;
+}
+
+// ── Ay sonu: puantaj cetveli ──
+export const TimesheetState = { NotSent: 0, Waiting: 1, Approved: 2, Disputed: 3, Outdated: 4 } as const;
+export type TimesheetState = (typeof TimesheetState)[keyof typeof TimesheetState];
+export const TimesheetFlag = { None: 0, MissingOut: 1, Pending: 2, Absent: 3 } as const;
+export type TimesheetFlag = (typeof TimesheetFlag)[keyof typeof TimesheetFlag];
+export const HolidayKind = { None: 0, Half: 1, Full: 2 } as const;
+export type HolidayKind = (typeof HolidayKind)[keyof typeof HolidayKind];
+
+export interface TimesheetApprovalDto {
+  id: string | null;
+  state: TimesheetState;
+  sentAt: string | null;
+  respondedAt: string | null;
+  note: string | null;
+  disputedDay: string | null;
+}
+
+export interface TimesheetCellDto {
+  date: string;
+  minutes: number;
+  breakMinutes: number;
+  firstIn: string | null;
+  lastOut: string | null;
+  leave: TimeOffType | null;
+  flag: TimesheetFlag;
+  /** Ondalık saat; günlerin toplamı ay toplamına birebir eşittir. */
+  hours: number;
+}
+
+export interface TimesheetPersonDto {
+  userId: string;
+  fullName: string;
+  positionName: string | null;
+  cells: TimesheetCellDto[];
+  workedDays: number;
+  totalHours: number;
+  normalHours: number;
+  overtimeHours: number;
+  holidayDays: number;
+  annualLeaveDays: number;
+  sickDays: number;
+  unpaidDays: number;
+  excuseDays: number;
+  absentDays: number;
+  isClosed: boolean;
+  approval: TimesheetApprovalDto;
+  canSend: boolean;
+}
+
+export interface TimesheetDto {
+  month: string;
+  from: string;
+  to: string;
+  businessName: string;
+  branchName: string | null;
+  days: { date: string; dayOfWeek: number; holiday: HolidayKind }[];
+  people: TimesheetPersonDto[];
+}
+
+export interface MonthReadinessDto {
+  month: string;
+  missingOut: { userId: string; fullName: string; days: string[] }[];
+  pendingClock: { userId: string; fullName: string; days: string[] }[];
+  overtimeWaiting: { weeks: number; people: string[] };
+  noRate: string[];
+  advanceRequests: number;
+  approvals: { total: number; approved: number; waiting: number; disputed: number; notSent: number; outdated: number };
+  businessName: string;
+}
+
+// ── Ay sonu: yıllık izin bakiyesi ──
+export interface LeaveBalanceDto {
+  userId: string;
+  fullName: string;
+  positionName: string | null;
+  employmentStartDate: string | null;
+  leaveMinimumTwenty: boolean;
+  weeklyRestDay: number | null; // 0=Pazar..6, null=değişken
+  hasOpening: boolean;
+  openingDate: string | null;
+  openingDays: number | null;
+  remaining: number | null;
+  usedThisLeaveYear: number;
+  planned: number;
+  nextDate: string | null;
+  nextDays: number | null;
+  canEdit: boolean;
+}
+
+export const LeaveKind = { Opening: 0, Entitlement: 1, Leave: 2, Adjustment: 3 } as const;
+export type LeaveKind = (typeof LeaveKind)[keyof typeof LeaveKind];
+
+export interface LeaveCardDto {
+  businessName: string;
+  userId: string;
+  fullName: string;
+  positionName: string | null;
+  employmentStartDate: string | null;
+  leaveMinimumTwenty: boolean;
+  weeklyRestDay: number | null;
+  remaining: number | null;
+  movements: {
+    kind: LeaveKind;
+    date: string;
+    days: number; // işaretli
+    balance: number; // yürüyen bakiye
+    year: number | null; // kaçıncı yılın hakkı
+    startDate: string | null;
+    endDate: string | null;
+    timeOffRequestId: string | null;
+    entryId: string | null;
+    note: string | null;
+    addedBy: string | null;
+  }[];
+}
+
+export interface TimeOffPreviewDto {
+  days: number;
+  remaining: number | null;
+  remainingAfter: number | null;
+  sameDays: { fullName: string; startDate: string; endDate: string }[] | null;
+  shiftCount: number | null;
+}
+
+export interface MyLeaveDto {
+  remaining: number | null;
+  planned: number;
+  nextDate: string | null;
+  nextDays: number | null;
+  hasSetup: boolean;
 }

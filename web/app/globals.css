@@ -14,6 +14,14 @@
   }
 }
 
+/* Personelin panel düzeni: yan menü ve geniş sayfa. Yan çevrilmiş telefon 640px'i geçse de telefondur,
+   orada alt çubuklu düzen kalır (yöneticide sm: ile yan menüye geçer). */
+@custom-variant panel {
+  @media (min-width: 40rem) and (not ((max-height: 500px) and (pointer: coarse))) {
+    @slot;
+  }
+}
+
 /* Sol menünün iki hali (components/shell/Shell.tsx). wide: = adlarıyla açık · rail: = yalnız simge
    şeridi. İkisi de 640px'ten sonra; telefonda menü alttaki çubuktadır (PhoneBar). */
 @custom-variant wide {
@@ -203,6 +211,13 @@
 @keyframes code-in {
   from { clip-path: inset(0 0 100% 0); }
   to { clip-path: inset(0); }
+}
+@keyframes key-in {
+  from { opacity: 0; transform: translateY(4px); }
+}
+@keyframes shake {
+  20%, 60% { transform: translateX(-6px); }
+  40%, 80% { transform: translateX(6px); }
 }
 @keyframes code-line {
   from { opacity: 1; transform: translateY(-100%); }
@@ -433,6 +448,14 @@
       --side: calc(16rem + env(safe-area-inset-left));
     }
   }
+  /* panel: varyantının tersi: personelde yan çevrilmiş telefon dik telefonla aynı düzendedir. */
+  @media (min-width: 40rem) and (max-height: 500px) and (pointer: coarse) {
+    .ui-shell[data-staff][data-menu] {
+      --side: 0px;
+      --bar: calc(4rem + 1px + env(safe-area-inset-bottom));
+      --shell-top: calc(3.5rem + env(safe-area-inset-top));
+    }
+  }
 
   /* ── Onay kutusu (components/ui/Input.tsx → Checkbox) ─────────────────────────
      Kutu dolar (renk 120ms), tik çizilerek gelir (stroke-dashoffset), basınca 0.9. */
@@ -571,11 +594,11 @@
     opacity: 0.55;
   }
 
-  /* ── Dakikanın üç bloğu (components/timeclock/ClockScreen.tsx) ─────────────────
-     Kod 20 sn'de bir değişir: blok kodun ömrü kadar dolar, üçü dolunca dakika döner. */
+  /* ── Kodun kalan ömrü (components/timeclock/ClockScreen.tsx, ClockQrModal.tsx) ──
+     Kod 10 sn'de bir değişir (sunucuda ClockQrService.StepSeconds): çubuk o sürede dolar. */
   .ui-block-fill {
     transform-origin: left;
-    animation: block-fill 20s linear both;
+    animation: block-fill 10s linear both;
   }
   .ui-block-out {
     transform-origin: right;
@@ -597,6 +620,9 @@
     .ui-code-in { animation: code-in 720ms var(--ease-in-out); }
     .ui-code-line { animation: code-line 720ms var(--ease-in-out); }
     .ui-draw { animation: draw 280ms var(--ease-out) 80ms both; }
+    /* Kart kodu (components/subscription/CardCode.tsx): tuşa harf düşer, yanlış kodda tuşlar sallanır. */
+    .ui-key-in { animation: key-in 150ms var(--ease-out); }
+    .ui-shake { animation: shake 300ms var(--ease-out); }
   }
 
   @media (prefers-reduced-motion: reduce) {
@@ -655,4 +681,69 @@
 }
 @utility font-card {
   font-family: var(--ff-geist), var(--ff-geist-ext), var(--font-sans);
+}
+
+/* ── Yazdırılan belge (components/print/PrintSheet.tsx) ─────────────────────────
+   Hesap pusulası, izin kayıt belgesi, puantaj cetveli. Belge varsa sayfanın geri kalanı
+   (açık pencere dahil) kâğıda çıkmaz. */
+.ui-print {
+  display: none;
+}
+@media print {
+  /* Pencere açıkken sayfa kilitlidir; kâğıtta ikinci sayfaya geçebilmeli. */
+  html:has(> body > .ui-print) {
+    overflow: visible !important;
+  }
+  body:has(> .ui-print) {
+    background: white;
+  }
+  body:has(> .ui-print) > :not(.ui-print) {
+    display: none !important;
+  }
+  body > .ui-print {
+    display: block;
+    color: black;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+  /* Ay cetveli: 31 gün tek sayfa genişliğine sığar, başlık her sayfada yinelenir. */
+  .ui-print-grid {
+    width: calc(100% - 1pt); /* sağ kenar çizgisi sayfada kalsın */
+    table-layout: fixed;
+    border-collapse: collapse;
+    font-size: 6.5pt;
+    line-height: 1.3;
+    letter-spacing: -0.02em;
+    font-variant-numeric: tabular-nums;
+  }
+  .ui-print-grid thead {
+    display: table-header-group;
+  }
+  .ui-print-grid tr {
+    break-inside: avoid;
+  }
+  .ui-print-grid :is(th, td) {
+    border: 0.5pt solid #999;
+    padding: 1.5pt 0;
+    text-align: center;
+    overflow: hidden;
+    white-space: nowrap;
+  }
+  .ui-print-grid td {
+    height: 18pt;
+  }
+  .ui-print-grid .name {
+    padding-inline: 2pt;
+    text-align: left;
+    white-space: normal;
+  }
+  .ui-print-grid .off {
+    background: #ececec;
+  }
+  .ui-print-grid .title {
+    border: 0;
+    padding: 0 0 5pt;
+    text-align: left;
+    font-size: 11pt;
+  }
 }

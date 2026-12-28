@@ -26,5 +26,6 @@ public record OvertimeSettingsDto(
     bool RequireOvertimeApproval,
     bool PremiumOnlyAffectedHours,
     bool RequireLateLeaveApproval,
-    int LateLeaveGraceMinutes
+    int LateLeaveGraceMinutes,
+    bool TrackBreaks
 );

@@ -1,6 +1,7 @@
 using MediatR;
 using Microsoft.EntityFrameworkCore;
 using Shift.Application.Common.Interfaces;
+using Shift.Application.Common.Services.Overtime;
 
 namespace Shift.Application.Features.Overtime.Records.Get;
 
@@ -33,6 +34,8 @@ public class GetOvertimeRecordHandler
             .Select(u => u.FullName)
             .FirstOrDefaultAsync(ct) ?? "(bilinmiyor)";
 
+        var t = (await PayTotals.ForPeriodsAsync(_db, [record.UserId], ct))(record.UserId, record.PeriodStart, record.PeriodEnd);
+
         return new OvertimeRecordDetail(
             record.Id,
             record.UserId,
@@ -55,6 +58,7 @@ public class GetOvertimeRecordHandler
                     w.TotalHours,
                     w.NormalHours,
                     w.OvertimeHours))
-                .ToList());
+                .ToList(),
+            t.Bonus, t.Advance, t.Deduction, t.Payable(record.GrossAmount));
     }
 }

@@ -12,7 +12,7 @@ import { MessageCircle, CalendarDays, Receipt } from "lucide-react";
 export const metadata: Metadata = {
   title: "Neden Shiftle? — Operasyonun tamamı tek platformda",
   description:
-    "Çoğu araç ya vardiyayı ya satışı çözer. Shiftle ikisinin arasında kalan ekip operasyonunu tek yerde toplar — İş Kanunu, KVKK ve kafe diliyle, Türkiye'ye göre.",
+    "Çoğu araç ya vardiyayı ya satışı çözer. Shiftle ikisinin arasında kalan ekip operasyonunu tek yerde toplar — İş Kanunu, KVKK ve ekibinin diliyle, Türkiye'ye göre.",
 };
 
 const STORY = [
@@ -27,12 +27,12 @@ const STORY = [
     icon: CalendarDays,
     name: "Genel amaçlı vardiya uygulaması",
     story:
-      "Planlamada gerçekten iyidir. Ama iş kafenin mutfak tarafına gelince sayfa biter. Çoğu başka coğrafyanın mevzuatına göre yazılmıştır: mesai hesabı oranın kurallarıyla, arayüz oranın dilinde.",
-    gap: "Mutfak tarafı ve Türkiye mevzuatı dışarıda kalır.",
+      "Planlamada gerçekten iyidir. Ama iş günün geri kalanına, görevlere ve kontrollere gelince sayfa biter. Çoğu başka coğrafyanın mevzuatına göre yazılmıştır: mesai hesabı oranın kurallarıyla, arayüz oranın dilinde.",
+    gap: "Günlük iş takibi ve Türkiye mevzuatı dışarıda kalır.",
   },
   {
     icon: Receipt,
-    name: "Satış ve adisyon sistemi",
+    name: "Satış ve kasa sistemi",
     story:
       "Kasada güçlüdür: satış, rapor, e-Fatura. Ama vardiyayı kim planlıyor, açılış listesini kim dolduruyor, fazla mesai kaç saat oldu? Bu soruların cevabı sistemin dışında yaşar.",
     gap: "Ekip operasyonu boşta kalır.",
@@ -87,14 +87,14 @@ export default function WhyShiftPage() {
       <Section>
         <SectionHeading
           title="Kapsam, yan yana"
-          lead="İsimlere gerek yok, kategoriler yeter. Tablo, tipik bir vardiya aracının ve tipik bir POS/adisyon sisteminin kapsamıyla Shiftle'nin kapsamını yan yana koyar."
+          lead="İsimlere gerek yok, kategoriler yeter. Tablo, tipik bir vardiya aracının ve tipik bir satış ve kasa sisteminin kapsamıyla Shiftle'nin kapsamını yan yana koyar."
         />
         <div className="mt-10">
           <ComparisonTable data={COMPARISON_FULL} />
         </div>
       </Section>
 
-      <NextUp href="/fiyatlar" title="Fiyatlar" text="şube başına ne ödersin" />
+      <NextUp href="/fiyatlar" title="Fiyat iste" text="ekibine göre söyleyelim" />
 
       <CtaBand title="Dağınıklığı bu hafta topla." />
     </main>

@@ -17,5 +17,7 @@ public record ShiftPoolItemDto(
     DateTime EndTime,
     int Status,
     string? UserFullName,   // UpForGrabs'ta sunan kişi, açık vardiyada null
-    string? Notes
+    string? Notes,
+    string? PositionColor,
+    bool AskedByMe          // bu vardiya için bekleyen alma talebim var
 );

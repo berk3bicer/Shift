@@ -68,7 +68,8 @@ export function parseMoney(text: string): number | null {
   return n > 0 && n <= 1_000_000 ? n : null;
 }
 
-export type SlipLine = { label: string; detail: string | null; amount: number | null };
+/** hours ve rate kâğıttaki "Saat" ve "Birim ücret" sütunları; primlerde yoktur. */
+export type SlipLine = { label: string; detail: string | null; amount: number | null; hours?: number; rate?: number | null };
 
 export type SlipHours = {
   normalHours: number;
@@ -95,13 +96,11 @@ export function grossParts(
 export function slipLines(h: SlipHours, parts: ReturnType<typeof grossParts> | null): SlipLine[] {
   const rate = parts ? h.rate : null;
   const times = (hours: number, hourly: number | null) => (hourly === null ? formatHours(hours) : `${formatHours(hours)} × ${formatMoney(hourly)}`);
-  const lines: SlipLine[] = [{ label: "Normal çalışma", detail: times(h.normalHours, rate), amount: parts?.normal ?? null }];
-  if (h.overtimeHours > 0)
-    lines.push({
-      label: "Fazla mesai",
-      detail: times(h.overtimeHours, rate === null ? null : Math.round(rate * (h.multiplier ?? 1) * 100) / 100),
-      amount: parts?.overtime ?? null,
-    });
+  const lines: SlipLine[] = [{ label: "Normal çalışma", detail: times(h.normalHours, rate), amount: parts?.normal ?? null, hours: h.normalHours, rate }];
+  if (h.overtimeHours > 0) {
+    const extra = rate === null ? null : Math.round(rate * (h.multiplier ?? 1) * 100) / 100;
+    lines.push({ label: "Fazla mesai", detail: times(h.overtimeHours, extra), amount: parts?.overtime ?? null, hours: h.overtimeHours, rate: extra });
+  }
   if (parts) {
     for (const [label, amount] of [["Gece", parts.night], ["Hafta sonu", parts.weekend], ["Resmi tatil", parts.holiday]] as const)
       if (amount > 0) lines.push({ label, detail: null, amount });

@@ -4,8 +4,17 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Alert, Avatar, Button, Card } from "@/components/ui";
 import { decideShiftSwap, ApiClientError } from "@/lib/api-client";
-import { formatDayShort, formatTime } from "@/lib/date";
+import { formatDayLong, formatTime } from "@/lib/date";
 import type { PendingShiftSwapDto } from "@/lib/types";
+
+function Explanation({ text }: { text: string }) {
+  return (
+    <p className="mt-1.5 whitespace-pre-line break-words text-sm text-ink">
+      <span className="text-muted">Açıklaması: </span>
+      {text}
+    </p>
+  );
+}
 
 export default function PoolRequests({ requests }: { requests: PendingShiftSwapDto[] }) {
   const router = useRouter();
@@ -50,15 +59,21 @@ export default function PoolRequests({ requests }: { requests: PendingShiftSwapD
               key={r.swapId}
               className={`flex flex-wrap items-center justify-between gap-3 px-5 py-3.5 ${isBusy ? "opacity-60" : ""}`}
             >
-              <div className="flex min-w-0 items-center gap-3">
+              <div className="flex min-w-0 flex-1 basis-64 items-start gap-3">
                 <Avatar name={r.requestedByUserName} size="md" />
                 <div className="min-w-0">
                   <p className="text-sm font-medium text-ink">
                     {first} {what}
                   </p>
-                  <p className="mt-0.5 text-xs tabular-nums text-muted">
-                    {r.positionName} · {r.branchName} · {formatDayShort(r.startTime.slice(0, 10))} <span className="whitespace-nowrap">{formatTime(r.startTime)}–{formatTime(r.endTime)}</span>
+                  <p className="mt-0.5 text-[13px] tabular-nums text-ink-soft">
+                    {formatDayLong(r.startTime)}, <span className="whitespace-nowrap">{formatTime(r.startTime)}–{formatTime(r.endTime)}</span>
                   </p>
+                  <p className="text-xs text-muted">
+                    {r.positionName}, {r.branchName}
+                  </p>
+                  {r.note && <Explanation text={r.note} />}
+                  {r.type !== 0 && r.offeredBy && <p className="mt-1.5 text-[13px] text-ink-soft">{r.offeredBy} bıraktı</p>}
+                  {r.type !== 0 && r.offerNote && <Explanation text={r.offerNote} />}
                   {r.warnings.length > 0 && (
                     <ul className="mt-1.5 space-y-1 text-xs leading-4 text-warning-ink">
                       {r.warnings.map((w) => (

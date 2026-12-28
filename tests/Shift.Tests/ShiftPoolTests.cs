@@ -7,6 +7,9 @@ using Shift.Application.Features.ShiftPool.Mine;
 using Shift.Application.Features.ShiftPool.Pending;
 using Shift.Application.Features.ShiftPool.Take;
 using Shift.Application.Features.ShiftPool.Withdraw;
+using Shift.Application.Features.ShiftPool.List;
+using Shift.Application.Features.ShiftPool.State;
+using Shift.Application.Features.Shifts.List;
 using Shift.Domain.Entities;
 using Shift.Infrastructure.Persistence;
 using ShiftEntity = Shift.Domain.Entities.Shift;
@@ -119,7 +122,7 @@ public class ShiftPoolTests
         await SetModeAsync(PoolApprovalMode.Open);
         var shiftId = await AddShiftAsync(_giver, _baristaPositionId, ShiftStatus.Published, D(5, 9), D(5, 13));
 
-        var result = await GiveHandler(_giver).Handle(new GiveShiftCommand(shiftId), CancellationToken.None);
+        var result = await GiveHandler(_giver).Handle(new GiveShiftCommand(shiftId, "Sınavım var"), CancellationToken.None);
 
         Assert.Equal((int)SwapStatus.Approved, result.Status);
         Assert.Equal((int)ShiftStatus.UpForGrabs, result.ShiftStatus);
@@ -146,7 +149,7 @@ public class ShiftPoolTests
 
         // _peer, _giver'ın vardiyasını sunmaya çalışıyor.
         await Assert.ThrowsAsync<ForbiddenAccessException>(() =>
-            GiveHandler(_peer).Handle(new GiveShiftCommand(shiftId), CancellationToken.None));
+            GiveHandler(_peer).Handle(new GiveShiftCommand(shiftId, "Sınavım var"), CancellationToken.None));
 
         var savedShift = await _db.Shifts.FirstAsync(s => s.Id == shiftId);
         Assert.Equal(ShiftStatus.Published, savedShift.Status);   // değişmedi
@@ -161,7 +164,7 @@ public class ShiftPoolTests
         var shiftId = await AddShiftAsync(_giver, _baristaPositionId, ShiftStatus.Published, D(5, 9), D(5, 13));
 
         await Assert.ThrowsAsync<ForbiddenAccessException>(() =>
-            GiveHandler(_giver).Handle(new GiveShiftCommand(shiftId), CancellationToken.None));
+            GiveHandler(_giver).Handle(new GiveShiftCommand(shiftId, "Sınavım var"), CancellationToken.None));
 
         Assert.Equal(0, await _db.ShiftSwaps.CountAsync());
     }
@@ -174,7 +177,7 @@ public class ShiftPoolTests
         await SetModeAsync(PoolApprovalMode.ApprovalRequired);
         var shiftId = await AddShiftAsync(_giver, _baristaPositionId, ShiftStatus.Published, D(5, 9), D(5, 13));
 
-        var result = await GiveHandler(_giver).Handle(new GiveShiftCommand(shiftId), CancellationToken.None);
+        var result = await GiveHandler(_giver).Handle(new GiveShiftCommand(shiftId, "Sınavım var"), CancellationToken.None);
 
         Assert.Equal((int)SwapStatus.Pending, result.Status);
         Assert.Equal((int)ShiftStatus.Published, result.ShiftStatus);   // havuza düşmedi
@@ -476,7 +479,7 @@ public class ShiftPoolTests
         await Assert.ThrowsAsync<InvalidOperationException>(() =>
             TakeHandler(_peer).Handle(new TakeShiftCommand(open), CancellationToken.None));
         await Assert.ThrowsAsync<InvalidOperationException>(() =>
-            GiveHandler(_giver).Handle(new GiveShiftCommand(mine), CancellationToken.None));
+            GiveHandler(_giver).Handle(new GiveShiftCommand(mine, "Sınavım var"), CancellationToken.None));
     }
 
     [Fact]
@@ -513,7 +516,7 @@ public class ShiftPoolTests
         await SetupAsync();
         await SetModeAsync(PoolApprovalMode.Open);
         var id = await AddShiftAsync(_giver, _baristaPositionId, ShiftStatus.Published, D(14, 9), D(14, 13));
-        await GiveHandler(_giver).Handle(new GiveShiftCommand(id), CancellationToken.None);
+        await GiveHandler(_giver).Handle(new GiveShiftCommand(id, "Sınavım var"), CancellationToken.None);
         Assert.False(Assert.Single(await Offers(_giver)).AwaitingApproval);
         Assert.Empty(await Offers(_peer));
 
@@ -528,7 +531,7 @@ public class ShiftPoolTests
             TakeHandler(_peer).Handle(new TakeShiftCommand(id), CancellationToken.None));
         await Assert.ThrowsAsync<InvalidOperationException>(() => Withdraw(_giver, id));
 
-        await GiveHandler(_giver).Handle(new GiveShiftCommand(id), CancellationToken.None);
+        await GiveHandler(_giver).Handle(new GiveShiftCommand(id, "Sınavım var"), CancellationToken.None);
         Assert.Equal(ShiftStatus.UpForGrabs, (await _db.Shifts.FirstAsync(s => s.Id == id)).Status);
     }
 
@@ -538,11 +541,11 @@ public class ShiftPoolTests
         await SetupAsync();
         await SetModeAsync(PoolApprovalMode.ApprovalRequired);
         var id = await AddShiftAsync(_giver, _baristaPositionId, ShiftStatus.Published, D(15, 9), D(15, 13));
-        var give = await GiveHandler(_giver).Handle(new GiveShiftCommand(id), CancellationToken.None);
+        var give = await GiveHandler(_giver).Handle(new GiveShiftCommand(id, "Sınavım var"), CancellationToken.None);
         Assert.True(Assert.Single(await Offers(_giver)).AwaitingApproval);
         // Onay beklerken ikinci kez sunulamaz.
         await Assert.ThrowsAsync<InvalidOperationException>(() =>
-            GiveHandler(_giver).Handle(new GiveShiftCommand(id), CancellationToken.None));
+            GiveHandler(_giver).Handle(new GiveShiftCommand(id, "Sınavım var"), CancellationToken.None));
 
         await Withdraw(_giver, id);
 
@@ -565,7 +568,7 @@ public class ShiftPoolTests
         Assert.Equal(SwapStatus.Rejected, (await _db.ShiftSwaps.FirstAsync(s => s.Id == take.Id)).Status);
         var note = await _db.Notifications.SingleAsync(n => n.UserId == _peer);
         Assert.Equal(NotificationType.ShiftPoolRejected, note.Type);
-        Assert.Contains("16.10 09:00", note.Message);
+        Assert.Contains("16 Ekim Cumartesi 09:00", note.Message);
     }
 
     [Fact]
@@ -574,7 +577,7 @@ public class ShiftPoolTests
         await SetupAsync();
         await SetModeAsync(PoolApprovalMode.Open);
         var id = await AddShiftAsync(_giver, _baristaPositionId, ShiftStatus.Published, D(17, 9), D(17, 13));
-        await GiveHandler(_giver).Handle(new GiveShiftCommand(id), CancellationToken.None);
+        await GiveHandler(_giver).Handle(new GiveShiftCommand(id, "Sınavım var"), CancellationToken.None);
 
         await Assert.ThrowsAsync<ForbiddenAccessException>(() => Withdraw(_peer, id));
 
@@ -596,5 +599,117 @@ public class ShiftPoolTests
         await Withdraw(_giver, id);
 
         Assert.Equal(ShiftStatus.Published, (await _db.Shifts.FirstAsync(s => s.Id == id)).Status);
+    }
+
+    // ─────────────────────── BIRAKMA AÇIKLAMASI ───────────────────────
+
+    private async Task<PendingShiftSwapDto> PendingRowAsync(SwapType type) => Assert.Single(
+        await new PendingShiftSwapsHandler(_db, new FakeCurrentUserProvider { CurrentUserId = _ownerId })
+            .Handle(new PendingShiftSwapsQuery(), CancellationToken.None), r => r.Type == (int)type);
+
+    private async Task<ShiftPoolItemDto> PoolRowAsync(Guid callerId) => Assert.Single(
+        await new ListShiftPoolHandler(_db, new FakeCurrentUserProvider { CurrentUserId = callerId })
+            .Handle(new ListShiftPoolQuery(), CancellationToken.None));
+
+    private async Task<string?> PoolNoteAsync(Guid callerId) => Assert.Single(
+        await new ListShiftsHandler(_db, new FakeCurrentUserProvider { CurrentUserId = callerId })
+            .Handle(new ListShiftsQuery(_branchA, D(1, 0), D(30, 0)), CancellationToken.None)).PoolNote;
+
+    [Theory]
+    [InlineData(null, false)]
+    [InlineData("   ", false)]
+    [InlineData("Sınavım var", true)]
+    public void Aciklama_Zorunlu(string? note, bool valid)
+    {
+        var result = new GiveShiftValidator().Validate(new GiveShiftCommand(Guid.NewGuid(), note));
+        Assert.Equal(valid, result.IsValid);
+        if (!valid) Assert.Equal("Neden bıraktığını kısaca yaz.", Assert.Single(result.Errors).ErrorMessage);
+    }
+
+    [Theory]
+    [InlineData(300, true)]
+    [InlineData(301, false)]
+    public void Aciklama_En_Fazla_300_Karakter(int length, bool valid)   // kırpılmış hâli ölçülür
+        => Assert.Equal(valid, new GiveShiftValidator()
+            .Validate(new GiveShiftCommand(Guid.NewGuid(), "  " + new string('a', length) + "  ")).IsValid);
+
+    [Fact]
+    public async Task Acik_Modda_Aciklama_Yalniz_Yoneticiye_Gider()
+    {
+        await SetupAsync();
+        await SetModeAsync(PoolApprovalMode.Open);
+        var id = await AddShiftAsync(_giver, _baristaPositionId, ShiftStatus.Published, D(5, 9), D(5, 13));
+
+        await GiveHandler(_giver).Handle(new GiveShiftCommand(id, "  Sınavım var  "), CancellationToken.None);
+
+        Assert.Equal("Sınavım var", (await _db.ShiftSwaps.SingleAsync()).Note);
+        var told = await _db.Notifications.SingleAsync(n => n.Type == NotificationType.ShiftOffered);
+        Assert.Equal((_managerId, id), (told.UserId, told.RelatedEntityId!.Value));
+        var giver = (await _db.Users.FirstAsync(u => u.Id == _giver)).FullName;
+        Assert.Equal($"{giver} 5 Ekim Salı 09:00–13:00 vardiyasını havuza bıraktı: Sınavım var", told.Message);
+        Assert.DoesNotContain(await _db.Notifications.Where(n => n.UserId != _managerId).ToListAsync(),
+            n => n.Message.Contains("Sınavım"));
+
+        var offer = Assert.Single(await Offers(_giver));
+        Assert.Equal("Sınavım var", offer.Note);
+        Assert.False((await PoolRowAsync(_peer)).AskedByMe);
+    }
+
+    [Fact]
+    public async Task Onay_Kuyrugu_Aciklamayi_Ve_Kimin_Biraktigini_Gosterir()
+    {
+        await SetupAsync();
+        await SetModeAsync(PoolApprovalMode.ApprovalRequired);
+        (await _db.Positions.FirstAsync(p => p.Id == _baristaPositionId)).ColorCode = "#aa5500";
+        var id = await AddShiftAsync(_giver, _baristaPositionId, ShiftStatus.Published, D(5, 9), D(5, 13));
+
+        var give = await GiveHandler(_giver).Handle(new GiveShiftCommand(id, "Sınavım var"), CancellationToken.None);
+
+        Assert.EndsWith("vardiyasını bırakmak istiyor: Sınavım var", (await _db.Notifications
+            .SingleAsync(n => n.UserId == _managerId)).Message);
+        var row = await PendingRowAsync(SwapType.Give);
+        Assert.Equal(("Sınavım var", null, null, "#aa5500"), (row.Note, row.OfferedBy, row.OfferNote, row.PositionColor));
+        var offer = Assert.Single(await Offers(_giver));
+        Assert.Equal(("Sınavım var", "#aa5500"), (offer.Note, offer.PositionColor));
+
+        await DecideHandler(_managerId).Handle(new DecideShiftSwapCommand(give.Id, SwapDecision.Approve), CancellationToken.None);
+        await TakeHandler(_peer).Handle(new TakeShiftCommand(id), CancellationToken.None);
+
+        row = await PendingRowAsync(SwapType.Take);
+        var giver = (await _db.Users.FirstAsync(u => u.Id == _giver)).FullName;
+        Assert.Equal((null, giver, "Sınavım var"), (row.Note, row.OfferedBy, row.OfferNote));
+        var item = await PoolRowAsync(_peer);
+        Assert.Equal((true, "#aa5500"), (item.AskedByMe, item.PositionColor));
+    }
+
+    [Theory]
+    [InlineData(PoolApprovalMode.Open, false, false)]
+    [InlineData(PoolApprovalMode.ApprovalRequired, false, true)]
+    [InlineData(PoolApprovalMode.Closed, true, false)]
+    public async Task Havuz_Durumu(PoolApprovalMode mode, bool closed, bool needsApproval)
+    {
+        await SetupAsync();
+        var handler = new ShiftPoolStateHandler(_db);
+        Assert.Equal(new ShiftPoolStateDto(false, false), await handler.Handle(new ShiftPoolStateQuery(), CancellationToken.None));
+
+        await SetModeAsync(mode);
+
+        Assert.Equal(new ShiftPoolStateDto(closed, needsApproval), await handler.Handle(new ShiftPoolStateQuery(), CancellationToken.None));
+    }
+
+    [Fact]
+    public async Task Cizelgede_Havuz_Aciklamasini_Yalniz_Yetkili_Gorur()
+    {
+        await SetupAsync();
+        var id = await AddShiftAsync(_giver, _baristaPositionId, ShiftStatus.Published, D(5, 9), D(5, 13));
+        await GiveHandler(_giver).Handle(new GiveShiftCommand(id, "Sınavım var"), CancellationToken.None);
+
+        Assert.Equal("Sınavım var", await PoolNoteAsync(_managerId));
+        Assert.Equal("Sınavım var", await PoolNoteAsync(_ownerId));
+        Assert.Null(await PoolNoteAsync(_peer));
+
+        // Geri çekilince açıklama çizelgede kalmaz.
+        await Withdraw(_giver, id);
+        Assert.Null(await PoolNoteAsync(_managerId));
     }
 }

@@ -97,5 +97,6 @@ public enum NotificationType
     BreakLong = 57,               // Molan 60 dakikayı geçti (personele, otomatik)
     DocumentSubmitted = 58,       // Personel belge gönderdi (yetkiliye — aksiyon gerekir)
     DocumentAccepted = 59,        // Gönderdiğin belge kabul edildi (personele)
-    DocumentRejected = 60         // Gönderdiğin belge geri çevrildi (personele)
+    DocumentRejected = 60,        // Gönderdiğin belge geri çevrildi (personele)
+    ShiftOffered = 61             // Bir vardiya onaysız modda havuza bırakıldı (yöneticiye, açıklamasıyla)
 }

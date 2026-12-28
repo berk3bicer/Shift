@@ -18,9 +18,9 @@ public record PaidLeaveDto(Guid UserId, decimal Days);
 public record PayItemDto(
     Guid Id, Guid UserId, string FullName, PayItemKind Kind, decimal Amount, DateOnly Month, DateOnly GivenOn, string? Note,
     PayItemStatus Status, bool ByStaff, string? DecidedBy, DateTime? DecidedAt, string? DecisionNote,
-    Guid? GroupId, int PartNo, int PartCount, bool MonthClosed, DateTime CreatedAt);
+    Guid? GroupId, int PartNo, int PartCount, bool MonthClosed, DateTime CreatedAt, string? Title = null);
 
-public record AddPayItemCommand(Guid UserId, PayItemKind Kind, decimal Amount, DateOnly GivenOn, DateOnly Month, int Parts = 1, string? Note = null)
+public record AddPayItemCommand(Guid UserId, PayItemKind Kind, decimal Amount, DateOnly GivenOn, DateOnly Month, int Parts = 1, string? Note = null, string? Title = null)
     : IRequest<IReadOnlyList<Guid>>;
 public record RequestAdvanceCommand(decimal Amount, string? Note = null) : IRequest<Guid>;
 public record WithdrawAdvanceCommand(Guid Id) : IRequest;
@@ -32,10 +32,10 @@ public record MyPayItemsQuery(DateOnly? Month) : IRequest<MyPayItemsDto>;
 public record MyPayItemsDto(bool AllowRequests, MyPayItemDto? Pending, IReadOnlyList<MyPayItemDto> Items);
 public record MyPayItemDto(
     Guid Id, PayItemKind Kind, decimal Amount, DateOnly Month, DateOnly GivenOn, string? Note, PayItemStatus Status,
-    string? DecisionNote, int PartNo, int PartCount)
+    string? DecisionNote, int PartNo, int PartCount, string? Title = null)
 {
     public static MyPayItemDto From(PayItem i)
-        => new(i.Id, i.Kind, i.Amount, i.Month, i.GivenOn, i.Note, i.Status, i.DecisionNote, i.PartNo, i.PartCount);
+        => new(i.Id, i.Kind, i.Amount, i.Month, i.GivenOn, i.Note, i.Status, i.DecisionNote, i.PartNo, i.PartCount, i.Title);
 }
 
 public record GetAdvanceSettingsQuery : IRequest<AdvanceSettingsDto>;
@@ -92,6 +92,8 @@ public class AddPayItemValidator : AbstractValidator<AddPayItemCommand>
         RuleFor(x => x.Amount).Must(PayItemRules.ValidAmount).WithMessage(PayItemRules.AmountMessage);
         RuleFor(x => x.Note).MaximumLength(200).WithMessage("Not en çok 200 karakter olabilir.");
         RuleFor(x => x.Note).NotEmpty().When(x => x.Kind == PayItemKind.Deduction).WithMessage("Kesintinin nedenini yaz.");
+        RuleFor(x => x.Title).MaximumLength(60).WithMessage("Başlık en çok 60 karakter olabilir.");
+        RuleFor(x => x.Title).Must(string.IsNullOrWhiteSpace).When(x => x.Kind != PayItemKind.Bonus).WithMessage("Başlık yalnız ek ödemede yazılır.");
         RuleFor(x => x.Parts).InclusiveBetween(1, PayItemRules.MaxParts).WithMessage("Taksit sayısı 1 ile 12 arasında olmalı.");
         RuleFor(x => x.Parts).Equal(1).When(x => x.Kind != PayItemKind.Advance).WithMessage("Yalnız avans taksitlendirilir.");
         RuleFor(x => x.GivenOn).Must(d => d <= Today && d >= Today.AddYears(-1)).WithMessage("İşlem günü ileri bir tarih ya da bir yıldan eski olamaz.");
@@ -153,7 +155,7 @@ public class PayItemHandlers(IShiftDbContext db, ICurrentUserProvider currentUse
         return new(month, scope.IsOwner, items.Select(x => new PayItemDto(
             x.Item.Id, x.Item.UserId, x.FullName, x.Item.Kind, x.Item.Amount, x.Item.Month, x.Item.GivenOn, x.Item.Note, x.Item.Status,
             x.Item.ByStaff, x.DecidedBy, x.Item.DecidedAt, x.Item.DecisionNote, x.Item.GroupId, x.Item.PartNo, x.Item.PartCount,
-            closed[x.Item.Month].Contains(x.Item.UserId), x.Item.CreatedAt)).ToList(),
+            closed[x.Item.Month].Contains(x.Item.UserId), x.Item.CreatedAt, x.Item.Title)).ToList(),
             await PaidLeave.InMonthAsync(db, visible, month, ct));
     }
 
@@ -166,17 +168,18 @@ public class PayItemHandlers(IShiftDbContext db, ICurrentUserProvider currentUse
         await EnsureOpenAsync(r.UserId, month, r.Parts, ct);
 
         var note = string.IsNullOrWhiteSpace(r.Note) ? null : r.Note.Trim();
+        var title = string.IsNullOrWhiteSpace(r.Title) ? null : r.Title.Trim();
         var group = r.Parts > 1 ? Guid.NewGuid() : (Guid?)null;
         var rows = PayItemRules.Split(r.Amount, r.Parts).Select((amount, i) => new PayItem
         {
-            UserId = r.UserId, Kind = r.Kind, Amount = amount, Month = month.AddMonths(i), GivenOn = r.GivenOn, Note = note,
+            UserId = r.UserId, Kind = r.Kind, Amount = amount, Month = month.AddMonths(i), GivenOn = r.GivenOn, Note = note, Title = title,
             Status = PayItemStatus.Active, DecidedByUserId = me, DecidedAt = DateTime.UtcNow,
             GroupId = group, PartNo = i + 1, PartCount = r.Parts
         }).ToList();
         db.PayItems.AddRange(rows);
         if (r.UserId != me)
         {
-            var message = $"{Name(r.Kind)}: {DateText.Money(r.Amount)}, {Period(month, r.Parts)}.";
+            var message = $"{Name(r.Kind)}{(title is null ? "" : $" ({title})")}: {DateText.Money(r.Amount)}, {Period(month, r.Parts)}.";
             if (r.Kind == PayItemKind.Deduction) message += $" Neden: {note}";
             Notifier.Add(db, r.UserId, NotificationType.PayItemAdded, message, rows[0].Id);
         }

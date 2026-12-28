@@ -6,9 +6,33 @@ export const SW_URL = process.env.NODE_ENV === "production" ? "/sw.js" : "/sw.js
 
 type InstallEvent = Event & { prompt: () => Promise<{ outcome: "accepted" | "dismissed" }> };
 
-// "prompt": tarayıcı kurulum penceresini açabiliyor (Android) · "ios": yalnız elle eklenir ·
-// "none": zaten kurulu, masaüstü ya da desteklenmiyor
-export type InstallWay = "prompt" | "ios" | "none";
+// "prompt": tarayıcının ekleme penceresini buton açar (Android) · "none": kurulu, masaüstü ya da olmuyor.
+// Kalanında pencereyi sayfa açamaz, kişi tarayıcının menüsünden ekler. iPhone'da navigator.share menüsünde
+// "Ana Ekrana Ekle" YOK (iOS 27.2'de denendi), o yüzden buton onu açmaz, adımları gösterir.
+export type GuideWay =
+  | "safari-27" | "safari-26" | "safari" // Paylaş'ın yeri sürüme göre değişir
+  | "ios-browser" // iPhone'da Chrome, Edge, Firefox
+  | "ios-app" | "android-app" // başka uygulamanın içinde açılmış sayfa: ekleme yok, tarayıcıya geçilir
+  | "firefox"; // Android Firefox
+export type InstallWay = "prompt" | "none" | GuideWay;
+
+/** Tarayıcı kimliğinden yol. touch: dokunmatik (iPadOS kendini Mac olarak tanıtır). */
+export function guideWay(ua: string, touch: boolean): GuideWay | null {
+  if (/iPad|iPhone|iPod/.test(ua) || (ua.includes("Macintosh") && touch)) {
+    if (/CriOS|FxiOS|EdgiOS/.test(ua)) return "ios-browser";
+    const version = Number(/Version\/(\d+)/.exec(ua)?.[1] ?? 0);
+    if (!version || !ua.includes("Safari/")) return "ios-app";
+    return version >= 27 ? "safari-27" : version === 26 ? "safari-26" : "safari";
+  }
+  if (!ua.includes("Android")) return null;
+  return /; wv\)/.test(ua) ? "android-app" : ua.includes("Firefox/") ? "firefox" : null;
+}
+
+/** Android'de uygulama içinde açılmış sayfayı Chrome'da açar. */
+export const chromeIntent = (url: string) => {
+  const { host, pathname, search, protocol } = new URL(url);
+  return `intent://${host}${pathname}${search}#Intent;scheme=${protocol.slice(0, -1)};package=com.android.chrome;end`;
+};
 
 const SNOOZE_KEY = "shiftle-kurulum-sonra";
 const SNOOZE_DAYS = 30;
@@ -42,11 +66,6 @@ function isStandalone(): boolean {
   );
 }
 
-// iPadOS kendini Mac olarak tanıtır; dokunmatik ekranından ayrılır.
-function isIos(): boolean {
-  return /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.userAgent.includes("Macintosh") && navigator.maxTouchPoints > 1);
-}
-
 function isSnoozed(): boolean {
   try {
     return Date.now() - Number(localStorage.getItem(SNOOZE_KEY) ?? 0) < SNOOZE_DAYS * 86_400_000;
@@ -57,9 +76,9 @@ function isSnoozed(): boolean {
 
 export function installWay(): InstallWay {
   if (isStandalone() || isSnoozed()) return "none";
-  if (isIos()) return "ios";
   // Masaüstünde kart çıkmaz; isteyen adres çubuğundaki simgeyle kurar.
-  return installEvent && window.matchMedia("(pointer: coarse)").matches ? "prompt" : "none";
+  if (installEvent && window.matchMedia("(pointer: coarse)").matches) return "prompt";
+  return guideWay(navigator.userAgent, navigator.maxTouchPoints > 1) ?? "none";
 }
 
 export function snoozeInstall(): void {

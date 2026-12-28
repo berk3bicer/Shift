@@ -35,7 +35,10 @@ public record TimesheetPerson(
     Guid UserId, string FullName, string? PositionName, IReadOnlyList<TimesheetCell> Cells,
     int WorkedDays, decimal TotalHours, decimal NormalHours, decimal OvertimeHours, int HolidayDays,
     int AnnualLeaveDays, int SickDays, int UnpaidDays, int ExcuseDays, int AbsentDays,
-    bool IsClosed, TimesheetApprovalDto Approval, bool CanSend);
+    bool IsClosed, TimesheetApprovalDto Approval, bool CanSend,
+    // Kişi pusulasının kâğıt bilgileri.
+    DateOnly? EmploymentStartDate, DateOnly? EmploymentEndDate, string? PayrollCode, DayOfWeek? WeeklyRestDay,
+    IReadOnlyList<string> BranchNames);
 
 public class TimesheetQueryValidator : AbstractValidator<TimesheetQuery>
 {
@@ -89,11 +92,15 @@ public class TimesheetHandlers(IShiftDbContext db, ICurrentUserProvider currentU
             .Select(u => new
             {
                 u.Id, u.FullName, u.IsActive, Position = u.Position != null ? u.Position.Name : null,
+                u.EmploymentStartDate, u.EmploymentEndDate, u.PayrollCode, u.WeeklyRestDay,
                 NotStaff = db.UserRoles.Any(x => x.UserId == u.Id && (x.Role.Type == RoleType.Owner || x.Role.Type == RoleType.Supplier))
             })
             .ToListAsync(ct);
         var ids = people.Select(p => p.Id).ToList();
 
+        var branchNames = (await db.UserBranches.Where(ub => ids.Contains(ub.UserId))
+                .Select(ub => new { ub.UserId, ub.Branch.Name }).ToListAsync(ct))
+            .ToLookup(x => x.UserId, x => x.Name);
         var undecided = db.TimeClocks.Where(ClockPending.Undecided).Select(t => t.Id);
         var clocks = (await db.TimeClocks
                 .Where(t => ids.Contains(t.UserId) && t.CheckInTime >= fromDt && t.CheckInTime < toDt)
@@ -159,7 +166,9 @@ public class TimesheetHandlers(IShiftDbContext db, ICurrentUserProvider currentU
                 cells.Count(c => c.Flag == TimesheetFlag.Absent),
                 records[p.Id].Any(), approval,
                 sendsTo.Contains(p.Id) && p.Id != scope.UserId && p.IsActive && summary.Days.Count > 0 && !blocked
-                    && approval.State is not (TimesheetState.Waiting or TimesheetState.Approved)));
+                    && approval.State is not (TimesheetState.Waiting or TimesheetState.Approved),
+                p.EmploymentStartDate, p.EmploymentEndDate, p.PayrollCode, p.WeeklyRestDay,
+                branchNames[p.Id].Order(StringComparer.Create(System.Globalization.CultureInfo.GetCultureInfo("tr-TR"), false)).ToList()));
         }
 
         var tenantId = await db.Users.Where(u => u.Id == scope.UserId).Select(u => u.TenantId).FirstAsync(ct);

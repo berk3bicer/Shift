@@ -73,12 +73,13 @@ public class EraseStaffHandler : IRequestHandler<EraseStaffCommand>
         foreach (var c in await Clocks(id).Where(c => c.CorrectionNote != null || c.RequestNote != null || c.RejectNote != null || c.LateLeaveNote != null).ToListAsync(ct))
             c.CorrectionNote = c.RequestNote = c.RejectNote = c.LateLeaveNote = null;
         // Avans ve kesinti satırları işletmenin para kaydıdır; yazılan notlar gider.
-        foreach (var p in await _db.PayItems.Where(p => p.UserId == id).ToListAsync(ct)) p.Note = p.DecisionNote = null;
+        foreach (var p in await _db.PayItems.Where(p => p.UserId == id).ToListAsync(ct)) p.Note = p.DecisionNote = p.Title = null;
         // Saat onayı bordronun dayanağıdır, saatlerle birlikte durur.
         foreach (var a in await _db.TimesheetApprovals.Where(a => a.UserId == id && a.Note != null).ToListAsync(ct)) a.Note = null;
         (user.EmploymentStartDate, user.WeeklyRestDay, user.LeaveMinimumTwenty) = (null, null, false);
         (user.PayrollCode, user.PayrollBasis, user.EmploymentEndDate) = (null, PayrollBasis.Unset, null);
         foreach (var t in await _db.ShiftTrades.Where(t => t.RequesterUserId == id && t.Note != null).ToListAsync(ct)) t.Note = null;
+        foreach (var s in await _db.ShiftSwaps.Where(s => s.RequestedByUserId == id && s.Note != null).ToListAsync(ct)) s.Note = null;
         foreach (var c in await _db.CoverRequests.Where(c => c.FromUserId == id && c.Note != null).ToListAsync(ct)) c.Note = null;
         foreach (var t in await _db.Tasks.Where(t => t.ReplyByUserId == id).ToListAsync(ct)) (t.Reply, t.ReplyByUserId) = (null, null);
         foreach (var r in await _db.ChecklistRuns.Include(r => r.Items).Where(r => r.Items.Any(i => i.CommentByUserId == id)).ToListAsync(ct))
@@ -120,6 +121,7 @@ public class EraseStaffHandler : IRequestHandler<EraseStaffCommand>
             || await _db.OvertimeRecords.AnyAsync(x => x.UserId == id || x.LockedByUserId == id || x.UnlockedByUserId == id, ct)
             || await _db.TipShares.AnyAsync(x => x.UserId == id, ct)
             || await _db.PayItems.AnyAsync(x => x.UserId == id || x.DecidedByUserId == id, ct)
+            || await _db.Expenses.AnyAsync(x => x.CreatedByUserId == id || x.CancelledByUserId == id, ct)
             || await _db.LeaveEntries.AnyAsync(x => x.CreatedByUserId == id && x.UserId != id, ct)
             || await _db.TimesheetApprovals.AnyAsync(x => x.UserId == id || x.SentByUserId == id, ct)
             || await _db.ShiftSwaps.AnyAsync(x => x.RequestedByUserId == id, ct)

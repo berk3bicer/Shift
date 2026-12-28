@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { NOTE_CATEGORY, dayLabel } from "@/lib/notes";
 import { NoteCategory, ShiftStatus } from "@/lib/types";
-import type { BranchDto, OpenCoverDto, ShiftDto, TimeOffRequestDto, ShiftNoteDto, StaffDto, PositionDto, PendingShiftSwapDto, ShiftTradeDto, SetupGuideDto } from "@/lib/types";
+import type { BranchDto, OpenCoverDto, ShiftDto, TimeOffRequestDto, ShiftNoteDto, StaffDto, PositionDto, PendingShiftSwapDto, ShiftTradeDto, SetupGuideDto, TimeClockDto } from "@/lib/types";
 import { ArrowRight, CalendarClock, CalendarDays, ChevronRight, Clock, Coffee, FileCheck, HeartHandshake, MoonStar, NotebookPen, Send, Thermometer, UserPlus, UserSearch, QrCode } from "lucide-react";
 import { Badge, Card, ButtonLink } from "@/components/ui";
 import { cn } from "@/lib/cn";
@@ -13,6 +13,7 @@ import { atClock } from "@/lib/day-close";
 import DayTimeline from "./DayTimeline";
 import type { DayWork } from "@/lib/day-work";
 import DayWorkCard from "./DayWorkCard";
+import BreakBoard from "./BreakBoard";
 import LeaveCard from "./LeaveCard";
 import Shortcuts from "./Shortcuts";
 import MoreRows from "./MoreRows";
@@ -38,6 +39,7 @@ export default function DashboardBoard({
   noShows,
   noClockOut,
   breakAsks,
+  resting,
   clockRequests,
   documents,
   work,
@@ -68,6 +70,7 @@ export default function DashboardBoard({
   noShows: string[]; // vardiyası başladı, giriş yapmadı (yalnız puantaj kullanılan günde)
   noClockOut: string[]; // vardiyası bitti, çıkış yapmadı
   breakAsks: string[]; // molaya çıkmak için yanıt bekleyenler
+  resting: { people: TimeClockDto[]; serverNow: string } | null; // şu an molada olanlar; null: puantajı görme yetkim yok
   // Kararımı bekleyen diğer kayıtlar. late: kaç dakika geç çıktı, null: düğmeyle / kodsuz işlem. back: moladan dönüş.
   clockRequests: { name: string; late: number | null; back: boolean }[];
   documents: string[]; // süresi dolan ya da dolmak üzere olan belgeler, "Ad: belge"
@@ -107,13 +110,13 @@ export default function DashboardBoard({
       hint: breakAsks.length === 1 ? "Onaylayınca molası başlar" : firstThree(new Set(breakAsks)),
     },
     noShows.length > 0 && {
-      href: "/timeclock",
+      href: `/timeclock?from=${todayStr}&to=${todayStr}&durum=gelmeyen`,
       icon: Clock,
       text: noShows.length === 1 ? `${noShows[0]} giriş yapmadı` : `${noShows.length} kişi giriş yapmadı`,
       hint: noShows.length === 1 ? "Vardiyası başladı" : noShows.join(", "),
     },
     noClockOut.length > 0 && {
-      href: "/timeclock",
+      href: `/timeclock?from=${todayStr}&to=${todayStr}&durum=cikis-yok`,
       icon: Clock,
       text: noClockOut.length === 1 ? `${noClockOut[0]} çıkış yapmadı` : `${noClockOut.length} kişi çıkış yapmadı`,
       hint: noClockOut.length === 1 ? "Vardiyası bitti" : noClockOut.join(", "),
@@ -235,6 +238,8 @@ export default function DashboardBoard({
           positions={positions.filter((p) => p.isActive)}
         />
       )}
+
+      {resting && <BreakBoard {...resting} />}
 
       {/* Geniş ekranda solda bugün (gün, işler), sağda senden beklenen ve notlar. Dar ekranda beklenenler üstte. */}
       <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-6 md:grid-cols-2 xl:grid-cols-[minmax(0,1fr)_20.5rem] xl:grid-rows-[auto_1fr]">

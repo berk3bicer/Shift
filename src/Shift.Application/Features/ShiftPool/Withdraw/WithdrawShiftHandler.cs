@@ -2,6 +2,7 @@ using MediatR;
 using Microsoft.EntityFrameworkCore;
 using Shift.Application.Common.Exceptions;
 using Shift.Application.Common.Interfaces;
+using Shift.Application.Common.Services;
 using Shift.Domain.Entities;
 
 namespace Shift.Application.Features.ShiftPool.Withdraw;
@@ -72,7 +73,7 @@ public class WithdrawShiftHandler : IRequestHandler<WithdrawShiftCommand, Unit>
                 {
                     UserId = t.RequestedByUserId,
                     Type = NotificationType.ShiftPoolRejected,
-                    Message = $"Almak istediğin {shift.StartTime:dd.MM HH:mm} vardiyası havuzdan geri çekildi.",
+                    Message = $"Almak istediğin {DateText.Shift(shift.StartTime, shift.EndTime)} vardiyası havuzdan geri çekildi.",
                     RelatedEntityId = shift.Id,
                     BranchId = shift.BranchId,
                     IsRead = false

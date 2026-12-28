@@ -486,11 +486,11 @@ export async function createAnnouncement(payload: {
 // UserId token'dan (IDOR); client yalnızca shiftId söyler. ShiftId'nin sahibi/pozisyonu
 // backend'de doğrulanır (403/400). Dönen değer: true → yönetici onayı bekleniyor (swap Pending).
 
-export async function giveShift(shiftId: string): Promise<boolean> {
+export async function giveShift(shiftId: string, note: string): Promise<boolean> {
   const res = await fetch(`/api/proxy/api/shift-pool/give`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ shiftId }),
+    body: JSON.stringify({ shiftId, note }),
   });
   await ensureOk(res, "Vardiya havuza sunulamadı");
   return ((await res.json()) as ShiftSwapDto).status === 0;
@@ -1346,8 +1346,11 @@ async function send<T = void>(path: string, method: string, body: unknown, fallb
   return (text ? JSON.parse(text) : undefined) as T;
 }
 
-export const addPayItem = (body: { userId: string; kind: number; amount: number; givenOn: string; month: string; parts: number; note: string | null }) =>
+export const addPayItem = (body: { userId: string; kind: number; amount: number; givenOn: string; month: string; parts: number; note: string | null; title: string | null }) =>
   send("pay-items", "POST", body, "Kalem eklenemedi");
+export const addExpense = (body: { title: string; amount: number; spentOn: string; branchId: string | null; note: string | null }) =>
+  send("expenses", "POST", body, "Gider eklenemedi");
+export const cancelExpense = (id: string) => send(`expenses/${id}/cancel`, "POST", undefined, "Gider iptal edilemedi");
 export const requestAdvance = (body: { amount: number; note: string | null }) => send("pay-items/advances", "POST", body, "Talep gönderilemedi");
 export const withdrawAdvance = (id: string) => send(`pay-items/${id}/withdraw`, "POST", undefined, "Talep geri çekilemedi");
 export const decideAdvance = (id: string, body: { approve: boolean; amount?: number; month?: string; parts: number; note: string | null }) =>

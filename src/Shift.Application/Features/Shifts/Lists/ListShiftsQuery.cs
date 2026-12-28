@@ -23,4 +23,8 @@ public record ShiftDto(
     DateTime EndTime,
     int Status,
     string? Notes
-);
+)
+{
+    // Havuzdaki vardiyayı sahibinin neden bıraktığı. Yalnız yöneticinin çizelge listesinde dolar.
+    public string? PoolNote { get; init; }
+}

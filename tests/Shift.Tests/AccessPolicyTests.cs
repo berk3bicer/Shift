@@ -167,6 +167,14 @@ public class AccessPolicyTests
             await w.As(who).Denied(new RedeemCodeCommand("x"));
     }
 
+    [Fact]
+    public async Task Havuz_Durumunu_Personel_De_Okur_Ayari_Okuyamaz()
+    {
+        var w = (await SetupAsync()).As("personel");
+        await w.Check(new Shift.Application.Features.ShiftPool.State.ShiftPoolStateQuery());
+        await w.Denied(new Shift.Application.Features.ShiftPoolSettings.Get.GetShiftPoolSettingsQuery());
+    }
+
     private sealed record UnknownRequest : IRequest;
 
     [Fact]

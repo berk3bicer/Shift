@@ -55,7 +55,10 @@ public class ListShiftPoolHandler : IRequestHandler<ListShiftPoolQuery, IReadOnl
                 s.EndTime,
                 (int)s.Status,
                 s.User != null ? s.User.FullName : null,
-                s.Notes))
+                s.Notes,
+                s.Position.ColorCode,
+                _db.ShiftSwaps.Any(w => w.ShiftId == s.Id && w.RequestedByUserId == userId.Value
+                    && w.Type == SwapType.Take && w.Status == SwapStatus.Pending)))
             .ToListAsync(ct);
 
         return items;

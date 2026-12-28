@@ -4,7 +4,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Alert, Avatar, Button, Card } from "@/components/ui";
 import { decideShiftTrade, ApiClientError } from "@/lib/api-client";
-import { addDaysIso, formatDayRange, formatDayShort, formatTime, formatWeekdayShort } from "@/lib/date";
+import { addDaysIso, formatDayLong, formatDayRange, formatTime } from "@/lib/date";
 import type { ShiftTradeDto, TradeShiftDto } from "@/lib/types";
 
 const firstOf = (name: string) => name.trim().split(/\s+/)[0] || name;
@@ -12,13 +12,11 @@ const firstOf = (name: string) => name.trim().split(/\s+/)[0] || name;
 const hours = (s: TradeShiftDto) => `${formatTime(s.startTime)}–\u2060${formatTime(s.endTime)}`; // dar sütunda saat bölünmesin
 
 function shiftLabel(s: TradeShiftDto): string {
-  const day = s.startTime.slice(0, 10);
-  return `${formatWeekdayShort(day)} ${formatDayShort(day)} ${hours(s)} ${s.positionName}`.trim();
+  return `${formatDayLong(s.startTime)} ${hours(s)} ${s.positionName}`.trim();
 }
 
 function shortLabel(s: TradeShiftDto): string {
-  const day = s.startTime.slice(0, 10);
-  return `${formatWeekdayShort(day)} ${hours(s)}`;
+  return `${formatDayLong(s.startTime)} ${hours(s)}`;
 }
 
 function weekSummary(shifts: TradeShiftDto[]): string {

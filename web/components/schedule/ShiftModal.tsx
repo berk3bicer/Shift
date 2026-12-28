@@ -102,6 +102,7 @@ export default function ShiftModal({
           positionColor: pos ? pos.colorCode : shift?.positionColor ?? null,
           status: handedOver ? ShiftStatus.Published : shift?.status ?? ShiftStatus.Draft,
           notes: shift?.notes ?? null,
+          poolNote: shift && shift.userId === next.userId ? shift.poolNote : null,
         },
         warnings,
       );
@@ -185,6 +186,11 @@ export default function ShiftModal({
           {unchanged && lawNotes.length > 0 && (
             <Alert title="Kanun sınırı">
               {lawNotes.map((note) => <span key={note} className="block">{note}</span>)}
+            </Alert>
+          )}
+          {shift?.poolNote && userId === shift.userId && (
+            <Alert title={`${shift.userFullName ?? "Personel"} ${shift.status === ShiftStatus.UpForGrabs ? "havuza bıraktı" : "havuza bırakmak istiyor"}`}>
+              <span className="block whitespace-pre-line break-words">{shift.poolNote}</span>
             </Alert>
           )}
           {shift && (

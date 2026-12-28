@@ -4,23 +4,11 @@ import { LockOpen, Plus, Printer } from "lucide-react";
 import { useState, type ReactNode } from "react";
 import type { PayItemDto } from "@/lib/types";
 import { PayStatus } from "@/lib/types";
-import type { SlipLine } from "@/lib/pay";
-import { Alert, Button, Modal, ModalBody, ModalFooter } from "@/components/ui";
+import type { Slip } from "@/lib/payroll";
+import { Alert, Button, ButtonLink, Modal, ModalBody, ModalFooter } from "@/components/ui";
 import PaySlip from "@/components/pay/PaySlip";
 import PayItemModal from "@/components/pay/PayItemModal";
 import CancelPayItemModal from "@/components/pay/CancelPayItemModal";
-import PrintSheet from "@/components/print/PrintSheet";
-
-export type Slip = {
-  userId: string;
-  name: string;
-  lines: SlipLine[];
-  gross: number | null;
-  payable: number | null;
-  items: PayItemDto[];
-  paidLeaveDays: number;
-  locked: boolean;
-};
 
 const NOTE = "Vergi ve SGK hesaba katılmadı.";
 
@@ -28,7 +16,6 @@ export default function PaySlipModal({
   slip,
   month,
   monthLabel,
-  businessName,
   status,
   canEdit,
   unlocking,
@@ -40,7 +27,6 @@ export default function PaySlipModal({
   slip: Slip;
   month: string; // yyyy-MM
   monthLabel: string;
-  businessName: string;
   status: ReactNode;
   /** Sahip: kalem ekler, iptal eder, kilit açar. */
   canEdit: boolean;
@@ -89,7 +75,7 @@ export default function PaySlipModal({
               Ayı yeniden aç
             </Button>
           )}
-          <Button type="button" variant="secondary" leftIcon={<Printer />} onClick={() => window.print()}>Yazdır</Button>
+          <ButtonLink href={`/payroll/yazdir?month=${month}&kisi=${slip.userId}`} variant="secondary" leftIcon={<Printer />}>Yazdır</ButtonLink>
           {canEdit && !slip.locked && (
             <Button type="button" leftIcon={<Plus />} onClick={() => { setSuccess(null); setAdding(true); }}>Kalem ekle</Button>
           )}
@@ -99,18 +85,6 @@ export default function PaySlipModal({
         <PayItemModal people={[{ id: slip.userId, name: slip.name }]} userId={slip.userId} month={month} onClose={() => setAdding(false)} onSaved={changed} />
       )}
       {cancelling && <CancelPayItemModal item={cancelling} name={slip.name} onClose={() => setCancelling(null)} onDone={changed} />}
-      <PrintSheet>
-        <div className="mx-auto max-w-md">
-          <p className="text-title">Hesap pusulası</p>
-          {businessName && <p className="mt-1 text-sm">{businessName}</p>}
-          <p className="mb-4 text-sm">{slip.name}, {monthLabel}{slip.locked ? "" : " (taslak)"}</p>
-          <PaySlip viewer="print" lines={slip.lines} gross={slip.gross} items={items} payable={slip.payable} paidLeaveDays={slip.paidLeaveDays} note={NOTE} />
-          <div className="mt-16 grid grid-cols-2 gap-10 text-xs">
-            <p className="border-t border-ink pt-1">Teslim eden (ad, imza)</p>
-            <p className="border-t border-ink pt-1">Teslim alan (ad, imza)</p>
-          </div>
-        </div>
-      </PrintSheet>
     </>
   );
 }

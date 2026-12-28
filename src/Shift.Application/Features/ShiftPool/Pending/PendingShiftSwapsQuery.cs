@@ -21,6 +21,13 @@ public record PendingShiftSwapDto(
     DateTime CreatedAt
 )
 {
+    // Give'de talep edenin kendi açıklaması.
+    public string? Note { get; init; }
+    // Take'te: vardiyayı havuza bırakan (hâlâ sahibi olan) kişi ve açıklaması.
+    public string? OfferedBy { get; init; }
+    public string? OfferNote { get; init; }
+    public string? PositionColor { get; init; }
+
     // Onaylanırsa doğacak kanun uyarıları (yalnız vardiya alma talebinde).
     public IReadOnlyList<string> Warnings { get; init; } = [];
 }

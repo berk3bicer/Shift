@@ -100,6 +100,7 @@ export interface AdminCardCodeDto {
   tenantId: string | null; // kullanılmadıysa ya da işletme silindiyse boş
   tenantName: string | null;
   seenAt: string | null;
+  markedByHand: boolean;
 }
 
 export interface AdminHistoryDto {
@@ -149,6 +150,7 @@ export interface ShiftDto {
   endTime: string; // ISO
   status: ShiftStatus;
   notes: string | null;
+  poolNote?: string | null; // havuza bırakanın açıklaması; yalnız yöneticinin çizelge listesinde dolu
 }
 
 // Personelin gördüğü ekip çizelgesi (GET /api/shifts/team): kendi şubesinin yayınlanmış haftası.
@@ -904,6 +906,8 @@ export interface ShiftPoolItemDto {
   status: number;
   userFullName: string | null; // UpForGrabs'ta sunan kişi; açık vardiyada null
   notes: string | null;
+  positionColor: string | null;
+  askedByMe: boolean; // almak istedim, yönetici onayı bekliyor
 }
 
 // Havuza bıraktığım, henüz alınmamış vardiya (GET /api/shift-pool/mine).
@@ -914,6 +918,14 @@ export interface MyPoolOfferDto {
   startTime: string; // ISO
   endTime: string; // ISO
   awaitingApproval: boolean; // yönetici onaylayınca havuza düşer
+  note: string | null; // bırakırken yazdığım açıklama
+  positionColor: string | null;
+}
+
+// Personelin havuz için bilmesi gerekenler (GET /api/shift-pool/state).
+export interface ShiftPoolStateDto {
+  closed: boolean;
+  needsApproval: boolean;
 }
 
 // Give/Take/Approve/Reject dönüşü — backend ShiftSwapDto ile birebir.
@@ -982,6 +994,10 @@ export interface PendingShiftSwapDto {
   requestedByUserName: string;
   createdAt: string;
   warnings: string[]; // onaylanırsa doğacak kanun uyarıları
+  note: string | null; // talebi açanın açıklaması
+  offeredBy: string | null; // alma talebinde: vardiyayı havuza bırakan
+  offerNote: string | null;
+  positionColor: string | null;
 }
 
 // Çizelgenin kanun denetimi (GET /api/shifts/compliance). rule: lib/labor-rules.ts.
@@ -1016,6 +1032,7 @@ export interface TradeShiftDto {
   endTime: string;
   positionName: string;
   branchName: string;
+  positionColor: string | null;
 }
 
 export interface ShiftTradeDto {
@@ -1440,6 +1457,20 @@ export interface MyPayItemDto {
   decisionNote: string | null;
   partNo: number;
   partCount: number;
+  title: string | null; // yalnız ek ödemede
+}
+
+export interface ExpenseDto {
+  id: string;
+  title: string;
+  amount: number;
+  spentOn: string;
+  branchId: string | null; // null = bütün işletme
+  branchName: string | null;
+  note: string | null;
+  createdBy: string | null;
+  cancelled: boolean;
+  createdAt: string;
 }
 
 export interface PayItemDto extends MyPayItemDto {
@@ -1517,6 +1548,11 @@ export interface TimesheetPersonDto {
   isClosed: boolean;
   approval: TimesheetApprovalDto;
   canSend: boolean;
+  employmentStartDate: string | null;
+  employmentEndDate: string | null;
+  payrollCode: string | null;
+  weeklyRestDay: number | null; // 0=Pazar..6, null=değişken
+  branchNames: string[];
 }
 
 export interface TimesheetDto {

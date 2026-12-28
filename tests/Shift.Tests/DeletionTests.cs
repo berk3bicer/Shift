@@ -174,6 +174,7 @@ public class DeletionTests : IClassFixture<PostgresFixture>
             var clock = await db.TimeClocks.IgnoreQueryFilters([TimeClock.RejectedFilter]).SingleAsync();
             Assert.Equal((null, null, null, true), (clock.CorrectionNote, clock.RequestNote, clock.RejectNote, clock.RejectedAt is not null));
             Assert.Null((await db.ShiftTrades.SingleAsync()).Note);
+            Assert.Null((await db.ShiftSwaps.SingleAsync()).Note);
             // Mola saat gibi durur, yazılan metinler gider.
             var rest = await db.ClockBreaks.SingleAsync();
             Assert.Equal((null, null, null, true), (rest.RequestNote, rest.RejectNote, rest.CorrectionNote, rest.StartTime is not null));

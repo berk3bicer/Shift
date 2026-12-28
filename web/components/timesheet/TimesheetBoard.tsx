@@ -300,7 +300,7 @@ export default function TimesheetBoard({
                             return (
                               <td key={c.date} className={cn("border-b border-line p-0 text-center", weekend(data.days[i].dayOfWeek) && "bg-subtle")}>
                                 {!mark.text ? null : canFixHours && (mark.kind === "missing" || mark.kind === "pending") ? (
-                                  <Link href={`/timeclock?month=${month}`} {...props}>{face}</Link>
+                                  <Link href={`/timeclock?from=${c.date}&to=${c.date}&kisi=${p.userId}`} {...props}>{face}</Link>
                                 ) : (
                                   <button type="button" {...props}>{face}</button>
                                 )}
@@ -348,7 +348,7 @@ export default function TimesheetBoard({
                               <li key={c.date} className="flex items-center justify-between gap-3 px-4 py-2 text-[13px]">
                                 <span className="text-muted">{cellTitle(c)}</span>
                                 {canFixHours && (mark.kind === "missing" || mark.kind === "pending") ? (
-                                  <Link href={`/timeclock?month=${month}`} className={cn("inline-flex min-h-10 min-w-10 items-center justify-end tabular-nums underline underline-offset-4", MARK[mark.kind])}>
+                                  <Link href={`/timeclock?from=${c.date}&to=${c.date}&kisi=${p.userId}`} className={cn("inline-flex min-h-10 min-w-10 items-center justify-end tabular-nums underline underline-offset-4", MARK[mark.kind])}>
                                     {mark.text}
                                   </Link>
                                 ) : (

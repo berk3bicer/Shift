@@ -97,6 +97,64 @@ public class AdminCardCodeTests
             () => Admin.MarkCardCodesSeenAsync(Enumerable.Range(0, 501).Select(_ => Guid.NewGuid()).ToList(), default));
     }
 
+    // ── Elle ekleme ve işaretleme ──
+
+    [Fact]
+    public async Task Kod_Eklenir_Yazimi_Sadelesir_Ayni_Kod_Ikinci_Kez_Eklenmez()
+    {
+        await Admin.AddCardCodeAsync(" tst-347 ", 30, default);
+        var row = Assert.Single(await Admin.CardCodesAsync(default));
+        Assert.Equal(("TST347", 30, (DateTime?)null, false), (row.Code, row.Days, row.UsedAt, row.MarkedByHand));
+        await Assert.ThrowsAsync<InvalidOperationException>(() => Admin.AddCardCodeAsync("TST 347", 30, default));
+    }
+
+    [Theory]
+    [InlineData(null, 30)]
+    [InlineData("TST34", 30)]
+    [InlineData("TST34567890123456", 30)]
+    [InlineData("TŞT3478", 30)]
+    [InlineData("TST347", 0)]
+    [InlineData("TST347", 366)]
+    public async Task Gecersiz_Kod_Ya_Da_Gun_Reddedilir(string? code, int days)
+    {
+        await Assert.ThrowsAsync<InvalidOperationException>(() => Admin.AddCardCodeAsync(code, days, default));
+        Assert.Empty(await Admin.CardCodesAsync(default));
+    }
+
+    [Fact]
+    public async Task Elle_Isaretlenen_Yeni_Sayilmaz_Geri_Alininca_Yeniden_Kullanilabilir()
+    {
+        var c = await Code("TST347");
+        await Admin.SetCardCodeUsedAsync(c.Id, true, default);
+        var row = Assert.Single(await Admin.CardCodesAsync(default));
+        Assert.True(row.MarkedByHand);
+        Assert.NotNull(row.SeenAt);
+
+        await Admin.SetCardCodeUsedAsync(c.Id, false, default);
+        row = Assert.Single(await Admin.CardCodesAsync(default));
+        Assert.Equal((null, null, false), (row.UsedAt, row.SeenAt, row.MarkedByHand));
+    }
+
+    [Fact]
+    public async Task Zaten_Kullanilmisi_Isaretlemek_Isletme_Kaydini_Bozmaz()
+    {
+        var t = await Business();
+        var c = await Code("TST347", t.Id, daysAgo: 2);
+        await Admin.SetCardCodeUsedAsync(c.Id, true, default);
+        var row = Assert.Single(await Admin.CardCodesAsync(default));
+        Assert.Equal((t.Id, c.UsedAt), (row.TenantId, row.UsedAt));
+    }
+
+    [Fact]
+    public async Task Yalniz_Kullanilmamis_Kod_Silinir()
+    {
+        var free = await Code("TST347");
+        var used = await Code("TST348", (await Business()).Id);
+        await Admin.DeleteCardCodeAsync(free.Id, default);
+        await Assert.ThrowsAsync<InvalidOperationException>(() => Admin.DeleteCardCodeAsync(used.Id, default));
+        Assert.Equal("TST348", Assert.Single(await Admin.CardCodesAsync(default)).Code);
+    }
+
     // ── E-posta haberi ──
 
     private CardCodeNotice Notice(IEmailSender mail, string? to = "biz@ornek.test")

@@ -81,6 +81,7 @@ public static class NotificationText
         NotificationType.DocumentSubmitted => "Belge geldi",
         NotificationType.DocumentAccepted => "Belgen kabul edildi",
         NotificationType.DocumentRejected => "Belgen geri çevrildi",
+        NotificationType.ShiftOffered => "Vardiya havuza bırakıldı",
         _ => "Yeni bildirim"
     };
 }

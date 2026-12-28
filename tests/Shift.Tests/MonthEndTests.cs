@@ -5,6 +5,7 @@ using Shift.Application.Common.Authorization;
 using Shift.Application.Common.Exceptions;
 using Shift.Application.Common.Services;
 using Shift.Application.Common.Services.Overtime;
+using Shift.Application.Features.Expenses;
 using Shift.Application.Features.Overtime.Close;
 using Shift.Application.Features.Overtime.Mine;
 using Shift.Application.Features.Overtime.Readiness;
@@ -306,6 +307,32 @@ public class MonthEndTests
         _tenant.CurrentTenantId = Guid.NewGuid();
         Assert.Empty(await _db.PayItems.ToListAsync());
         await Assert.ThrowsAsync<KeyNotFoundException>(() => Pay.Handle(new CancelPayItemCommand(id), default));
+    }
+
+    [Fact]
+    public async Task Baslik_Yalniz_Ek_Odemede_Ve_Gider_Odenecegi_Degistirmez()
+    {
+        await SetupAsync();
+        var v = new AddPayItemValidator();
+        Assert.True(v.Validate(new AddPayItemCommand(_staff, PayItemKind.Bonus, 50, Today, Now, Title: "Yol yardımı")).IsValid);
+        Assert.False(v.Validate(new AddPayItemCommand(_staff, PayItemKind.Advance, 50, Today, Now, Title: "Yol yardımı")).IsValid);
+        Assert.False(v.Validate(new AddPayItemCommand(_staff, PayItemKind.Bonus, 50, Today, Now, Title: new string('a', 61))).IsValid);
+
+        await Clock(_staff, Last, 8);   // 800 TL
+        As(_owner);
+        await Pay.Handle(new AddPayItemCommand(_staff, PayItemKind.Bonus, 50, Today, Last, Title: " Yol yardımı "), default);
+        Assert.Equal("Yol yardımı", Assert.Single((await Pay.Handle(new PayItemsQuery(Last), default)).Items).Title);
+        Assert.StartsWith("Ek ödeme (Yol yardımı): ", (await _db.Notifications.SingleAsync()).Message);
+
+        As(_staff);
+        var mine = () => new MyHoursHandler(_db, _cu, new OvertimeCalculator(_db)).Handle(new(Last), default);
+        var before = await mine();
+        As(_owner);
+        await new ExpenseHandlers(_db, _cu).Handle(new AddExpenseCommand("Temizlik", 999, Today), default);
+        As(_staff);
+        var after = await mine();
+        Assert.Equal((850m, "Yol yardımı"), (after.Payable, Assert.Single(after.Items).Title));
+        Assert.Equal(before.Payable, after.Payable);
     }
 
     // ── Cetvel ──

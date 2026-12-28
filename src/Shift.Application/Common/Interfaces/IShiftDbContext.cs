@@ -13,6 +13,7 @@ public interface IShiftDbContext
     DbSet<TimeOffRequest> TimeOffRequests { get; }
     DbSet<LeaveEntry> LeaveEntries { get; }
     DbSet<PayItem> PayItems { get; }
+    DbSet<Expense> Expenses { get; }
     DbSet<TimesheetApproval> TimesheetApprovals { get; }
     DbSet<Notification> Notifications { get; }
     DbSet<TimeClock> TimeClocks { get; }

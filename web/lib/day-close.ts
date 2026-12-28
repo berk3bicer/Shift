@@ -45,7 +45,7 @@ type ItemMeta = {
 /** Maddenin metinleri ve onu halledeceği sayfa. past: bugünden önceki bir güne bakılıyor. */
 export function itemMeta(key: DayCloseKey, date: string, past: boolean): ItemMeta {
   const next = past ? "Ertesi günün" : "Yarının";
-  const clock = past ? `/timeclock?month=${date.slice(0, 7)}` : "/timeclock";
+  const clock = past ? `/timeclock?from=${date}&to=${date}` : "/timeclock";
   return {
     openClocks: { title: "Çıkış yapmayanlar", done: "Herkes çıkış yapmış", href: clock, action: "Puantajı aç" },
     pendingClocks: { title: "Onay bekleyen saatler", done: "Onay bekleyen saat yok", href: clock, action: "Puantajı aç" },

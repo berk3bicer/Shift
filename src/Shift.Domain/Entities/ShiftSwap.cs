@@ -23,6 +23,9 @@ public class ShiftSwap : BaseEntity, ITenantEntity
 
     public SwapType Type { get; set; }
     public SwapStatus Status { get; set; } = SwapStatus.Pending;
+
+    // Give'de sahibinin yazdığı açıklama; yalnız yöneticiler görür. Eski kayıtlarda ve Take'te null.
+    public string? Note { get; set; }
 }
 
 public enum SwapType

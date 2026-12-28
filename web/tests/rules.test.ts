@@ -51,10 +51,11 @@ import { clockQrUrl, parseClockQr } from "@/lib/clock-qr";
 import { NoteCategory, RoleType, SubscriptionState, TimeOffStatus, TimeOffType, type AdminTenantDto, type AvailabilityDto, type OvertimeSummaryDto, type PositionDto, type ShiftDto, type StaffDto, type TaskItemDto, type ChecklistRunSummaryDto, type TrainingCardDto, type TrainingPersonDto, type SubscriptionStatus, type TimeClockDto, type TimeOffRequestDto, type ClockBreakDto } from "@/lib/types";
 import { readScreen } from "@/lib/screen-cookie";
 import { canOpen, footerNavFor, navFor, roleLabel } from "@/components/shell/nav";
+import { dayNote, daysDiffer, dayRows, hasSlip, payrollRows, slipOf } from "@/lib/payroll";
 import { grossParts, itemsNet, parseMoney, partsPreview, payable, slipLines, splitParts } from "@/lib/pay";
 import { cellMark, leaveDecision, onDay, serviceText } from "@/lib/month-end";
 
-const TYPES = Array.from({ length: 61 }, (_, i) => i);
+const TYPES = Array.from({ length: 62 }, (_, i) => i);
 // Sunucunun /me yanıtı: hazır rolün izinleri ya da özel rolde seçilenler.
 const as = (role: string, permissions?: number): Access => ({
   roles: [role],
@@ -82,7 +83,7 @@ test("bildirim: kıdemli yalnız menüsünde olan panel sayfalarına gider", () 
 test("bildirim: bütün hedef sayfalar gerçekten var", () => {
   for (const role of ["Owner", "Manager", "AssistantManager", "Trainer", "Staff"])
     for (const type of [...TYPES, 999]) {
-      const target = notificationTarget(type, as(role));
+      const target = notificationTarget(type, as(role)).split("?")[0]; // sorgu sayfanın içindeki bölümü seçer
       assert.ok(
         existsSync(`${APP}(app)${target}/page.tsx`) || existsSync(`${APP}(staff)${target}/page.tsx`),
         `${role} tür ${type} → ${target}`,
@@ -983,6 +984,48 @@ test("pusula: satırların toplamı brütü tutar, ücret yoksa yalnız saat yaz
   assert.deepEqual(lines.map((l) => l.label), ["Normal çalışma", "Fazla mesai", "Gece"]);
   assert.equal(lines.reduce((sum, l) => sum + l.amount!, 0), 25020.5);
   assert.deepEqual(slipLines(hours, null).map((l) => [l.detail, l.amount]), [["160 sa", null], ["4 sa", null]]);
+});
+
+const cell = (date: string, over = {}) => ({ date, minutes: 0, breakMinutes: 0, firstIn: null, lastOut: null, leave: null, flag: 0 as const, hours: 0, ...over });
+const context = { holiday: 0 as const, today: "2026-12-20", restDay: 0, startDate: "2026-12-03", endDate: "2026-12-18" };
+const worked = { firstIn: "2026-12-06T09:00:00Z", lastOut: "2026-12-06T17:30:00Z", minutes: 480, breakMinutes: 30, hours: 8 };
+
+test("bordro dökümü: günün açıklaması", () => {
+  const note = (date: string, over = {}, extra = {}) => dayNote(cell(date, over), { ...context, ...extra });
+  assert.equal(note("2026-12-06"), "Hafta tatili"); // pazar, kayıt yok
+  assert.equal(note("2026-12-06", worked), ""); // hafta tatilinde çalışmış
+  assert.equal(note("2026-12-06", { leave: 2 }), "Rapor");
+  assert.equal(note("2026-12-07", { flag: 3 }), "Gelmedi");
+  assert.equal(note("2026-12-07", { firstIn: "x", flag: 1 }, { holiday: 1 }), "Yarım gün resmî tatil, Çıkış girilmemiş");
+  assert.equal(note("2026-12-07", {}, { holiday: 2 }), "Resmî tatil");
+  assert.equal(note("2026-12-27"), ""); // gelecek
+  assert.equal(note("2026-12-07"), "Kayıt yok"); // "çalışmadı" denmez: kayıt tutulmamış olabilir
+  assert.equal(note("2026-12-01", {}, { holiday: 2 }), ""); // işe girmeden önce
+  assert.equal(note("2026-12-20"), ""); // ayrıldıktan sonra
+});
+
+test("bordro dökümü: satır toplamı ve uyuşmazlık", () => {
+  const person = { weeklyRestDay: 0, employmentStartDate: null, employmentEndDate: null, cells: [cell("2026-12-06", worked), cell("2026-12-27", { hours: 5 })] };
+  const days = dayRows({ days: [] }, person as never, "2026-12-20");
+  assert.deepEqual(days.rows.map((r) => [r.label, r.in, r.out, r.hours]), [["6 Aralık Pazar", "09:00", "17:30", 8], ["27 Aralık Pazar", "", "", 0]]);
+  assert.deepEqual([days.hours, days.breakMinutes], [8, 30]);
+  assert.deepEqual([daysDiffer(8, 8.01), daysDiffer(8, 8.02)], [false, true]);
+});
+
+test("bordro satırı: açık ayda canlı hesap ve kalemler, kapanan ayda donmuş kayıt", () => {
+  const figures = { totalHours: 10, normalHours: 10, overtimeHours: 0, appliedHourlyRate: 100, overtimeMultiplier: 1.5, nightPremium: null, weekendPremium: null, holidayPremium: null, grossAmount: 1000 };
+  const item = { userId: "a", kind: 2, amount: 50, status: 1, month: "2026-12-01" };
+  const input = {
+    staff: [{ id: "a", fullName: "Ayşe", erasedAt: null }, { id: "b", fullName: "Can", erasedAt: null }],
+    records: [], summaries: [{ userId: "a", ...figures }], summaryMonth: "2026-12", month: "2026-12",
+    payData: { items: [item, { ...item, status: 3 }, { ...item, month: "2026-11-01" }], paidLeaves: [] },
+  };
+  const [a, b] = payrollRows(input as never);
+  assert.deepEqual([a.due, a.items.length, hasSlip(a), hasSlip(b)], [1050, 1, true, false]);
+  assert.deepEqual(slipOf(a).lines.map((l) => [l.hours, l.rate, l.amount]), [[10, 100, 1000]]);
+  const record = { userId: "a", periodStart: "2026-12-01", isLocked: true, ...figures, grossAmount: 900, payable: 870, bonus: 0, advance: 30, deduction: 0 };
+  const [locked] = payrollRows({ ...input, records: [record] } as never);
+  assert.deepEqual([locked.due, locked.net.minus, slipOf(locked).locked, slipOf(locked).gross], [870, 30, true, 900]);
 });
 
 test("izin metinleri: gün eki, kıdem ve karar satırı", () => {

@@ -2,7 +2,7 @@ import "server-only";
 import { getToken } from "./session";
 import type { PayrollFileDto } from "./payroll-file";
 import { API_BASE_URL } from "./backend";
-import type { AvailabilityDto, PendingAvailabilityDto, BranchDto, ClockScreenDto, ClockRuleDto, DailyWorkDto, MeResponse, PositionDto, RoleDto, ProblemDetails, ScheduleIssueDto, ScheduleTemplateDto, SetupGuideDto, OpenCoverDto, MyCoverOfferDto, LaborCheckSettingsDto, ShiftDto, StaffDto, TaskItemDto, TeamScheduleDto, TimeOffRequestDto, TimeClockDto, OvertimeSettingsDto, OvertimeSummaryDto, OvertimeRecordDto, ChecklistDto, ChecklistRunDto, ChecklistRunSummaryDto, LogbookDto, MyChecklistDto, ShiftNoteDto, NoteSubjectDto, DaySummaryDto, AnnouncementDto, NotificationDto, ShiftPoolItemDto, MyPoolOfferDto, PendingShiftSwapDto, ShiftPoolSettingsDto, ShiftTradeDto, SubscriptionDto, TradeColleagueDto, MyPulseDto, PulseWeekDto, PulseSettingsDto, ThanksDto, TrainingBoardDto, MyTrainingDto, SkillGapDto, DocumentBoardDto, DocumentDetailDto, PersonDocumentsDto, StaffDetailDto, StaffListsDto, ScheduleDocumentDto, TipBoardDto, MyTipDto, MyHoursDto, PayVisibilityDto, PayItemsDto, MyPayItemsDto, AdvanceSettingsDto, TimesheetDto, MonthReadinessDto, LeaveBalanceDto, MyLeaveDto, FavoriteTaskDto, DayCloseDto, DayCloseHistoryDto } from "./types";
+import type { AvailabilityDto, PendingAvailabilityDto, BranchDto, ClockScreenDto, ClockRuleDto, DailyWorkDto, MeResponse, PositionDto, RoleDto, ProblemDetails, ScheduleIssueDto, ScheduleTemplateDto, SetupGuideDto, OpenCoverDto, MyCoverOfferDto, LaborCheckSettingsDto, ShiftDto, StaffDto, TaskItemDto, TeamScheduleDto, TimeOffRequestDto, TimeClockDto, OvertimeSettingsDto, OvertimeSummaryDto, OvertimeRecordDto, ChecklistDto, ChecklistRunDto, ChecklistRunSummaryDto, LogbookDto, MyChecklistDto, ShiftNoteDto, NoteSubjectDto, DaySummaryDto, AnnouncementDto, NotificationDto, ShiftPoolItemDto, ShiftPoolStateDto, MyPoolOfferDto, PendingShiftSwapDto, ShiftPoolSettingsDto, ShiftTradeDto, SubscriptionDto, TradeColleagueDto, MyPulseDto, PulseWeekDto, PulseSettingsDto, ThanksDto, TrainingBoardDto, MyTrainingDto, SkillGapDto, DocumentBoardDto, DocumentDetailDto, PersonDocumentsDto, StaffDetailDto, StaffListsDto, ScheduleDocumentDto, TipBoardDto, MyTipDto, MyHoursDto, PayVisibilityDto, ExpenseDto, PayItemsDto, MyPayItemsDto, AdvanceSettingsDto, TimesheetDto, MonthReadinessDto, LeaveBalanceDto, MyLeaveDto, FavoriteTaskDto, DayCloseDto, DayCloseHistoryDto } from "./types";
 
 // SUNUCU tarafı API istemcisi. Server component / route handler buradan .NET'i DOĞRUDAN
 // çağırır (server-to-server → CORS YOK; backend'e dokunmadan). Token httpOnly cookie'den.
@@ -175,6 +175,9 @@ export const getTradeColleagues = () => apiFetch<TradeColleagueDto[]>(`/api/shif
 export const getPendingShiftTrades = () => apiFetch<ShiftTradeDto[]>(`/api/shift-trades/pending`);
 export const getMyPoolOffers = () => apiFetch<MyPoolOfferDto[]>(`/api/shift-pool/mine`);
 export const getShiftPool = () => apiFetch<ShiftPoolItemDto[]>(`/api/shift-pool`);
+// Okunamazsa havuz açık ve onaysız sayılır; asıl kuralı her istekte sunucu uygular.
+export const getShiftPoolState = () =>
+  apiFetch<ShiftPoolStateDto>(`/api/shift-pool/state`).catch(() => ({ closed: false, needsApproval: false }));
 
 // Staff'ın kendi puantaj kayıtları — GET /api/timeclocks/mine (açık kayıt + geçmiş).
 export const getClockRule = () => apiFetch<ClockRuleDto>("/api/timeclocks/rule");
@@ -235,6 +238,7 @@ export const getOvertimeRecords = (userId?: string, from?: string, to?: string) 
 // ── Ay sonu (month: "yyyy-MM") ──
 export const getReadiness = (month: string) => apiFetch<MonthReadinessDto>(`/api/overtime/readiness?month=${month}-01`);
 export const getPayItems = (month: string) => apiFetch<PayItemsDto>(`/api/pay-items?month=${month}-01`);
+export const getExpenses = (month: string) => apiFetch<ExpenseDto[]>(`/api/expenses?month=${month}-01`);
 export const getMyPayItems = () => apiFetch<MyPayItemsDto>("/api/pay-items/mine");
 export const getAdvanceSettings = () => apiFetch<AdvanceSettingsDto>("/api/pay-items/settings");
 export const getTimesheet = (month: string, branchId?: string) =>

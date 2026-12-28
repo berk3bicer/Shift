@@ -43,7 +43,18 @@ public class PendingShiftSwapsHandler
                 s.Shift.EndTime,
                 s.RequestedByUserId,
                 s.RequestedByUser.FullName,
-                s.CreatedAt))
+                s.CreatedAt)
+            {
+                Note = s.Note,
+                PositionColor = s.Shift.Position.ColorCode,
+                OfferedBy = s.Type == SwapType.Take && s.Shift.Status == ShiftStatus.UpForGrabs && s.Shift.User != null
+                    ? s.Shift.User.FullName : null,
+                OfferNote = s.Type == SwapType.Take && s.Shift.Status == ShiftStatus.UpForGrabs
+                    ? _db.ShiftSwaps.Where(g => g.ShiftId == s.ShiftId && g.RequestedByUserId == s.Shift.UserId
+                            && g.Type == SwapType.Give && g.Status == SwapStatus.Approved)
+                        .OrderByDescending(g => g.CreatedAt).Select(g => g.Note).FirstOrDefault()
+                    : null
+            })
             .ToListAsync(ct);
 
         for (var i = 0; i < items.Count; i++)

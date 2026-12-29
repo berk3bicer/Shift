@@ -2,6 +2,7 @@ import Link from "next/link";
 import clsx from "clsx";
 import { ArrowRight, Camera, Check, Printer, TriangleAlert } from "lucide-react";
 import { Container, SectionHeading } from "@/components/ui";
+import { OPERATIONS_ONLY } from "@/lib/pilot";
 import Hand from "@/components/product/Hand";
 import { Pill, at } from "@/components/product/parts";
 
@@ -21,12 +22,22 @@ const ITEMS: { text: string; note: string; photo?: boolean; failed?: boolean }[]
 ];
 
 // Denetçi soru sormaz, kendi bakar: baktığı yer ve o yerin önceden nasıl hazır tutulduğu.
-const CHECKS = [
+const ALL_CHECKS = [
   { look: "Dolap ve vitrin", ready: "Dereceler listeyle ölçülür. Koyduğun sınır aşılırsa haberin olur, denetimi beklemeden düzeltirsin." },
   { look: "Etiket ve tarihler", ready: "Son kullanma tarihlerine seçtiğin günlerde bakılır. Liste bitmezse sana haber gelir." },
   { look: "Çalışma alanı ve lavabo", ready: "Temizlik maddesini fotoğrafla kapattırırsın, yapıldığını kendi gözünle görürsün." },
   { look: "Ekibin belgeleri", ready: "Hijyen eğitimi eksik olan ya da süresi dolan, tek tabloda önüne çıkar." },
 ];
+
+// Pilot modunda belge ve fotoğraf yok: aynı sıra, panelde olan şeylerle.
+const CHECKS = OPERATIONS_ONLY
+  ? [
+      ALL_CHECKS[0],
+      ALL_CHECKS[1],
+      { look: "Çalışma alanı ve lavabo", ready: "Temizlik maddesini listeyle kapattırırsın; kimin, ne zaman yaptığı kayıtta kalır." },
+      { look: "Ekibin eğitimi", ready: "Kim hangi iş kartını tamamladı, tek tabloda önüne çıkar." },
+    ]
+  : ALL_CHECKS;
 
 function OwnList() {
   return (
@@ -137,7 +148,7 @@ export default function AuditReady() {
             ))}
           </ul>
           <p className="flex flex-wrap gap-x-7 px-1 sm:px-0">
-            {[["/moduller/hijyen", "Hijyen defteri"], ["/moduller/belge-takibi", "Belge takibi"], ["/moduller/gorev", "Kontrol listeleri"]].map(([href, name]) => (
+            {(OPERATIONS_ONLY ? [["/moduller/hijyen", "Hijyen defteri"], ["/moduller/egitim-beceri", "Eğitim ve beceri"], ["/moduller/gorev", "Kontrol listeleri"]] : [["/moduller/hijyen", "Hijyen defteri"], ["/moduller/belge-takibi", "Belge takibi"], ["/moduller/gorev", "Kontrol listeleri"]]).map(([href, name]) => (
               <Link key={href} href={href} className="group inline-flex min-h-11 items-center gap-1.5 font-semibold text-crema">
                 {name}
                 <ArrowRight className="size-4 transition-transform group-hover:translate-x-1" aria-hidden="true" />

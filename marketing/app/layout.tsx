@@ -25,7 +25,7 @@ export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
   title: "Shiftle: Vardiyalı ekipler için personel yönetimi",
   description:
-    "Vardiya, görev, giriş-çıkış, kontrol listesi ve duyuru tek panelde. Vardiyayla çalışan işletmeler için Türkçe İK ve operasyon programı; fazla mesai İş Kanunu'na göre hesaplanır.",
+    "Vardiya, görev, giriş-çıkış, kontrol listesi ve duyuru tek panelde. Vardiyayla çalışan işletmeler için Türkçe İK ve operasyon programı; fazla mesai İş Kanunu'na göre işaretlenir.",
   keywords: [
     "vardiya programı",
     "personel yönetim programı",

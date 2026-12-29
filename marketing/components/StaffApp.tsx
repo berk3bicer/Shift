@@ -3,11 +3,12 @@
 import { useState, type ComponentType } from "react";
 import clsx from "clsx";
 import { CalendarDays, Hourglass, QrCode, Smartphone, Users, type LucideIcon } from "lucide-react";
+import { OPERATIONS_ONLY } from "@/lib/pilot";
 import { Section, SectionHeading } from "./ui";
 import { PhoneFrame, StaffHoursScreen, StaffScanScreen, StaffTeamScreen, StaffTodayScreen, StaffWeekScreen } from "./product";
 
 // Ekip telefonda: sol listeden konu seçilir, telefon o ekrana geçer. Ekranlar aynı yükseklikte, sayfa zıplamaz.
-const VIEWS: { icon: LucideIcon; tab: string; title: string; body: string; screen: ComponentType; alt: string }[] = [
+const ALL_VIEWS: { icon: LucideIcon; tab: string; title: string; body: string; screen: ComponentType; alt: string }[] = [
   {
     icon: Smartphone,
     tab: "Bugün",
@@ -49,6 +50,9 @@ const VIEWS: { icon: LucideIcon; tab: string; title: string; body: string; scree
     alt: "Personel telefonunda Saatlerim ekranı: Kasım saatleri onaya sorulmuş, 184 saat; Aralık toplamı, brüt, avans, ödenecek tutar ve Avans iste düğmesi",
   },
 ];
+
+// Saat ekranı avans ve kazanç gösterdiği için pilot modunda yoktur.
+const VIEWS = OPERATIONS_ONLY ? ALL_VIEWS.filter((v) => v.tab !== "Saat") : ALL_VIEWS;
 
 export default function StaffApp() {
   const [active, setActive] = useState(0);

@@ -2,6 +2,7 @@ import ModulesBoard from "@/components/openings/ModulesBoard";
 import type { Metadata } from "next";
 import Link from "next/link";
 import clsx from "clsx";
+import { OPERATIONS_ONLY } from "@/lib/pilot";
 import { MODULE_PAGES, ROADMAP_MODULES, phaseLabel } from "@/lib/modules";
 import { Section, SectionHeading } from "@/components/ui";
 import NextUp from "@/components/openings/NextUp";
@@ -14,16 +15,20 @@ import { ArrowRight } from "lucide-react";
 
 export const metadata: Metadata = {
   title: "Modüller — Shiftle",
-  description:
-    "Vardiya, görev, giriş-çıkış, ay sonu ve bordro, izin, vardiya havuzu, hijyen defteri, eğitim, belge takibi, nabız ve raporlar bugün; stok ve tedarik yol haritasında.",
+  description: OPERATIONS_ONLY
+    ? "Vardiya, görev, giriş-çıkış, izin, vardiya havuzu, hijyen defteri, eğitim, nabız ve raporlar bugün; stok ve tedarik yol haritasında."
+    : "Vardiya, görev, giriş-çıkış, ay sonu ve bordro, izin, vardiya havuzu, hijyen defteri, eğitim, belge takibi, nabız ve raporlar bugün; stok ve tedarik yol haritasında.",
 };
 
-const JOURNEY = [
+const ALL_JOURNEY = [
   { when: "Pazar", title: "Hafta kurulur", text: "Vardiyalar takvime girer, çakışma ve saat limiti anında görünür, hafta yayınlanır.", href: "/moduller/vardiya" },
   { when: "Sabah", title: "Kapı açılır", text: "Ekip telefonundan giriş yapar, açılış listesi madde madde işaretlenir.", href: "/moduller/gorev" },
   { when: "Gün içi", title: "Plan bozulur", text: "Gelemeyen vardiyasını havuza bırakır, aynı roldeki biri alır.", href: "/moduller/vardiya-havuzu" },
   { when: "Ay sonu", title: "Hesap hazır", text: "Ekip saatini telefonundan onaylar, avans hesaptan düşer, ayı tek ekrandan kapatırsın.", href: "/moduller/ay-sonu" },
 ];
+
+// Ay sonu adımı pilot modunda yoktur.
+const JOURNEY = OPERATIONS_ONLY ? ALL_JOURNEY.filter((j) => j.when !== "Ay sonu") : ALL_JOURNEY;
 
 function Status({ live, label }: { live: boolean; label: string }) {
   return (

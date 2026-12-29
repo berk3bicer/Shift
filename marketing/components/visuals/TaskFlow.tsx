@@ -2,8 +2,9 @@
 
 import { useState } from "react";
 import { ArrowRight, Camera, Check, RotateCcw } from "lucide-react";
+import { OPERATIONS_ONLY } from "@/lib/pilot";
 
-// Görev panosu denemesi: kartı ilerlet, tamamlanınca fotoğraf ekle. Örnek veri.
+// Görev panosu denemesi: kartı ilerlet, tamamlanınca (pilotta fotoğrafsız) kayıtlanır. Örnek veri.
 const COLS = ["Yapılacak", "Devam ediyor", "Tamamlandı"];
 const START = [
   { id: 1, title: "Depo sayımını tamamla", who: "Deniz Koç", col: 0, photo: false },
@@ -44,6 +45,10 @@ export default function TaskFlow() {
                       >
                         {ci === 0 ? "Başla" : "Tamamla"} <ArrowRight size={14} aria-hidden="true" />
                       </button>
+                    ) : OPERATIONS_ONLY ? (
+                      <p className="mt-2.5 flex h-11 items-center gap-1.5 text-sm font-medium text-ok">
+                        <Check size={15} aria-hidden="true" /> Tamamlandı, kayıtlı
+                      </p>
                     ) : t.photo ? (
                       <p className="mt-2.5 flex h-11 items-center gap-1.5 text-sm font-medium text-ok">
                         <Camera size={15} aria-hidden="true" /> Kanıt fotoğrafı eklendi

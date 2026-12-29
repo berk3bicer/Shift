@@ -1,3 +1,5 @@
+import { OPERATIONS_ONLY } from "./pilot";
+
 // Modül detay sayfalarının içeriği. Uydurma özellik YOK; her özellik MVP/Faz/TR etiketiyle
 // birlikte taşınır. DÜRÜSTLÜK: henüz inşa edilmemiş modüller (stok-tedarik)
 // `phase` alanı taşır ve sayfada "Yakında" rozetiyle sunulur — "var" gibi anlatılmaz.
@@ -34,7 +36,7 @@ export type ModulePage = {
   visual: "shiftgrid" | "kanban" | "timeclock" | "monthend" | "leave" | "pool" | "stock" | "hygiene" | "training" | "documents" | "pulse" | "reports";
 };
 
-export const MODULE_PAGES: ModulePage[] = [
+const ALL_MODULE_PAGES: ModulePage[] = [
   {
     slug: "vardiya",
     name: "Vardiya & Planlama",
@@ -428,6 +430,74 @@ export const MODULE_PAGES: ModulePage[] = [
   },
 ];
 
+// Pilot modunda kapanan modüller ve özellikler (lib/pilot.ts). Veri silinmez; bayrak kalkınca hepsi döner.
+const PILOT_CLOSED_MODULES = new Set(["ay-sonu", "belge-takibi"]);
+const PILOT_HIDDEN_FEATURES = new Set([
+  "Fotoğraf ve sayı kanıtı", "Gece ve hafta sonu çarpanı", "Resmi tatil çarpanı",
+  "Haftanın maliyeti çizelgede", "Ücretleri yalnız sahip değiştirir",
+]);
+type PilotText = Partial<Pick<ModulePage, "name" | "short" | "headline" | "sub" | "tr" | "story">> & {
+  features?: Record<string, Partial<ModuleFeature>>;
+  how?: Record<string, Partial<ModuleStep>>;
+};
+const PILOT_TEXT: Record<string, PilotText> = {
+  gorev: {
+    sub: "Sözlü iş emri unutulur; kanban kartı unutulmaz. Kim ne yaptı, ne zaman yaptı — hepsi kayıtlı.",
+    how: { "Personel tamamlar, foto ekler": { title: "Personel tamamlar", desc: "Görev panoda ilerler; tamamlayan kişi ve saat kayda geçer." } },
+    story: {
+      when: "Sabah 07:10, açılış",
+      before: "Sipariş verildi mi, cihazlar temizlendi mi belli değil. “Ben yaptım sanıyordum” cümlesi kapı açılmadan geliyor.",
+      after: "Açılış listesi, açılışı yapan kişinin telefonunda hazır. İşaretlenen her madde kimin, ne zaman yaptığını yazıyor.",
+    },
+  },
+  "giris-cikis": {
+    short: "Telefondan giriş-çıkış, ay sonunda hazır saat toplamı.",
+    headline: "Saatler elle yazılmasın.",
+    sub: "Personel şube cihazındaki kodu okutur, giriş ve çıkışı kaydolur. Haftalık 45 saati aşan süre işaretlenir, ay sonunda hesap makinesi yok.",
+    features: {
+      "Personel kendi saatini görür": { desc: "Ay içinde kaç saat çalıştığını gün gün takip eder." },
+      "Haftalık 45 saat üzeri %50 zamlı": { title: "Haftalık 45 saat üzeri işaretlenir", desc: "Fazla mesai İş Kanunu'na göre otomatik işaretlenir." },
+      "Ay sonuna hazır gelir": { desc: "Biriken saatler puantaj cetveline kendiliğinden geçer. Ayı oradan kapatırsın." },
+    },
+    how: { "Ay sonu bordroya hazır": { title: "Ay sonuna hazır", desc: "Normal saat ve fazla mesai ayrılmış gelir. Ekip onaylar." } },
+    tr: {
+      title: "4857 sayılı İş Kanunu'na göre uyarı",
+      body: "Haftalık 45 saati aşan çalışma fazla mesai olarak işaretlenir, günlük 11 saati aşan çalışma uyarı olarak çıkar. Bunlar yardımcı bilgidir; hukuki danışmanlığın yerini tutmaz.",
+    },
+    story: {
+      when: "Ayın son günü",
+      before: "Defterdeki saatler, mesajlardaki “geç çıktım”lar ve hesap makinesi. Bir rakam tutmayınca herkes hafızasına güveniyor.",
+      after: "Her giriş ve çıkış zaten kayıtlı. 45 saati aşan kısım ayrılmış; eksik kalan tek çıkışı düzeltiyorsun.",
+    },
+  },
+  hijyen: { features: { "Kendi denetim listen": { desc: "Denetçinin baktığı maddeleri bir kez yaz, seçtiğin günlerde ekibe düşsün." } } },
+  "egitim-beceri": { features: { "Adım adım iş kartı": { desc: "İşi kısa adımlara böl, istersen video bağlantısı koy. Ekip telefonundan açar." } } },
+  raporlar: {
+    name: "Raporlar",
+    short: "Kim kaç saat çalıştı, fazla mesai kimde birikti.",
+    sub: "Kim kaç saat çalıştı, fazla mesai nerede birikti: kayıtlar zaten içeride, tabloyu sen kurmazsın.",
+    story: {
+      when: "Ay ortası, kasa başında",
+      before: "“Fazla mesai kimde birikiyor?” sorusunun cevabı ay sonuna kalıyor. O zaman da iş işten geçmiş oluyor.",
+      after: "Fazla mesainin iki kişide biriktiğini ayın ortasında görüyorsun. Gelecek haftayı ona göre bölüyorsun.",
+    },
+  },
+};
+
+function forPilot(m: ModulePage): ModulePage {
+  const o = PILOT_TEXT[m.slug] ?? {};
+  return {
+    ...m,
+    name: o.name ?? m.name, short: o.short ?? m.short, headline: o.headline ?? m.headline, sub: o.sub ?? m.sub, tr: o.tr ?? m.tr, story: o.story ?? m.story,
+    features: m.features.filter((f) => !PILOT_HIDDEN_FEATURES.has(f.title)).map((f) => ({ ...f, ...o.features?.[f.title] })),
+    how: m.how.map((h) => ({ ...h, ...o.how?.[h.title] })),
+  };
+}
+
+export const MODULE_PAGES: ModulePage[] = OPERATIONS_ONLY
+  ? ALL_MODULE_PAGES.filter((m) => !PILOT_CLOSED_MODULES.has(m.slug)).map(forPilot)
+  : ALL_MODULE_PAGES;
+
 export function getModule(slug: string) {
   return MODULE_PAGES.find((m) => m.slug === slug);
 }
@@ -437,7 +507,7 @@ export function getModule(slug: string) {
 export const ROADMAP_MODULES = [
   { name: "Duyuru & Bildirim", desc: "Tek yönlü duyuru ve uygulama içi bildirim, çekirdekte bugün var.", tag: "Çekirdekte" },
   { name: "Mesajlaşma", desc: "Yönetici-personel birebir ve grup mesajlaşması.", tag: "Faz 2" },
-  { name: "Devamsızlık ve operasyon özeti", desc: "Çalışma saatleri ve işçilik maliyeti bugün var; devamsızlık ve şube karşılaştırması sırada.", tag: "Faz 2–3" },
+  { name: "Devamsızlık ve operasyon özeti", desc: `${OPERATIONS_ONLY ? "Çalışma saatleri" : "Çalışma saatleri ve işçilik maliyeti"} bugün var; devamsızlık ve şube karşılaştırması sırada.`, tag: "Faz 2–3" },
   { name: "Çok Şube", desc: "Şube seçici bugün hazır; merkezi yönetim, konsolide rapor ve şubeler arası transfer planlanıyor.", tag: "Faz 3" },
   { name: "Entegrasyonlar", desc: "Kasa (POS), muhasebe ve e-Fatura entegrasyonları.", tag: "Faz 3–4" },
 ];

@@ -37,7 +37,7 @@ const INSIGHTS: {
     title: "İş Kanunu limitleri elle takip edilemeyecek kadar kritik",
     body: "4857 sayılı İş Kanunu'na göre haftalık çalışma süresi en çok 45 saattir ve günlük çalışma 11 saati aşamaz; 45 saati aşan çalışma, saat ücreti %50 zamlı fazla mesaidir. Bu limitleri kâğıt puantajla takip etmek hem hata hem yaptırım riski taşır.",
     source: { label: "4857 sayılı İş Kanunu (Md. 41, 63) — mevzuat.gov.tr", url: "https://www.mevzuat.gov.tr/mevzuatmetin/1.5.4857.pdf" },
-    solution: "Shiftle giriş-çıkış verisinden mesaiyi otomatik hesaplar; 45 saati aşan personelde plan aşamasında uyarır, fazla mesaiyi %50 zamlı işaretler.",
+    solution: "Shiftle giriş-çıkış verisinden mesaiyi otomatik hesaplar; 45 saati aşan personelde plan aşamasında uyarır, fazla mesaiyi işaretler.",
     link: { href: "/moduller/giris-cikis", label: "Giriş-Çıkış & Mesai modülü" },
   },
   {
@@ -55,7 +55,7 @@ const INSIGHTS: {
     title: "Kâr marjı dar — işgücü maliyeti sürprizi kaldırmaz",
     body: "Emek yoğun işlerde işgücü en büyük giderlerden biridir. Bir örnek: ABD restoran sektöründe ortalama net kâr marjı %3–9 bandındadır, gelirin yaklaşık üçte biri işgücüne gider. Bu kadar dar marjda planlanmamış fazla mesai, doğrudan kârdan yer.",
     source: { label: "ABD restoran sektörü kâr marjı analizi (2025, İngilizce)", url: "https://pos.toasttab.com/blog/on-the-line/average-restaurant-profit-margin" },
-    solution: "Shiftle haftalık 45 saat aşıldığında uyarır ve mesaiyi İş Kanunu'na göre hesaplar — ay sonu bordro sürprizi yerine planlı işgücü maliyeti.",
+    solution: "Shiftle haftalık 45 saat aşılacaksa plan yayınlanmadan uyarır; fazla mesai ay sonunda sürpriz olarak değil, haftası içinde görünür.",
     link: { href: "/moduller/vardiya", label: "Vardiya & Planlama modülü" },
   },
   {

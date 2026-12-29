@@ -24,6 +24,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import ShiftleMark from "../ShiftleMark";
+import { OPERATIONS_ONLY } from "@/lib/pilot";
 
 // Gerçek panelin (web/components/shell/nav.ts) daraltılmış kenar menüsü + tarayıcı çerçevesi.
 // Statik; `active` hangi menü öğesinin beyaz hapla vurgulanacağını seçer.
@@ -50,7 +51,7 @@ export type NavLabel =
   | "Raporlar"
   | "Ayarlar";
 
-const NAV: { label?: string; items: { label: NavLabel; icon: LucideIcon }[] }[] = [
+const ALL_NAV: { label?: string; items: { label: NavLabel; icon: LucideIcon }[] }[] = [
   { items: [{ label: "Ana Sayfa", icon: LayoutDashboard }, { label: "Çizelge", icon: CalendarDays }] },
   {
     label: "Ekip",
@@ -85,6 +86,10 @@ const NAV: { label?: string; items: { label: NavLabel; icon: LucideIcon }[] }[] 
     ],
   },
 ];
+
+// Pilot modunda panelde olmayan sayfalar kenar çubuğunda da yoktur.
+const PILOT_HIDDEN_NAV = new Set<string>(["Belgeler", "Bordro", "Avans ve Ek Ödeme"]);
+const NAV = OPERATIONS_ONLY ? ALL_NAV.map((g) => ({ ...g, items: g.items.filter((it) => !PILOT_HIDDEN_NAV.has(it.label)) })) : ALL_NAV;
 
 function Item({ label, icon: Icon, active }: { label: NavLabel; icon: LucideIcon; active: boolean }) {
   return (

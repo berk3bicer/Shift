@@ -590,24 +590,46 @@ const KVKK_TEXTS: Record<string, string> = {
   "2026-12-24": "5def368b97e6af59",
   "2026-12-27": "a95fe11c3f835f79",
   "2026-12-28": "af67dbcfb025f32e",
+  "2026-12-29": "528083d4afda469c",
 };
 
 const repoFile = (path: string) => readFileSync(new URL(`../../${path}`, import.meta.url), "utf8");
 
 test("kvkk: sürüm API, panel ve sitede aynı", () => {
   assert.equal(repoFile("src/Shift.Application/Common/Services/KvkkText.cs").match(/Version = "([^"]+)"/)?.[1], KVKK_VERSION);
-  assert.equal(repoFile("marketing/lib/legal.ts").match(/LEGAL_VERSION = "([^"]+)"/)?.[1], KVKK_VERSION);
+  assert.equal(repoFile("marketing/lib/legal-content.ts").match(/LEGAL_VERSION = "([^"]+)"/)?.[1], KVKK_VERSION);
+});
+
+test("kvkk: metin dosyası site ve panelde bire bir aynı", () => {
+  assert.equal(repoFile("marketing/lib/legal-content.ts"), repoFile("web/lib/legal-content.ts"));
 });
 
 test("kvkk: metinlerden biri değişince sürüm de artar", () => {
-  const texts = ["kvkk", "kosullar"].map((page) => {
-    const file = repoFile(`marketing/app/${page}/page.tsx`);
-    const text = file.slice(file.indexOf("const SECTIONS"), file.indexOf("export default")).replace(/\s+/g, " ");
-    assert.ok(text.length > 1000, page);
-    return text;
-  });
-  const hash = createHash("sha256").update(texts.join("") + KVKK_STATEMENT + TERMS_STATEMENT).digest("hex").slice(0, 16);
+  const text = repoFile("marketing/lib/legal-content.ts").replace(/\s+/g, " ");
+  assert.ok(text.length > 10000);
+  const hash = createHash("sha256").update(text + KVKK_STATEMENT + TERMS_STATEMENT).digest("hex").slice(0, 16);
   assert.equal(hash, KVKK_TEXTS[KVKK_VERSION]);
+});
+
+// Pilot modu panelde olduğu gibi sitede de tek anahtardır; kapalı içerik silinmez, bayrakla geri gelir.
+test("pilot: site bayrağı varsayılan kapalı, yayında API anahtarından türer", () => {
+  const flag = repoFile("marketing/lib/pilot.ts");
+  assert.match(flag, /NEXT_PUBLIC_PILOT_MODE === "true"/);
+  const deploy = repoFile("deploy/yayinla.sh");
+  assert.match(deploy, /Pilot__OperationsOnly=true/);
+  assert.match(deploy, /NEXT_PUBLIC_PILOT_MODE=\$pilot/);
+});
+
+test("pilot: kapanan modüller yalnız bayrakla gizlenir, veri yerinde durur", () => {
+  const modules = repoFile("marketing/lib/modules.ts");
+  assert.match(modules, /PILOT_CLOSED_MODULES = new Set\(\["ay-sonu", "belge-takibi"\]\)/);
+  assert.match(modules, /slug: "ay-sonu"/);
+  assert.match(modules, /slug: "belge-takibi"/);
+  assert.match(modules, /OPERATIONS_ONLY\s*\? ALL_MODULE_PAGES\.filter/);
+});
+
+test("pilot: push yeni cihaz adresini rızasız eklemez", () => {
+  assert.match(repoFile("src/Shift.Application/Features/Push/PushCommands.cs"), /last != ConsentSource\.Push/);
 });
 
 test("fiyat formu: sitedeki seçenekler panel ve API ile aynı", () => {

@@ -1,5 +1,6 @@
 "use client";
 
+import { OPERATIONS_ONLY } from "@/lib/pilot";
 import { useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import clsx from "clsx";
 import { Section, SectionHeading } from "./ui";
@@ -19,8 +20,8 @@ import {
 type Mod = { id: string; name: string; active: NavLabel; desc: string; screen: ReactNode; alt: string };
 
 // Çizelge burada yok: kahraman onu tam boy gösteriyor; gezgin geri kalan modülleri tanıtır.
-const MODULES: Mod[] = [
-  { id: "gorevler", name: "Görevler", active: "Görevler", desc: "İşleri kişiye ya da pozisyona ata, panoda ilerlemesini izle. Tamamlanan göreve fotoğraf eklenir.", screen: <TasksScreen />, alt: "görev panosu" },
+const ALL_MODULES: Mod[] = [
+  { id: "gorevler", name: "Görevler", active: "Görevler", desc: OPERATIONS_ONLY ? "İşleri kişiye ya da pozisyona ata, panoda ilerlemesini izle." : "İşleri kişiye ya da pozisyona ata, panoda ilerlemesini izle. Tamamlanan göreve fotoğraf eklenir.", screen: <TasksScreen />, alt: "görev panosu" },
   { id: "kontrol", name: "Kontrol listeleri", active: "Kontrol Listeleri", desc: "Açılış ve kapanış listelerini kâğıttan çıkar. Kim hangi maddeyi ne zaman yaptı, kayıtlı.", screen: <ChecklistScreen />, alt: "açılış kontrol listesi" },
   { id: "puantaj", name: "Puantaj", active: "Puantaj", desc: "Giriş ve çıkışlar zaman damgalı kaydolur. Geç giriş hemen görünür.", screen: <TimeclockScreen />, alt: "puantaj tablosu" },
   { id: "havuz", name: "Vardiya havuzu", active: "Çizelge", desc: "Gelemeyen vardiyasını havuza bırakır, uygun biri alır, sen onaylarsın. Grupta yazışma yok.", screen: <PoolScreen />, alt: "vardiya havuzu" },
@@ -29,6 +30,9 @@ const MODULES: Mod[] = [
   { id: "nabiz", name: "Nabız ve takdir", active: "Nabız ve Takdir", desc: "Çıkıştan sonra telefonda tek soru: vardiyan nasıl geçti? Zor geçen günün yanında planı görür, emeği geçene teşekkür edersin.", screen: <PulseScreen />, alt: "haftanın nabzı" },
   { id: "duyuru", name: "Duyurular", active: "Duyurular", desc: "Tek mesajla tüm ekibe ya da tek role ulaş; herkese bildirim düşer.", screen: <AnnouncementsScreen />, alt: "duyurular" },
 ];
+
+// Bordro sekmesi pilot modunda yoktur.
+const MODULES = OPERATIONS_ONLY ? ALL_MODULES.filter((m) => m.id !== "bordro") : ALL_MODULES;
 
 export default function ModuleExplorer() {
   const [idx, setIdx] = useState(0);

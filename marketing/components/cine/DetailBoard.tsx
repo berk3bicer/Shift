@@ -1,3 +1,4 @@
+import { OPERATIONS_ONLY } from "@/lib/pilot";
 import type { ReactNode } from "react";
 import Link from "next/link";
 import clsx from "clsx";
@@ -335,18 +336,18 @@ export default function DetailBoard() {
   return (
     <section id="kucuk-isler" className="overflow-x-clip pb-14 pt-8 sm:pb-28 sm:pt-10">
       <Container>
-        <SectionHeading title="Aklında tuttuğun işler de burada" lead="Dolap kaç derece, kimin belgesi eksik, yeni gelen neyi öğrendi: hepsinin kendi ekranı var. Görüntülerdeki veriler örnek." />
-        <Strip count={11} label="Küçük işler" className="strip relative -mx-5 mt-8 flex snap-x snap-mandatory scroll-px-5 gap-3 overflow-x-auto px-5 pb-3 sm:-mx-8 sm:scroll-px-8 sm:px-8 lg:mx-0 lg:mt-12 lg:grid lg:grid-cols-6 lg:gap-4 lg:overflow-visible lg:p-0">
+        <SectionHeading title="Aklında tuttuğun işler de burada" lead={`${OPERATIONS_ONLY ? "Dolap kaç derece, yeni gelen neyi öğrendi, o hafta kim izinde:" : "Dolap kaç derece, kimin belgesi eksik, yeni gelen neyi öğrendi:"} hepsinin kendi ekranı var. Görüntülerdeki veriler örnek.`} />
+        <Strip count={OPERATIONS_ONLY ? 9 : 11} label="Küçük işler" className="strip relative -mx-5 mt-8 flex snap-x snap-mandatory scroll-px-5 gap-3 overflow-x-auto px-5 pb-3 sm:-mx-8 sm:scroll-px-8 sm:px-8 lg:mx-0 lg:mt-12 lg:grid lg:grid-cols-6 lg:gap-4 lg:overflow-visible lg:p-0">
           <Tile wide href="/moduller/giris-cikis" tone="bg-crema text-espresso" title="Şube cihazından QR ile giriş" text="Elindeki bilgisayar ya da tablet yeter, özel donanım gerekmez. Kod 10 saniyede bir yenilenir."><BranchPiece /></Tile>
           <Tile href="/moduller/giris-cikis" tone="stage bg-night text-milk" title="Kod okunmazsa iş durmaz" text="Girişi o anki saatle yazılır, sana onaya düşer."><ClockPiece /></Tile>
           <Tile href="/moduller/egitim-beceri" tone="bg-foam-2 text-espresso" title="Kim neyi yapabiliyor?" text="Yeni gelen karttan öğrenir, gösterince onaylanır."><SkillPiece /></Tile>
           <Tile wide href="/moduller/raporlar" tone="stage bg-terra text-milk" title="Ayın saatleri kendiliğinden toplanır" text="Kim kaç saat çalıştı, fazla mesai kimde birikti: giriş kayıtlarından gelir, tablo tutmazsın."><HoursPiece /></Tile>
           <Tile wide href="/moduller/vardiya" tone="stage bg-night text-milk" title="Her hafta sıfırdan başlama" text="Bu haftayı sonrakine aktar. İzinde olanın vardiyası açık kalır, yalnız orayı doldurursun."><CopyPiece /></Tile>
           <Tile href="/moduller/vardiya" tone="bg-crema text-espresso" title="Haftayı as ya da gruba at" text="Tek düğmeyle yazdır, görsel olarak paylaş."><SheetPiece /></Tile>
-          <Tile href="/moduller/ay-sonu" tone="bg-foam-2 text-espresso" title="Avans isteği telefondan gelsin" text="Taksite böl, her parça kendi ayından düşsün."><AdvancePiece /></Tile>
+          {!OPERATIONS_ONLY && <Tile href="/moduller/ay-sonu" tone="bg-foam-2 text-espresso" title="Avans isteği telefondan gelsin" text="Taksite böl, her parça kendi ayından düşsün."><AdvancePiece /></Tile>}
           <Tile wide href="/moduller/izin" tone="stage bg-terra text-milk" title="Kaç günü kaldı, sormadan gör" text="Kaç gün düşecek, geriye ne kalacak, o hafta başka kim yok: karar verirken hepsi önünde."><LeavePiece /></Tile>
           <Tile href="/moduller/nabiz-takdir" tone="bg-crema text-espresso" title="Zor günü duy, teşekkür et" text="Çıkışta tek soru, sana kısa bir cevap."><PulsePiece /></Tile>
-          <Tile href="/moduller/belge-takibi" tone="bg-foam-2 text-espresso" title="Eksik belge gözünden kaçmaz" text="Süresi dolmadan bir ay önce haberin olur."><DocumentPiece /></Tile>
+          {!OPERATIONS_ONLY && <Tile href="/moduller/belge-takibi" tone="bg-foam-2 text-espresso" title="Eksik belge gözünden kaçmaz" text="Süresi dolmadan bir ay önce haberin olur."><DocumentPiece /></Tile>}
           <Tile href="/moduller/hijyen" tone="stage bg-night text-milk" title="Dolap ısınırsa haberin olur" text="Ne ölçüldü, ne yapıldı, kayıtta kalır."><HygienePiece /></Tile>
         </Strip>
       </Container>

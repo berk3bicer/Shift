@@ -1,6 +1,7 @@
 import { BedDouble, Palmtree, Scale, ShieldCheck } from "lucide-react";
 import { Section, SectionHeading } from "@/components/ui";
 import PaySlip from "@/components/product/PaySlip";
+import { OPERATIONS_ONLY } from "@/lib/pilot";
 
 // "Kurallar senin aklında değil, sistemde": solda Elif'in hesap pusulası (product/PaySlip),
 // sağda dört kural (kart değil liste).
@@ -8,7 +9,7 @@ const RULES = [
   {
     icon: Scale,
     title: "Haftalık 45 saat ve fazla mesai",
-    text: "45 saati aşan çalışma otomatik işaretlenir ve %50 zamlı hesaplanır; ay sonunda hesap makinesi açmazsın.",
+    text: OPERATIONS_ONLY ? "45 saati aşan çalışma otomatik işaretlenir; ay sonunda hesap makinesi açmazsın." : "45 saati aşan çalışma otomatik işaretlenir ve %50 zamlı hesaplanır; ay sonunda hesap makinesi açmazsın.",
   },
   {
     icon: BedDouble,
@@ -23,7 +24,7 @@ const RULES = [
   {
     icon: ShieldCheck,
     title: "Personel verisi",
-    text: "Avansı, kesintiyi ve saat ücretini yalnız sahip yazar. Personel sadece kendi saatini, izin verirsen kendi kazancını görür.",
+    text: OPERATIONS_ONLY ? "Her işletme yalnızca kendi verisini görür. Personel kendi kayıtlarını, yönetici rolünün izin verdiğini görür." : "Avansı, kesintiyi ve saat ücretini yalnız sahip yazar. Personel sadece kendi saatini, izin verirsen kendi kazancını görür.",
   },
 ];
 
@@ -32,13 +33,15 @@ export default function Compliance() {
     <Section className="bg-foam">
       <SectionHeading
         title="Kurallar senin aklında değil, sistemde"
-        lead="Shiftle mesaiyi 4857 sayılı İş Kanunu'na göre baştan kurgular; uyarıları plan yayınlanmadan görürsün."
+        lead="Shiftle çalışma sürelerini 4857 sayılı İş Kanunu limitlerine göre denetler; uyarıları plan yayınlanmadan görürsün."
       />
 
-      <div className="mt-8 grid items-start gap-8 sm:mt-14 sm:gap-12 lg:grid-cols-[1.1fr_1fr] lg:gap-20">
-        <div data-play className="rounded-2xl border border-line bg-milk p-5 font-sans shadow-frame sm:p-8">
-          <PaySlip />
-        </div>
+      <div className={OPERATIONS_ONLY ? "mt-8 sm:mt-14" : "mt-8 grid items-start gap-8 sm:mt-14 sm:gap-12 lg:grid-cols-[1.1fr_1fr] lg:gap-20"}>
+        {!OPERATIONS_ONLY && (
+          <div data-play className="rounded-2xl border border-line bg-milk p-5 font-sans shadow-frame sm:p-8">
+            <PaySlip />
+          </div>
+        )}
 
         <ul className="divide-y divide-line-strong border-y border-line-strong">
           {RULES.map(({ icon: Icon, title, text }) => (

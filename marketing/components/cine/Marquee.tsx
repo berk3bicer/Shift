@@ -3,11 +3,12 @@
 import { useState } from "react";
 import clsx from "clsx";
 import { Pause, Play } from "lucide-react";
+import { OPERATIONS_ONLY } from "@/lib/pilot";
 
 // Akan dev yazı şeridi. Sürekli hareket olduğu için durdurma düğmesi var (WCAG 2.2.2).
 const ROWS = [
   ["Vardiya çizelgesi", "Açılış listesi", "Giriş-çıkış", "Fazla mesai", "Eğitim kartları"],
-  ["Vardiya havuzu", "Hijyen defteri", "Görev panosu", "Belge takibi", "Vardiya defteri"],
+  ["Vardiya havuzu", "Hijyen defteri", "Görev panosu", OPERATIONS_ONLY ? "Nabız ve takdir" : "Belge takibi", "Vardiya defteri"],
 ];
 
 export default function Marquee() {

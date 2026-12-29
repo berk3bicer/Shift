@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Plus } from "lucide-react";
 import { TRUST } from "@/lib/content";
+import { OPERATIONS_ONLY } from "@/lib/pilot";
 import { Section, SectionHeading } from "@/components/ui";
 import Pricing from "@/components/Pricing";
 import PriceAsk from "@/components/visuals/PriceAsk";
@@ -47,8 +48,10 @@ const FAQ = [
     a: "Yaklaşık 10 dakika: e-postanı doğrula, şubeni aç, pozisyonları seç, ekibini davet et. Teknik bilgi gerekmez.",
   },
   {
-    q: "Shiftle resmî bordromu da hazırlar mı?",
-    a: "Hayır. Saatleri, fazla mesaiyi, avansı ve kesintiyi hesaplar, cetveli ve hesap pusulasını verir. Vergi ve SGK hesabı ile resmî bordro mali müşavirinde kalır.",
+    q: OPERATIONS_ONLY ? "Shiftle bordro ya da maaş hesabı yapar mı?" : "Shiftle resmî bordromu da hazırlar mı?",
+    a: OPERATIONS_ONLY
+      ? "Hayır. Shiftle ekibin vardiyasını, görevlerini, giriş-çıkışını ve çalışılan saatlerini tutar. Ücret, bordro ve vergi ya da SGK hesabı yoktur; bunlar mali müşavirinde kalır."
+      : "Hayır. Saatleri, fazla mesaiyi, avansı ve kesintiyi hesaplar, cetveli ve hesap pusulasını verir. Vergi ve SGK hesabı ile resmî bordro mali müşavirinde kalır.",
   },
   {
     q: "Stok ve tedarik modülü fiyata dahil mi?",
@@ -56,7 +59,7 @@ const FAQ = [
   },
   {
     q: "Verilerimi kim görebilir?",
-    a: "Her işletme yalnızca kendi verisini görür. İşletme içinde neyin açılacağını roller belirler: ücret ve bordroyu yalnızca sahip ve yöneticiler görür. İşlenen veriler ve hakların KVKK aydınlatma metninde yazıyor.",
+    a: `Her işletme yalnızca kendi verisini görür. İşletme içinde neyin açılacağını roller belirler.${OPERATIONS_ONLY ? "" : " Ücret ve bordroyu yalnızca sahip ve yöneticiler görür."} İşlenen veriler ve hakların KVKK aydınlatma metninde yazıyor.`,
   },
 ];
 

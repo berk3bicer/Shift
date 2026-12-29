@@ -12,7 +12,7 @@ import { MessageCircle, CalendarDays, Receipt } from "lucide-react";
 export const metadata: Metadata = {
   title: "Neden Shiftle? — Operasyonun tamamı tek platformda",
   description:
-    "Çoğu araç ya vardiyayı ya satışı çözer. Shiftle ikisinin arasında kalan ekip operasyonunu tek yerde toplar — İş Kanunu, KVKK ve ekibinin diliyle, Türkiye'ye göre.",
+    "Çoğu araç ya vardiyayı ya satışı çözer. Shiftle ikisinin arasında kalan ekip operasyonunu tek yerde toplar — İş Kanunu uyarıları, KVKK metinleri ve ekibinin diliyle, Türkiye'ye göre.",
 };
 
 const STORY = [
@@ -69,7 +69,7 @@ export default function WhyShiftPage() {
       <Section className="bg-foam">
         <SectionHeading
           title="Shiftle farkı"
-          lead="Çekirdek ekip operasyonu tek çatıda; stok yol haritasında. Mesai 4857'ye göre, veri KVKK'ya göre, arayüz ekibinin konuştuğu dille."
+          lead="Çekirdek ekip operasyonu tek çatıda; stok yol haritasında. Mesai uyarıları 4857'ye göre, veri metinleri KVKK'ya göre hazırlandı, arayüz ekibinin konuştuğu dille."
         />
         <dl className="mt-12 grid overflow-hidden rounded-xl border border-line bg-milk sm:grid-cols-2 lg:grid-cols-4">
           {WHY_CARDS.map((c) => (

@@ -63,7 +63,7 @@ const ALL_MODULE_PAGES: ModulePage[] = [
     ],
     tr: {
       title: "İş Kanunu'na göre planlama",
-      body: "Shiftle, 4857 sayılı İş Kanunu limitlerini planlama anında denetler: günlük 11 saat, haftalık 45 saat ve iki vardiya arası dinlenme süresi. ABD kurallarına göre yazılmış araçlarda bu kontroller yoktur — burada planın daha yayınlanmadan uyumlu olur.",
+      body: "Shiftle, 4857 sayılı İş Kanunu limitlerini planlama anında denetler: günlük 11 saat, haftalık 45 saat ve iki vardiya arası dinlenme süresi. Sınırı aşan yer, plan yayınlanmadan çizelgede görünür. Uyarılar yardımcı bilgidir; kararı sen verirsin, hukuki danışmanlığın yerini tutmaz.",
     },
     story: {
       when: "Pazar akşamı, 22:40",
@@ -202,7 +202,7 @@ const ALL_MODULE_PAGES: ModulePage[] = [
     ],
     tr: {
       title: "Her devirde limit yeniden kontrol",
-      body: "Vardiyayı kapan kişinin haftalık toplamı İş Kanunu limitlerini aşacaksa Shiftle devri onaylamadan önce uyarır. Takas serbestliği, yasal uyumdan taviz vermez.",
+      body: "Onay modunda, vardiyayı alacak kişi İş Kanunu sınırlarını aşacaksa bunu onaylamadan önce görürsün. Ekibin kendi arasında hallettiği açık modda da istersen sınırı aşan alımlar senin onayına düşer.",
     },
     story: {
       when: "Cumartesi 09:15",
@@ -220,7 +220,7 @@ const ALL_MODULE_PAGES: ModulePage[] = [
     headline: "İzni verirken kalan günü gör.",
     sub: "Talep telefondan gelir. Kaç gün düşeceğini, geriye ne kalacağını ve o günlerde başka kimin izinli olduğunu görerek karar verirsin.",
     features: [
-      { title: "Yıllık hak kendiliğinden eklenir", desc: "İşe giriş tarihini bir kez yaz. Her yıl dönümünde 14, 20 ya da 26 gün hesabına eklenir.", tag: "TR" },
+      { title: "Yıllık hak kendiliğinden eklenir", desc: "İşe giriş tarihini bir kez yaz. Her yıl dönümünde 14, 20 ya da 26 gün hesabına eklenir. 18 yaş ve altı ile 50 yaş ve üstü için en az 20 gün işareti var.", tag: "TR" },
       { title: "Tatil günü izinden düşmez", desc: "Hafta tatili ve resmî tatiller sayılmaz. Sayıyı değiştirmek istersen onaylarken yazarsın.", tag: "TR" },
       { title: "Karar verirken hepsi önünde", desc: "Düşecek gün, kalan gün ve aynı tarihlerde izinli olanlar tek pencerede.", tag: "MVP" },
       { title: "Yetmezse uyarır, durdurmaz", desc: "İzni yetmeyen kişinin talebi işaretlenir. Vermek istersen yine verirsin, bakiye eksiye düşer.", tag: "MVP" },
@@ -237,7 +237,7 @@ const ALL_MODULE_PAGES: ModulePage[] = [
     ],
     tr: {
       title: "Hak kanundan, karar senden",
-      body: "4857 sayılı İş Kanunu'na göre yıllık izin, beş yıla kadar çalışanda en az 14, beş yılı geçende 20, on beş yılı dolduranda 26 gündür. Shiftle hakkı işe giriş tarihinden hesaplar; sözleşmende daha fazlası varsa düzeltme olarak eklersin.",
+      body: "4857 sayılı İş Kanunu'na göre yıllık izin, beş yıla kadar çalışanda en az 14, beş yılı geçende 20, on beş yılı dolduranda 26 gündür; 18 yaş ve altı ile 50 yaş ve üstünde 20 günden az olamaz. Shiftle hakkı işe giriş tarihinden hesaplar; sözleşmende daha fazlası varsa düzeltme olarak eklersin.",
     },
     story: {
       when: "Temmuz, yoğun bir öğle",
@@ -457,7 +457,7 @@ const PILOT_TEXT: Record<string, PilotText> = {
     features: {
       "Personel kendi saatini görür": { desc: "Ay içinde kaç saat çalıştığını gün gün takip eder." },
       "Haftalık 45 saat üzeri %50 zamlı": { title: "Haftalık 45 saat üzeri işaretlenir", desc: "Fazla mesai İş Kanunu'na göre otomatik işaretlenir." },
-      "Ay sonuna hazır gelir": { desc: "Biriken saatler puantaj cetveline kendiliğinden geçer. Ayı oradan kapatırsın." },
+      "Ay sonuna hazır gelir": { desc: "Biriken saatler puantaj cetveline kendiliğinden geçer. Cetveli ekibin onayına gönderir, Excel olarak indirirsin." },
     },
     how: { "Ay sonu bordroya hazır": { title: "Ay sonuna hazır", desc: "Normal saat ve fazla mesai ayrılmış gelir. Ekip onaylar." } },
     tr: {

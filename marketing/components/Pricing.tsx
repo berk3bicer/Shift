@@ -13,7 +13,7 @@ export default function Pricing({ hideHeader = false }: { hideHeader?: boolean }
         <div className="mb-8 flex flex-col items-start gap-6 sm:mb-14 lg:flex-row lg:items-end lg:justify-between">
           <SectionHeading
             title="Fiyatı ekibinin büyüklüğü belirler"
-            lead="Kaç kişi ve kaç şube olduğunu söyle, sana dönüp fiyatını verelim. Paket seçmezsin, her özellik açık."
+            lead="Kaç kişi ve kaç şube olduğunu söyle, sana dönüp fiyatını verelim. Paket seçmezsin; sitede anlattığımız her özellik açık."
           />
           <ButtonLink href="/fiyatlar" size="lg">
             Fiyat iste

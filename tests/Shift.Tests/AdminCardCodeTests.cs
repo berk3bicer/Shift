@@ -43,6 +43,29 @@ public class AdminCardCodeTests
 
     private async Task<DateTime?> SeenAt(CardCode c) => (await _db.CardCodes.AsNoTracking().SingleAsync(x => x.Id == c.Id)).SeenAt;
 
+    // Saklama politikası: işletmeye bağlanmayan kodun notu 1 yıl sonra gider, kod durur; her not silmesi kayda geçer.
+    [Fact]
+    public async Task Eski_Kart_Notu_Silinir_Kaydi_Kalir()
+    {
+        var t = await Business();
+        var (old, fresh, used, cleared) = (await Code("TST361"), await Code("TST362"), await Code("TST363", t.Id), await Code("TST364"));
+        foreach (var c in new[] { old, fresh, used, cleared }) await Admin.SetCardCodeNoteAsync(c.Id, "Örnek işletmeye verildi", default);
+        Assert.Empty(await _db.DeletionRecords.ToListAsync());
+        await Admin.SetCardCodeNoteAsync(cleared.Id, "", default);
+        foreach (var c in new[] { old, used }) c.UpdatedAt = DateTime.UtcNow.AddDays(-366);
+        await _db.SaveChangesAsync();
+
+        Assert.Equal(1, await new Shift.Infrastructure.Background.CardNoteCleanup(_db).RunAsync(DateTime.UtcNow, default));
+
+        Assert.Null(old.Note);
+        Assert.NotNull(fresh.Note);
+        Assert.NotNull(used.Note); // işletmenin notu işletmeyle birlikte silinir
+        Assert.Equal(4, await _db.CardCodes.CountAsync());
+        var log = await _db.DeletionRecords.ToListAsync();
+        Assert.All(log, d => Assert.Equal(DeletionKind.CardNote, d.Kind));
+        Assert.Equal(new HashSet<Guid?> { old.Id, cleared.Id }, log.Select(d => d.PersonId).ToHashSet());
+    }
+
     [Fact]
     public async Task Once_Kullanilanlar_Yeni_Ustte_Sonra_Duranlar_Koda_Gore()
     {

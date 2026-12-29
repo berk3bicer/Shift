@@ -21,11 +21,11 @@ export const metadata: Metadata = {
 const FAQ = [
   {
     q: "Fiyat neye göre belirleniyor?",
-    a: "Şube sayına ve şubelerinde çalışan kişi sayısına göre. Yukarıdaki formu doldur ya da bizi ara, fiyatını söyleyelim. Özellik paketi yok, hepsi açık gelir.",
+    a: "Şube sayına ve şubelerinde çalışan kişi sayısına göre. Yukarıdaki formu doldur ya da bizi ara, fiyatını söyleyelim. Özellik paketi yok; sitede yayında olarak anlattığımız her şey açık gelir.",
   },
   {
     q: "Ücretsiz deneme nasıl işliyor?",
-    a: "Hesabını kendin açarsın, kart bilgisi istemeyiz. 30 gün boyunca her özellik açıktır. Bitişe 7 gün ve 1 gün kala e-posta göndeririz.",
+    a: "Hesabını kendin açarsın, kart bilgisi istemeyiz. 30 gün boyunca sitede yayında olarak anlattığımız her özellik açıktır. Bitişe 7 gün ve 1 gün kala e-posta göndeririz.",
   },
   {
     q: "Deneme bitince ne olur, para çekilir mi?",

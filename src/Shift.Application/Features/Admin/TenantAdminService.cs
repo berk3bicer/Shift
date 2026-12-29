@@ -174,6 +174,7 @@ public class TenantAdminService
     public async Task DeletePriceRequestAsync(Guid id, CancellationToken ct)
     {
         _db.PriceRequests.Remove(await FindPriceRequestAsync(id, ct));
+        _db.DeletionRecords.Add(new DeletionRecord { Kind = DeletionKind.PriceRequest, PersonId = id });
         await _db.SaveChangesAsync(ct);
     }
 
@@ -240,7 +241,9 @@ public class TenantAdminService
         var text = note?.Trim();
         if (text?.Length > 200) throw new InvalidOperationException("Not en çok 200 karakter olabilir.");
         var code = await FindCardCodeAsync(id, ct);
+        if (string.IsNullOrEmpty(text)) LogNoteDeletion(code);
         code.Note = string.IsNullOrEmpty(text) ? null : text;
+        code.UpdatedAt = DateTime.UtcNow; // notun saklama süresi buradan sayılır
         await SaveCardCodeAsync(ct);
     }
 
@@ -249,8 +252,14 @@ public class TenantAdminService
         var code = await FindCardCodeAsync(id, ct);
         if (code.UsedAt is not null)
             throw new InvalidOperationException("Kullanılmış kod silinmez.");
+        LogNoteDeletion(code);
         _db.CardCodes.Remove(code);
         await SaveCardCodeAsync(ct);
+    }
+
+    private void LogNoteDeletion(CardCode code)
+    {
+        if (code.Note is not null) _db.DeletionRecords.Add(new DeletionRecord { Kind = DeletionKind.CardNote, PersonId = code.Id });
     }
 
     private async Task<CardCode> FindCardCodeAsync(Guid id, CancellationToken ct)

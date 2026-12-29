@@ -21,7 +21,7 @@ export default function ModulesBoard() {
           <Words text="Her iş için bir modül." />
         </h1>
         <p className="anim-enter mt-5 sm:mt-6 max-w-[56ch] text-lead text-espresso" style={{ animationDelay: "350ms" }}>
-          Çizelgeyle başlayan hafta, giriş kaydıyla sürer, ay sonu hesabıyla kapanır. Her adımın kendi ekranı var; hepsi aynı veriyi okur.
+          Çizelgeyle başlayan hafta, giriş kaydıyla sürer, ay sonu toplamıyla kapanır. Her adımın kendi ekranı var; hepsi aynı veriyi okur.
         </p>
         <ul className="mt-8 grid grid-cols-2 gap-2.5 sm:mt-16 sm:gap-3 lg:grid-cols-4">
           {MODULE_PAGES.map((m, i) => (

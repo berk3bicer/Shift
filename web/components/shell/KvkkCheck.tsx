@@ -7,7 +7,7 @@ import LegalConsent from "@/components/legal/LegalConsent";
 type Props = { checked: boolean; onChange: (checked: boolean) => void };
 
 // Kayıt ve davet kutuları: metin pencerede açılır ve sonuna kadar kaydırılmadan kutu işaretlenemez.
-// İşaretlenen sürüm sunucuya kaydedilir. Aydınlatma için yalnız "okudum" denir (Kurul 2026/347).
+// İşaretlenen sürüm sunucuya kaydedilir. Aydınlatma için yalnız "okudum ve anladım" denir (Kurul 2026/347).
 export function KvkkCheck(props: Props) {
   return <LegalConsent {...props} doc={KVKK_DOC} openLabel="Metni aç ve oku" statement={`KVKK Aydınlatma Metni${KVKK_STATEMENT}`} />;
 }

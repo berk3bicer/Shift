@@ -592,6 +592,7 @@ const KVKK_TEXTS: Record<string, string> = {
   "2026-12-28": "af67dbcfb025f32e",
   "2026-12-29": "528083d4afda469c",
   "2026-12-29.2": "58f57dea67462123",
+  "2026-12-29.3": "c7d3a94bdf8f15ea",
 };
 
 const repoFile = (path: string) => readFileSync(new URL(`../../${path}`, import.meta.url), "utf8");
@@ -603,6 +604,10 @@ test("kvkk: sürüm API, panel ve sitede aynı", () => {
 
 test("kvkk: metin dosyası site ve panelde bire bir aynı", () => {
   assert.equal(repoFile("marketing/lib/legal-content.ts"), repoFile("web/lib/legal-content.ts"));
+});
+
+test("kvkk: alan kalın yazının içine konmaz, yoksa ham görünür", () => {
+  assert.doesNotMatch(repoFile("web/lib/legal-content.ts"), /\*\*[^*\n]*\{\{[^*\n]*\*\*/);
 });
 
 test("kvkk: metinlerden biri değişince sürüm de artar", () => {

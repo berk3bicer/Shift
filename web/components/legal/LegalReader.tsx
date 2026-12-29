@@ -45,7 +45,7 @@ export default function LegalReader({
   }, [check]);
 
   return (
-    <Modal size="xl" icon={<ScrollText />} title={doc.title} description="Onay kutusunun açılması için metni sonuna kadar kaydır." onClose={onClose}>
+    <Modal size="xl" icon={<ScrollText />} title={doc.title} description="Kutunun açılması için metni sonuna kadar kaydır." onClose={onClose}>
       <div className="h-1 shrink-0 bg-subtle" aria-hidden="true">
         <div className="h-full bg-accent transition-[width] duration-150 motion-reduce:transition-none" style={{ width: `${Math.round(progress * 100)}%` }} />
       </div>
@@ -83,7 +83,7 @@ export default function LegalReader({
         </p>
         {consent ? (
           <div className="flex flex-col-reverse gap-2 sm:flex-row">
-            <Button type="button" variant="secondary" disabled={busy} onClick={onClose}>Vazgeç</Button>
+            <Button type="button" variant="secondary" disabled={busy} onClick={onClose}>Rıza vermiyorum</Button>
             <Button
               type="button"
               loading={busy}

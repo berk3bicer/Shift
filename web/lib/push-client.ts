@@ -85,6 +85,9 @@ async function currentSubscription(): Promise<PushSubscription | null> {
   return (await reg?.pushManager.getSubscription()) ?? null;
 }
 
+// Sunucu adresi kabul etmedi (400: kişinin açık rıza kaydı yok ya da adres geçersiz). Bağlantı hatası değildir.
+class PushRefusedError extends Error {}
+
 let syncing: Promise<PushState> | null = null;
 
 // Uygulama her açıldığında ve girişten sonra cihaz ile sunucuyu eşitler: abonelik oturumu açan kişiye
@@ -107,7 +110,14 @@ async function sync(): Promise<PushState> {
     }
     if (!sub) await subscribe();
     return "subscribed";
-  } catch {
+  } catch (error) {
+    if (error instanceof PushRefusedError) {
+      // Bu cihaza bildirim gitmiyor: zil "açık" demesin, kart yeniden çıksın ki kişi rıza metnini okuyup açsın.
+      localStorage.removeItem(SAVED_KEY);
+      localStorage.removeItem(SNOOZE_KEY);
+      await (await currentSubscription().catch(() => null))?.unsubscribe().catch(() => {});
+      return "available";
+    }
     // Bağlantı yoksa cihazdaki duruma bakılır; bir sonraki açılışta yeniden denenir.
     return (await currentSubscription().catch(() => null)) ? "subscribed" : "available";
   }
@@ -144,6 +154,7 @@ async function saveSubscription(sub: PushSubscription, consentVersion?: string):
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ endpoint: sub.endpoint, p256dh: json.keys?.p256dh, auth: json.keys?.auth, consentVersion }),
   });
+  if (res.status === 400) throw new PushRefusedError("Abonelik kabul edilmedi");
   if (!res.ok) throw new Error("Abonelik kaydedilemedi");
   localStorage.setItem(SAVED_KEY, sub.endpoint);
   return ((await res.json()) as { isNew: boolean }).isNew;

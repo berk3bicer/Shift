@@ -9,7 +9,9 @@ export const WHY_CARDS = [
   {
     icon: "Scale",
     title: "İş Kanunu'na göre mesai",
-    detail: "Fazla mesai, gece/tatil çarpanı, günlük 11 saat ve haftalık 45 saat sınırı otomatik. Başka coğrafyanın kurallarına göre değil, buraya göre.",
+    detail: OPERATIONS_ONLY
+      ? "Haftalık 45 saati geçen süre işaretlenir; günlük 11 saat, gece çalışması ve dinlenme süresi çizelgede denetlenir. Başka ülkenin kurallarına göre değil, buraya göre."
+      : "Fazla mesai, gece/tatil çarpanı, günlük 11 saat ve haftalık 45 saat sınırı otomatik. Başka ülkenin kurallarına göre değil, buraya göre.",
     badge: "Türkiye'ye göre",
   },
   {
@@ -41,7 +43,7 @@ export const COMPARISON = {
   competitors: ["Shiftle", "Tipik vardiya aracı", "Tipik satış ve kasa sistemi"],
   rows: [
     { feature: "Vardiya & Havuz", values: ["full", "full", "none"] },
-    { feature: "Görev (Kanban + foto)", values: ["full", "partial", "none"] },
+    { feature: OPERATIONS_ONLY ? "Görev panosu (Kanban)" : "Görev (Kanban + foto)", values: ["full", "partial", "none"] },
     { feature: "Stok & Tedarik", values: ["Faz 2", "none", "partial"] },
     { feature: "Sıcaklık & Hijyen Defteri", values: ["full", "none", "none"] },
     { feature: "İş Kanunu uyarıları", values: ["full", "none", "partial"] },
@@ -60,7 +62,7 @@ export const COMPARISON_FULL = {
   rows: [
     { feature: "Vardiya Planlama", values: ["full", "full", "temel"] },
     { feature: "Vardiya Havuzu / Takas", values: ["full", "full", "none"] },
-    { feature: "Görev (Kanban + foto)", values: ["full", "temel", "none"] },
+    { feature: OPERATIONS_ONLY ? "Görev panosu (Kanban)" : "Görev (Kanban + foto)", values: ["full", "temel", "none"] },
     { feature: "Giriş-Çıkış & Mesai", values: ["full", "full", "kısmi"] },
     { feature: "Stok Takibi", values: ["Faz 2", "none", "temel"] },
     { feature: "Tedarik Yönetimi", values: ["Faz 2", "none", "none"] },

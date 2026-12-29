@@ -8,7 +8,7 @@ using Shift.Infrastructure.Persistence;
 namespace Shift.API.Background;
 
 // Dakikada bir ReminderSweep'i (vardiya hatırlatma, gelmeyen, unutulan çıkış), saatte bir
-// SubscriptionReminders'ı (abonelik bitiyor e-postası) ve PriceRequestCleanup'ı (6 ayı dolan fiyat istekleri), günde bir PhotoCleanup ve DocumentCleanup'ı (kaydı olmayan fotoğraf ve belgeler) çalıştırır.
+// SubscriptionReminders'ı (abonelik bitiyor e-postası) ve PriceRequestCleanup'ı (6 ayı dolan fiyat istekleri) ve CardNoteCleanup'ı (1 yılı dolan kart notları), günde bir PhotoCleanup ve DocumentCleanup'ı (kaydı olmayan fotoğraf ve belgeler) çalıştırır.
 public class ReminderWorker : BackgroundService
 {
     private readonly IServiceScopeFactory _scopes;
@@ -46,6 +46,8 @@ public class ReminderWorker : BackgroundService
                     using var requestScope = _scopes.CreateScope();
                     var requests = await requestScope.ServiceProvider.GetRequiredService<PriceRequestCleanup>().RunAsync(DateTime.UtcNow, stoppingToken);
                     if (requests > 0) _log.LogInformation("Süresi dolan fiyat isteği silindi: {Count}", requests);
+                    var notes = await requestScope.ServiceProvider.GetRequiredService<CardNoteCleanup>().RunAsync(DateTime.UtcNow, stoppingToken);
+                    if (notes > 0) _log.LogInformation("Süresi dolan kart notu silindi: {Count}", notes);
                 }
 
                 if (DateTime.UtcNow >= nextCleanup)

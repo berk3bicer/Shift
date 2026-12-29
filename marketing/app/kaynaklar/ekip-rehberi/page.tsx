@@ -17,7 +17,7 @@ import HoursRuler from "@/components/visuals/HoursRuler";
 export const metadata: Metadata = {
   title: "Ekip Yönetimi Rehberi: Kaynaklı Veriler | Shiftle",
   description:
-    "Vardiyalı ekip yönetmek zor. Resmi mevzuat ve sektör verileri sorunları gösteriyor: dar kâr marjı, yüksek personel devri, İş Kanunu limitleri. Kaynaklı rehber.",
+    "Vardiyalı ekip yönetmek zor. Resmi mevzuat ve kaynaklı veriler: çalışma süresi sınırları, yıllık izin, çalışan giderinin payı. Kaynaklı rehber.",
 };
 
 // Her insight: gerçek veri + görünür kaynak atfı + Shift bağlantısı. `stat` yoksa niteliksel
@@ -35,7 +35,7 @@ const INSIGHTS: {
     stat: { to: 45, suffix: " saat" },
     statLabel: "haftalık yasal çalışma sınırı",
     title: "İş Kanunu limitleri elle takip edilemeyecek kadar kritik",
-    body: "4857 sayılı İş Kanunu'na göre haftalık çalışma süresi en çok 45 saattir ve günlük çalışma 11 saati aşamaz; 45 saati aşan çalışma, saat ücreti %50 zamlı fazla mesaidir. Bu limitleri kâğıt puantajla takip etmek hem hata hem yaptırım riski taşır.",
+    body: "4857 sayılı İş Kanunu'na göre haftalık çalışma süresi en çok 45 saattir ve günlük çalışma 11 saati aşamaz; denkleştirme uygulanmıyorsa 45 saati aşan çalışma, saat ücreti %50 zamlı fazla mesaidir. Yılda en çok 270 saat fazla mesai yapılabilir ve çalışanın onayı gerekir. Bu limitleri kâğıt puantajla takip etmek hem hata hem yaptırım riski taşır.",
     source: { label: "4857 sayılı İş Kanunu (Md. 41, 63) — mevzuat.gov.tr", url: "https://www.mevzuat.gov.tr/mevzuatmetin/1.5.4857.pdf" },
     solution: "Shiftle giriş-çıkış verisinden mesaiyi otomatik hesaplar; 45 saati aşan personelde plan aşamasında uyarır, fazla mesaiyi işaretler.",
     link: { href: "/moduller/giris-cikis", label: "Giriş-Çıkış & Mesai modülü" },
@@ -44,29 +44,26 @@ const INSIGHTS: {
     stat: { to: 14, suffix: " gün" },
     statLabel: "beş yıla kadar çalışanın yıllık izni, en az",
     title: "Yıllık izin defterden takip edilince unutulur",
-    body: "4857 sayılı İş Kanunu'na göre yıllık izin, beş yıla kadar çalışanda en az 14, beş yılı geçende 20, on beş yılı dolduranda 26 gündür. İzne rastlayan hafta tatili ve resmî tatiller izin süresinden sayılmaz; kimin ne kadar izin kullandığını gösteren kaydı işveren tutar.",
+    body: "4857 sayılı İş Kanunu'na göre yıllık izin, beş yıla kadar çalışanda en az 14, beş yılı geçende 20, on beş yılı dolduranda 26 gündür; 18 yaş ve altı ile 50 yaş ve üstünde 20 günden az olamaz. İzne rastlayan hafta tatili ve resmî tatiller izin süresinden sayılmaz; kimin ne kadar izin kullandığını gösteren kaydı işveren tutar.",
     source: { label: "4857 sayılı İş Kanunu (Md. 53, 56) — mevzuat.gov.tr", url: "https://www.mevzuat.gov.tr/mevzuatmetin/1.5.4857.pdf" },
     solution: "Shiftle hakkı işe giriş tarihinden ekler, tatil günlerini düşmez, kalan günü talebin yanında gösterir. Kişinin izin kartı kayıt olarak durur.",
     link: { href: "/moduller/izin", label: "İzin & Müsaitlik modülü" },
   },
   {
-    stat: { prefix: "%3–", to: 9, suffix: "" },
-    statLabel: "ABD restoran sektöründe ortalama net kâr marjı",
-    title: "Kâr marjı dar — işgücü maliyeti sürprizi kaldırmaz",
-    body: "Emek yoğun işlerde işgücü en büyük giderlerden biridir. Bir örnek: ABD restoran sektöründe ortalama net kâr marjı %3–9 bandındadır, gelirin yaklaşık üçte biri işgücüne gider. Bu kadar dar marjda planlanmamış fazla mesai, doğrudan kârdan yer.",
-    source: { label: "ABD restoran sektörü kâr marjı analizi (2025, İngilizce)", url: "https://pos.toasttab.com/blog/on-the-line/average-restaurant-profit-margin" },
+    stat: { prefix: "%", to: 36.5, suffix: "" },
+    statLabel: "satışın çalışan giderine giden payı, ABD'de masaya servis yapan restoranlar (2024 ortancası)",
+    title: "En büyük giderlerden biri ekip: planlanmayan mesai hemen hissedilir",
+    body: "Emek yoğun işlerde çalışan gideri en büyük kalemlerden biridir. Bir örnek: ABD Ulusal Restoran Birliği'nin 900'den çok işletmenin verisine dayanan araştırmasında, masaya servis yapan restoranlarda maaş ve yan haklar 2024'te satışın %36,5'ini buldu. Zarar eden işletmelerde bu pay %42,9'du. Türkiye için aynı ölçüde bir veri bulamadık; oranlar işletmeden işletmeye değişir.",
+    source: { label: "ABD Ulusal Restoran Birliği, işgücü maliyeti analizi (8 Ekim 2025, İngilizce)", url: "https://restaurant.org/research-and-media/research/restaurant-economic-insights/analysis-commentary/elevated-labor-costs-had-a-significant-impact-on-restaurant-profitability-in-2024/" },
     solution: "Shiftle haftalık 45 saat aşılacaksa plan yayınlanmadan uyarır; fazla mesai ay sonunda sürpriz olarak değil, haftası içinde görünür.",
     link: { href: "/moduller/vardiya", label: "Vardiya & Planlama modülü" },
   },
   {
-    title: "Personel devri yüksek — her ayrılık yeniden eğitim demek",
-    body: "Türkiye'de perakende ve hizmet sektörleri, personel devir hızının en yüksek seyrettiği alanlar arasında gösterilir (organize perakende üzerine akademik çalışmalar bu ilişkiyi inceler). Sürekli yeni eleman, sürekli eğitim maliyeti ve operasyon bilgisinin kapıdan çıkması demektir.",
-    source: {
-      label: "Ciro ve Personel Devir Hızı İlişkisi — akademik çalışma (organize perakende, Türkiye)",
-      url: "https://www.researchgate.net/publication/264129664_Ciro_ve_Personel_Devir_Hizi_Iliskisi_-_Revenue_and_Turnover_Relation",
-    },
-    solution: "Shiftle'nin davetle katılım, şeffaf vardiya programı ve vardiya havuzu esnekliği, yeni personelin hızla uyum sağlamasını ve ekipte kalmasını hedefler.",
-    link: { href: "/moduller/vardiya-havuzu", label: "Vardiya Havuzu modülü" },
+    title: "Her ayrılık yeniden eğitim demek",
+    body: "Bu bir istatistik değil, sahadan bir gözlem: ekipten biri ayrılınca yerine gelen aynı işleri baştan öğrenir, bunu da çoğu zaman en deneyimli çalışan anlatır. İş bilgisi yalnızca kişilerde durursa kapıdan onlarla birlikte çıkar.",
+    source: { label: "Niteliksel gözlem, sayı iddiası yok", url: "" },
+    solution: "Shiftle'de işi anlatan kartlar bir kez yazılır, her yeni gelen aynı karttan öğrenir. Kimin neyi yapabildiği tek tabloda görünür.",
+    link: { href: "/moduller/egitim-beceri", label: "Eğitim ve Beceri modülü" },
   },
   {
     title: "Dağınık araçlar zaman yer: WhatsApp + Excel + kâğıt",
@@ -77,31 +74,27 @@ const INSIGHTS: {
   },
 ];
 
+// Çubuk yalnız çalışan gideri bulgusunda çizilir; sıra değişse de yerini şaşırmaz.
+const LABOR_INDEX = INSIGHTS.findIndex((i) => i.stat?.to === 36.5);
+
 const SOURCES = [
   { label: "4857 sayılı İş Kanunu — T.C. Mevzuat Bilgi Sistemi", url: "https://www.mevzuat.gov.tr/mevzuatmetin/1.5.4857.pdf" },
-  { label: "Average Restaurant Profit Margin — ABD restoran sektörü analizi (2025, İngilizce)", url: "https://pos.toasttab.com/blog/on-the-line/average-restaurant-profit-margin" },
-  {
-    label: "Ciro ve Personel Devir Hızı İlişkisi — ResearchGate (organize perakende, Türkiye)",
-    url: "https://www.researchgate.net/publication/264129664_Ciro_ve_Personel_Devir_Hizi_Iliskisi_-_Revenue_and_Turnover_Relation",
-  },
+  { label: "ABD Ulusal Restoran Birliği: işgücü maliyetinin kârlılığa etkisi, 2024 verisi (İngilizce)", url: "https://restaurant.org/research-and-media/research/restaurant-economic-insights/analysis-commentary/elevated-labor-costs-had-a-significant-impact-on-restaurant-profitability-in-2024/" },
 ];
 
-/** 100 TL'lik ciro: kaynaktaki iki oran (işgücü ~üçte bir, net marj %3–9). Kalanı "diğer giderler". */
-function MarginBar() {
+/** 100 TL'lik satış: kaynaktaki tek oran (çalışan gideri %36,5). Kalanı bölünmez, uydurma pay yazılmaz. */
+function LaborBar() {
   return (
     <figure className="rounded-2xl border border-line p-5 sm:p-7">
-      <figcaption className="font-display text-h3 text-espresso">100 TL&apos;lik satıştan geriye ne kalır?</figcaption>
+      <figcaption className="font-display text-h3 text-espresso">100 TL&apos;lik satışın ne kadarı ekibe gider?</figcaption>
       <div aria-hidden="true" className="mt-4 flex h-10 overflow-hidden rounded-lg bg-foam">
-        <span className="w-[33%] bg-espresso" />
-        <span className="flex-1" />
-        <span className="w-[3%] bg-crema" />
-        <span className="w-[6%] bg-crema-soft" />
+        <span className="w-[36.5%] bg-espresso" />
       </div>
       <ul className="mt-4 space-y-1.5 text-sm text-espresso">
-        <li className="flex gap-2"><span aria-hidden="true" className="mt-1.5 size-3 shrink-0 rounded-sm bg-espresso" />İşgücü: yaklaşık 33 TL</li>
-        <li className="flex gap-2"><span aria-hidden="true" className="mt-1.5 size-3 shrink-0 rounded-sm bg-foam-2" />Diğer giderler</li>
-        <li className="flex gap-2"><span aria-hidden="true" className="mt-1.5 size-3 shrink-0 rounded-sm bg-crema" />Net kâr: 3–9 TL (ABD restoran sektörü verisi)</li>
+        <li className="flex gap-2"><span aria-hidden="true" className="mt-1.5 size-3 shrink-0 rounded-sm bg-espresso" />Maaş ve yan haklar: 36,5 TL</li>
+        <li className="flex gap-2"><span aria-hidden="true" className="mt-1.5 size-3 shrink-0 rounded-sm bg-foam-2" />Ürün, kira, enerji, diğer giderler ve kâr: 63,5 TL</li>
       </ul>
+      <p className="mt-3 text-sm text-muted">ABD&apos;de masaya servis yapan restoranlar, 2024 ortancası.</p>
     </figure>
   );
 }
@@ -124,7 +117,7 @@ export default function TeamGuidePage() {
         <div className="mt-12 max-w-[68ch] space-y-14 sm:mt-16 sm:space-y-16">
           {INSIGHTS.map((ins, i) => (
             <article key={ins.title} data-rise id={`bulgu-${i + 1}`} className="scroll-mt-24">
-              {ins.stat && i !== 1 && (
+              {ins.stat && i !== LABOR_INDEX && (
                 <p className="font-display text-[clamp(3rem,7vw,4.5rem)] font-extrabold leading-none tracking-[-0.04em] text-espresso">
                   {ins.stat.prefix ?? ""}
                   {ins.stat.to}
@@ -139,7 +132,7 @@ export default function TeamGuidePage() {
                   <HoursRuler />
                 </div>
               )}
-              {i === 1 && <MarginBar />}
+              {i === LABOR_INDEX && <LaborBar />}
               <h2 className={`font-display text-h3 text-espresso ${ins.stat ? "mt-6" : ""}`}>{ins.title}</h2>
               <p className="mt-4 text-[1.0625rem] leading-[1.75] text-espresso/90">{ins.body}</p>
               {ins.source.url ? (
@@ -210,7 +203,7 @@ export default function TeamGuidePage() {
             ))}
           </ul>
           <p className="mt-6 text-sm text-muted">
-            Üçüncü taraf kaynakların içerikleri kendi yayıncılarına aittir; erişim tarihi Temmuz 2026.
+            Üçüncü taraf kaynakların içerikleri kendi yayıncılarına aittir; erişim tarihi 29 Aralık 2026.
             Mevzuat yorumu değildir; yasal yükümlülükler için resmi metin esastır.
           </p>
         </section>

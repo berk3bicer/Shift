@@ -81,6 +81,7 @@ public static class DependencyInjection
         services.AddScoped<IDocumentStore>(sp => sp.GetRequiredService<EncryptedDocumentStore>());
         services.AddScoped<Shift.Infrastructure.Background.DocumentCleanup>();
         services.AddScoped<Shift.Infrastructure.Background.PriceRequestCleanup>();
+        services.AddScoped<Shift.Infrastructure.Background.CardNoteCleanup>();
 
         // Dönen giriş-çıkış QR kodu (imzalı, 10 sn).
         services.AddScoped<IClockQrService, Shift.Infrastructure.Authentication.ClockQrService>();

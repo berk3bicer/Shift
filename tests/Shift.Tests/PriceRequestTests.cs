@@ -102,5 +102,6 @@ public class PriceRequestTests
         await _db.SaveChangesAsync();
         Assert.Equal(1, await new PriceRequestCleanup(_db).RunAsync(DateTime.UtcNow, default));
         Assert.Equal("Duran", (await _db.PriceRequests.SingleAsync()).Name);
+        Assert.Equal(DeletionKind.PriceRequest, (await _db.DeletionRecords.SingleAsync()).Kind);
     }
 }

@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using Shift.Domain.Entities;
 using Shift.Infrastructure.Persistence;
 
 namespace Shift.Infrastructure.Background;
@@ -14,6 +15,7 @@ public class PriceRequestCleanup(ShiftDbContext db)
         var old = await db.PriceRequests.Where(r => r.CreatedAt < limit).ToListAsync(ct);
         if (old.Count == 0) return 0;
         db.PriceRequests.RemoveRange(old);
+        db.DeletionRecords.AddRange(old.Select(r => new DeletionRecord { Kind = DeletionKind.PriceRequest, PersonId = r.Id }));
         await db.SaveChangesAsync(ct);
         return old.Count;
     }

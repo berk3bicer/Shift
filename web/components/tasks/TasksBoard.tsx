@@ -17,6 +17,7 @@ import { findFavorite } from "@/lib/favorites";
 import TaskDue from "./TaskDue";
 import TaskReply from "./TaskReply";
 import { useDropQuery } from "@/lib/useDropQuery";
+import { usePilot } from "@/components/shell/PilotContext";
 
 const errMsg = (e: unknown) => (e instanceof Error ? e.message : "");
 
@@ -35,6 +36,7 @@ export default function TasksBoard({
   staff: StaffDto[];
   favorites: FavoriteTaskDto[];
 }) {
+  const pilot = usePilot();
   const router = useRouter();
   const { confirm, confirmDialog } = useConfirm();
   const [tasks, setTasks] = useState<TaskItemDto[]>(initialTasks);
@@ -427,7 +429,7 @@ export default function TasksBoard({
                               <span className="flex size-8 touch:size-10 items-center justify-center">
                                 <Spinner />
                               </span>
-                            ) : (
+                            ) : pilot ? null : (
                               <label
                                 className="focus-within:ring-2 focus-within:ring-accent/60 flex size-8 touch:size-10 cursor-pointer items-center justify-center rounded-lg transition-colors hover:bg-ink/[0.05]"
                                 title="Kanıt fotoğrafı yükle"
@@ -625,13 +627,13 @@ export default function TasksBoard({
                 Favorilere de ekle
               </label>
 
-              <label className="flex cursor-pointer items-start gap-3">
+              {!pilot && <label className="flex cursor-pointer items-start gap-3">
                 <Checkbox className="mt-0.5" checked={requiresPhoto} onChange={(e) => setRequiresPhoto(e.target.checked)} />
                 <span className="text-sm text-ink">
                   Fotoğraf iste
                   <span className="block text-[13px] text-muted">Fotoğraf eklenmeden tamamlanamaz. Seçmezsen fotoğraf isteğe bağlı kalır.</span>
                 </span>
-              </label>
+              </label>}
             </ModalBody>
             <ModalFooter>
               <Button type="button" variant="secondary" onClick={() => setIsModalOpen(false)}>

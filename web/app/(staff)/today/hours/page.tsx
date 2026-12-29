@@ -1,5 +1,5 @@
 import { ChevronDown, ChevronLeft, ChevronRight, Hourglass } from "lucide-react";
-import { getMyHours, getMyPayItems, getMyTimeClocks } from "@/lib/api-server";
+import { getMe, getMyHours, getMyPayItems, getMyTimeClocks } from "@/lib/api-server";
 import { lateLeaveText } from "@/lib/clock-source";
 import { addDaysIso, formatDayRange, formatDayShort, formatMonthYear, formatTime, formatWeekdayShort, todayIso } from "@/lib/date";
 import { formatDuration } from "@/lib/format";
@@ -24,10 +24,12 @@ export default async function StaffHoursPage({ searchParams }: { searchParams: P
   const lastDay = addDaysIso(`${shiftMonth(month, 1)}-01`, -1);
   // Onaya gönderilen ay çoğu zaman biten aydır: içinde bulunulan aya bakarken de sorulur.
   const previous = shiftMonth(thisMonth, -1);
+  // Pilot sürümünde kazanç ve avans yoktur: yalnız saatler.
+  const pilot = (await getMe()).pilot === true;
   const [hours, records, money, lastHours] = await Promise.all([
     getMyHours(month),
     getMyTimeClocks(`${month}-01`, lastDay),
-    getMyPayItems().catch(() => null),
+    pilot ? null : getMyPayItems().catch(() => null),
     month === previous ? null : getMyHours(previous).catch(() => null),
   ]);
   const asked = [
@@ -75,7 +77,7 @@ export default async function StaffHoursPage({ searchParams }: { searchParams: P
       </nav>
 
       {isOpen && <Alert tone="info">Süren vardiyan, çıkış yaptığında buraya eklenir.</Alert>}
-      {!money && <Alert tone="danger">Avans bilgisi alınamadı. Sayfayı yenile.</Alert>}
+      {!pilot && !money && <Alert tone="danger">Avans bilgisi alınamadı. Sayfayı yenile.</Alert>}
       {money && <AdvanceRequest allowed={money.allowRequests} pending={money.pending} />}
 
       {weeks.length === 0 && hours.items.length === 0 && hours.paidLeaveDays === 0 ? (
@@ -88,7 +90,7 @@ export default async function StaffHoursPage({ searchParams }: { searchParams: P
               <p className="mt-1 text-xl font-semibold tabular-nums text-ink">{asTime(hours.totalHours)}</p>
               {hours.overtimeHours > 0 && <p className="mt-1 text-[13px] text-muted">{asTime(hours.overtimeHours)} fazla mesai</p>}
             </div>
-            <div className="px-4 py-3.5">
+            {!pilot && <div className="px-4 py-3.5">
               <PaySlip
                 viewer="staff"
                 money={pay !== null}
@@ -107,7 +109,7 @@ export default async function StaffHoursPage({ searchParams }: { searchParams: P
                         : "Ay kapanana kadar değişebilir. Vergi ve SGK hesaba katılmadı."
                 }
               />
-            </div>
+            </div>}
           </Card>
 
           <Card>

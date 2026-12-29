@@ -35,7 +35,7 @@ public class MoveTaskHandler : IRequestHandler<MoveTaskCommand, MoveTaskResult>
             throw new InvalidOperationException(
                 $"Görev zaten '{from}' durumunda.");
 
-        if (to == TaskItemStatus.Done && task.RequiresPhoto && !await _db.Attachments.AnyAsync(
+        if (to == TaskItemStatus.Done && task.RequiresPhoto && !Common.Authorization.PilotMode.Enabled && !await _db.Attachments.AnyAsync(
                 a => a.OwnerType == AttachmentOwnerType.Task && a.OwnerId == task.Id, ct))
             throw new InvalidOperationException("Bu görev fotoğraf istiyor. Önce fotoğraf ekle.");
 

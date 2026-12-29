@@ -70,7 +70,7 @@ export default function DailyWorkForm({ initial }: { initial: DailyWorkDto }) {
                 ))}
               </ul>
             )}
-            <p className="text-[13px] text-muted">Avans, abonelik ve belge bildirimleri her zaman sana gelir.</p>
+            <p className="text-[13px] text-muted">Abonelik bildirimleri her zaman sana gelir.</p>
           </CardBody>
           <CardFooter>
             <SaveButton loading={saving} />

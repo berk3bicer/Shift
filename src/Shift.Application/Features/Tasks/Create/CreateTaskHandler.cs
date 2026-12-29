@@ -53,7 +53,7 @@ public class CreateTaskHandler : IRequestHandler<CreateTaskCommand, CreateTaskRe
             DueDate = request.DueDate,
             Priority = request.Priority,
             Category = request.Category,
-            RequiresPhoto = request.RequiresPhoto,
+            RequiresPhoto = request.RequiresPhoto && !Common.Authorization.PilotMode.Enabled,   // pilotta fotoğraf yüklenemez
             AssignedUserId = request.AssignedUserId,
             AssignedPositionId = request.AssignedPositionId,
             Status = TaskItemStatus.ToDo,           // görev her zaman Yapılacak'ta doğar

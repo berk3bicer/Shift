@@ -24,6 +24,7 @@ import PulseSettingsForm from "./PulseSettingsForm";
 import ClockModeForm from "./ClockModeForm";
 import DailyWorkForm from "./DailyWorkForm";
 import StaffPayForm from "./StaffPayForm";
+import { usePilot } from "@/components/shell/PilotContext";
 
 export default function OvertimeSettingsForm({
   initialSettings,
@@ -48,6 +49,7 @@ export default function OvertimeSettingsForm({
   breakTypes: BreakTypeDto[];
   dailyWork: DailyWorkDto | null; // yalnız sahibe gelir
 }) {
+  const pilot = usePilot();
   const router = useRouter();
   const [formData, setFormData] = useState<OvertimeSettingsDto>(initialSettings);
   const [saving, setSaving] = useState(false);
@@ -294,7 +296,7 @@ export default function OvertimeSettingsForm({
                     <Field
                       label="Geç giriş toleransı"
                       htmlFor="late-grace"
-                      hint="Dakika. Vardiya başlangıcından bu kadar geç gelen kişi geç sayılmaz ve ücretinden kesinti yapılmaz. 0 = tolerans yok."
+                      hint="Dakika. Vardiya başlangıcından bu kadar geç gelen kişi geç sayılmaz ve süresinden kesinti yapılmaz. 0 = tolerans yok."
                     >
                       <Input
                         id="late-grace"
@@ -314,7 +316,7 @@ export default function OvertimeSettingsForm({
                     <Field
                       label="Erken çıkış toleransı"
                       htmlFor="early-grace"
-                      hint="Dakika. Vardiya bitişinden bu kadar erken çıkan kişinin ücreti vardiya sonuna tamamlanır."
+                      hint="Dakika. Vardiya bitişinden bu kadar erken çıkan kişinin süresi vardiya sonuna tamamlanır."
                     >
                       <Input
                         id="early-grace"
@@ -387,7 +389,7 @@ export default function OvertimeSettingsForm({
                     <Field
                       label="Puantaj yuvarlama"
                       htmlFor="clock-rounding"
-                      hint="Ücretlendirilen giriş-çıkış en yakın dakikaya yuvarlanır. Gerçek saat değişmez."
+                      hint="Hesaba giren giriş-çıkış en yakın dakikaya yuvarlanır. Gerçek saat değişmez."
                     >
                       <Select
                         id="clock-rounding"
@@ -455,7 +457,7 @@ export default function OvertimeSettingsForm({
           </fieldset>
         </form>
 
-        <StaffPayForm initial={showPay} canEdit={canEditPool} />
+        {!pilot && <StaffPayForm initial={showPay} canEdit={canEditPool} />}
 
         <PublishReminderForm initialDays={reminderDays} canEdit={canEditPool} />
 

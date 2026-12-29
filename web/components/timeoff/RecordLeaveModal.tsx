@@ -7,6 +7,7 @@ import { leaveDecision } from "@/lib/month-end";
 import { TIME_OFF_TYPE } from "@/lib/status";
 import { TimeOffType, type TimeOffPreviewDto } from "@/lib/types";
 import { Alert, Button, Field, Input, Modal, ModalBody, ModalFooter, Select, Textarea } from "@/components/ui";
+import { usePilot } from "@/components/shell/PilotContext";
 
 // Yönetici ekipten biri için izin yazar (doğrudan onaylı).
 export default function RecordLeaveModal({
@@ -18,6 +19,7 @@ export default function RecordLeaveModal({
   onClose: () => void;
   onSaved: (name: string) => void;
 }) {
+  const pilot = usePilot();
   const [userId, setUserId] = useState("");
   const [type, setType] = useState<number>(TimeOffType.Annual);
   const [startDate, setStart] = useState(todayIso());
@@ -81,7 +83,7 @@ export default function RecordLeaveModal({
           </Field>
           <Field label="İzin türü" htmlFor="record-type">
             <Select id="record-type" value={type} onChange={(e) => { setType(Number(e.target.value)); setTyped(null); }}>
-              {Object.entries(TIME_OFF_TYPE).map(([v, label]) => <option key={v} value={v}>{label}</option>)}
+              {Object.entries(TIME_OFF_TYPE).filter(([v]) => !pilot || Number(v) !== TimeOffType.Sick).map(([v, label]) => <option key={v} value={v}>{label}</option>)}
             </Select>
           </Field>
           <div className="grid grid-cols-2 gap-3 max-[359px]:grid-cols-1">

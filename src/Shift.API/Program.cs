@@ -22,6 +22,9 @@ if (args is ["bildirim-anahtari"])
 
 var builder = WebApplication.CreateBuilder(args);
 
+// Pilot modu: ücret, bordro, belge ve dosya yükleme kapalı (bkz. PilotMode).
+Shift.Application.Common.Authorization.PilotMode.Configure(builder.Configuration.GetValue<bool>("Pilot:OperationsOnly"));
+
 if (!builder.Environment.IsDevelopment())
     Shift.API.ProductionConfigGuard.EnsureReady(builder.Configuration);
 

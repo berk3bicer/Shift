@@ -19,7 +19,7 @@ type Place = "shop" | "mine";
 const PLACES = [
   {
     value: "shop", icon: Store, title: "Şubede, herkesin uzanabileceği yerde",
-    text: "Ekran açılırken hesabından çıkılır, cihazda yalnız kod kalır. Çizelgeyi, ücretleri ve ekibin bilgilerini kimse açamaz. Panele girmek için yeniden giriş yaparsın.",
+    text: "Ekran açılırken hesabından çıkılır, cihazda yalnız kod kalır. Çizelgeyi ve ekibin bilgilerini kimse açamaz. Panele girmek için yeniden giriş yaparsın.",
   },
   {
     value: "mine", icon: UserRound, title: "Yanımda, yalnız ben kullanıyorum",

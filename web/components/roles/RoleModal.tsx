@@ -107,7 +107,7 @@ export default function RoleModal({ role, roles, people, onClose, onSaved }: {
               <span>
                 <span className="block text-sm text-ink">Şube yöneticisi de karar versin</span>
                 <span className="block text-[13px] text-muted">
-                  {underManager ? "İznini ve puantajını sen ya da şubenin yöneticisi onaylar." : "İznini ve puantajını yalnız sen onaylarsın, yönetici ücretini görmez."}
+                  {underManager ? "İznini ve puantajını sen ya da şubenin yöneticisi onaylar." : "İznini ve puantajını yalnız sen onaylarsın."}
                 </span>
               </span>
             </label>

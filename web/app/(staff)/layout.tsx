@@ -1,3 +1,4 @@
+import { PilotProvider } from "@/components/shell/PilotContext";
 import Link from "next/link";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
@@ -93,6 +94,7 @@ export default async function StaffLayout({ children }: { children: React.ReactN
   );
 
   return (
+    <PilotProvider pilot={account?.pilot === true}>
     <Shell staff initialMenu={initialMenu} side={side} bar={<StaffTabBar />}>
       <RefreshOnReturn key="tazele" keep="/today /today/shifts /today/shifts/team" />
       <main key="icerik" className="mx-auto w-full max-w-lg px-4 pb-8 pt-5 panel:max-w-[1240px] panel:px-6 panel:pb-16 panel:pt-7 panel:lg:px-10 panel:lg:pt-9">
@@ -101,5 +103,6 @@ export default async function StaffLayout({ children }: { children: React.ReactN
         {children}
       </main>
     </Shell>
+    </PilotProvider>
   );
 }

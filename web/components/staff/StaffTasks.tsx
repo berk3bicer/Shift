@@ -12,6 +12,7 @@ import TaskDue from "@/components/tasks/TaskDue";
 import TaskReply from "@/components/tasks/TaskReply";
 import TaskReplyModal from "@/components/staff/TaskReplyModal";
 import type { TaskItemDto } from "@/lib/types";
+import { usePilot } from "@/components/shell/PilotContext";
 
 // Personel "Görevlerim" — GET /tasks/mine (kendine ya da pozisyonuna atanmış). Move ucu (POST /tasks/{id}/move)
 // Staff'a açık → görev ilerletilebilir (Yapılacak → Devam → Tamamlandı).
@@ -24,6 +25,7 @@ const NEXT: Record<number, { status: number; label: string; variant: ButtonVaria
 };
 
 export default function StaffTasks({ initialTasks }: { initialTasks: TaskItemDto[] }) {
+  const pilot = usePilot();
   const router = useRouter();
   const [busyId, setBusyId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -82,7 +84,7 @@ export default function StaffTasks({ initialTasks }: { initialTasks: TaskItemDto
   const card = (t: TaskItemDto) => {
     const next = NEXT[t.status];
     const done = t.status === 2;
-    const needsPhoto = t.requiresPhoto && !t.photoUrl;
+    const needsPhoto = !pilot && t.requiresPhoto && !t.photoUrl;
     const pr = metaOr(TASK_PRIORITY, t.priority);
     const st = metaOr(TASK_STATUS, t.status);
     return (
@@ -131,7 +133,7 @@ export default function StaffTasks({ initialTasks }: { initialTasks: TaskItemDto
           )}
           {t.status > 0 && (
             <div className="-mb-2 flex flex-wrap gap-1">
-              {!(t.status === 1 && needsPhoto) && (
+              {!pilot && !(t.status === 1 && needsPhoto) && (
                 <Button type="button" variant="ghost" size="lg" className="flex-1 px-2!" leftIcon={<Camera />} disabled={busyId !== null} onClick={() => pickPhoto(t)}>
                   {t.photoUrl ? "Fotoğrafı değiştir" : "Fotoğraf ekle"}
                 </Button>

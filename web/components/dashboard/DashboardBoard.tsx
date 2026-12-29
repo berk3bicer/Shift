@@ -131,7 +131,7 @@ export default function DashboardBoard({
       hint: clockRequests.length > 1 ? firstThree(new Set(clockRequests.map((r) => r.name)))
         : clockRequests[0].back ? "Onayla ya da saatini düzelt"
         : clockRequests[0].late === null ? "Onayla, saatini düzelt ya da reddet"
-        : "Bu süre onaylarsan ücrete girer",
+        : "Bu süre onaylarsan süreye girer",
     },
     outReadings > 0 && {
       href: "/checklists",

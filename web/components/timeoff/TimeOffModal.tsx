@@ -6,6 +6,7 @@ import { TimeOffType, TimeOffStatus } from "@/lib/types";
 import { todayIso } from "@/lib/date";
 import { createTimeOffRequest, ApiClientError } from "@/lib/api-client";
 import { Alert, Avatar, Button, Field, Input, Modal, ModalBody, ModalFooter, Select, Textarea } from "@/components/ui";
+import { usePilot } from "@/components/shell/PilotContext";
 
 // Personel SEÇİCİ YOK — bilinçli. Backend izin talebini HER ZAMAN login olan kullanıcı
 // adına kaydeder (token'dan; gövdedeki userId yok sayılır). Seçici olsaydı "Ayşe için
@@ -23,6 +24,7 @@ export default function TimeOffModal({
   onClose: () => void;
   onCreated: (req: TimeOffRequestDto) => void;
 }) {
+  const pilot = usePilot();
   const [startDate, setStartDate] = useState(todayIso());
   const [endDate, setEndDate] = useState(todayIso());
   const [type, setType] = useState<number>(TimeOffType.Annual);
@@ -92,7 +94,7 @@ export default function TimeOffModal({
             <Select id="timeoff-type" value={type} onChange={(e) => setType(Number(e.target.value))}>
               <option value={TimeOffType.Annual}>Yıllık izin</option>
               <option value={TimeOffType.Unpaid}>Ücretsiz izin</option>
-              <option value={TimeOffType.Sick}>Hastalık izni</option>
+              {!pilot && <option value={TimeOffType.Sick}>Hastalık izni</option>}
               <option value={TimeOffType.Excuse}>Mazeret izni</option>
             </Select>
           </Field>

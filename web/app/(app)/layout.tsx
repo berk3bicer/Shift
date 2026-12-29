@@ -1,3 +1,4 @@
+import { PilotProvider } from "@/components/shell/PilotContext";
 import Link from "next/link";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
@@ -104,6 +105,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   );
 
   return (
+    <PilotProvider pilot={account?.pilot === true}>
     <Shell initialMenu={initialMenu} side={side} bar={<PhoneBar me={access} userCard={userCard} />}>
       <RefreshOnReturn key="tazele" />
       <main key="icerik" className="mx-auto w-full max-w-[1240px] px-4 pb-10 pt-5 sm:px-6 sm:pb-16 sm:pt-7 lg:px-10 lg:pt-9 print:max-w-none print:p-px">
@@ -112,5 +114,6 @@ export default async function AppLayout({ children }: { children: React.ReactNod
         {children}
       </main>
     </Shell>
+    </PilotProvider>
   );
 }

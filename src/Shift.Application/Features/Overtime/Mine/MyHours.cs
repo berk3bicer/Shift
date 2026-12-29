@@ -54,7 +54,7 @@ public class MyHoursHandler : IRequestHandler<MyHoursQuery, MyHoursDto>
         var from = new DateOnly(any.Year, any.Month, 1);
         var to = from.AddMonths(1).AddDays(-1);
 
-        var payVisible = (await _db.OvertimeSettings.FirstOrDefaultAsync(ct))?.ShowPayToStaff ?? true;
+        var payVisible = !Common.Authorization.PilotMode.Enabled && ((await _db.OvertimeSettings.FirstOrDefaultAsync(ct))?.ShowPayToStaff ?? true);
         var fromDt = from.ToDateTime(TimeOnly.MinValue, DateTimeKind.Utc);
         var hasEarlier = await _db.TimeClocks.AnyAsync(t => t.UserId == me && t.CheckInTime < fromDt, ct);
 
@@ -62,7 +62,7 @@ public class MyHoursHandler : IRequestHandler<MyHoursQuery, MyHoursDto>
             o => o.UserId == me && o.IsLocked && o.PeriodStart == from && o.PeriodEnd == to, ct);
         var live = await _calculator.CalculateForUserAsync(me, from, to, ct);
 
-        var items = await _db.PayItems.Where(i => i.UserId == me && i.Month == from && i.Status == PayItemStatus.Active)
+        var items = Common.Authorization.PilotMode.Enabled ? new List<PayItem>() : await _db.PayItems.Where(i => i.UserId == me && i.Month == from && i.Status == PayItemStatus.Active)
             .OrderBy(i => i.GivenOn).ToListAsync(ct);
         var latest = await _db.TimesheetApprovals.Where(a => a.UserId == me && a.Month == from)
             .OrderByDescending(a => a.SentAt).FirstOrDefaultAsync(ct);

@@ -16,6 +16,7 @@ export interface MeResponse {
   branchId: string | null; // birincil şube (Staff clock-in için); Owner'da null
   branches: { id: string; name: string }[]; // çalıştığı şubeler; Owner'da boş
   permissions: number; // açabildiği işler (bkz. lib/permissions); personelde 0
+  pilot?: boolean; // pilot sürümü: ücret, bordro, belge, bahşiş ve dosya yükleme kapalı
   roleName: string | null; // işletmenin kendi rolündeyse sahibin verdiği ad
   coversAll: boolean; // her şubeye bakıyor: pozisyon ve ortak kart/liste gibi kayıtları değiştirebilir
   email: string;

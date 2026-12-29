@@ -593,6 +593,7 @@ const KVKK_TEXTS: Record<string, string> = {
   "2026-12-29": "528083d4afda469c",
   "2026-12-29.2": "58f57dea67462123",
   "2026-12-29.3": "c7d3a94bdf8f15ea",
+  "2026-12-30": "17f5b4909289278b",
 };
 
 const repoFile = (path: string) => readFileSync(new URL(`../../${path}`, import.meta.url), "utf8");

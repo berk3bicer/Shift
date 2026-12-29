@@ -20,7 +20,7 @@ export const LEGAL = {
 
 export const LEGAL_READY = Object.values(LEGAL).every(Boolean);
 
-export const LEGAL_VERSION = "2026-12-29.3";
+export const LEGAL_VERSION = "2026-12-30";
 
 export type Block = { p: string } | { h: string } | { ul: string[] } | { ol: string[] } | { note: string };
 export type LegalSectionData = { id: string; title: string; blocks: Block[] };
@@ -92,7 +92,7 @@ export const KVKK_DOC: LegalDoc = {
       id: "isletme-adina",
       title: "İşletmen adına işlediğimiz veriler",
       blocks: [
-        { p: "İşletmen Shiftle'yi kullandıkça ekibiyle ilgili kayıtlar tutar. Bunlarda veri sorumlusu işletmendir; **hangi veriyi, neden ve ne kadar süre tuttuğuna o karar verir.** Biz yalnızca hizmeti sunmak için, onun talimatıyla (panelde yaptığı ayarlar ve girdiği kayıtlar) saklarız ve kendi amacımız için kullanmayız." },
+        { p: "İşletmen Shiftle'yi kullandıkça ekibiyle ilgili kayıtlar tutar. Bunlarda veri sorumlusu işletmendir; **hangi veriyi, neden ve ne kadar süre tuttuğuna o karar verir.** Biz yalnızca hizmeti sunmak için, onun talimatıyla (panelde yaptığı ayarlar ve girdiği kayıtlar) saklarız ve kendi amacımız için kullanmayız. Bu kayıtları ancak işletmen destek için yazılı olarak isterse, bir arıza ya da güvenlik sorunu gerektirirse veya kanun zorunlu kılarsa açarız." },
         { p: "İşletmen hangi bölümleri kullanıyorsa seninle ilgili şunlar bulunabilir:" },
         { ul: [
           "ad soyad, e-posta, pozisyon, şube, işe giriş tarihi, haftalık izin günü,",
@@ -255,7 +255,9 @@ export const TERMS_DOC: LegalDoc = {
         { ul: [
           "Verileri yalnızca işletmenin yazılı talimatıyla işleriz. Panelde yaptığın ayarlar ve girdiğin kayıtlar bu talimattır. Kendi amacımız için kullanmayız, satmayız.",
           "Bu verilere erişen kişilerin gizlilik yükümlülüğü vardır; yükümlülük sözleşme bittikten sonra da sürer.",
-          "Veri güvenliği için en az işletmenin alacağı düzeyde tedbir alırız: şifreli bağlantı, şifrelerin özetlenerek saklanması, rol bazlı yetki ve işletmeler arası ayrım, belge dosyalarının şifreli saklanması, günlük yedek. Canlı verilere erişimi sınırlı tutarız; destek için verine bakmamız gerekirse bunu yalnızca sorunu çözmek için ve en dar kapsamda yaparız.",
+          "Veri güvenliği için en az işletmenin alacağı düzeyde tedbir alırız: şifreli bağlantı, şifrelerin özetlenerek saklanması, rol bazlı yetki ve işletmeler arası ayrım, belge dosyalarının şifreli saklanması, günlük yedek.",
+          "**Ekibinin kayıtlarını yalnızca sen istersen açarız.** Destek için işletme sahibinin o sorunla ilgili yazılı isteği (e-posta yeterli) gerekir. Yalnızca sorunun gerektirdiği kayda bakarız; ne zaman ve neye baktığımızı not eder, sana bildiririz. Hesabına girmek için kimsenin şifresini istemeyiz ve değiştirmeyiz.",
+          "Bunun iki istisnası var: hizmeti durduran bir arızayı ya da güvenlik sorununu gidermek ve kanunun zorunlu kıldığı haller. Bu durumda da en az veriye bakarız, not ederiz ve kanun engellemiyorsa sana haber veririz.",
           "Alt işleyenlerimiz: verileri Türkiye'de tutan sunucu firması ({{host}}) ve e-posta gönderim firmaları. Yeni bir alt işleyen eklersek ya da verinin tutulduğu ülke değişirse sana önceden haber veririz; itiraz edersen sözleşmeyi bitirebilirsin.",
           "Verilerin hukuka aykırı biçimde ele geçirildiğini öğrenirsek **gecikmeden** işletmene haber veririz. İşletmenin Kurul'a ve ilgililere bildirim yükümlülüğünü yerine getirebilmesi için elimizdeki bilgiyi veririz.",
           "Çalışanlarının Kanun'un 11. maddesindeki başvurularını cevaplayabilmen için yardım ederiz.",
@@ -444,7 +446,7 @@ export const RETENTION_DOC: LegalDoc = {
       blocks: [
         { ul: [
           "**Teknik:** şifreli bağlantı, şifrelerin geri çevrilemez özetlenmesi, rol bazlı yetki, işletmelerin birbirinden ayrılması, belge dosyalarının şifreli saklanması, günlük yedek.",
-          "**İdari:** canlı verilere erişim yalnızca Shiftle'yi işleten kişinin yetkisindedir; gerekenden fazla veri istemeyiz; hizmet aldığımız firmalar dışında kimseyle paylaşmayız.",
+          "**İdari:** canlı verilere erişim yalnızca Shiftle'yi işleten kişinin yetkisindedir; işletmelerin iş kayıtları yalnızca işletmenin yazılı isteğiyle, arıza ya da güvenlik sorununda veya kanun zorunlu kılınca açılır ve her erişim not edilir; gerekenden fazla veri istemeyiz; hizmet aldığımız firmalar dışında kimseyle paylaşmayız.",
         ] },
       ],
     },

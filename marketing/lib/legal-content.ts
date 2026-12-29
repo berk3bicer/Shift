@@ -20,7 +20,7 @@ export const LEGAL = {
 
 export const LEGAL_READY = Object.values(LEGAL).every(Boolean);
 
-export const LEGAL_VERSION = "2026-12-29";
+export const LEGAL_VERSION = "2026-12-29.2";
 
 export type Block = { p: string } | { h: string } | { ul: string[] } | { ol: string[] } | { note: string };
 export type LegalSectionData = { id: string; title: string; blocks: Block[] };
@@ -43,7 +43,7 @@ export const KVKK_DOC: LegalDoc = {
           "**Bizim sorumlu olduğumuz veriler:** hesabın, aboneliğin, güvenliğin ve bize yazdıkların. Bunları kendi amaçlarımız için biz işleriz.",
           "**İşletmen adına işlediğimiz veriler:** vardiya, giriş çıkış, izin gibi iş kayıtların. Bunlarda veri sorumlusu çalıştığın işletmedir; biz yalnızca onun adına ve talimatıyla saklarız.",
         ] },
-        { note: "Shiftle sürümüne göre bazı bölümler kapalı olabilir (ücret, bordro, avans, bahşiş, belge, fotoğraf ve hastalık izni gibi). Kapalı bir bölümün verisi toplanmaz." },
+        { note: "Shiftle sürümüne göre bazı bölümler kapalı olabilir (ücret, bordro, avans, bahşiş, belge, fotoğraf ve hastalık izni gibi). Kapalı bir bölüme yeni veri girilmez; daha önce girilmiş bir kayıt silinmez, işletmenin kaydı olarak durur." },
       ],
     },
     {
@@ -65,15 +65,15 @@ export const KVKK_DOC: LegalDoc = {
           "**Hukuki sebep:** işletmeyi kaydeden kişi için sözleşmenin kurulması ve ifası (KVKK m.5/2-c). İşletmenin davetiyle katılan çalışan için meşru menfaat (m.5/2-f): işletmen seni davet ettiği için hesabının açılması ve giriş yapabilmen. Bu amaç için yalnızca adın ve e-postan gerekir; reklam için kullanmayız.",
         ] },
         { h: "Deneme ve abonelik bilgileri" },
-        { p: "Deneme ve kullanım süresinin bitişi, süre uzatmaları, seninle yaptığımız görüşmelerin notları. Yalnızca işletme sahibinden alınır." },
+        { p: "Deneme ve kullanım süresinin bitişi, süre uzatmaları, seninle yaptığımız görüşmelerin notları. Deneme kartıyla kaydolduysan kart kodun ve kartı kime verdiğimize dair notumuz. Yalnızca işletme sahibinden alınır." },
         { ul: [
           "**Amaç:** kullanım süresini takip etmek ve bitmeden haber vermek.",
           "**Hukuki sebep:** sözleşmenin ifası (m.5/2-c).",
         ] },
         { h: "Güvenlik ve onay kayıtları" },
-        { p: "IP adresin (IPv6'da yalnızca ağ bloğu), oturum kayıtların, bu metni okuduğunu ya da koşulları kabul ettiğini belirttiğin tarih ve metnin sürümü; telefon bildirimi için verdiğin ve geri çektiğin iznin tarihi." },
+        { p: "Bu metni okuduğunu ya da koşulları kabul ettiğini belirttiğin tarih, metnin sürümü ve o andaki IP adresin (IPv6'da yalnızca ağ bloğu); telefon bildirimi için verdiğin ve geri çektiğin iznin tarihi, sürümü ve IP adresin. Ayrıca giriş denemelerini sınırlamak için IP adresin kısa süre geçici olarak sayılır, kalıcı yazılmaz. Oturumun, şifre özetin gibi giriş bilgilerin de hesabınla birlikte tutulur." },
         { ul: [
-          "**Amaç:** hesabını yetkisiz girişe karşı korumak; seni bilgilendirdiğimizi ve rızanı doğru aldığımızı gösterebilmek.",
+          "**Amaç:** hesabını yetkisiz girişe ve denemelere karşı korumak; seni bilgilendirdiğimizi ve rızanı doğru aldığımızı gösterebilmek.",
           "**Hukuki sebep:** meşru menfaat (m.5/2-f); gösterebilmek için de bir hakkın tesisi, kullanılması ya da korunması (m.5/2-e).",
         ] },
         { h: "Bize yazdıkların ve fiyat istekleri" },
@@ -143,7 +143,8 @@ export const KVKK_DOC: LegalDoc = {
         { p: "Yalnızca uygulamanın çalışması için gerekenleri kullanırız:" },
         { ul: [
           "oturumunu açık tutan çerez (en çok 30 gün),",
-          "seçtiğin şubeyi ve kapattığın soruları hatırlayan çerezler,",
+          "seçtiğin şubeyi, menünün açık ya da kapalı durumunu ve kapattığın hatırlatmaları tutan çerezler (birkaç günden bir yıla kadar),",
+          "şube ekranı kullanılıyorsa o cihazın ekran oturumunu tutan çerez,",
           "ses ve bildirim tercihini, ekranın son durumunu ve çevrimdışı çalışma için uygulama dosyalarını cihazında tutan kayıtlar.",
         ] },
         { p: "Reklam, ziyaretçi takibi ya da istatistik amaçlı çerez kullanmıyoruz. Bu yüzden çerez onayı sormuyoruz; ileride eklersek önce ayrıca izin isteriz." },
@@ -308,8 +309,8 @@ export const PUSH_CONSENT_DOC: LegalDoc = {
       title: "Hangi veri, kime gidiyor?",
       blocks: [
         { ul: [
-          "**Cihazının bildirim adresi ve anahtarları:** bildirimin hangi cihaza gideceğini gösterir. Biz bunu sunucumuzda saklarız.",
-          "**Bildirimin başlığı ve kısa metni:** şifreli gönderilir.",
+          "**Cihazının bildirim adresi, anahtarları ve tarayıcı bilgisi:** bildirimin hangi cihaza gideceğini gösterir. Biz bunu sunucumuzda saklarız.",
+          "**Bildirimin başlığı ve kısa metni:** örneğin görevin adı, vardiya saatin ya da duyuru başlığı. Şifreli gönderilir.",
           "**Gönderimin zamanı ve cihazının bağlı olduğu servis:** servis bunu görür.",
         ] },
         { p: "Bildirim, cihazının üreticisine ya da tarayıcına bağlı bildirim servisinden geçer: Google, Apple, Mozilla ya da Microsoft. Bu servislerin sunucuları **yurt dışındadır**; hangisinin kullanılacağı cihazına ve tarayıcına göre değişir. Bu servislerle aramızda ayrı bir veri koruma sözleşmesi yoktur; servisin kendi koşulları geçerlidir." },
@@ -322,7 +323,7 @@ export const PUSH_CONSENT_DOC: LegalDoc = {
         { ul: [
           "Bu servislerin bulunduğu ülkelerde kişisel verinin korunması ve hak arama yolları Türkiye'deki kadar güçlü olmayabilir.",
           "Bildirimin içeriği şifreli gittiği için servis onu okuyamaz; ancak cihaz adresini ve bildirimin ne zaman gönderildiğini görebilir.",
-          "Telefonunun kilit ekranında bildirimin başlığı görünebilir. Telefonu başkası görürse okuyabilir; bu yüzden bildirimlerde mümkün olduğunca ayrıntı vermemeye çalışırız ve kilit ekranı ayarını cihazından kapatabilirsin.",
+          "Telefonunun kilit ekranında bildirimin metni (görev adı, vardiya saati gibi) görünebilir. Telefonu başkası görürse okuyabilir; kilit ekranında bildirim gösterimini cihazının ayarlarından kapatabilirsin.",
           "Bir cihazı başka biriyle paylaşıyorsan bildirim yanlış kişiye görünebilir. Paylaşılan cihazda bildirimi açma.",
         ] },
       ],
@@ -340,7 +341,7 @@ export const PUSH_CONSENT_DOC: LegalDoc = {
       title: "Rızanı geri alma",
       blocks: [
         { p: "İstediğin an, gerekçe göstermeden geri alabilirsin: zil menüsündeki bildirim satırında **Kapat**'a bas. Cihazının bildirim adresi sunucumuzdan silinir ve bildirim gönderilmez. Geri alman, geri almadan önceki işlemleri geçersiz kılmaz." },
-        { p: "Verdiğin ve geri aldığın rızanın tarihini, bu metnin sürümünü ve IP adresini kayıt altına alırız; rızanı doğru aldığımızı gösterebilmek için." },
+        { p: "Verdiğin ve geri aldığın rızanın tarihini, bu metnin sürümünü ve IP adresini (IPv6'da ağ bloğunu) kayıt altına alırız; rızanı doğru aldığımızı gösterebilmek için." },
       ],
     },
     {
@@ -377,11 +378,13 @@ export const RETENTION_DOC: LegalDoc = {
           "**Deneme ve abonelik kayıtları:** hesapla birlikte, en geç hesabın silinmesiyle.",
           "**Güvenlik kayıtları ve okuma/rıza kayıtları:** hesapla birlikte silinir. Telefon bildirimi rızasının kaydı da böyledir.",
           "**Fiyat isteği formu:** gönderildikten en geç 6 ay sonra, 180 günde kendiliğinden silinir.",
-          "**Panelden gönderilen öneri ve sorunlar:** çözüldükten sonra hesapla birlikte silinir.",
+          "**Panelden gönderilen öneri ve sorunlar:** hesapla birlikte silinir.",
+          "**Telefon bildirimi adresi:** kişi bildirimi kapatınca, çalışanın bilgileri silinince ya da servis adresi geçersiz sayınca silinir.",
+          "**Deneme kartı kodu:** kullanılmış kod, kullanım kaydı olarak kalır; kartın kime verildiğine dair not, işletme silinince temizlenir.",
           "**İşletmenin iş kayıtları (vardiya, giriş çıkış, izin, görev vb.):** işletmenin talimatı süresince; hesabın silinmesiyle en geç 30 gün içinde.",
           "**Veritabanı yedekleri:** 14 gün tutulur, sonra kendiliğinden düşer. Silinen veri yedekten 14 günü geçmeden geri getirilmez ve bu amaçla kullanılmaz.",
           "**Belge dosyalarının yedekleri:** 14 gün.",
-          "**İmha kayıtları:** en az 3 yıl.",
+          "**İmha kayıtları:** en az 3 yıl. Bu kayıtta ad ya da e-posta yazmaz, yalnızca kimlik numaraları ve tarih durur.",
         ] },
         { p: "Bir kanun daha uzun süre saklamamızı gerektiriyorsa o kayıt yalnızca o süre kadar saklanır. Şu an bizim kanuni olarak saklamak zorunda olduğumuz bir iş kaydı yoktur." },
       ],

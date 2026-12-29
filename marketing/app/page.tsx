@@ -14,6 +14,7 @@ import Pricing from "@/components/Pricing";
 import CtaBand from "@/components/CtaBand";
 import PilotCTA from "@/components/PilotCTA";
 import { PILOT_READY } from "@/lib/config";
+import { OPERATIONS_ONLY } from "@/lib/pilot";
 
 // Ana sayfa tek bir anlatı: açılış → dağınıklık → iki hâl → bir gün → modüller → küçük işler → denetime hazırlık → ekip → ay sonu → ödenecek tutar ve kurallar → fiyat.
 // Bölümleri <Thread> soruları birbirine bağlar.
@@ -35,9 +36,13 @@ export default function Home() {
       <div data-rise>
         <StaffApp />
       </div>
-      <Thread>Saatler birikince hesabı kim tutuyor?</Thread>
-      <MonthEnd />
-      <Thread>Ödenecek tutarın içinde ne var?</Thread>
+      {!OPERATIONS_ONLY && (
+        <>
+          <Thread>Saatler birikince hesabı kim tutuyor?</Thread>
+          <MonthEnd />
+        </>
+      )}
+      <Thread>{OPERATIONS_ONLY ? "Peki kuralları kim hatırlıyor?" : "Ödenecek tutarın içinde ne var?"}</Thread>
       <div data-rise>
         <Compliance />
       </div>

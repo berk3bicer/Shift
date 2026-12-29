@@ -11,6 +11,7 @@ import { dueFor, type DueChoice } from "@/lib/favorites";
 import { TASK_PRIORITY, metaOr } from "@/lib/status";
 import { CATEGORY_LABEL } from "@/lib/taskMeta";
 import type { FavoriteTaskDto, PositionDto, StaffDto } from "@/lib/types";
+import { usePilot } from "@/components/shell/PilotContext";
 
 // Favori görevler: seç, gününü söyle, hepsi birden görev olur. Satırdan düzenlenir ve silinir.
 export default function FavoritesModal({
@@ -28,6 +29,7 @@ export default function FavoritesModal({
   onClose: () => void;
   onChanged: () => void; // sunucudan tazele
 }) {
+  const pilot = usePilot();
   const { confirm, confirmDialog } = useConfirm();
   const [picked, setPicked] = useState<string[]>([]);
   const [due, setDue] = useState<DueChoice>("today");
@@ -107,10 +109,10 @@ export default function FavoritesModal({
                   {positions.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
                 </Select>
               </Field>
-              <label className="flex cursor-pointer items-center gap-3 text-sm text-ink">
+              {!pilot && <label className="flex cursor-pointer items-center gap-3 text-sm text-ink">
                 <Checkbox checked={editing.requiresPhoto} onChange={(e) => setEditing({ ...editing, requiresPhoto: e.target.checked })} />
                 Fotoğraf iste
-              </label>
+              </label>}
             </ModalBody>
             <ModalFooter>
               <Button type="button" variant="secondary" onClick={() => { setEditing(null); setError(null); }} disabled={saving}>Vazgeç</Button>

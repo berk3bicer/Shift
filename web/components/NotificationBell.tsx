@@ -33,9 +33,10 @@ import { cn } from "@/lib/cn";
 import { rememberBranch } from "@/lib/branchCookie";
 import { notificationBranch, notificationTarget } from "@/lib/notification-target";
 import type { Access } from "@/lib/roles";
+import PushConsentDialog from "@/components/legal/PushConsentDialog";
 import { MARKETING_URL } from "@/lib/config";
 import {
-  clearDelivered, disablePush, enablePush, phoneRings, pushState as readPushState, setBadge, snoozePush, subscribePushState, syncPush, type PushState,
+  clearDelivered, disablePush, phoneRings, pushState as readPushState, setBadge, snoozePush, subscribePushState, syncPush, type PushState,
 } from "@/lib/push-client";
 import { isSoundEnabled, playNotificationSound, setSoundEnabled, unlockNotificationSound } from "@/lib/notification-sound";
 
@@ -146,6 +147,7 @@ export default function NotificationBell({
   const pushOnRef = useRef(false);
   useEffect(() => { pushOnRef.current = pushState === "subscribed"; }, [pushState]);
   const [pushBusy, setPushBusy] = useState(false);
+  const [pushDialog, setPushDialog] = useState(false);
   const [pushError, setPushError] = useState<string | null>(null);
   const [readError, setReadError] = useState(false);
   const [deleteError, setDeleteError] = useState(false);
@@ -376,13 +378,17 @@ export default function NotificationBell({
                     type="button"
                     disabled={pushBusy}
                     onClick={async () => {
+                      if (pushState !== "subscribed") {
+                        setPushDialog(true);
+                        return;
+                      }
                       setPushBusy(true);
                       setPushError(null);
                       try {
                         if (pushState === "subscribed") {
                           snoozePush(); // kendisi kapattı, ana sayfada hemen yeniden sorulmasın
                           await disablePush();
-                        } else await enablePush();
+                        }
                       } catch {
                         setPushError("Bildirim açılamadı. Daha sonra tekrar dene.");
                       } finally {
@@ -398,13 +404,14 @@ export default function NotificationBell({
               {pushState === "available" && (
                 <p className="mt-1">
                   Açarsan bildirimlerin telefonunun ya da tarayıcının yurt dışındaki bildirim servisinden geçmesine{" "}
-                  <a href={`${MARKETING_URL}/kvkk#bildirim-rizasi`} target="_blank" rel="noopener noreferrer" className="font-medium text-ink underline underline-offset-4">
+                  <a href={`${MARKETING_URL}/bildirim-rizasi`} target="_blank" rel="noopener noreferrer" className="font-medium text-ink underline underline-offset-4">
                     açık rıza
                   </a>{" "}
                   verirsin.
                 </p>
               )}
               {pushError && <p className="mt-1 text-danger-ink">{pushError}</p>}
+              {pushDialog && <PushConsentDialog onClose={() => setPushDialog(false)} />}
             </div>
           )}
 

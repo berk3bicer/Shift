@@ -11,6 +11,7 @@ import { TIME_OFF_STATUS, TIME_OFF_TYPE, metaOr } from "@/lib/status";
 import { useReveal } from "@/lib/use-reveal";
 import { Alert, Badge, Button, Card, CardBody, CardHeader, EmptyState, Field, Input, SegmentedControl, Textarea } from "@/components/ui";
 import { TimeOffStatus, TimeOffType, type MyLeaveDto, type TimeOffPreviewDto, type TimeOffRequestDto } from "@/lib/types";
+import { usePilot } from "@/components/shell/PilotContext";
 
 // Başlık zaten "izin" dediği için seçeneklerde kelime yinelenmez: Yıllık, Ücretsiz, Hastalık, Mazeret.
 const TYPES = Object.entries(TIME_OFF_TYPE).map(([value, label]) => ({ value: Number(value), label: label.split(" ")[0] }));
@@ -26,6 +27,7 @@ export default function StaffTimeOff({
   initialRequests: TimeOffRequestDto[];
   leave: MyLeaveDto | null;
 }) {
+  const pilot = usePilot();
   const router = useRouter();
   const [startDate, setStartDate] = useState("");
   const [endDate, setEndDate] = useState("");
@@ -117,7 +119,7 @@ export default function StaffTimeOff({
               className="w-full"
               value={type}
               onChange={setType}
-              options={TYPES}
+              options={pilot ? TYPES.filter((t) => t.value !== TimeOffType.Sick) : TYPES}
             />
             <div className="grid grid-cols-2 gap-3 max-[359px]:grid-cols-1">
               <Field label="Başlangıç" htmlFor="to-start">

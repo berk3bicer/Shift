@@ -35,7 +35,7 @@ function outcome(item: PendingItem, rejected: boolean): string {
   if (item.kind === "back") return `${formatTime(item.rest.endTime!)} moladan dönüşü onaylandı`;
   const c = item.clock;
   if (rejected && c.checkInPending) return `${what(c)} reddedildi`;
-  const extra = isLateLeavePending(c) ? `${formatDuration(lateLeaveMinutes(c)!)} ${rejected ? "ücrete eklenmedi" : "ücrete eklendi"}` : null;
+  const extra = isLateLeavePending(c) ? `${formatDuration(lateLeaveMinutes(c)!)} ${rejected ? "süreye eklenmedi" : "süreye eklendi"}` : null;
   return [isCodeless(c) && `${what(c)} onaylandı`, extra].filter(Boolean).join(", ");
 }
 
@@ -45,7 +45,7 @@ function describe(rows: PendingItem[]): string {
   if (rows.some((r) => r.kind !== "ask")) {
     const late = rows.some((r) => r.kind === "clock" && isLateLeavePending(r.clock));
     parts.push(late
-      ? "Vardiya sonrası süre onaylayana kadar ücrete girmez, karar verene kadar dönem de kapanmaz."
+      ? "Vardiya sonrası süre onaylayana kadar süreye girmez, karar verene kadar dönem de kapanmaz."
       : "Düğmeyle ya da kod okutulmadan yazılan saatler. Karar verene kadar dönem kapanmaz.");
   }
   return parts.join(" ");

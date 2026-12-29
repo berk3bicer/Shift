@@ -6,6 +6,7 @@ import { ApiClientError, deleteTrainingPhoto, saveTrainingCard, uploadPhoto } fr
 import { MAX_PHOTOS, MAX_STEPS, PLAN_DAYS, TRAINING_PRESETS } from "@/lib/training";
 import type { BranchDto, PositionDto, TrainingCardDto } from "@/lib/types";
 import { Alert, Button, Checkbox, Field, IconButton, Input, Modal, ModalBody, ModalFooter, Select, Textarea } from "@/components/ui";
+import { usePilot } from "@/components/shell/PilotContext";
 
 let seq = 0;
 const row = (text = "") => ({ key: ++seq, text });
@@ -28,6 +29,7 @@ export default function CardForm({
   onClose: () => void;
   onSaved: () => void;
 }) {
+  const pilot = usePilot();
   const [savedId, setSavedId] = useState(editing?.id ?? null); // kart kaydolup fotoğraf yüklenemezse ikinci deneme aynı kartı günceller
   const [title, setTitle] = useState(editing?.title ?? "");
   const [steps, setSteps] = useState(() => (editing ? editing.steps.map(row) : [row(), row(), row()]));
@@ -155,7 +157,7 @@ export default function CardForm({
                   </IconButton>
                 </div>
               ))}
-              {room > 0 && (
+              {room > 0 && !pilot && (
                 <button
                   type="button"
                   disabled={saving}

@@ -281,7 +281,7 @@ export default function TimeClockBoard({
       </p>
     );
     const cut = clock.lateLeaveApproved === false && (
-      <p className="text-xs text-muted">Geç çıkış ücrete eklenmedi: {clock.lateLeaveNote}</p>
+      <p className="text-xs text-muted">Geç çıkış süreye eklenmedi: {clock.lateLeaveNote}</p>
     );
     const status = (badges.length > 0 || approvals.length > 0) && (
       <div className="flex flex-wrap items-center gap-1.5">
@@ -319,7 +319,7 @@ export default function TimeClockBoard({
         <TD align="right" className="whitespace-nowrap text-ink-soft max-xl:align-top max-xl:pl-0!">
           {clock.workedMinutes != null ? formatDuration(clock.workedMinutes) : "—"}
           <span className="block whitespace-normal text-xs text-muted xl:hidden">
-            {paidDiffers && <span className="block">ücrete esas <span className="whitespace-nowrap">{paid}</span></span>}
+            {paidDiffers && <span className="block">sayılan süre <span className="whitespace-nowrap">{paid}</span></span>}
             {breakNote && <span className="block whitespace-nowrap">{breakNote}</span>}
           </span>
           {edit && <span className="-mb-2 -mr-2.5 mt-0.5 block sm:hidden">{edit}</span>}
@@ -502,7 +502,7 @@ export default function TimeClockBoard({
                   <TH className="max-xl:hidden">Tarih</TH>
                   <TH className="max-xl:hidden">Giriş ve çıkış</TH>
                   <TH align="right">Süre</TH>
-                  <TH align="right" className="max-xl:hidden">Ücrete esas</TH>
+                  <TH align="right" className="max-xl:hidden">Sayılan süre</TH>
                   <TH className="max-xl:hidden">Durum</TH>
                   <TH className="w-px pl-0! pr-3! max-sm:hidden"><span className="sr-only">Düzelt</span></TH>
                 </TR>

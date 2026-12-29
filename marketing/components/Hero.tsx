@@ -28,7 +28,7 @@ export default function Hero() {
             Nasıl çalışır?
           </ButtonLink>
         </div>
-        <p style={{ "--d": "230ms" } as CSSProperties} className="anim-enter mt-4 text-sm text-muted">10 dakikada kurulum. Fazla mesai İş Kanunu&apos;na göre hesaplanır.</p>
+        <p style={{ "--d": "230ms" } as CSSProperties} className="anim-enter mt-4 text-sm text-muted">10 dakikada kurulum. Fazla mesai İş Kanunu&apos;na göre işaretlenir.</p>
       </Container>
 
       {/* Foam masa: alt kenarı bir sonraki bölüme hafifçe girer */}

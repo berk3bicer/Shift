@@ -11,6 +11,7 @@ import BranchAccess, { type BranchAccessValue } from "./BranchAccess";
 import PayAccess from "./PayAccess";
 import RoleSelect, { type RoleValue } from "./RoleSelect";
 import { Alert, Button, Card, CardBody, CardFooter, Field, Input, Select } from "@/components/ui";
+import { usePilot } from "@/components/shell/PilotContext";
 
 const sameSet = (a: string[], b: string[]) => a.length === b.length && a.every((x) => b.includes(x));
 
@@ -31,6 +32,7 @@ export default function MemberForm({
   roles: RoleDto[];
   onSaved: () => void;
 }) {
+  const pilot = usePilot();
   const router = useRouter();
   const canSetRate = isOwner(me.roles);
   const canEdit = member.canDecide;
@@ -108,7 +110,7 @@ export default function MemberForm({
             <Info label="Pozisyon" value={member.positionName ?? "Pozisyon yok"} />
           )}
 
-          {canEdit && canSetRate && (
+          {canEdit && canSetRate && !pilot && (
             <Field label="Kişiye özel saat ücreti (₺)" htmlFor="member-rate" optional hint={rateHint}>
               <Input id="member-rate" type="number" min={0} step={0.01} inputMode="decimal" value={rate} onChange={(e) => setRate(e.target.value)} />
             </Field>

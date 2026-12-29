@@ -113,15 +113,16 @@ async function sync(): Promise<PushState> {
   }
 }
 
-export async function enablePush(): Promise<PushState> {
+// consentVersion: kişinin ayrı açık rıza metnini sonuna kadar okuyup işaretlediği sürüm (sunucuda kayda geçer).
+export async function enablePush(consentVersion: string): Promise<PushState> {
   if (!supported()) return "unsupported";
   const permission = await Notification.requestPermission();
   if (permission !== "granted") return setState(permission === "denied" ? "denied" : "available");
-  await subscribe();
+  await subscribe(consentVersion);
   return setState("subscribed");
 }
 
-async function subscribe(): Promise<void> {
+async function subscribe(consentVersion?: string): Promise<void> {
   const keyRes = await fetch("/api/proxy/api/push/public-key", { cache: "no-store" });
   if (!keyRes.ok) throw new Error("Push anahtarı alınamadı");
   const { publicKey } = (await keyRes.json()) as { publicKey: string };
@@ -132,16 +133,16 @@ async function subscribe(): Promise<void> {
     (await reg.pushManager.getSubscription()) ??
     (await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: urlBase64ToUint8Array(publicKey) }));
 
-  await saveSubscription(sub);
+  await saveSubscription(sub, consentVersion);
 }
 
 // Sunucu adresi ilk kez görüyorsa true döner.
-async function saveSubscription(sub: PushSubscription): Promise<boolean> {
+async function saveSubscription(sub: PushSubscription, consentVersion?: string): Promise<boolean> {
   const json = sub.toJSON();
   const res = await fetch("/api/proxy/api/push/subscribe", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ endpoint: sub.endpoint, p256dh: json.keys?.p256dh, auth: json.keys?.auth }),
+    body: JSON.stringify({ endpoint: sub.endpoint, p256dh: json.keys?.p256dh, auth: json.keys?.auth, consentVersion }),
   });
   if (!res.ok) throw new Error("Abonelik kaydedilemedi");
   localStorage.setItem(SAVED_KEY, sub.endpoint);
@@ -153,16 +154,17 @@ export async function disablePush(): Promise<PushState> {
   await syncing;
   localStorage.removeItem(SAVED_KEY);
   const sub = await currentSubscription();
-  if (sub) await drop(sub);
+  if (sub) await drop(sub, true);
   return setState("available");
 }
 
 // Adresi hem sunucudan hem cihazdan siler.
-async function drop(sub: PushSubscription): Promise<void> {
+// withdraw: kişi bildirimi bilerek kapattı; sunucu rıza geri çekmeyi kaydeder.
+async function drop(sub: PushSubscription, withdraw = false): Promise<void> {
   await fetch("/api/proxy/api/push/unsubscribe", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ endpoint: sub.endpoint }),
+    body: JSON.stringify({ endpoint: sub.endpoint, withdraw }),
   }).catch(() => {});
   await sub.unsubscribe();
 }

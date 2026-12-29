@@ -4,13 +4,14 @@ import { useState } from "react";
 import { LogIn, LogOut, RotateCcw } from "lucide-react";
 import clsx from "clsx";
 import BigClock from "@/components/product/BigClock";
+import { OPERATIONS_ONLY } from "@/lib/pilot";
 
 // Giriş-çıkıştan bordroya: üç adımlı deneme. Soldaki kart personelin Giriş / Çıkış ekranı (web StaffClock).
 // Saatler ve ücret örnektir (saat ücreti ₺200).
 const STEPS = [
   { label: "Giriş yap", icon: LogIn, look: "bg-ok text-milk hover:bg-[#285c37]", now: "08:02", hint: "Vardiyana başlarken giriş yap." },
   { label: "Çıkış yap", icon: LogOut, look: "bg-crema text-espresso hover:bg-[#ffb02e]", now: "17:02", hint: "Vardiyan bitti, çıkış yapmayı unutma." },
-  { label: "Baştan dene", icon: RotateCcw, look: "bg-milk text-espresso hover:bg-foam", now: "17:02", hint: "Kaydın bordroya işlendi." },
+  { label: "Baştan dene", icon: RotateCcw, look: "bg-milk text-espresso hover:bg-foam", now: "17:02", hint: OPERATIONS_ONLY ? "Kaydın puantaja işlendi." : "Kaydın bordroya işlendi." },
 ];
 
 export default function ClockFlow() {
@@ -23,7 +24,9 @@ export default function ClockFlow() {
     { l: "Çıkış", v: step > 1 ? "17:02" : step > 0 ? "devam ediyor" : "bekleniyor", done: step > 1 },
     { l: "Bugünkü süre", v: step > 1 ? "9 saat" : "hesaplanmadı", done: step > 1 },
     { l: "Haftalık toplam", v: step > 1 ? "48 saat" : "39 saat", done: true },
-    { l: "Fazla mesai (45 üstü, %50 zamlı)", v: step > 1 ? "3 saat × ₺300 = ₺900" : "yok", done: step > 1 },
+    OPERATIONS_ONLY
+      ? { l: "Fazla mesai (45 saat üstü)", v: step > 1 ? "3 saat" : "yok", done: step > 1 }
+      : { l: "Fazla mesai (45 üstü, %50 zamlı)", v: step > 1 ? "3 saat × ₺300 = ₺900" : "yok", done: step > 1 },
   ];
 
   return (
@@ -51,7 +54,7 @@ export default function ClockFlow() {
         </button>
       </div>
       <div className="flex flex-col rounded-2xl border border-line bg-milk px-5">
-        <p className="border-b border-line py-4 text-sm text-muted"><strong className="font-semibold text-espresso">Elif Şahin</strong>, vardiyası 08:00–16:00. Örnek veri, saat ücreti ₺200.</p>
+        <p className="border-b border-line py-4 text-sm text-muted"><strong className="font-semibold text-espresso">Elif Şahin</strong>, vardiyası 08:00–16:00. Örnek veri.{OPERATIONS_ONLY ? "" : " Saat ücreti ₺200."}</p>
         <dl role="status" className="divide-y divide-line">
           {rows.map((r) => (
             <div key={r.l} className="flex flex-wrap items-baseline justify-between gap-2 py-3.5">

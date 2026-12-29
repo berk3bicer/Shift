@@ -93,7 +93,7 @@ public class AuthController : ControllerBase
         var emailVerified = account.EmailVerifiedAt is not null;
         var subscription = SubscriptionRules.Of(account.Tenant, DateTime.UtcNow);
 
-        return Ok(new { userId, tenantId, name, roles, branchId, branches, coversAll, permissions = me.Permissions, roleName = me.CustomRoleName, email = account.Email, emailVerified, subscription });
+        return Ok(new { userId, tenantId, name, roles, branchId, branches, coversAll, permissions = me.Permissions, pilot = Shift.Application.Common.Authorization.PilotMode.Enabled, roleName = me.CustomRoleName, email = account.Email, emailVerified, subscription });
     }
 
     [AllowAnonymous]

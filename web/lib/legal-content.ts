@@ -1,0 +1,470 @@
+// Shiftle'nin yasal metinlerinin TEK kaynağı. Bu dosya marketing/lib ve web/lib içinde BİRE BİR aynı durur
+// (web testi "kvkk: metin dosyası iki yerde aynı" denetler): site metni sayfa olarak, panel kayıt, davet ve
+// bildirim ekranında "sonuna kadar oku" penceresi olarak aynı veriyi çizer. Metin değişince LEGAL_VERSION artar;
+// KvkkText.cs ve web/lib/kvkk.ts ile birlikte.
+//
+// Dayanak (resmî kaynaklar, 29.12.2026 araştırması): 6698 sayılı Kanun m.3, 5, 6, 9, 10, 11, 12, 13, 14;
+// Aydınlatma Tebliği (RG 10.3.2018/30356); Başvuru Tebliği (aynı gün); Kurul'un 2026/347 sayılı ilke kararı
+// (aydınlatma onaya bağlanmaz, açık rıza ayrı metin ve ayrı beyanla alınır, metin sade olur);
+// Silme/Yok Etme/Anonim Hale Getirme Yönetmeliği; Kurul'un 2019/10 sayılı ihlal kararı.
+// Yazı biçimi: **kalın**, [bağlantı](/yol), {{alan}} (LEGAL). Köşeli parantezli boşluk "taslak" sayılır.
+
+// Veri sorumlusu gerçek kişi olabilir (KVKK m.3/1-ı): şirket kurulana kadar burada kişinin adı durur.
+export const LEGAL = {
+  name: "Berke Biçer", // ad soyad; şirket kurulunca unvan
+  place: "Maltepe, İstanbul", // ilçe ve il
+  email: "merhaba@shiftle.com.tr", // posta kutusu Turhost'ta
+  phone: "0538 447 20 12",
+  host: "sunucu.com.tr", // sunucu firması; metin sunucunun ve e-posta firmasının Türkiye'de olduğunu söyler
+};
+
+export const LEGAL_READY = Object.values(LEGAL).every(Boolean);
+
+export const LEGAL_VERSION = "2026-12-29";
+
+export type Block = { p: string } | { h: string } | { ul: string[] } | { ol: string[] } | { note: string };
+export type LegalSectionData = { id: string; title: string; blocks: Block[] };
+export type LegalDoc = { slug: string; title: string; lead: string; sections: LegalSectionData[] };
+
+// ─────────────────────────────────────────────────────────────────────────────────────────────
+// 1) KVKK AYDINLATMA METNİ (m.10). Onay istenmez; kutu yalnız "okudum" der.
+// ─────────────────────────────────────────────────────────────────────────────────────────────
+export const KVKK_DOC: LegalDoc = {
+  slug: "kvkk",
+  title: "KVKK Aydınlatma Metni",
+  lead: "Hangi kişisel verini, neden, hangi hukuki sebeple ve ne kadar süre tuttuğumuzu; kimlerle paylaştığımızı ve haklarını nasıl kullanacağını anlatır. Bilgilendirme metnidir, senden onay istemez.",
+  sections: [
+    {
+      id: "kapsam",
+      title: "Bu metin kimin için?",
+      blocks: [
+        { p: "Shiftle ile üç yerde karşılaşabilirsin: işletmeni kaydedersin, işletmenin davetiyle ekibine katılırsın ya da sitemizden fiyat istersin. Verinin kimde olduğu bu üç durumda ve her işlemde aynı değildir; bu yüzden iki ayrı bölümde anlatıyoruz:" },
+        { ul: [
+          "**Bizim sorumlu olduğumuz veriler:** hesabın, aboneliğin, güvenliğin ve bize yazdıkların. Bunları kendi amaçlarımız için biz işleriz.",
+          "**İşletmen adına işlediğimiz veriler:** vardiya, giriş çıkış, izin gibi iş kayıtların. Bunlarda veri sorumlusu çalıştığın işletmedir; biz yalnızca onun adına ve talimatıyla saklarız.",
+        ] },
+        { note: "Shiftle sürümüne göre bazı bölümler kapalı olabilir (ücret, bordro, avans, bahşiş, belge, fotoğraf ve hastalık izni gibi). Kapalı bir bölümün verisi toplanmaz." },
+      ],
+    },
+    {
+      id: "sorumlu",
+      title: "Verinden kim sorumlu?",
+      blocks: [
+        { p: "**Bizim sorumlu olduğumuz veriler için:** Shiftle'yi geliştiren ve işleten {{name}} ({{place}}). Ulaşmak için: {{email}}, {{phone}}." },
+        { p: "**İş kayıtların için:** çalıştığın işletme. Verilerinin neden tutulduğunu ve hukuki sebebini sana işletmen kendi aydınlatma metniyle anlatır. Biz o kayıtlarda veri işleyeniz." },
+      ],
+    },
+    {
+      id: "bizim-veriler",
+      title: "Bizim sorumlu olduğumuz veriler: ne, neden, hangi sebeple?",
+      blocks: [
+        { h: "Hesap bilgileri" },
+        { p: "Ad soyad, e-posta, işletme adı ve türü, yazdıysan telefon numaran. Şifrenin kendisini değil, geri çevrilemeyen özetini saklarız." },
+        { ul: [
+          "**Amaç:** hesabını açmak ve hizmeti sunmak; davet, e-posta doğrulama ve şifre yenileme e-postalarını göndermek; kurulumda yardım etmek.",
+          "**Hukuki sebep:** işletmeyi kaydeden kişi için sözleşmenin kurulması ve ifası (KVKK m.5/2-c). İşletmenin davetiyle katılan çalışan için meşru menfaat (m.5/2-f): işletmen seni davet ettiği için hesabının açılması ve giriş yapabilmen. Bu amaç için yalnızca adın ve e-postan gerekir; reklam için kullanmayız.",
+        ] },
+        { h: "Deneme ve abonelik bilgileri" },
+        { p: "Deneme ve kullanım süresinin bitişi, süre uzatmaları, seninle yaptığımız görüşmelerin notları. Yalnızca işletme sahibinden alınır." },
+        { ul: [
+          "**Amaç:** kullanım süresini takip etmek ve bitmeden haber vermek.",
+          "**Hukuki sebep:** sözleşmenin ifası (m.5/2-c).",
+        ] },
+        { h: "Güvenlik ve onay kayıtları" },
+        { p: "IP adresin (IPv6'da yalnızca ağ bloğu), oturum kayıtların, bu metni okuduğunu ya da koşulları kabul ettiğini belirttiğin tarih ve metnin sürümü; telefon bildirimi için verdiğin ve geri çektiğin iznin tarihi." },
+        { ul: [
+          "**Amaç:** hesabını yetkisiz girişe karşı korumak; seni bilgilendirdiğimizi ve rızanı doğru aldığımızı gösterebilmek.",
+          "**Hukuki sebep:** meşru menfaat (m.5/2-f); gösterebilmek için de bir hakkın tesisi, kullanılması ya da korunması (m.5/2-e).",
+        ] },
+        { h: "Bize yazdıkların ve fiyat istekleri" },
+        { p: "Panelden gönderdiğin öneri ve sorunlar, e-postayla ilettiklerin. Sitedeki formdan fiyat istediysen adın, e-postan, yazdıysan telefonun, işletmenin adı ve alanı, kişi ve şube sayın, seçtiklerin ve notun. Notuna çalışanlarının adını ya da kişisel bilgisini yazma; gerekmiyor." },
+        { ul: [
+          "**Amaç:** sana cevap vermek, sorunu çözmek, istediğin fiyatı söylemek.",
+          "**Hukuki sebep:** fiyat isteğinde, senin talebinle sözleşme öncesi adım atmak (m.5/2-c); öneri ve sorunlarda meşru menfaat (m.5/2-f).",
+        ] },
+        { h: "E-postalar" },
+        { p: "Gönderdiğimiz e-postalar hizmetin işleyişi içindir: davet, doğrulama, şifre yenileme, süre hatırlatması. Reklam ya da kampanya e-postası göndermiyoruz; göndermek istersek önce ayrıca izin isteriz." },
+        { h: "Telefon bildirimi (isteğe bağlı)" },
+        { p: "Bu yalnızca sen açarsan çalışır ve ayrı bir açık rıza metniyle istenir: [Telefon bildirimi açık rıza metni](/bildirim-rizasi). Açmadığında bildirimleri uygulamanın içinde görürsün." },
+      ],
+    },
+    {
+      id: "isletme-adina",
+      title: "İşletmen adına işlediğimiz veriler",
+      blocks: [
+        { p: "İşletmen Shiftle'yi kullandıkça ekibiyle ilgili kayıtlar tutar. Bunlarda veri sorumlusu işletmendir; **hangi veriyi, neden ve ne kadar süre tuttuğuna o karar verir.** Biz yalnızca hizmeti sunmak için, onun talimatıyla (panelde yaptığı ayarlar ve girdiği kayıtlar) saklarız ve kendi amacımız için kullanmayız." },
+        { p: "İşletmen hangi bölümleri kullanıyorsa seninle ilgili şunlar bulunabilir:" },
+        { ul: [
+          "ad soyad, e-posta, pozisyon, şube, işe giriş tarihi,",
+          "vardiya planı, giriş ve çıkış saatlerin, molaların, yöneticinin yaptığı düzeltmeler,",
+          "izin ve müsaitlik talepleri, bunlara yazdığın açıklamalar,",
+          "görevler, kontrol listeleri, vardiya notları, duyuruların okunması,",
+          "eğitim ve beceri kayıtları, vardiya sonu cevapların, teşekkürler,",
+          "açılırsa: saat ücreti, avans ve ek ödeme, bahşiş payı, belgeler ve fotoğraflar.",
+        ] },
+        { p: "İzin talebine hastalığının ne olduğunu yazma. Sağlıkla ilgili bilgi özel nitelikli kişisel veridir ve bu bilgiye ihtiyacımız yok. Shiftle konumunu takip etmez, parmak izi ya da yüz verisi almaz." },
+        { p: "İşletmendeki yetkililer bu kayıtları rolüne göre görür: sen kendi kayıtlarını, yöneticin kendi ekibinin kayıtlarını. Başka işletmeler hiçbir şey göremez." },
+        { p: "Bu kayıtlar için **işletmenin kendi aydınlatma metni** vardır; bize başvurursan isteğini işletmene iletiriz." },
+      ],
+    },
+    {
+      id: "toplama",
+      title: "Nasıl topluyoruz?",
+      blocks: [
+        { p: "Tamamen otomatik yolla, elektronik ortamda: senin ya da işletmenin panele yazdıklarından ve uygulamayı kullanırken oluşan kayıtlardan (giriş çıkış saati, oturum, IP adresi). Davet edildiysen adını ve e-postanı işletmen girmiştir." },
+      ],
+    },
+    {
+      id: "paylasim",
+      title: "Kimlerle paylaşıyoruz, ne amaçla?",
+      blocks: [
+        { ul: [
+          "**İşletmendeki yetkililer:** iş kayıtlarını, işletmenin verdiği role göre görür.",
+          "**Sunucu firması ({{host}}):** verilerin Türkiye'de saklanması için.",
+          "**E-posta firmaları:** davet, doğrulama, şifre ve hatırlatma e-postalarının Türkiye'den iletilmesi için.",
+          "**Yetkili kurumlar:** kanunen bilgi vermemiz gerekiyorsa, yalnızca istenen kadarı.",
+          "**Telefon bildirim servisleri:** yalnızca telefon bildirimini sen açarsan; yurt dışındadır. Ayrıntısı ayrı açık rıza metnindedir.",
+        ] },
+        { p: "Verini satmayız ve reklam amacıyla kimseyle paylaşmayız. Telefon bildirimi dışında verini yurt dışına aktarmıyoruz." },
+      ],
+    },
+    {
+      id: "sure",
+      title: "Ne kadar saklıyoruz?",
+      blocks: [
+        { p: "Kısaca: hesabın açık olduğu sürece. Kapatılmasını istediğinde hesabına bağlı verileri en geç 30 gün içinde sileriz; veritabanı yedekleri en çok 14 gün sonra kendiliğinden düşer. Fiyat isteğinde yazdıklarını en geç 6 ay içinde sileriz. İş kayıtlarının ne kadar tutulacağına işletmen karar verir." },
+        { p: "Her veri türünün süresi, silme yöntemi ve kayıtlarımız: [Saklama ve İmha Politikası](/saklama-ve-imha)." },
+      ],
+    },
+    {
+      id: "cihaz",
+      title: "Çerezler ve cihazında tuttuklarımız",
+      blocks: [
+        { p: "Yalnızca uygulamanın çalışması için gerekenleri kullanırız:" },
+        { ul: [
+          "oturumunu açık tutan çerez (en çok 30 gün),",
+          "seçtiğin şubeyi ve kapattığın soruları hatırlayan çerezler,",
+          "ses ve bildirim tercihini, ekranın son durumunu ve çevrimdışı çalışma için uygulama dosyalarını cihazında tutan kayıtlar.",
+        ] },
+        { p: "Reklam, ziyaretçi takibi ya da istatistik amaçlı çerez kullanmıyoruz. Bu yüzden çerez onayı sormuyoruz; ileride eklersek önce ayrıca izin isteriz." },
+      ],
+    },
+    {
+      id: "guvenlik",
+      title: "Verini nasıl koruyoruz?",
+      blocks: [
+        { ul: [
+          "Şifreli bağlantı; şifrelerin geri çevrilemez özetlenerek saklanması.",
+          "Rol bazlı yetki: herkes yalnızca rolünün gerektirdiğini görür; her işletme yalnızca kendi verisini görür.",
+          "Belge dosyaları şifreli saklanır. Veritabanının günlük yedeği alınır.",
+        ] },
+        { p: "Verilerine hukuka aykırı biçimde erişildiğini öğrenirsek işletmene gecikmeden, Kurul'a ve etkilenenlere mevzuattaki sürelerde haber veririz." },
+      ],
+    },
+    {
+      id: "haklar",
+      title: "Hakların ve başvuru",
+      blocks: [
+        { p: "Kanun'un 11. maddesi kapsamında şu haklara sahipsin: verinin işlenip işlenmediğini ve nasıl işlendiğini öğrenmek, kimlere aktarıldığını bilmek, yanlış ya da eksikse düzeltilmesini, şartları varsa silinmesini veya yok edilmesini istemek, bunların aktarılan kişilere bildirilmesini istemek, yalnızca otomatik sistemle aleyhine bir sonuç çıkarsa itiraz etmek ve kanuna aykırı işleme yüzünden zarar görürsen zararının giderilmesini istemek." },
+        { p: "**Nasıl başvurursun?** Hesabın varsa kayıtlı e-postandan {{email}} adresine yaz. Hesabın yoksa aynı adrese yaz; kimliğini doğrulamak için gerekirse ek bilgi isteriz ve yazılı başvuru adresimizi e-postayla bildiririz. Başvurunda adını soyadını, ulaşabileceğimiz bir adresi ve talebini yaz." },
+        { p: "**Ne kadar sürede cevap alırsın?** İsteğin niteliğine göre en kısa sürede ve en geç 30 gün içinde, ücretsiz. İşlem ayrıca bir maliyet gerektirirse Kurul'un belirlediği tarifeyi geçmeyen bir ücret isteyebiliriz. Talebini kabul eder ya da gerekçesini yazarak reddederiz." },
+        { p: "**İş kayıtların için** önce işletmene başvur; bize yazarsan isteğini işletmene iletiriz." },
+        { p: "Cevabı yetersiz bulursan, cevabı öğrendiğin günden itibaren 30 gün içinde ve her hâlde başvurundan itibaren 60 gün içinde Kişisel Verileri Koruma Kurulu'na şikâyette bulunabilirsin." },
+      ],
+    },
+    {
+      id: "degisiklik",
+      title: "Bu metin değişirse",
+      blocks: [
+        { p: "Verini yeni bir amaçla işlemeye başlamadan önce seni yeniden bilgilendiririz. Bu metnin sürümü sayfanın başındaki yürürlük tarihidir; eski sürümleri istersen e-postayla göndeririz." },
+      ],
+    },
+  ],
+};
+
+// ─────────────────────────────────────────────────────────────────────────────────────────────
+// 2) KULLANIM KOŞULLARI VE VERİ İŞLEME EKİ. İşletme sahibi kayıtta KABUL eder (sözleşme).
+// ─────────────────────────────────────────────────────────────────────────────────────────────
+export const TERMS_DOC: LegalDoc = {
+  slug: "kosullar",
+  title: "Kullanım Koşulları ve Veri İşleme Eki",
+  lead: "Shiftle'yi işletmende kullanırken karşılıklı sorumluluklarımız ve ekibinin verilerinin nasıl işleneceği. İşletme sahibi kaydolurken kabul eder.",
+  sections: [
+    {
+      id: "taraflar",
+      title: "Kimler arasında?",
+      blocks: [
+        { p: "Bu koşullar, kaydı yapan işletme ile Shiftle'yi işleten {{name}} ({{place}}, {{email}}) arasındadır. Kaydı yapan kişi, işletme adına bu koşulları kabul etmeye yetkili olduğunu beyan eder." },
+      ],
+    },
+    {
+      id: "deneme",
+      title: "Ücretsiz deneme",
+      blocks: [
+        { ul: [
+          "30 gün ücretsizdir, kart bilgisi istenmez.",
+          "Süre bitince kendiliğinden ücret doğmaz. Hesap silinmez; kayıtlarını görmeye devam edersin, yeni kayıt ekleyemezsin.",
+          "Ücretli kullanım ancak ikimiz ayrıca anlaşırsak başlar.",
+          "Deneme sırasında gerçek çalışan verisi girmeden önce bu koşulları ve KVKK aydınlatma metnini okumuş olmalısın.",
+        ] },
+      ],
+    },
+    {
+      id: "kapsam",
+      title: "Hizmetin kapsamı",
+      blocks: [
+        { p: "Shiftle vardiya, görev, giriş çıkış ve puantaj gibi ekip işlerini yönetmen için bir araçtır. Planlanan ve kaydedilen saatleri karşılaştırır, inceleme gerektiren günleri işaretler." },
+        { p: "Sürüme göre bazı bölümler (ücret ve bordro hesabı, avans, bahşiş, belge ve fotoğraf yükleme, hastalık izni) kapalı olabilir. Kapalı bölümde veri tutulmaz." },
+      ],
+    },
+    {
+      id: "sorumluluk",
+      title: "İşletmenin sorumluluğu",
+      blocks: [
+        { ul: [
+          "Ekibe doğru kişileri doğru rolle eklemek, ayrılanın hesabını kapatmak, şifreleri korumak.",
+          "Girilen saat, izin ve (açıksa) ücret bilgilerinin doğru olması.",
+          "Çalışma sürelerinin ve ödemelerin kanuna uygunluğunu kendisi sağlamak. Shiftle'nin uyarı ve hesapları yardımcı bilgidir; resmî bordronun, mali müşavirin ya da hukuki danışmanın yerine geçmez. Giriş çıkış kaydı bir kişinin işyerinde fiilen bulunduğunun tek başına kesin kanıtı değildir.",
+          "Fazla çalışma onayı gibi yazılı belgeleri ve çalışana imzalatılması gereken nüshaları kanunun gerektirdiği şekilde ayrıca düzenlemek ve saklamak. Uygulamadaki \"onayla\" düğmesi güvenli elektronik imza ya da bu belgelerin yerine geçmez.",
+        ] },
+      ],
+    },
+    {
+      id: "veri-isleme",
+      title: "Veri işleme eki: ekibinin verileri",
+      blocks: [
+        { p: "Ekibinin iş kayıtlarında KVKK'ya göre **veri sorumlusu işletmen, veri işleyen biziz.** Bu bölüm Kanun'un 12. maddesi (veri güvenliği) için yazılı talimat ve sözleşme yerini tutar." },
+        { h: "İşlemenin konusu" },
+        { ul: [
+          "**Amaç:** işletmenin vardiya, görev, giriş çıkış ve puantaj işlerini yürütmesi için Shiftle hizmetini sunmak. Başka amaçla kullanmayız.",
+          "**Veri kategorileri:** ekip üyelerinin kimlik ve iletişim bilgisi (ad soyad, e-posta), pozisyon ve şube, vardiya, giriş çıkış ve mola saatleri, izin ve müsaitlik, görev, kontrol listesi ve not kayıtları, eğitim kayıtları; açıksa ücret, avans, bahşiş, belge ve fotoğraf.",
+          "**İlgili kişiler:** işletmenin çalışanları ve yöneticileri.",
+          "**Süre:** sözleşme süresince ve aşağıdaki silme ve iade hükümleri kadar.",
+        ] },
+        { h: "Biz" },
+        { ul: [
+          "Verileri yalnızca işletmenin yazılı talimatıyla işleriz. Panelde yaptığın ayarlar ve girdiğin kayıtlar bu talimattır. Kendi amacımız için kullanmayız, satmayız.",
+          "Bu verilere erişen kişilerin gizlilik yükümlülüğü vardır; yükümlülük sözleşme bittikten sonra da sürer.",
+          "Veri güvenliği için en az işletmenin alacağı düzeyde tedbir alırız: şifreli bağlantı, şifrelerin özetlenerek saklanması, rol bazlı yetki ve işletmeler arası ayrım, belge dosyalarının şifreli saklanması, günlük yedek. Canlı verilere erişimi sınırlı tutarız; destek için verine bakmamız gerekirse bunu yalnızca sorunu çözmek için ve en dar kapsamda yaparız.",
+          "Alt işleyenlerimiz: verileri Türkiye'de tutan sunucu firması ({{host}}) ve e-posta gönderim firmaları. Yeni bir alt işleyen eklersek ya da verinin tutulduğu ülke değişirse sana önceden haber veririz; itiraz edersen sözleşmeyi bitirebilirsin.",
+          "Verilerin hukuka aykırı biçimde ele geçirildiğini öğrenirsek **gecikmeden** işletmene haber veririz. İşletmenin Kurul'a ve ilgililere bildirim yükümlülüğünü yerine getirebilmesi için elimizdeki bilgiyi veririz.",
+          "Çalışanlarının Kanun'un 11. maddesindeki başvurularını cevaplayabilmen için yardım ederiz.",
+          "İstediğinde, makul bir süre içinde, veri işleme faaliyetimizi denetlemene izin veririz.",
+        ] },
+        { h: "İşletme" },
+        { ul: [
+          "Çalışanlarını, verilerinin neden tutulduğu, hukuki sebebi ve kimlerle paylaşıldığı konusunda **kendisi** aydınlatır ve bunu veri girmeden önce yapar. Bunun için [çalışan aydınlatma taslağını](/isletmeler-icin-aydinlatma) kullanabilirsin.",
+          "Yalnızca işin gerektirdiği veriyi girer. Not, açıklama, fotoğraf ve belgelere hastalık ayrıntısı, sağlık raporu, sabıka kaydı, kimlik kartı kopyası gibi özel nitelikli ya da gereksiz veri koymaz.",
+          "Çalışanlarının başvurularını Kanun'daki sürelerde sonuçlandırır.",
+        ] },
+        { h: "Sözleşme bitince" },
+        { ul: [
+          "Hesabı kapatmak istersen önce verilerinin bir kopyasını isteyebilirsin. Kapatma talebinden sonra hesaba bağlı verileri en geç 30 gün içinde sileriz; veritabanı yedekleri en çok 14 gün sonra kendiliğinden düşer.",
+          "İşletmenin kanunen saklaması gereken kayıtlar için kopyayı kapatmadan önce alması işletmenin sorumluluğundadır.",
+          "Silmeyi kayıt altına alırız; kaydı en az 3 yıl saklarız. Ayrıntı: [Saklama ve İmha Politikası](/saklama-ve-imha).",
+        ] },
+      ],
+    },
+    {
+      id: "hizmet",
+      title: "Hizmetin sınırları",
+      blocks: [
+        { ul: [
+          "Hizmeti kesintisiz tutmaya çalışırız, ancak bakım ya da arıza olabilir. Önemli kayıtlarını düzenli olarak dışa aktar.",
+          "Ücretsiz deneme boyunca hizmet olduğu gibi sunulur. Kasıt ve ağır kusurumuz dışında dolaylı zararlardan sorumlu olmayız.",
+          "Hizmeti kötüye kullanan ya da başkasının verisine erişmeye çalışan hesabı durdurabiliriz.",
+        ] },
+      ],
+    },
+    {
+      id: "bitis",
+      title: "Bitirme ve değişiklik",
+      blocks: [
+        { p: "İstediğin an bırakabilirsin: {{email}} adresine yazman yeterli. Hizmeti sonlandırırsak en az 30 gün önce haber veririz, bu sürede kayıtlarını alabilirsin." },
+        { p: "Bu koşullar değişirse yürürlüğe girmeden önce haber veririz. Türk hukuku uygulanır. Kişisel verilerin ayrıntısı [KVKK aydınlatma metnindedir](/kvkk)." },
+      ],
+    },
+  ],
+};
+
+// ─────────────────────────────────────────────────────────────────────────────────────────────
+// 3) TELEFON BİLDİRİMİ AÇIK RIZA METNİ. Ayrı metin, ayrı beyan, reddedilebilir, geri alınabilir.
+// ─────────────────────────────────────────────────────────────────────────────────────────────
+export const PUSH_CONSENT_DOC: LegalDoc = {
+  slug: "bildirim-rizasi",
+  title: "Telefon Bildirimi için Açık Rıza Metni",
+  lead: "Bu metin KVKK aydınlatma metninden ayrıdır ve yalnızca telefon bildirimini açmak istersen geçerlidir. Açmak zorunda değilsin; açmazsan bildirimleri uygulamanın içinde görürsün.",
+  sections: [
+    {
+      id: "konu",
+      title: "Neye izin istiyoruz?",
+      blocks: [
+        { p: "Uygulama kapalıyken bile görev, vardiya, duyuru ve izin kararı gibi bildirimlerin telefonuna ya da tarayıcına gelmesi için cihazının bildirim adresini kaydedip bildirimleri bir bildirim servisi üzerinden göndeririz." },
+        { p: "Bildirimlerde reklam yoktur; yalnızca iş akışıyla ilgili bildirimler gelir." },
+      ],
+    },
+    {
+      id: "veri",
+      title: "Hangi veri, kime gidiyor?",
+      blocks: [
+        { ul: [
+          "**Cihazının bildirim adresi ve anahtarları:** bildirimin hangi cihaza gideceğini gösterir. Biz bunu sunucumuzda saklarız.",
+          "**Bildirimin başlığı ve kısa metni:** şifreli gönderilir.",
+          "**Gönderimin zamanı ve cihazının bağlı olduğu servis:** servis bunu görür.",
+        ] },
+        { p: "Bildirim, cihazının üreticisine ya da tarayıcına bağlı bildirim servisinden geçer: Google, Apple, Mozilla ya da Microsoft. Bu servislerin sunucuları **yurt dışındadır**; hangisinin kullanılacağı cihazına ve tarayıcına göre değişir. Bu servislerle aramızda ayrı bir veri koruma sözleşmesi yoktur; servisin kendi koşulları geçerlidir." },
+      ],
+    },
+    {
+      id: "risk",
+      title: "Muhtemel riskler",
+      blocks: [
+        { ul: [
+          "Bu servislerin bulunduğu ülkelerde kişisel verinin korunması ve hak arama yolları Türkiye'deki kadar güçlü olmayabilir.",
+          "Bildirimin içeriği şifreli gittiği için servis onu okuyamaz; ancak cihaz adresini ve bildirimin ne zaman gönderildiğini görebilir.",
+          "Telefonunun kilit ekranında bildirimin başlığı görünebilir. Telefonu başkası görürse okuyabilir; bu yüzden bildirimlerde mümkün olduğunca ayrıntı vermemeye çalışırız ve kilit ekranı ayarını cihazından kapatabilirsin.",
+          "Bir cihazı başka biriyle paylaşıyorsan bildirim yanlış kişiye görünebilir. Paylaşılan cihazda bildirimi açma.",
+        ] },
+      ],
+    },
+    {
+      id: "hukuk",
+      title: "Hukuki dayanak ve senin seçimin",
+      blocks: [
+        { p: "Bu aktarım için dayanağımız **açık rızandır** (KVKK m.9/6). Rıza vermek tamamen isteğe bağlıdır: vermezsen hizmetin hiçbir yanı kısıtlanmaz, bildirimleri uygulamanın içinde görürsün. Shiftle seni açmaya zorlamaz; işletmenin de bunu senden istememesi gerekir." },
+        { note: "Kurum, açık rızanın yurt dışı aktarım için ancak düzensiz ve sürekli olmayan aktarımlarda geçerli sayıldığını belirtiyor. Telefon bildirimi sürekli bir hizmet olduğundan bu özelliği Shiftle'nin gerçek bir işletmeyle yürütülen sürümünde kapatabiliriz; kapatırsak seni önceden uygulamadan haber veririz." },
+      ],
+    },
+    {
+      id: "geri-alma",
+      title: "Rızanı geri alma",
+      blocks: [
+        { p: "İstediğin an, gerekçe göstermeden geri alabilirsin: zil menüsündeki bildirim satırında **Kapat**'a bas. Cihazının bildirim adresi sunucumuzdan silinir ve bildirim gönderilmez. Geri alman, geri almadan önceki işlemleri geçersiz kılmaz." },
+        { p: "Verdiğin ve geri aldığın rızanın tarihini, bu metnin sürümünü ve IP adresini kayıt altına alırız; rızanı doğru aldığımızı gösterebilmek için." },
+      ],
+    },
+    {
+      id: "iletisim",
+      title: "Soruların için",
+      blocks: [
+        { p: "{{email}} adresine yazabilirsin. Haklarını ve başvuru yollarını [KVKK aydınlatma metninde](/kvkk) bulursun." },
+      ],
+    },
+  ],
+};
+
+// ─────────────────────────────────────────────────────────────────────────────────────────────
+// 4) SAKLAMA VE İMHA POLİTİKASI (Silme Yönetmeliği m.6, 7, 11)
+// ─────────────────────────────────────────────────────────────────────────────────────────────
+export const RETENTION_DOC: LegalDoc = {
+  slug: "saklama-ve-imha",
+  title: "Saklama ve İmha Politikası",
+  lead: "Shiftle'nin hangi veriyi ne kadar tuttuğu, nasıl sildiği ve bunu nasıl kayıt altına aldığı.",
+  sections: [
+    {
+      id: "amac",
+      title: "Amaç ve kapsam",
+      blocks: [
+        { p: "Bu politika, Shiftle'nin veri sorumlusu olduğu veriler (hesap, abonelik, güvenlik kayıtları, bize yazılanlar) ile işletmeler adına veri işleyen olarak sakladığı iş kayıtları için geçerlidir. İş kayıtlarının ne kadar tutulacağına işletme karar verir; Shiftle bunları onun talimatıyla saklar ve siler." },
+      ],
+    },
+    {
+      id: "sureler",
+      title: "Saklama süreleri",
+      blocks: [
+        { ul: [
+          "**Hesap bilgileri:** hesap açık olduğu sürece. Hesabın kapatılma talebinden sonra en geç 30 gün içinde silinir.",
+          "**Deneme ve abonelik kayıtları:** hesapla birlikte, en geç hesabın silinmesiyle.",
+          "**Güvenlik kayıtları ve okuma/rıza kayıtları:** hesapla birlikte silinir. Telefon bildirimi rızasının kaydı da böyledir.",
+          "**Fiyat isteği formu:** gönderildikten en geç 6 ay sonra, 180 günde kendiliğinden silinir.",
+          "**Panelden gönderilen öneri ve sorunlar:** çözüldükten sonra hesapla birlikte silinir.",
+          "**İşletmenin iş kayıtları (vardiya, giriş çıkış, izin, görev vb.):** işletmenin talimatı süresince; hesabın silinmesiyle en geç 30 gün içinde.",
+          "**Veritabanı yedekleri:** 14 gün tutulur, sonra kendiliğinden düşer. Silinen veri yedekten 14 günü geçmeden geri getirilmez ve bu amaçla kullanılmaz.",
+          "**Belge dosyalarının yedekleri:** 14 gün.",
+          "**İmha kayıtları:** en az 3 yıl.",
+        ] },
+        { p: "Bir kanun daha uzun süre saklamamızı gerektiriyorsa o kayıt yalnızca o süre kadar saklanır. Şu an bizim kanuni olarak saklamak zorunda olduğumuz bir iş kaydı yoktur." },
+      ],
+    },
+    {
+      id: "kisi",
+      title: "Çalışan ayrılınca ne olur?",
+      blocks: [
+        { p: "İşletme, ayrılan bir kişinin hesabını önce kapatır, sonra bilgilerini siler. Silmede kişinin kimliği, izin ve müsaitlik kayıtları, belgeleri ve yorumları kaldırılır. İşletmenin kayıtları için gereken çalışılan saat satırları **\"Silinen kişi\"** adıyla durur; toplamlar bozulmaz. Bu satırlar işletmenin kaydıdır, ne kadar tutulacağına işletme karar verir." },
+      ],
+    },
+    {
+      id: "yontem",
+      title: "Nasıl siliyoruz?",
+      blocks: [
+        { ul: [
+          "**Silme:** kayıt veritabanından kaldırılır, hiçbir kullanıcı tarafından erişilemez ve tekrar kullanılamaz hâle gelir.",
+          "**Belge dosyaları:** şifreli dosya diskten silinir; yedek kopyası 14 gün sonra düşer.",
+          "**Anonimleştirme:** kişiye ait olmayan toplamlar (örneğin işletmenin aylık saat toplamı) kişiyle ilişkilendirilemeyecek biçimde kalır.",
+        ] },
+        { p: "Süresi dolan kayıtları en geç 6 ayda bir gözden geçirir ve sileriz; fiyat istekleri bunun dışında her gün kendiliğinden taranır." },
+      ],
+    },
+    {
+      id: "kayit",
+      title: "Kayıt ve talepler",
+      blocks: [
+        { p: "Her silme işlemini tarihi, kapsamı ve yöntemiyle kayıt altına alırız ve bu kaydı en az 3 yıl saklarız. Silme ya da yok etme talebini en geç 30 gün içinde sonuçlandırırız. Veri üçüncü kişilere aktarılmışsa onlara da bildiririz." },
+        { p: "Talepler için: {{email}}. Haklarının tamamı [KVKK aydınlatma metninde](/kvkk) anlatılıyor." },
+      ],
+    },
+  ],
+};
+
+// ─────────────────────────────────────────────────────────────────────────────────────────────
+// 5) İŞLETMELER İÇİN ÇALIŞAN AYDINLATMA TASLAĞI. Onay istenmez, yalnız kopyalanıp uyarlanır.
+// ─────────────────────────────────────────────────────────────────────────────────────────────
+export const EMPLOYER_NOTICE_DOC: LegalDoc = {
+  slug: "isletmeler-icin-aydinlatma",
+  title: "Çalışanlarına Aydınlatma Taslağı",
+  lead: "Shiftle'yi kullanan işletme, çalışanlarının verilerinin sorumlusudur ve onları kendisi aydınlatır. Bu taslak, kendi metnini yazarken başlangıç noktasıdır. Hukuki görüş yerine geçmez; işletmene göre uyarlamalısın.",
+  sections: [
+    {
+      id: "nasil",
+      title: "Nasıl kullanırsın?",
+      blocks: [
+        { ol: [
+          "Köşeli parantezli yerleri işletmene göre doldur; yapmadığın bir işlemi silmeyi unutma.",
+          "Metni çalışanlarına, veri girmeden **önce** ver (yazılı, e-posta ya da panelden). Kurul'un 2026/347 sayılı kararına göre aydınlatma onaya bağlanmaz; yalnızca okuduğuna dair geri bildirim alabilirsin.",
+          "Çalışandan genel bir \"açık rıza\" isteme. İş ilişkisinde rıza özgür iradeye dayanmayabilir; asıl dayanaklar genellikle iş sözleşmesi, kanundan doğan yükümlülükler ve meşru menfaattir. Hangi işlem için hangi dayanağı kullandığını yazılı değerlendir.",
+          "Çalışanın Kanun'un 11. maddesindeki başvurularını 30 gün içinde cevapla.",
+        ] },
+      ],
+    },
+    {
+      id: "taslak",
+      title: "Taslak metin",
+      blocks: [
+        { h: "Veri sorumlusu" },
+        { p: "[İşletme unvanı], [adres], [iletişim e-postası]." },
+        { h: "Hangi verilerini işliyoruz?" },
+        { p: "Ad soyad, iletişim bilgisi, pozisyon ve şube; vardiya planı; işyerine giriş ve çıkış saatleri ile molaların; izin ve müsaitlik bilgin; görev ve kontrol listesi kayıtların. [Kullanıyorsan ekle: saat ücretin, avans ve ek ödemelerin, bahşiş payın, belgelerin.]" },
+        { h: "Neden, hangi sebeple?" },
+        { ul: [
+          "**Çalışma sürelerini ve vardiyaları planlamak, kaydetmek:** iş sözleşmesinin ifası ve işverenin hukuki yükümlülüğü (KVKK m.5/2-c ve ç). [İşletmene göre doğrula.]",
+          "**Çalışma sürelerinin ve ücretin belgelenmesi:** kanundan doğan yükümlülük (4857 sayılı İş Kanunu ve ilgili yönetmelikler). [İşletmene göre doğrula.]",
+          "**Görev ve kontrol listesi takibi:** işletmenin meşru menfaati (m.5/2-f). Dengeyi yazılı değerlendirdik. [İşletmene göre doğrula.]",
+        ] },
+        { h: "Kimlerle paylaşıyoruz?" },
+        { p: "Verilerin, işletmemizin yetkili yöneticileriyle ve yazılım hizmeti aldığımız Shiftle ile (verileri bizim talimatımızla saklar) paylaşılır. [Mali müşavir, SGK gibi yasal alıcıları ekle.] Telefon bildirimi her çalışan için isteğe bağlıdır; seni bu konuda zorlamayız." },
+        { h: "Nasıl toplanır, ne kadar saklanır?" },
+        { p: "Verilerin sen ve yöneticilerin tarafından uygulamaya girilerek elektronik ortamda toplanır. [Saklama sürelerini ekle ve gerekçesini yaz.]" },
+        { h: "Haklarını nasıl kullanırsın?" },
+        { p: "Kanun'un 11. maddesi kapsamındaki haklarını kullanmak için [başvuru e-postası/adresi] kanalıyla başvurabilirsin. En geç 30 gün içinde cevap veririz." },
+      ],
+    },
+  ],
+};
+
+export const LEGAL_DOCS: Record<string, LegalDoc> = {
+  [KVKK_DOC.slug]: KVKK_DOC,
+  [TERMS_DOC.slug]: TERMS_DOC,
+  [PUSH_CONSENT_DOC.slug]: PUSH_CONSENT_DOC,
+  [RETENTION_DOC.slug]: RETENTION_DOC,
+  [EMPLOYER_NOTICE_DOC.slug]: EMPLOYER_NOTICE_DOC,
+};

@@ -23,6 +23,7 @@ public sealed class AccessScope
     {
         Permissions = role == RoleType.Custom ? custom?.Permissions ?? Permission.None : Shift.Domain.Entities.Permissions.Of(role);
         if (role == RoleType.Manager && payHidden) Permissions &= ~Permission.Pay;
+        if (PilotMode.Enabled) Permissions &= ~(Permission.Pay | Permission.Tips | Permission.Documents);   // pilotta sahipte de kapalı
         CustomRoleName = role == RoleType.Custom ? custom?.Name : null;
         UnderOwner = role is RoleType.Owner or RoleType.Manager || (role == RoleType.Custom && custom is { UnderManager: false });
         UserId = userId;

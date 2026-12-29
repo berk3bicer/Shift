@@ -88,6 +88,9 @@ Email__Port=587
 Email__FromAddress=merhaba@shiftle.com.tr
 Email__FromName=Shiftle
 
+# PİLOT MODU: true iken ücret, bordro, belge, bahşiş, dosya yükleme ve hastalık izni kapalı (yalnız operasyon).
+Pilot__OperationsOnly=true
+
 # ABONELİK SAYFASI: sahibin göreceği iletişim ve havale bilgisi.
 Billing__ContactEmail=merhaba@shiftle.com.tr
 Billing__ContactPhone=

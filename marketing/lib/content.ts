@@ -1,3 +1,5 @@
+import { OPERATIONS_ONLY } from "./pilot";
+
 // Ürün/fiyat iddiaları dürüst tutulur: yayında olmayan modül "var" gibi anlatılmaz.
 // Her bloğun üstünde kaynak bölüm işaretlidir. Pazarlama abartısı YOK — spec ne diyorsa o.
 
@@ -42,8 +44,7 @@ export const COMPARISON = {
     { feature: "Görev (Kanban + foto)", values: ["full", "partial", "none"] },
     { feature: "Stok & Tedarik", values: ["Faz 2", "none", "partial"] },
     { feature: "Sıcaklık & Hijyen Defteri", values: ["full", "none", "none"] },
-    { feature: "İş Kanunu Uyumu", values: ["full", "none", "partial"] },
-    { feature: "KVKK Uyumu", values: ["full", "none", "full"] },
+    { feature: "İş Kanunu uyarıları", values: ["full", "none", "partial"] },
     { feature: "Türkçe Destek", values: ["full", "none", "full"] },
   ],
   footnote:
@@ -64,9 +65,8 @@ export const COMPARISON_FULL = {
     { feature: "Stok Takibi", values: ["Faz 2", "none", "temel"] },
     { feature: "Tedarik Yönetimi", values: ["Faz 2", "none", "none"] },
     { feature: "Sıcaklık & Hijyen Defteri", values: ["full", "none", "none"] },
-    { feature: "İzin, Belge & Eğitim Takibi", values: ["full", "temel", "none"] },
-    { feature: "İş Kanunu Uyumu", values: ["full", "none", "kısmi"] },
-    { feature: "KVKK Uyumu", values: ["full", "none", "full"] },
+    { feature: OPERATIONS_ONLY ? "İzin & Eğitim Takibi" : "İzin, Belge & Eğitim Takibi", values: ["full", "temel", "none"] },
+    { feature: "İş Kanunu uyarıları", values: ["full", "none", "kısmi"] },
     { feature: "Türkçe Destek", values: ["full", "none", "full"] },
   ],
   footnote:
@@ -83,25 +83,25 @@ export const INCLUDED = [
   "Vardiya havuzu, takas ve yerine kişi bulma",
   "Görevler ve kontrol listeleri",
   "Şube ekranı, QR ve telefondan giriş-çıkış",
-  "Fazla mesai, bordro ve ay kapanışı",
+  ...(OPERATIONS_ONLY ? ["Fazla mesai takibi"] : ["Fazla mesai, bordro ve ay kapanışı"]),
   "Puantaj cetveli, Excel ve yazdırma",
-  "Avans, kesinti ve ek ödeme",
+  ...(OPERATIONS_ONLY ? [] : ["Avans, kesinti ve ek ödeme"]),
   "Yıllık izin bakiyesi ve müsaitlik",
   "Personelin kendi saat ekranı ve onayı",
   "Vardiya defteri",
   "Hijyen defteri",
   "Vardiya sonu sorusu ve teşekkür",
   "Eğitim kartları ve beceri tablosu",
-  "Personel belge takibi ve belge dosyaları",
+  ...(OPERATIONS_ONLY ? [] : ["Personel belge takibi ve belge dosyaları"]),
   "İşe giriş ve çıkış listesi",
   "Duyurular ve bildirimler",
-  "Raporlar ve işçilik maliyeti",
+  OPERATIONS_ONLY ? "Çalışılan saat raporları" : "Raporlar ve işçilik maliyeti",
   "Birden çok şube",
 ];
 
 // Spec 2.3 / 10.3 / 12.1 — güven unsurları.
 export const TRUST = [
-  { title: "İş Kanunu uyumlu", detail: "Günlük 11 saat ve haftalık 45 saat sınırı; fazla mesai %50 zamlı, otomatik hesap ve uyarı." },
-  { title: "Veriler işletmene özel", detail: "Her işletme yalnızca kendi verisini görür; avans ve kesintiyi yalnız sahip yazar." },
+  { title: "İş Kanunu uyarıları", detail: "Günlük 11 saat ve haftalık 45 saat sınırı aşılacaksa plan yayınlanmadan uyarır. Uyarılar yardımcı bilgidir; hukuki danışmanlığın yerini tutmaz." },
+  { title: "Veriler işletmene özel", detail: OPERATIONS_ONLY ? "Her işletme yalnızca kendi verisini görür; kimin neyi göreceğini roller belirler." : "Her işletme yalnızca kendi verisini görür; avans ve kesintiyi yalnız sahip yazar." },
   { title: "Türkçe, ekibin diliyle", detail: "Ekranlar ekibin günlük işine göre kuruldu, terim ezberletmez." },
 ];

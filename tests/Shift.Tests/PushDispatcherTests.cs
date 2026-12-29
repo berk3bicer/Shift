@@ -101,13 +101,56 @@ public class PushDispatcherTests
         using var scope = sp.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<ShiftDbContext>();
         var handler = new PushHandlers(db, new FakeCurrentUserProvider { CurrentUserId = user }, new FakeTenantProvider { CurrentTenantId = tenant });
-        var save = new SubscribePushCommand("https://push.example/1", "p", "a", null);
+        var save = new SubscribePushCommand("https://push.example/1", "p", "a", null, KvkkText.Version);
 
         Assert.True(await handler.Handle(save, default));
         Assert.False(await handler.Handle(save, default));
         db.PushSubscriptions.RemoveRange(await db.PushSubscriptions.ToListAsync());
         await db.SaveChangesAsync();
         Assert.True(await handler.Handle(save, default));
+    }
+
+    // Telefon bildirimi ayrı açık rızadır: metnin sürümü ve geri çekme tarihi kayda geçer.
+    [Fact]
+    public async Task Bildirim_Rizasi_Ve_Geri_Cekilmesi_Kayda_Gecer()
+    {
+        var (_, sp, tenant, user) = Build();
+        using var scope = sp.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<ShiftDbContext>();
+        var handler = new PushHandlers(db, new FakeCurrentUserProvider { CurrentUserId = user }, new FakeTenantProvider { CurrentTenantId = tenant });
+
+        await handler.Handle(new SubscribePushCommand("https://push.example/1", "p", "a", null, KvkkText.Version, "1.2.3.4"), default);
+        var given = await db.ConsentRecords.IgnoreQueryFilters().SingleAsync();
+        Assert.Equal(ConsentSource.Push, given.Source);
+        Assert.Equal(KvkkText.Version, given.TextVersion);
+
+        await handler.Handle(new UnsubscribePushCommand("https://push.example/1", true, "1.2.3.4"), default);
+        Assert.Equal(1, await db.ConsentRecords.IgnoreQueryFilters().CountAsync(c => c.Source == ConsentSource.PushWithdrawn));
+
+        // Eski sürümle verilen rıza geçersizdir.
+        Assert.False(new SubscribePushValidator().Validate(new SubscribePushCommand("https://push.example/2", "p", "a", null, "2020-01-01")).IsValid);
+    }
+
+    // Rızası olmayan kişinin cihazına yeni adres eklenmez; rızası kayıtlıysa cihaz yenilemesi (syncPush, sürümsüz) sürer.
+    [Fact]
+    public async Task Yeni_Cihaz_Adresi_Rizasiz_Eklenmez_Rizali_Kisinin_Yenilemesi_Surer()
+    {
+        var (_, sp, tenant, user) = Build();
+        using var scope = sp.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<ShiftDbContext>();
+        var handler = new PushHandlers(db, new FakeCurrentUserProvider { CurrentUserId = user }, new FakeTenantProvider { CurrentTenantId = tenant });
+        var renew = new SubscribePushCommand("https://push.example/new", "p", "a", null);
+
+        await Assert.ThrowsAsync<InvalidOperationException>(() => handler.Handle(renew, default));
+
+        db.ConsentRecords.Add(new ConsentRecord { TenantId = tenant, UserId = user, TextVersion = KvkkText.Version, Source = ConsentSource.Push, CreatedAt = DateTime.UtcNow.AddMinutes(-10) });
+        await db.SaveChangesAsync();
+        Assert.True(await handler.Handle(renew, default));
+
+        // Rıza geri çekildiyse sürümsüz yenileme de yeni adres açamaz.
+        db.ConsentRecords.Add(new ConsentRecord { TenantId = tenant, UserId = user, TextVersion = KvkkText.Version, Source = ConsentSource.PushWithdrawn, CreatedAt = DateTime.UtcNow.AddMinutes(-5) });
+        await db.SaveChangesAsync();
+        await Assert.ThrowsAsync<InvalidOperationException>(() => handler.Handle(renew with { Endpoint = "https://push.example/other" }, default));
     }
 
     [Theory]

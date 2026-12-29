@@ -9,6 +9,7 @@ import { CHECKLIST_TYPE, metaOr } from "@/lib/status";
 import { Badge, Button, Card, Checkbox, IconButton, Input, Spinner, Textarea } from "@/components/ui";
 import { StaffWords } from "@/components/tasks/TaskReply";
 import type { ItemChange } from "./useChecklistRuns";
+import { usePilot } from "@/components/shell/PilotContext";
 
 // Bir liste: ilerleme, kimin işi, maddeler, kim/ne zaman ve kanıt fotoğrafı.
 // Yönetim paneli ve personel ekranı aynı kartı kullanır; geçmiş günler salt okunurdur.
@@ -114,6 +115,7 @@ function ItemRow({
   onComment: (text: string) => Promise<boolean>;
   onPhoto: (file: File) => void;
 }) {
+  const pilot = usePilot();
   // iPhone'un sayı klavyesinde eksi yok: eksi derecede çalışan dolapta işaret hazır gelir, düğmeyle değişir.
   const below = item.max !== null && item.max < 0;
   const signed = below || (item.min !== null && item.min < 0) || !!item.unit?.includes("°");
@@ -243,7 +245,7 @@ function ItemRow({
               <span className="flex size-8 items-center justify-center touch:size-10">
                 <Spinner />
               </span>
-            ) : (
+            ) : pilot ? null : (
               <label
                 className="flex size-8 touch:size-10 shrink-0 cursor-pointer items-center justify-center rounded-lg text-muted transition-colors focus-within:ring-2 focus-within:ring-accent/60 hover:bg-ink/[0.05] hover:text-ink"
                 title="Fotoğraf ekle"

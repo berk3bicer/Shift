@@ -182,6 +182,14 @@ public class AccessPolicy
             or ClockScreenCodeQuery) // şube ekranı: kimliği cihazdaki anahtar, handler bakar
             return;
 
+        if (PilotMode.Closes(request)) throw new ForbiddenAccessException(PilotMode.Message);
+        // Saat ücreti girişi de kapalı: pozisyonun ücreti bordronun girdisidir.
+        if (PilotMode.Enabled && request is CreatePositionCommand { HourlyRate: not null } or UpdatePositionCommand { HourlyRate: not null })
+            throw new ForbiddenAccessException(PilotMode.Message);
+        // Hastalık izni sağlık verisidir: pilotta seçilemez, yönetici de bu türde izin giremez.
+        if (PilotMode.Enabled && request is CreateTimeOffCommand { Type: TimeOffType.Sick } or RecordTimeOffCommand { Type: TimeOffType.Sick })
+            throw new ForbiddenAccessException("Hastalık izni pilot sürümünde kapalı: sağlık bilgisi toplanmaz.");
+
         var me = await AccessScope.LoadAsync(_db, _currentUser, ct);
 
         switch (request)

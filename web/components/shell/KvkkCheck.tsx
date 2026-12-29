@@ -1,34 +1,18 @@
-import { MARKETING_URL } from "@/lib/config";
+"use client";
+
 import { KVKK_STATEMENT, TERMS_STATEMENT } from "@/lib/kvkk";
-import { Checkbox } from "@/components/ui";
+import { KVKK_DOC, TERMS_DOC } from "@/lib/legal-content";
+import LegalConsent from "@/components/legal/LegalConsent";
 
 type Props = { checked: boolean; onChange: (checked: boolean) => void };
 
-// Kayıt ve davet kutuları. Metinler pazarlama sitesindedir; işaretlenen sürüm sunucuya kaydedilir.
-function LegalCheck({ checked, onChange, path, label, statement }: Props & { path: string; label: string; statement: string }) {
-  return (
-    <label className="flex items-start gap-2.5 text-[13px] text-muted">
-      <Checkbox className="mt-0.5" checked={checked} onChange={(e) => onChange(e.target.checked)} />
-      <span>
-        <a
-          href={`${MARKETING_URL}${path}`}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="font-medium text-ink underline-offset-4 hover:underline"
-        >
-          {label}
-        </a>
-        {statement}
-      </span>
-    </label>
-  );
-}
-
+// Kayıt ve davet kutuları: metin pencerede açılır ve sonuna kadar kaydırılmadan kutu işaretlenemez.
+// İşaretlenen sürüm sunucuya kaydedilir. Aydınlatma için yalnız "okudum" denir (Kurul 2026/347).
 export function KvkkCheck(props: Props) {
-  return <LegalCheck {...props} path="/kvkk" label="KVKK Aydınlatma Metni" statement={KVKK_STATEMENT} />;
+  return <LegalConsent {...props} doc={KVKK_DOC} openLabel="Metni aç ve oku" statement={`KVKK Aydınlatma Metni${KVKK_STATEMENT}`} />;
 }
 
 /** Yalnız işletme sahibinin kaydında: hizmet ve veri işleme koşulları. */
 export function TermsCheck(props: Props) {
-  return <LegalCheck {...props} path="/kosullar" label="Kullanım Koşulları" statement={TERMS_STATEMENT} />;
+  return <LegalConsent {...props} doc={TERMS_DOC} openLabel="Metni aç ve oku" statement={`Kullanım Koşulları${TERMS_STATEMENT}`} />;
 }

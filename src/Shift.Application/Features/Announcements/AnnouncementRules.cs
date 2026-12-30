@@ -19,6 +19,8 @@ public static class AnnouncementRules
         return query.Select(a => new AnnouncementDto(
             a.Id, a.Title, a.Body, a.BranchId, (int?)a.TargetRole, a.CreatedByUserId,
             a.CreatedByUser != null ? a.CreatedByUser.FullName : null, a.CreatedAt, a.UpdatedAt,
-            writes && (owner || a.BranchId != null && mine.Contains(a.BranchId.Value) && (manager || a.CreatedByUserId == id))));
+            writes && (owner || a.BranchId != null && mine.Contains(a.BranchId.Value) && (manager || a.CreatedByUserId == id)),
+            a.WorkDay, writes ? a.Recipients.Count : 0, writes ? a.Recipients.Count(r => r.ReadAt != null) : 0,
+            a.Recipients.Any(r => r.UserId == id && r.ReadAt == null)));
     }
 }

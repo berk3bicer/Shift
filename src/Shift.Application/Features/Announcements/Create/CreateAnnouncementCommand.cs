@@ -1,4 +1,5 @@
 using MediatR;
+using Shift.Application.Features.Announcements.Audience;
 using Shift.Domain.Entities;
 
 namespace Shift.Application.Features.Announcements.Create;
@@ -9,8 +10,9 @@ public record CreateAnnouncementCommand(
     string Title,
     string Body,
     Guid? BranchId,
-    RoleType? TargetRole
+    RoleType? TargetRole,
+    AnnouncementWorkday? Workday = null   // yalnız bugün ya da yarın çalışanlara (şube ister, rolle birlikte olmaz)
 ) : IRequest<CreateAnnouncementResult>;
 
-// RecipientCount: kaç kişiye bildirim gitti (gönderen hariç) — yöneticiye geri bildirim.
+// RecipientCount: kaç kişiye bildirim gitti — yöneticiye geri bildirim.
 public record CreateAnnouncementResult(Guid AnnouncementId, int RecipientCount);

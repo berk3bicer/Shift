@@ -61,6 +61,7 @@ public class EraseStaffHandler : IRequestHandler<EraseStaffCommand>
         await RemoveAsync(_db.ShiftPulses, x => x.UserId == id, ct);
         await RemoveAsync(_db.ShiftThanks, x => x.ToUserId == id, ct);
         await RemoveAsync(_db.ShiftNoteReads, x => x.UserId == id, ct);
+        await RemoveAsync(_db.AnnouncementRecipients, x => x.UserId == id, ct);
         await RemoveAsync(_db.CoverOffers, x => x.UserId == id, ct);
         await RemoveAsync(_db.Feedbacks, x => x.UserId == id, ct);
         await RemoveAsync(_db.ConsentRecords, x => x.UserId == id, ct);
@@ -72,6 +73,8 @@ public class EraseStaffHandler : IRequestHandler<EraseStaffCommand>
 
         foreach (var c in await Clocks(id).Where(c => c.CorrectionNote != null || c.RequestNote != null || c.RejectNote != null || c.LateLeaveNote != null).ToListAsync(ct))
             c.CorrectionNote = c.RequestNote = c.RejectNote = c.LateLeaveNote = null;
+        // Kaydın geçmişi saatler gibi durur, yazılan nedenler gider.
+        foreach (var h in await _db.TimeClockChanges.Where(h => h.UserId == id && h.Note != null).ToListAsync(ct)) h.Note = null;
         // Avans ve kesinti satırları işletmenin para kaydıdır; yazılan notlar gider.
         foreach (var p in await _db.PayItems.Where(p => p.UserId == id).ToListAsync(ct)) p.Note = p.DecisionNote = p.Title = null;
         // Saat onayı bordronun dayanağıdır, saatlerle birlikte durur.

@@ -25,6 +25,7 @@ public static class Notifier
     //   1. Şubede o işe bakan, aktif, kişinin kendisi olmayan müdürler.
     //   2. Sahip baştan almaz; "Günlük işleri ben de yürütüyorum" dediyse her zaman eklenir.
     //   3. Müdür yoksa sahip(ler): iş ortada kalmaz. Aralarından seçen varsa yalnız o.
+    //   (İzindeki müdür bugün yok sayılır: LeaveQuiet.)
     //   4. Giriş-çıkış-molada, karar verecek başka müdürü olmayan müdür için sahibe gidilmez (SelfRunAsync).
     // tenantId: oturumsuz süpürme bütün işletmelerde çalışır, işletmeyi açıkça verir.
 
@@ -62,7 +63,7 @@ public static class Notifier
     {
         Guid[] excluded = excludeUserId is { } x ? [x] : [];
         var managers = await Managers(db, [branchId], permission, tenantId).ToListAsync(ct);
-        return await WithOwnersAsync(db, managers.Except(excluded).ToList(), excluded, tenantId, ct);
+        return await WithOwnersAsync(db, await LeaveQuiet.AtWorkAsync(db, managers.Except(excluded).ToList(), ct), excluded, tenantId, ct);
     }
 
     // Bu kişiler için KARAR VEREBİLECEK müdürler. Kural AccessScope.SubordinateIds ile aynıdır: yönetici,
@@ -106,7 +107,7 @@ public static class Notifier
     {
         var clock = type is NotificationType.ClockRequested or NotificationType.BreakRequested or NotificationType.LateLeft;
         if (clock && requesterIds is [var only] && await SelfRunAsync(db, branchIds, only, ct)) return;
-        var managers = await DecidersAsync(db, branchIds, requesterIds, permission, ct);
+        var managers = await LeaveQuiet.AtWorkAsync(db, await DecidersAsync(db, branchIds, requesterIds, permission, ct), ct);
         foreach (var id in await WithOwnersAsync(db, managers, requesterIds, null, ct))
             Add(db, id, type, message, relatedId, branchId: branchId);
     }

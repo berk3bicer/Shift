@@ -10,7 +10,7 @@ public class CreateStaffValidator : AbstractValidator<CreateStaffCommand>
     {
         RuleFor(x => x.FullName).NotEmpty().MaximumLength(200);
 
-        RuleFor(x => x.Email).NotEmpty().Must(EmailText.IsValid).WithMessage("E-posta geçersiz.");
+        RuleFor(x => x.Email).Must(EmailText.IsValid).When(x => !string.IsNullOrWhiteSpace(x.Email)).WithMessage("E-posta geçersiz.");
 
         // Şifre kuralı YOK: davet modelinde şifreyi personel kendisi belirler (accept-invite).
 

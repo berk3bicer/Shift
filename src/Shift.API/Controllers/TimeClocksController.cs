@@ -8,7 +8,9 @@ using Shift.Application.Features.TimeClocks.ClockIn;
 using Shift.Application.Features.TimeClocks.ClockOut;
 using Shift.Application.Features.TimeClocks.Correct;
 using Shift.Application.Features.TimeClocks.Decide;
+using Shift.Application.Features.TimeClocks.History;
 using Shift.Application.Features.TimeClocks.List;
+using Shift.Application.Features.TimeClocks.Offline;
 using Shift.Application.Features.TimeClocks.Qr;
 using Shift.Application.Features.TimeClocks.Scan;
 using Shift.Domain.Entities;
@@ -76,6 +78,10 @@ public class TimeClocksController : ControllerBase
         var result = await _mediator.Send(command);
         return Ok(result);
     }
+
+    // İnternet yokken telefonda bekletilen giriş ya da çıkış: login olan herkes, kendi kaydı; onaya düşer.
+    [HttpPost("offline")]
+    public async Task<IActionResult> Offline([FromBody] OfflineClockCommand command) => Ok(await _mediator.Send(command));
 
     // Giriş-çıkış yalnız QR ile mi: login olan herkes.
     [HttpGet("rule")]
@@ -189,6 +195,11 @@ public class TimeClocksController : ControllerBase
         await _mediator.Send(new DecideClockRequestCommand(id, body.Approve, body.Note, body.Change, body.Deduct));
         return NoContent();
     }
+
+    // Kaydın geçmişi: kim, ne zaman, neyi değiştirdi.
+    [Authorize(Roles = Roles.Managers)]
+    [HttpGet("{id:guid}/history")]
+    public async Task<IActionResult> History(Guid id) => Ok(await _mediator.Send(new ClockHistoryQuery(id)));
 
     // Hiç yazılmamış girişi yönetici ekler (neden zorunlu).
     [Authorize(Roles = Roles.Managers)]

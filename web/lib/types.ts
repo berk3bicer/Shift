@@ -155,6 +155,14 @@ export interface ShiftDto {
   poolNote?: string | null; // havuza bırakanın açıklaması; yalnız yöneticinin çizelge listesinde dolu
 }
 
+// Son dört haftada bir görevde sık kullanılan saat (GET /api/shifts/common-times).
+export interface CommonTimeDto {
+  positionId: string;
+  start: string; // "HH:mm"
+  end: string;
+  count: number;
+}
+
 // Personelin gördüğü ekip çizelgesi (GET /api/shifts/team): kendi şubesinin yayınlanmış haftası.
 // Taslak, ücret, izin ve başkasının notu gelmez.
 export interface TeamScheduleDto {
@@ -246,7 +254,7 @@ export interface ClockScreenDto {
 export interface StaffDto {
   id: string;
   fullName: string;
-  email: string;
+  email: string | null; // hesabı açılmamış kişinin e-postası olmayabilir
   positionId: string | null;
   positionName: string | null;
   roles: number[];
@@ -260,7 +268,7 @@ export interface StaffDto {
   customRoleId: string | null; // işletmenin kendi rolü (roles: [6])
   customRoleName: string | null;
   canDecide: boolean; // bu kişi için karar verebilir miyim (onay, düzeltme, pasifleştirme); kuralı sunucuda
-  inviteAccepted: boolean; // pasif + true = ayrılmış (yeniden açılır); pasif + false = davet bekliyor
+  inviteAccepted: boolean; // pasif + true = ayrılmış (yeniden açılır); pasif + false = hesabı açılmamış
   openList?: { kind: number; done: number; total: number } | null; // süren işe giriş / çıkış listesi
 }
 
@@ -404,7 +412,12 @@ export interface ScanResultDto {
   ticket: string | null;
 }
 
+// Giriş-çıkış arasından sayılan süreye giden adımlar; sayılar backend PaidStepKind ile aynı.
+export const PaidStepKind = { LateLeave: 0, LateIn: 1, EarlyLeave: 2, Rounding: 3, Break: 4, AutoBreak: 5 } as const;
+export type PaidStepKind = (typeof PaidStepKind)[keyof typeof PaidStepKind];
+
 export interface TimeClockDto {
+  steps: { kind: PaidStepKind; minutes: number }[]; // fark yoksa boş
   breaks: ClockBreakDto[];
   id: string;
   userId: string;
@@ -438,6 +451,34 @@ export interface TimeClockDto {
   lateLeaveFrom: string | null; // geç çıkış: planın bittiği an (null = zamanında çıktı ya da kural işlemedi)
   lateLeaveApproved: boolean | null; // null = karar bekliyor, false = vardiya sonrası süre ücrete girmez
   lateLeaveNote: string | null;
+  hasHistory: boolean; // yöneticinin yaptığı en az bir değişiklik var
+}
+
+// Kaydın geçmişi; sayılar backend TimeClockChangeKind ile aynı.
+export enum ClockChangeKind {
+  Added = 0,
+  Corrected = 1,
+  RequestApproved = 2,
+  RequestRejected = 3,
+  LateLeaveApproved = 4,
+  LateLeaveRejected = 5,
+  LateInApproved = 6,
+  EarlyOutApproved = 7,
+  ApprovalRemoved = 8,
+  BreakAdded = 9,
+  BreakCorrected = 10,
+  BreakDeleted = 11,
+}
+
+export interface ClockChangeDto {
+  kind: ClockChangeKind;
+  at: string; // gerçek an (UTC)
+  byName: string | null;
+  fromIn: string | null; // duvar saati; mola satırlarında molanın saatleri
+  fromOut: string | null;
+  toIn: string | null;
+  toOut: string | null;
+  note: string | null;
 }
 
 // ── Mesai Hesaplama (Overtime) ──
@@ -558,6 +599,7 @@ export type TaskCategory = "Kitchen" | "Service" | "Cleaning" | "Other";
 
 export interface TaskItemDto {
   id: string;
+  branchId: string;
   title: string;
   description: string | null;
   status: number; // backend numeric enum (0=ToDo,1=InProgress,2=Done)
@@ -834,6 +876,26 @@ export interface AnnouncementDto {
   createdAt: string;
   updatedAt: string | null; // düzenlendiyse
   canEdit: boolean; // düzenle ve sil
+  workDay: string | null; // yyyy-MM-dd: yalnız o gün çalışanlara gitti
+  recipientCount: number; // yazan hariç; okuma kaydından önceki duyuruda 0
+  readCount: number;
+  unread: boolean; // bana geldi, henüz açmadım
+}
+
+/** Duyuru kime: bütün şube, bir rol ya da bugün/yarın çalışanlar (0/1). */
+export interface AnnouncementTarget {
+  targetRole: number | null;
+  workday: 0 | 1 | null;
+}
+
+export interface AnnouncementAudienceDto {
+  names: string[]; // yazan hariç
+  unreached: string[]; // hesabı olmadığı için göremeyecekler
+}
+
+export interface AnnouncementReaderDto {
+  fullName: string;
+  readAt: string | null;
 }
 
 // Sık verilen görevin kişisiz, tarihsiz kopyası (işletmenin ortak listesi).
@@ -1135,7 +1197,7 @@ export interface SetupGuideDto {
   draftWeek: string | null;
 }
 
-export const StaffRowOutcome = { Invited: 0, MailFailed: 1, Rejected: 2 } as const;
+export const StaffRowOutcome = { Invited: 0, MailFailed: 1, Rejected: 2, Added: 3 } as const; // Added: eklendi, e-postası yok, davet gitmedi
 
 export interface StaffRowResult {
   outcome: number; // StaffRowOutcome
@@ -1506,7 +1568,7 @@ export interface AdvanceSettingsDto {
 // ── Ay sonu: puantaj cetveli ──
 export const TimesheetState = { NotSent: 0, Waiting: 1, Approved: 2, Disputed: 3, Outdated: 4 } as const;
 export type TimesheetState = (typeof TimesheetState)[keyof typeof TimesheetState];
-export const TimesheetFlag = { None: 0, MissingOut: 1, Pending: 2, Absent: 3 } as const;
+export const TimesheetFlag = { None: 0, MissingOut: 1, Pending: 2, Absent: 3, Disputed: 4, LeaveClash: 5, MissedShift: 6 } as const;
 export type TimesheetFlag = (typeof TimesheetFlag)[keyof typeof TimesheetFlag];
 export const HolidayKind = { None: 0, Half: 1, Full: 2 } as const;
 export type HolidayKind = (typeof HolidayKind)[keyof typeof HolidayKind];
@@ -1530,6 +1592,7 @@ export interface TimesheetCellDto {
   flag: TimesheetFlag;
   /** Ondalık saat; günlerin toplamı ay toplamına birebir eşittir. */
   hours: number;
+  away: boolean; // izinli ama türü bakana kapalı
 }
 
 export interface TimesheetPersonDto {
@@ -1539,13 +1602,14 @@ export interface TimesheetPersonDto {
   cells: TimesheetCellDto[];
   workedDays: number;
   totalHours: number;
-  normalHours: number;
-  overtimeHours: number;
+  normalHours: number | null; // saatlerin bir kısmı kapsam dışındaysa null
+  overtimeHours: number | null;
   holidayDays: number;
   annualLeaveDays: number;
   sickDays: number;
   unpaidDays: number;
   excuseDays: number;
+  awayDays: number; // türü bakana kapalı izin günleri
   absentDays: number;
   isClosed: boolean;
   approval: TimesheetApprovalDto;
@@ -1555,6 +1619,18 @@ export interface TimesheetPersonDto {
   payrollCode: string | null;
   weeklyRestDay: number | null; // 0=Pazar..6, null=değişken
   branchNames: string[];
+  branchHours: { name: string; hours: number }[]; // yalnız birden çok şubede çalışanda dolu
+}
+
+// Bakılması gereken tek gün: açık kayıt, itiraz ya da uyarı.
+export interface TimesheetOpenDto {
+  userId: string;
+  fullName: string;
+  date: string | null; // null: itiraz ayın geneline
+  flag: TimesheetFlag;
+  checkIn: string | null;
+  checkOut: string | null;
+  branchId: string | null; // null: bakanın yetkisi dışındaki şube
 }
 
 export interface TimesheetDto {
@@ -1565,6 +1641,14 @@ export interface TimesheetDto {
   branchName: string | null;
   days: { date: string; dayOfWeek: number; holiday: HolidayKind }[];
   people: TimesheetPersonDto[];
+  draft: string | null; // "Taslak: 3 açık kayıt var"; null: kesin
+  open: TimesheetOpenDto[];
+  preparedBy: string;
+  preparedAt: string; // duvar saati
+  scopeNote: string | null; // hangi şubelerin saatleri; tek şubede null
+  notices: TimesheetOpenDto[]; // çıktıyı taslak yapmayan, bakılması iyi olan günler
+  seesLeaveType: boolean;
+  seesSick: boolean;
 }
 
 export interface MonthReadinessDto {

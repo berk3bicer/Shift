@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useState, type CSSProperties, type ReactNode } from "react";
-import { Clock } from "lucide-react";
+import Link from "next/link";
+import { ChevronRight, Clock } from "lucide-react";
 import { ButtonLink } from "@/components/ui";
 import { cn } from "@/lib/cn";
 import { formatTime, nowWallClock, shiftDay } from "@/lib/date";
@@ -38,8 +39,11 @@ export default function TodayShift({ shift, checkedInAt, resting, initialNow }: 
       className={cn("rounded-2xl p-5 shadow-raised", light ? "bg-(--tone) text-ink" : "bg-tone-solid text-white")}
     >
       <div className="flex items-baseline justify-between gap-3 text-sm">
-        <h2 id="bugunku-vardiya" className="font-medium">Bugünkü vardiyan</h2>
-        <p>{shift.positionName}</p>
+        <h2 id="bugunku-vardiya" className="font-medium">Bugünkü vardiyan, {shift.positionName}</h2>
+        <Link href={`/today/shifts/${shift.id}`} className="-my-3 -mr-1.5 inline-flex shrink-0 min-h-11 items-center gap-1 font-medium" aria-label="Bugünkü vardiyanı aç: kimlerle, hangi işler">
+          Aç
+          <ChevronRight aria-hidden="true" className="size-4" />
+        </Link>
       </div>
       <p className="mt-2 whitespace-nowrap text-[clamp(1.875rem,10.5vw,2.625rem)] font-semibold leading-none tracking-[-0.035em] tabular-nums">
         {formatTime(shift.startTime)}–{formatTime(shift.endTime)}

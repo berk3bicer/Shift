@@ -7,8 +7,7 @@ namespace Shift.Domain.Entities;
 //
 // Kanonik kayıt: "ne duyuruldu, kim duyurdu, kime". Bildirimler bunun fan-out'u.
 //
-// Faz sınırı: "OkuyanlarListesi" (yöneticiye kim okudu raporu), iç mesajlaşma (iki yönlü),
-// zamanlanmış/zorunlu-onaylı duyuru = [Faz 2]. Burada YOK — sadece tek yönlü duyuru.
+// Kim okudu: AnnouncementRecipient. İki yönlü mesajlaşma ve zamanlanmış duyuru yok.
 public class Announcement : BaseEntity, ITenantEntity
 {
     public Guid TenantId { get; set; }
@@ -25,6 +24,11 @@ public class Announcement : BaseEntity, ITenantEntity
     // TargetRole null = tüm ekip (herkes); set = o role sahip kullanıcılar
     // (UserRole→Role.Type üzerinden). Enum değer, FK yok.
     public RoleType? TargetRole { get; set; }
+
+    // Doluysa yalnız o gün çalışanlara gitti; alıcılar yayınlandığı an belli olur (Recipients).
+    public DateOnly? WorkDay { get; set; }
+
+    public ICollection<AnnouncementRecipient> Recipients { get; set; } = new List<AnnouncementRecipient>();
 
     // Duyuruyu yapan yönetici (token'dan). Silinse duyuru durur → SetNull.
     public Guid? CreatedByUserId { get; set; }

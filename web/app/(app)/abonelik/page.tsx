@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { getSubscription } from "@/lib/api-server";
+import { getMe, getSubscription } from "@/lib/api-server";
 import { requireOwner } from "@/lib/require-access";
 import { formatInstantDate } from "@/lib/date";
 import { CardCode } from "@/components/subscription/CardCode";
@@ -12,8 +12,10 @@ export const metadata: Metadata = {
   title: "Abonelik | Shiftle",
 };
 
-const EXPLAIN: Record<SubscriptionState, (end: string, days: number) => string> = {
-  [SubscriptionState.Trial]: (end, days) => `Ücretsiz denemen ${end} tarihinde bitiyor, ${days} gün kaldı. Bütün özellikler açık.`,
+const EXPLAIN: Record<SubscriptionState, (end: string, days: number, pilot: boolean) => string> = {
+  [SubscriptionState.Trial]: (end, days, pilot) => `Ücretsiz denemen ${end} tarihinde bitiyor, ${days} gün kaldı. ${
+    pilot ? "Vardiya, görev, giriş-çıkış ve puantaj açık. Ücret, bordro, bahşiş ve belge bu sürümde kapalı." : "Bütün özellikler açık."
+  }`,
   [SubscriptionState.Active]: (end, days) => `Aboneliğin ${end} tarihine kadar ödenmiş, ${days} gün kaldı.`,
   [SubscriptionState.Grace]: (end) => `Ödemen gecikti. ${end} tarihine kadar her şey çalışır, sonra panel salt okunur olur.`,
   [SubscriptionState.ReadOnly]: (end) => `Süren ${end} tarihinde doldu. Kayıtların duruyor; ödemen işlenince kaldığın yerden devam edersin.`,
@@ -24,6 +26,7 @@ export default async function SubscriptionPage() {
   await requireOwner();
   const { businessName, status, branches, billing, codeOpen, codeUsedAt } =
     await getSubscription();
+  const pilot = (await getMe()).pilot === true;
   const badge = SUBSCRIPTION_BADGE[status.state];
 
   return (
@@ -33,7 +36,7 @@ export default async function SubscriptionPage() {
         <Card>
           <CardHeader title="Durumun" actions={<Badge tone={badge.tone}>{badge.label}</Badge>} />
           <CardBody className="pt-1 text-sm text-ink-soft">
-            {EXPLAIN[status.state](formatInstantDate(status.endsAt), status.daysLeft)}
+            {EXPLAIN[status.state](formatInstantDate(status.endsAt), status.daysLeft, pilot)}
           </CardBody>
         </Card>
 
@@ -43,7 +46,7 @@ export default async function SubscriptionPage() {
           <CardHeader
             divider
             title="Kişi sayısı"
-            description="Fiyatını şubelerinde hesabı açık olan kişi sayısına göre söyleriz. Her özellik her işletmeye açık."
+            description={`Fiyatını şubelerinde hesabı açık olan kişi sayısına göre söyleriz.${pilot ? "" : " Her özellik her işletmeye açık."}`}
           />
           <Table>
             <THead>

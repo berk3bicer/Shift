@@ -1,6 +1,7 @@
 import { Megaphone } from "lucide-react";
 import { getMyAnnouncements } from "@/lib/api-server";
 import { formatInstant } from "@/lib/date";
+import MarkAnnouncementsRead from "@/components/announcements/MarkAnnouncementsRead";
 import { Card, EmptyState, PageHeader } from "@/components/ui";
 
 export const metadata = { title: "Duyurular | Shiftle" };
@@ -11,7 +12,8 @@ export default async function StaffAnnouncementsPage() {
 
   return (
     <div className="panel:max-w-3xl">
-      <PageHeader title="Duyurular" description="Yöneticilerinin sana ve ekibine yazdıkları." />
+      <PageHeader title="Duyurular" description="Yöneticilerinin sana ve ekibine yazdıkları. Okuduğunu yöneticin görür." />
+      <MarkAnnouncementsRead ids={announcements.filter((a) => a.unread).map((a) => a.id)} />
       {announcements.length === 0 ? (
         <EmptyState
           bordered

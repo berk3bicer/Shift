@@ -50,7 +50,12 @@ public class ClockInHandler : IRequestHandler<ClockInCommand, ClockInResult>
         var settings = await _db.OvertimeSettings.FirstOrDefaultAsync(ct);
         var method = request.Method;
         Guid? codeUserId = null;
-        if (method == ClockMethod.QR)
+        if (request.Offline is { } offline)
+        {
+            method = offline.Method;
+            codeUserId = offline.Code?.OpenedBy;
+        }
+        else if (method == ClockMethod.QR)
         {
             var code = _qr.Read(request.BranchId, request.QrToken)
                 ?? throw new InvalidOperationException("QR kodunun süresi doldu. Ekrandaki güncel kodu okut.");
@@ -63,7 +68,7 @@ public class ClockInHandler : IRequestHandler<ClockInCommand, ClockInResult>
         }
         var lateGraceMinutes = settings?.LateGraceMinutes ?? 5;
 
-        var now = BusinessTime.Now(); // duvar saati: vardiyalarla aynı eksen
+        var now = request.Offline?.At ?? BusinessTime.Now(); // duvar saati: vardiyalarla aynı eksen
 
         // ── 3) GEÇ GİRİŞ TESPİTİ ──
         // Giriş anına uyan vardiya bulunur (kural: ShiftMatcher). Giriş, vardiya başlangıcı +
@@ -84,7 +89,7 @@ public class ClockInHandler : IRequestHandler<ClockInCommand, ClockInResult>
             CheckOutTime = null,
             Method = method,
             CodeUserId = codeUserId,
-            CheckInPending = ClockRequests.IsCodeless(method) && await ClockRequests.NeedsApprovalAsync(_db, userId.Value, ct),
+            CheckInPending = ClockRequests.Waits(method) && await ClockRequests.NeedsApprovalAsync(_db, userId.Value, ct),
             IsLate = isLate,
             ShiftId = todaysShift?.Id
         };

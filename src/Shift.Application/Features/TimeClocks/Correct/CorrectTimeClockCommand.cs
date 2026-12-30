@@ -73,6 +73,7 @@ public class CorrectTimeClockHandler : IRequestHandler<CorrectTimeClockCommand>
             throw new InvalidOperationException("Bu kaydın molası yeni saatlerin dışında kalıyor. Önce molayı düzelt.");
         if (checkOut is not null) _db.ClockBreaks.RemoveRange(breaks.Where(b => b.StartTime == null));
 
+        var before = ((DateTime?)record.CheckInTime, record.CheckOutTime);
         // İlk düzeltmede orijinali sakla (sonraki düzeltmeler orijinali ezmez).
         if (record.CorrectedAt is null)
         {
@@ -98,6 +99,8 @@ public class CorrectTimeClockHandler : IRequestHandler<CorrectTimeClockCommand>
         record.CorrectedAt = DateTime.UtcNow;
         record.CorrectionNote = request.Note.Trim();
         record.UpdatedAt = DateTime.UtcNow;
+        ClockHistory.Add(_db, _currentUser, record, TimeClockChangeKind.Corrected,
+            before, (checkIn, checkOut), record.CorrectionNote);
         Notifier.Add(_db, record.UserId, NotificationType.ClockCorrected,
             $"{checkIn:dd.MM} tarihli puantaj kaydın düzeltildi: {record.CorrectionNote}", record.Id, branchId: record.BranchId);
         await _db.SaveChangesAsync(ct);

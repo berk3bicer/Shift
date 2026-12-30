@@ -132,7 +132,8 @@ public class DocumentHandlers :
         // Sahip olmayan yalnız karar verebildiği kişileri görür (kendisi dahil değildir).
         var decidable = me.SubordinateIds(_db);
         var people = await _db.Users
-            .Where(u => u.IsActive && _db.UserBranches.Any(b => b.UserId == u.Id && b.BranchId == r.BranchId)
+            .Where(UserStates.ActiveOrPending)
+            .Where(u => _db.UserBranches.Any(b => b.UserId == u.Id && b.BranchId == r.BranchId)
                      && decidable.Contains(u.Id)
                      && !_db.UserRoles.Any(x => x.UserId == u.Id && (x.Role.Type == RoleType.Owner || x.Role.Type == RoleType.Supplier)))
             .OrderBy(u => u.FullName)

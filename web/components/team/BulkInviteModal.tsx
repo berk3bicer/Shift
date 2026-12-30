@@ -15,8 +15,8 @@ let nextKey = 0;
 const toRow = (r: StaffRowInput): Row => ({ ...r, key: nextKey++, rejected: null });
 const EMPTY: StaffRowInput = { fullName: "", email: "", position: "" };
 
-// Listeden toplu davet: yapıştır → tabloda düzelt → gönder. Gönderilemeyen satır nedeniyle birlikte
-// tabloda kalır, giden satır çıkar; aynı kişiye ikinci davet gitmez.
+// Listeden toplu ekleme: yapıştır → tabloda düzelt → gönder. Eklenemeyen satır nedeniyle birlikte
+// tabloda kalır, eklenen satır çıkar; aynı kişiye ikinci davet gitmez. E-posta isteğe bağlı.
 export default function BulkInviteModal({
   branches,
   branchId: selected,
@@ -32,8 +32,8 @@ export default function BulkInviteModal({
   teamEmails: string[];
   emailVerified: boolean;
   onClose: () => void;
-  /** En az bir davet gidince çağrılır; mailFailed: eklendi ama e-postası gitmedi. */
-  onSent: (invited: number, mailFailed: string[], allDone: boolean) => void;
+  /** En az bir kişi eklenince çağrılır; added: davetsiz eklenen, mailFailed: eklendi ama e-postası gitmedi. */
+  onSent: (invited: number, added: number, mailFailed: string[], allDone: boolean) => void;
 }) {
   const listId = useId();
   const { confirm, confirmDialog } = useConfirm();
@@ -41,7 +41,7 @@ export default function BulkInviteModal({
   const [rows, setRows] = useState<Row[] | null>(null); // null = yapıştırma adımı
   const [branchId, setBranchId] = useState(selected ?? branches[0]?.id ?? "");
   const [checked, setChecked] = useState(false); // sorunlar ilk gönderme denemesinden sonra da, yapıştırınca hemen de görünür
-  const [sent, setSent] = useState<{ invited: number; mailFailed: string[] }>({ invited: 0, mailFailed: [] }); // önceki gönderimler dahil
+  const [sent, setSent] = useState<{ invited: number; added: number; mailFailed: string[] }>({ invited: 0, added: 0, mailFailed: [] }); // önceki gönderimler dahil
   const [progress, setProgress] = useState<number | null>(null);
   const [error, setError] = useState<string | null>(null);
   const names = positions.filter((p) => p.isActive).map((p) => p.name);
@@ -49,6 +49,8 @@ export default function BulkInviteModal({
 
   const problemOf = (row: Row, all: Row[]) => rowProblem(row, all, teamEmails) ?? row.rejected;
   const problems = rows?.filter((r) => problemOf(r, rows)).length ?? 0;
+  // Posta gidecek satır varsa sahibin e-postası doğrulanmış olmalı.
+  const blocked = !emailVerified && !!rows?.some((r) => r.email.trim());
 
   function openTable(parsed: StaffRowInput[]) {
     setError(null);
@@ -79,6 +81,7 @@ export default function BulkInviteModal({
     const queue = filled.map((r) => ({ ...r, position: positionTitle(r.position) }));
     let left = queue;
     let invited = sent.invited;
+    let added = sent.added;
     const mailFailed = [...sent.mailFailed];
     setProgress(0);
     try {
@@ -90,6 +93,7 @@ export default function BulkInviteModal({
           const r = results[n];
           if (r.outcome === StaffRowOutcome.Rejected) rejected.set(row.key, r.message ?? "Eklenemedi.");
           else if (r.outcome === StaffRowOutcome.MailFailed) mailFailed.push(row.fullName.trim());
+          else if (r.outcome === StaffRowOutcome.Added) added++;
           else invited++;
         });
         const done = new Set(part.filter((r) => !rejected.has(r.key)).map((r) => r.key));
@@ -102,8 +106,8 @@ export default function BulkInviteModal({
       setError(err instanceof ApiClientError ? err.message : "Bağlantı koptu. Listede kalanları yeniden gönder.");
     } finally {
       setProgress(null);
-      setSent({ invited, mailFailed });
-      if (invited + mailFailed.length > 0) onSent(invited, mailFailed, left.length === 0);
+      setSent({ invited, added, mailFailed });
+      if (invited + added + mailFailed.length > 0) onSent(invited, added, mailFailed, left.length === 0);
     }
   }
 
@@ -125,28 +129,28 @@ export default function BulkInviteModal({
   return (
     <>
       <Modal
-        title="Listeden davet et"
-        description={rows ? "Satırları kontrol et. Herkes personel rolüyle davet edilir, şifresini kendi kurar." : "Excel'den, WhatsApp'tan ya da bir nottan yapıştır. Ad, e-posta ve pozisyon ayrılır."}
+        title="Listeden ekle"
+        description={rows ? "Satırları kontrol et. Herkes personel rolüyle eklenir; e-postası olana davet gider." : "Excel'den, WhatsApp'tan ya da bir nottan yapıştır."}
         size="xl"
         onClose={close}
         dismissible={!sending}
       >
         <form onSubmit={send} className="flex min-h-0 flex-1 flex-col" noValidate>
           <ModalBody>
-            {!emailVerified && (
-              <Alert tone="warning">Davet göndermek için önce e-postanı doğrula. Sana gönderdiğimiz bağlantıya tıkla.</Alert>
+            {blocked && (
+              <Alert tone="warning">Davet göndermek için önce e-postanı doğrula. Sana gönderdiğimiz bağlantıya tıkla. Beklemeden eklemek için e-postaları boşalt.</Alert>
             )}
             {error && <Alert tone="danger">{error}</Alert>}
 
             {rows === null ? (
-              <Field label="Personel listesi" htmlFor="bulk-text" hint="Her satıra bir kişi. Sıra önemli değil; e-postası olmayanı sonraki adımda tamamlarsın.">
+              <Field label="Personel listesi" htmlFor="bulk-text" hint="Her satıra bir kişi. Sıra önemli değil; e-posta isteğe bağlı.">
                 <Textarea
                   id="bulk-text"
                   data-autofocus
                   rows={9}
                   value={text}
                   onChange={(e) => setText(e.target.value)}
-                  placeholder={"Ayşe Yılmaz, ayse@ornek.com, Satış\nCan Er, can@ornek.com, Kasiyer"}
+                  placeholder={"Ayşe Yılmaz, ayse@ornek.com, Satış\nCan Er, Kasiyer"}
                   spellCheck={false}
                 />
               </Field>
@@ -182,7 +186,7 @@ export default function BulkInviteModal({
                           <Input
                             type="email"
                             aria-label={`${i + 1}. satır, e-posta`}
-                            placeholder="E-posta"
+                            placeholder="E-posta (isteğe bağlı)"
                             className="col-span-2 sm:col-span-1"
                             value={row.email}
                             disabled={sending}
@@ -239,8 +243,8 @@ export default function BulkInviteModal({
                 <Button type="button" variant="secondary" disabled={sending} onClick={() => { setRows(null); setError(null); }}>
                   Geri
                 </Button>
-                <Button type="submit" loading={sending} disabled={count === 0 || !emailVerified}>
-                  {count > 0 ? `${count} kişiyi davet et` : "Davet et"}
+                <Button type="submit" loading={sending} disabled={count === 0 || blocked}>
+                  {count > 0 ? `${count} kişiyi ekle` : "Ekle"}
                 </Button>
               </>
             )}

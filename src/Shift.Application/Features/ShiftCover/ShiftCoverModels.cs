@@ -61,8 +61,9 @@ internal static class CoverRules
         IShiftDbContext db, ShiftEntity shift, Guid? me, IReadOnlyDictionary<Guid, CoverAnswer> answers, CancellationToken ct)
     {
         var people = await db.Users
+            .Where(UserStates.ActiveOrPending)
             .Where(u => db.UserBranches.Any(ub => ub.UserId == u.Id && ub.BranchId == shift.BranchId)
-                     && u.Id != shift.UserId && (u.IsActive || u.PasswordHash == string.Empty)
+                     && u.Id != shift.UserId
                      && !db.UserRoles.Any(ur => ur.UserId == u.Id && ur.Role.Type == RoleType.Owner))
             .Select(u => new { u.Id, u.FullName, u.PositionId, Position = u.Position != null ? u.Position.Name : null, u.IsActive })
             .ToListAsync(ct);
@@ -114,7 +115,7 @@ internal static class CoverRules
             {
                 if (!samePosition) notes.Add(p.Position is null ? "Pozisyonu yok" : $"Pozisyonu {p.Position}");
                 notes.AddRange(needed.Where(n => !knows.Contains((p.Id, n.CardId))).Select(n => $"Bu işi henüz onaylanmadı: {n.Title}"));
-                if (!p.IsActive) notes.Add("Davetini kabul etmedi, uygulamadan sorulamaz");
+                if (!p.IsActive) notes.Add("Hesabı yok, uygulamadan sorulamaz");
                 if (leaves.Any(l => l.UserId == p.Id)) notes.Add("O gün için izin istedi");
                 if (unavailable.FirstOrDefault(a => a.UserId == p.Id && a.Blocks(shift.StartTime, shift.EndTime)) is { } a)
                     notes.Add($"Müsait değil: {a.StartTime:HH\\:mm}–{a.EndTime:HH\\:mm}{(string.IsNullOrWhiteSpace(a.Reason) ? "" : $" ({a.Reason})")}");

@@ -79,14 +79,14 @@ export async function createPosition(payload: {
   return { positionId: data.positionId };
 }
 
-// ── Ekip (Staff) — davet / yeniden-davet / pasifleştir ──
+// ── Ekip (Staff) — ekleme / davet / pasifleştir ──
 // Tümü Owner/Manager-only backend uçlarına BFF proxy üzerinden gider (token sunucuda).
 // DTO tuzağı: CreateStaff → {userId} döner (createBranch→branchId gibi ama userId).
 // Rol POST'ta INT gönderilir (RoleType: Manager=1, AssistantManager=2, Staff=3, Trainer=5).
 
 export async function createStaff(payload: {
   fullName: string;
-  email: string;
+  email: string | null; // null = kişi eklenir, posta gitmez
   role: number;
   branchIds: string[];
   allBranches: boolean;
@@ -99,9 +99,33 @@ export async function createStaff(payload: {
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(payload),
   });
-  await ensureOk(res, "Davet gönderilemedi");
+  await ensureOk(res, "Kişi eklenemedi");
   const data = await res.json();
   return { userId: data.userId };
+}
+
+// Yüz yüze katılım kodu: 15 dakika geçerli, tek kullanımlık. Yalnız hesabı açılmamış kişiye.
+export async function createInviteCode(userId: string): Promise<{ url: string; expiresAt: string }> {
+  const res = await fetch(`/api/proxy/api/staff/${userId}/invite-code`, { method: "POST" });
+  await ensureOk(res, "Kod oluşturulamadı");
+  return res.json();
+}
+
+// Hesabı açılmamış kişinin e-postasını yazar ya da düzeltir; davet postası da gider.
+export async function setStaffEmail(userId: string, email: string): Promise<void> {
+  const res = await fetch(`/api/proxy/api/staff/${userId}/email`, {
+    method: "PATCH",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ email }),
+  });
+  await ensureOk(res, "E-posta kaydedilemedi");
+}
+
+// Kişinin güncel durumu (kod açıkken "hesabını açtı mı" diye bakılır).
+export async function fetchStaffMember(userId: string): Promise<{ isActive: boolean }> {
+  const res = await fetch(`/api/proxy/api/staff/${userId}`, { cache: "no-store" });
+  await ensureOk(res, "Kişi okunamadı");
+  return res.json();
 }
 
 // Eski davet linkini iptal eder, yenisini e-postalar. Backend {message} döner.
@@ -165,6 +189,17 @@ export async function resendVerification(): Promise<void> {
   await ensureOk(res, "E-posta gönderilemedi");
 }
 
+// Doğrulanmamış e-postayı düzeltir; yeni adrese doğrulama bağlantısı gider.
+export async function fixMyEmail(email: string, password: string): Promise<void> {
+  const res = await fetch(`/api/proxy/api/auth/email`, {
+    method: "PATCH",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ email, password }),
+  });
+  if (res.status === 429) throw new ApiClientError(429, "Çok sık denedin. 15 dakika sonra tekrar dene.");
+  await ensureOk(res, "E-posta kaydedilemedi");
+}
+
 // "Bize yaz": mesaj kurucunun yönetim ekranına düşer. kind: 0 sorun, 1 öneri, 2 soru.
 export async function sendFeedback(kind: number, text: string): Promise<void> {
   const res = await fetch(`/api/proxy/api/feedback`, {
@@ -186,14 +221,14 @@ export async function redeemCode(code: string): Promise<{ days: number; status: 
   return res.json();
 }
 
-// Listeden toplu davet (hepsi personel rolüyle). Sonuçlar satırlarla aynı sırada döner.
+// Listeden toplu ekleme (hepsi personel rolüyle; e-postası olana davet gider). Sonuçlar satırlarla aynı sırada döner.
 export async function inviteStaffList(branchId: string, rows: StaffRowInput[]): Promise<StaffRowResult[]> {
   const res = await fetch(`/api/proxy/api/staff/bulk`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ branchId, rows: rows.map((r) => ({ ...r, position: r.position.trim() || null })) }),
   });
-  await ensureOk(res, "Davetler gönderilemedi");
+  await ensureOk(res, "Kişiler eklenemedi");
   return res.json();
 }
 
@@ -240,6 +275,17 @@ export async function createShift(payload: {
   const data = await res.json();
   return { shiftId: data.shiftId, warnings: Array.isArray(data?.warnings) ? data.warnings : [] };
 }
+
+// Aynı saatleri birden çok güne yazar; kişinin o saatte vardiyası olan günler atlanır.
+export const createShiftDays = (body: {
+  branchId: string;
+  positionId: string;
+  userId: string | null;
+  days: string[];
+  start: string;
+  end: string;
+  notes: string | null;
+}) => send<{ shifts: { shiftId: string; day: string }[]; skippedDays: string[]; warnings: string[] }>("shifts/days", "POST", body, "Oluşturulamadı");
 
 export async function deleteShift(id: string): Promise<void> {
   const res = await fetch(`/api/proxy/api/shifts/${id}`, { method: "DELETE" });
@@ -471,6 +517,7 @@ export async function createAnnouncement(payload: {
   title: string;
   body: string;
   targetRole: number | null;
+  workday: 0 | 1 | null;
 }): Promise<{ announcementId: string }> {
   const res = await fetch(`/api/proxy/api/announcements`, {
     method: "POST",
@@ -869,6 +916,13 @@ export async function addTimeClock(payload: { userId: string; branchId: string; 
   await ensureOk(res, "Kayıt eklenemedi");
 }
 
+// Kaydın değişiklik geçmişi, en yenisi başta.
+export async function fetchClockHistory(id: string): Promise<import("./types").ClockChangeDto[]> {
+  const res = await fetch(`/api/proxy/api/timeclocks/${id}/history`, { cache: "no-store" });
+  await ensureOk(res, "Geçmiş alınamadı");
+  return res.json();
+}
+
 // ── Şube ekranı ──
 
 // Ekranın kendisi çağırır: oturum yok, kimlik cihazdaki çerez. 404 = bu cihaz ekran değil.
@@ -912,6 +966,10 @@ export async function scanClock(
   await ensureOk(res, "QR okutulamadı");
   return res.json();
 }
+
+// İnternet yokken telefonda bekletilen giriş ya da çıkış; onaya düşer.
+export const sendOfflineClock = (body: { branchId: string; leaving: boolean; secondsAgo: number; token: string | null }) =>
+  send("timeclocks/offline", "POST", body, "Gönderilemedi");
 
 // ── Mola ──
 // method: 2 düğme, 4 "Kodu okutamıyorum". QR ile mola yalnız okutmadan geçer.
@@ -1366,13 +1424,13 @@ export const sendTimesheets = (month: string, userIds?: string[]) =>
 export const respondTimesheet = (id: string, body: { approve: boolean; note?: string; day?: string }) =>
   send(`timesheets/${id}/respond`, "POST", body, "Yanıtın gönderilemedi");
 
-export async function exportTimesheet(month: string, branchId: string | undefined): Promise<void> {
+export async function exportTimesheet(month: string, branchId: string | undefined, draft: boolean): Promise<void> {
   const res = await fetch(`/api/proxy/api/timesheets/export?month=${month}-01${branchId ? `&branchId=${branchId}` : ""}`);
   await ensureOk(res, "Excel indirilemedi");
   const url = URL.createObjectURL(await res.blob());
   const link = document.createElement("a");
   link.href = url;
-  link.download = `puantaj_${month}.xlsx`;
+  link.download = `puantaj_${month}${draft ? "_taslak" : ""}.xlsx`;
   document.body.appendChild(link);
   link.click();
   link.remove();
@@ -1397,6 +1455,15 @@ export const approveTimeOff = (id: string, days: number | undefined) =>
 
 
 // ── Silme ve düzeltme ──
+export const fetchAnnouncementAudience = (branchId: string, target: import("./types").AnnouncementTarget) => {
+  const qs = new URLSearchParams({ branchId });
+  if (target.targetRole !== null) qs.set("targetRole", String(target.targetRole));
+  if (target.workday !== null) qs.set("workday", String(target.workday));
+  return send<import("./types").AnnouncementAudienceDto>(`announcements/audience?${qs}`, "GET", undefined, "Kime gideceği alınamadı");
+};
+export const fetchAnnouncementReaders = (id: string) =>
+  send<import("./types").AnnouncementReaderDto[]>(`announcements/${id}/readers`, "GET", undefined, "Okuyanlar alınamadı");
+export const readAnnouncements = (ids: string[]) => send("announcements/read", "POST", { ids }, "Duyuru okundu yapılamadı");
 export const deleteAnnouncement = (id: string) => send(`announcements/${id}`, "DELETE", undefined, "Duyuru silinemedi");
 export const updateAnnouncement = (id: string, payload: { title: string; body: string }) => send(`announcements/${id}`, "PUT", payload, "Duyuru kaydedilemedi");
 export const deleteNotification = (id: string) => send(`notifications/${id}`, "DELETE", undefined, "Bildirim silinemedi");

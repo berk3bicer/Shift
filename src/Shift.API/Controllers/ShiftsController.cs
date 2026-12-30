@@ -1,8 +1,10 @@
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Shift.Application.Features.Shifts.CommonTimes;
 using Shift.Application.Features.Shifts.Compliance;
 using Shift.Application.Features.Shifts.Create;
+using Shift.Application.Features.Shifts.CreateDays;
 using Shift.Application.Features.Shifts.Update;
 using Shift.Application.Features.Shifts.Delete;
 using Shift.Application.Features.Shifts.List;
@@ -33,6 +35,18 @@ public class ShiftsController : ControllerBase
         var result = await _mediator.Send(command);
         return Ok(result);
     }
+
+    // Aynı saatleri seçilen günlere taslak olarak ekle.
+    [Authorize(Roles = Roles.Leads)]
+    [HttpPost("days")]
+    public async Task<IActionResult> CreateDays([FromBody] CreateShiftDaysCommand command)
+        => Ok(await _mediator.Send(command));
+
+    // Şubede son dört haftada sık kullanılan saatler.
+    [Authorize(Roles = Roles.Panel)]
+    [HttpGet("common-times")]
+    public async Task<IActionResult> CommonTimes([FromQuery] Guid branchId, [FromQuery] DateOnly before)
+        => Ok(await _mediator.Send(new CommonShiftTimesQuery(branchId, before)));
 
     // Takvim için vardiya listesi: sahip, yönetici
     [Authorize(Roles = Roles.Panel)]

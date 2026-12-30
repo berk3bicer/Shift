@@ -1,17 +1,31 @@
 "use client";
 
-import { useState } from "react";
-import type { AnnouncementDto, BranchDto } from "@/lib/types";
-import { createAnnouncement, deleteAnnouncement, updateAnnouncement } from "@/lib/api-client";
+import { useEffect, useState } from "react";
+import type { AnnouncementAudienceDto, AnnouncementDto, AnnouncementTarget, BranchDto } from "@/lib/types";
+import { createAnnouncement, deleteAnnouncement, fetchAnnouncementAudience, updateAnnouncement } from "@/lib/api-client";
 import { useRouter } from "next/navigation";
 import { Megaphone, Pencil, Plus, Trash2 } from "lucide-react";
 import {
   ActionMenu, Alert, Avatar, Badge, Button, Card, EmptyState, Field, Input, Modal, ModalBody, ModalFooter,
   PageHeader, Select, Textarea, useConfirm,
 } from "@/components/ui";
-import { formatInstant } from "@/lib/date";
+import { formatDayLong, formatInstant } from "@/lib/date";
+import MarkAnnouncementsRead from "./MarkAnnouncementsRead";
+import ReadersModal from "./ReadersModal";
 
 import { useDropQuery } from "@/lib/useDropQuery";
+
+// Seçim kutusunun değerleri → kime gideceği.
+const TARGETS: { value: string; label: string; target: AnnouncementTarget }[] = [
+  { value: "all", label: "Tüm şube", target: { targetRole: null, workday: null } },
+  { value: "today", label: "Bugün çalışanlar", target: { targetRole: null, workday: 0 } },
+  { value: "tomorrow", label: "Yarın çalışanlar", target: { targetRole: null, workday: 1 } },
+  { value: "managers", label: "Yalnız yöneticiler", target: { targetRole: 1, workday: null } },
+  { value: "seniors", label: "Yalnız kıdemliler", target: { targetRole: 2, workday: null } },
+  { value: "staff", label: "Yalnız personel", target: { targetRole: 3, workday: null } },
+];
+
+const shortList = (names: string[]) => names.slice(0, 6).join(", ") + (names.length > 6 ? ` ve ${names.length - 6} kişi daha` : "");
 
 const errMsg = (e: unknown) => (e instanceof Error ? e.message : "");
 
@@ -42,9 +56,24 @@ export default function AnnouncementsBoard({
   // Form state
   const [title, setTitle] = useState("");
   const [content, setContent] = useState("");
-  const [targetRole, setTargetRole] = useState<number | "all">("all");
+  const [targetKey, setTargetKey] = useState("all");
+  const target = TARGETS.find((t) => t.value === targetKey)!.target;
+  const [audience, setAudience] = useState<{ key: string; data: AnnouncementAudienceDto } | null>(null);
+  const [readersOf, setReadersOf] = useState<AnnouncementDto | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  // Pencere açıkken seçime göre kime gideceği; alınamazsa satır çıkmaz, yayınlamayı durdurmaz.
+  useEffect(() => {
+    if (!isModalOpen) return;
+    let live = true;
+    fetchAnnouncementAudience(branch.id, TARGETS.find((t) => t.value === targetKey)!.target).then(
+      (data) => { if (live) setAudience({ key: targetKey, data }); },
+      () => { if (live) setAudience(null); },
+    );
+    return () => { live = false; };
+  }, [isModalOpen, branch.id, targetKey]);
+  const reach = audience?.key === targetKey ? audience.data : null;
 
   const { confirm, confirmDialog } = useConfirm();
   const [editing, setEditing] = useState<AnnouncementDto | null>(null);
@@ -94,20 +123,22 @@ export default function AnnouncementsBoard({
     setIsSubmitting(true);
     setError(null);
 
-    const roleVal = targetRole === "all" ? null : Number(targetRole);
-
     const tempId = "mock-ann-" + Date.now();
     const newAnn: AnnouncementDto = {
       id: tempId,
       title: title.trim(),
       body: content.trim(),
       branchId: branch.id,
-      targetRole: roleVal,
+      targetRole: target.targetRole,
       createdByUserId: currentUserId,
       createdByUserName: "Sen",
       createdAt: new Date().toISOString(),
       updatedAt: null,
       canEdit: false, // sunucudaki kayıt gelene kadar
+      workDay: null,
+      recipientCount: 0,
+      readCount: 0,
+      unread: false,
     };
 
     // Optimistic Update
@@ -119,11 +150,11 @@ export default function AnnouncementsBoard({
         branchId: branch.id,
         title: newAnn.title,
         body: newAnn.body,
-        targetRole: roleVal
+        ...target,
       });
       setTitle("");
       setContent("");
-      setTargetRole("all");
+      setTargetKey("all");
 
       router.refresh();
     } catch (err) {
@@ -135,8 +166,8 @@ export default function AnnouncementsBoard({
   };
 
   const sortedAnns = [...announcements].sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
-  const audienceOf = (role: number | null) =>
-    role === null ? null : role === 1 ? "Yöneticiler" : role === 2 ? "Kıdemliler" : role === 3 ? "Personel" : "Özel rol";
+  const audienceOf = ({ targetRole: role, workDay }: AnnouncementDto) =>
+    workDay ? `${formatDayLong(workDay)} çalışanları` : role === null ? null : role === 1 ? "Yöneticiler" : role === 2 ? "Kıdemliler" : role === 3 ? "Personel" : "Özel rol";
   const publishButton = (
     <Button type="button" leftIcon={<Plus />} onClick={() => setIsModalOpen(true)}>
       Duyuru yayınla
@@ -146,6 +177,7 @@ export default function AnnouncementsBoard({
   return (
     <div>
       {confirmDialog}
+      <MarkAnnouncementsRead ids={initialAnnouncements.filter((a) => a.unread).map((a) => a.id)} />
       <PageHeader
         title="Duyurular"
         description="Ekibe duyuru gönder; herkes panelinde ve bildirimlerinde görür."
@@ -170,7 +202,7 @@ export default function AnnouncementsBoard({
         ) : (
           <Card className="divide-y divide-line">
             {sortedAnns.map((ann) => {
-              const audience = audienceOf(ann.targetRole);
+              const audience = audienceOf(ann);
               return (
                 <article key={ann.id} aria-busy={busyId === ann.id || undefined} className="relative grid aria-busy:opacity-60 gap-x-8 gap-y-3 px-5 py-5 lg:grid-cols-[13rem_minmax(0,1fr)]">
                   <div className="flex items-center gap-2.5 self-start max-lg:pr-12">
@@ -186,6 +218,15 @@ export default function AnnouncementsBoard({
                       {audience && <Badge>{audience}</Badge>}
                     </h2>
                     <p className="mt-1.5 max-w-[68ch] whitespace-pre-wrap text-sm leading-[1.375rem] text-ink-soft">{ann.body}</p>
+                    {ann.recipientCount > 0 && (
+                      <button
+                        type="button"
+                        onClick={() => setReadersOf(ann)}
+                        className="mt-2 text-[13px] font-medium tabular-nums text-muted underline underline-offset-2 hover:text-ink max-sm:min-h-11"
+                      >
+                        {ann.readCount === ann.recipientCount ? "Herkes okudu" : ann.readCount === 0 ? "Henüz kimse okumadı" : `${ann.recipientCount} kişiden ${ann.readCount} kişi okudu`}
+                      </button>
+                    )}
                   </div>
                   {ann.canEdit && (
                     <div className="absolute right-3 top-4">
@@ -204,6 +245,8 @@ export default function AnnouncementsBoard({
           </Card>
         )}
       </div>
+
+      {readersOf && <ReadersModal announcement={readersOf} onClose={() => setReadersOf(null)} />}
 
       {editing && (
         <Modal title="Duyuruyu düzenle" description="Yeni bildirim gitmez." size="lg" onClose={() => setEditing(null)} dismissible={!busyId}>
@@ -256,15 +299,24 @@ export default function AnnouncementsBoard({
               <Field label="Hedef kitle" htmlFor="ann-target">
                 <Select
                   id="ann-target"
-                  value={targetRole}
-                  onChange={(e) => setTargetRole(e.target.value === "all" ? "all" : Number(e.target.value))}
+                  value={targetKey}
+                  onChange={(e) => setTargetKey(e.target.value)}
                 >
-                  <option value="all">Tüm şube</option>
-                  <option value={1}>Yalnız yöneticiler</option>
-                  <option value={2}>Yalnız kıdemliler</option>
-                  <option value={3}>Yalnız personel</option>
+                  {TARGETS.map((t) => <option key={t.value} value={t.value}>{t.label}</option>)}
                 </Select>
               </Field>
+              <div className="min-h-10 text-[13px] leading-5" aria-live="polite">
+                {reach && (
+                  <p className="text-muted wrap-anywhere">
+                    {reach.names.length === 0
+                      ? target.workday !== null ? "O gün çalışan başka kimse yok." : "Bu seçimde başka kimse yok."
+                      : `${reach.names.length} kişiye gidecek: ${shortList(reach.names)}`}
+                  </p>
+                )}
+                {reach && reach.unreached.length > 0 && (
+                  <p className="mt-1 text-warning-ink wrap-anywhere">Hesabı yok, sen haber ver: {shortList(reach.unreached)}</p>
+                )}
+              </div>
             </ModalBody>
             <ModalFooter>
               <Button type="button" variant="secondary" onClick={() => setIsModalOpen(false)}>

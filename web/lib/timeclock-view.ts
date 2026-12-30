@@ -1,4 +1,4 @@
-import { isPendingClock, lateLeaveMinutes } from "./clock-source";
+import { awaitsDecision, isPendingClock, lateLeaveMinutes } from "./clock-source";
 import { currentBreak, startedBreaks } from "./clock-state";
 import { addDaysIso, formatDayLong, formatDayRange, formatMonthYear, mondayOf } from "./date";
 import { shiftMonth } from "./hours";
@@ -67,7 +67,9 @@ export function periodLabel(p: Period, today: string): string {
 
 // ── Satırlar ──
 export type Entry =
-  | { kind: "clock"; key: string; userId: string; at: string; clock: TimeClockDto }
+  // cameBack: aynı vardiyada önce çıkmıştı (dönüşü geç giriş değildir); wentOn: sonra geri geldi (erken çıkmamıştır).
+  // outside: dönem dışında başladı, uyarı için listede; toplama girmez. onLeave: o gün onaylı izni var.
+  | { kind: "clock"; key: string; userId: string; at: string; clock: TimeClockDto; cameBack: boolean; wentOn: boolean; outside: boolean; onLeave: boolean }
   | { kind: "leave"; key: string; userId: string; at: string; name: string; from: string; to: string; days: number; type: number }
   // Yayınlanmış vardiyası başladı, giriş kaydı yok.
   | { kind: "missing"; key: string; userId: string; at: string; name: string; shift: ShiftDto };
@@ -91,7 +93,15 @@ export function buildEntries({ clocks, leaves, shifts, watched, period, now }: {
     // Çıkışı yazılmamış eski kayıt, dönem bugünü kapsıyorsa görünür; karar bekleyen de bu ayın listesinde durur.
     .filter((c) => inside(c.checkInTime.slice(0, 10)) || (isCurrent && !c.rejected
       && (c.checkOutTime === null || (period.kind === "month" && (isPendingClock(c) || c.breaks.some((b) => b.endPending))))))
-    .map((c): Entry => ({ kind: "clock", key: c.id, userId: c.userId, at: c.checkInTime, clock: c }));
+    .map((c): Entry => {
+      const same = c.rejected || !c.scheduledStart ? [] : clocks.filter((o) => o.id !== c.id && !o.rejected && o.userId === c.userId && o.scheduledStart === c.scheduledStart);
+      return {
+        kind: "clock", key: c.id, userId: c.userId, at: c.checkInTime, clock: c,
+        cameBack: same.some((o) => o.checkInTime < c.checkInTime), wentOn: same.some((o) => o.checkInTime > c.checkInTime),
+        outside: !inside(c.checkInTime.slice(0, 10)),
+        onLeave: !c.rejected && leaves.some((l) => l.userId === c.userId && l.startDate <= c.checkInTime.slice(0, 10) && c.checkInTime.slice(0, 10) <= l.endDate),
+      };
+    });
 
   const off = leaves.flatMap((l): Entry[] => {
     const from = l.startDate > period.from ? l.startDate : period.from;
@@ -120,18 +130,23 @@ export function buildEntries({ clocks, leaves, shifts, watched, period, now }: {
 // ── Hangi kayıtlar ──
 export type Show =
   | "iceride" | "molada" | "gec-gelen" | "erken-cikan" | "gec-cikan" | "cikis-yok"
-  | "mola" | "mola-asan" | "izin" | "gelmeyen" | "bekleyen" | "elle" | "ret";
+  | "mola" | "mola-asan" | "izin" | "izin-cakisma" | "gelmeyen" | "bekleyen" | "elle" | "ret";
 
 type Rules = Pick<OvertimeSettingsDto, "earlyLeaveGraceMinutes">;
 
 const minutes = (from: string, to: string) => (Date.parse(`${to.slice(0, 19)}Z`) - Date.parse(`${from.slice(0, 19)}Z`)) / 60_000;
+
+// Plana göre fark, dakika (saniyesi kesirde durur; ekrana aşağı yuvarlanır). Tolerans karşılaştırması
+// bordrodaki gibi saniyesiyle yapılır: rozet, süzgeç ve onay düğmesi buradan okur.
+export const lateBy = (c: TimeClockDto) => (c.scheduledStart ? Math.max(0, minutes(c.scheduledStart, c.checkInTime)) : 0);
+export const earlyBy = (c: TimeClockDto) => (c.checkOutTime && c.scheduledEnd ? Math.max(0, minutes(c.checkOutTime, c.scheduledEnd)) : 0);
 
 /** Kaç dakika aşıldı; süren molada şu ana kadar. Süresi olmayan mola aşılmaz. */
 const overBreak = (c: TimeClockDto, now: string) =>
   startedBreaks(c).some((b) => b.plannedMinutes > 0 && Math.floor(minutes(b.startTime!, b.endTime ?? now)) > b.plannedMinutes);
 
 /** Vardiyası bitti ama çıkışı yok. Vardiyasız girişte 16 saat beklenir. */
-const noClockOut = (c: TimeClockDto, now: string) =>
+export const noClockOut = (c: TimeClockDto, now: string) =>
   c.checkOutTime === null && (c.scheduledEnd ? now.slice(0, 16) > c.scheduledEnd.slice(0, 16) : minutes(c.checkInTime, now) > 16 * 60);
 
 export function matches(e: Entry, show: Show | null, now: string, rules: Rules): boolean {
@@ -147,12 +162,13 @@ export function matches(e: Entry, show: Show | null, now: string, rules: Rules):
     case "iceride": return c.checkOutTime === null;
     case "molada": return c.checkOutTime === null && !!currentBreak(c)?.startTime;
     case "gec-gelen": return c.isLate;
-    case "erken-cikan": return !!c.checkOutTime && !!c.scheduledEnd && minutes(c.checkOutTime, c.scheduledEnd) > rules.earlyLeaveGraceMinutes;
+    case "erken-cikan": return !e.wentOn && earlyBy(c) > rules.earlyLeaveGraceMinutes;
     case "gec-cikan": return lateLeaveMinutes(c) !== null;
     case "cikis-yok": return noClockOut(c, now);
     case "mola": return startedBreaks(c).length > 0;
     case "mola-asan": return overBreak(c, now);
-    case "bekleyen": return isPendingClock(c) || c.breaks.some((b) => !b.rejected && (b.waiting || b.endPending));
+    case "bekleyen": return awaitsDecision(c);
+    case "izin-cakisma": return e.onLeave;
     case "elle": return c.corrected || c.method === "Added";
   }
 }
@@ -176,6 +192,7 @@ export function showGroups({ isCurrent, seesLeave }: { isCurrent: boolean; seesL
     // İzinleri görmeyen role "gelmedi" de denmez: kişi izinli olabilir.
     ...(seesLeave ? [{ label: "İzin ve gelmeyen", options: [
       { value: "izin" as const, label: "İzinli olanlar" },
+      { value: "izin-cakisma" as const, label: "İzinli ama giriş yapmış" },
       { value: "gelmeyen" as const, label: "Vardiyası olup giriş yapmayanlar" },
     ] }] : []),
     { label: "Kayıt", options: [
@@ -186,12 +203,39 @@ export function showGroups({ isCurrent, seesLeave }: { isCurrent: boolean; seesL
   ];
 }
 
-/** Seçilen kişinin dönem özeti. Reddedilen kayıt sayılmaz. */
+const STRIP: { value: Show; label: string }[] = [
+  { value: "cikis-yok", label: "Çıkışı yazılmamış" },
+  { value: "gelmeyen", label: "Giriş kaydı yok" },
+  { value: "izin-cakisma", label: "İzinli ama giriş yapmış" },
+  { value: "gec-gelen", label: "Geç gelen" },
+  { value: "erken-cikan", label: "Erken çıkan" },
+];
+
+/** Tablonun üstündeki hızlı süzgeçler: yalnız sıfır olmayanlar. Seçili süzgeçten bağımsız sayılır. */
+export function checkStrip(entries: Entry[], now: string, rules: Rules, { seesLeave, person }: { seesLeave: boolean; person: boolean }) {
+  return STRIP
+    // Kişi özetinde geç giriş ve gelmediği gün zaten yazıyor.
+    .filter(({ value }) => !(person && (value === "gec-gelen" || value === "gelmeyen")) && (seesLeave || (value !== "gelmeyen" && value !== "izin-cakisma")))
+    .map((s) => ({ ...s, count: entries.filter((e) => matches(e, s.value, now, rules)).length }))
+    .filter((s) => s.count > 0);
+}
+
+// Toplama giren kayıtlar: reddedilen ve dönem dışından gelen sayılmaz.
+const countable = (entries: Entry[]) => entries.flatMap((e) => (e.kind === "clock" && !e.clock.rejected && !e.outside ? [e.clock] : []));
+
+/** Sayılan süre (dakika) ve bunun karar bekleyen kayıtlardan gelen kısmı. */
+export function countedMinutes(entries: Entry[]) {
+  const sum = (list: TimeClockDto[]) => list.reduce((n, c) => n + (c.paidMinutes ?? 0), 0);
+  const clocks = countable(entries);
+  return { paid: sum(clocks), waiting: sum(clocks.filter(awaitsDecision)) };
+}
+
+/** Seçilen kişinin dönem özeti. */
 export function personSummary(entries: Entry[], today: string) {
-  const clocks = entries.flatMap((e) => (e.kind === "clock" && !e.clock.rejected ? [e.clock] : []));
+  const clocks = countable(entries);
   return {
     days: new Set(clocks.map((c) => c.checkInTime.slice(0, 10))).size,
-    worked: clocks.reduce((n, c) => n + (c.workedMinutes ?? 0), 0),
+    ...countedMinutes(entries),
     late: clocks.filter((c) => c.isLate).length,
     rest: clocks.flatMap(startedBreaks).reduce((n, b) => n + (b.endTime ? Math.max(0, Math.floor(minutes(b.startTime!, b.endTime))) : 0), 0),
     leave: entries.reduce((n, e) => n + (e.kind === "leave" && e.from <= today ? daysBetween(e.from, e.to < today ? e.to : today) + 1 : 0), 0),

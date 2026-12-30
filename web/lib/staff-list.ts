@@ -101,12 +101,22 @@ export function parseStaffList(text: string, positions: string[]): StaffRowInput
 export function rowProblem(row: StaffRowInput, all: StaffRowInput[], teamEmails: string[]): string | null {
   const email = row.email.trim().toLowerCase();
   if (!row.fullName.trim()) return "Ad soyad eksik.";
-  if (!email) return "E-posta eksik.";
+  if (!email) return null; // e-postasız kişi de eklenir
   if (!/^[!-?A-~]+@[a-z0-9.-]+\.[a-z0-9-]{2,}$/.test(email)) return "E-posta geçersiz.";
   const same = all.findIndex((r) => r.email.trim().toLowerCase() === email);
   if (same !== all.indexOf(row)) return "Bu e-posta listede iki kez var.";
   if (teamEmails.some((e) => e.toLowerCase() === email)) return "Zaten ekipte.";
   return null;
+}
+
+/** Toplu ekleme sonrası haber: davet gidenle davetsiz eklenen ayrı sayılır. mailFailed: eklendi ama postası gitmedi. */
+export function listResult(invited: number, added: number, mailFailed: string[]): string {
+  const total = invited + added + mailFailed.length;
+  const parts = [invited > 0 ? `${total} kişi eklendi, ${invited} kişiye davet gitti.` : `${total} kişi eklendi.`];
+  if (mailFailed.length > 0) parts.push(`${mailFailed.join(", ")} için davet e-postası gitmedi. Kişiye tıklayıp yeniden gönder.`);
+  else if (invited > 0) parts.push("Göremeyen spam klasörüne de baksın.");
+  else parts.push("E-posta yazılmadığı için davet gitmedi.");
+  return parts.join(" ");
 }
 
 export const isNewPosition = (name: string, positions: string[]) =>

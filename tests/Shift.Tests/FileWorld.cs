@@ -97,6 +97,23 @@ internal sealed class FileWorld : IDisposable
         await scope.ServiceProvider.GetRequiredService<IMediator>().Send(request);
     }
 
+    // Oturumsuz uç: ne kullanıcı ne işletme belli.
+    public async Task<T> AnonAsync<T>(IRequest<T> request)
+    {
+        await using var scope = Services.CreateAsyncScope();
+        (_current.CurrentUserId, _tenant.CurrentTenantId) = (null, null);
+        return await scope.ServiceProvider.GetRequiredService<IMediator>().Send(request);
+    }
+
+    public async Task AnonAsync(IRequest request)
+    {
+        await using var scope = Services.CreateAsyncScope();
+        (_current.CurrentUserId, _tenant.CurrentTenantId) = (null, null);
+        await scope.ServiceProvider.GetRequiredService<IMediator>().Send(request);
+    }
+
+    public FakeEmailSender Mail => (FakeEmailSender)Services.GetRequiredService<IEmailSender>();
+
     private void Login(string who) => (_current.CurrentUserId, _tenant.CurrentTenantId) = (Id[who], who == "yabanci" ? OtherTenant : Tenant);
 
     public async Task<T> DbAsync<T>(Func<ShiftDbContext, Task<T>> work)

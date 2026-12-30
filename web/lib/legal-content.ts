@@ -20,7 +20,7 @@ export const LEGAL = {
 
 export const LEGAL_READY = Object.values(LEGAL).every(Boolean);
 
-export const LEGAL_VERSION = "2026-12-30";
+export const LEGAL_VERSION = "2026-12-30.2";
 
 export type Block = { p: string } | { h: string } | { ul: string[] } | { ol: string[] } | { note: string };
 export type LegalSectionData = { id: string; title: string; blocks: Block[] };
@@ -96,7 +96,7 @@ export const KVKK_DOC: LegalDoc = {
         { p: "İşletmen hangi bölümleri kullanıyorsa seninle ilgili şunlar bulunabilir:" },
         { ul: [
           "ad soyad, e-posta, pozisyon, şube, işe giriş tarihi, haftalık izin günü,",
-          "vardiya planı, giriş ve çıkış saatlerin, molaların, yöneticinin yaptığı düzeltmeler,",
+          "vardiya planı, giriş ve çıkış saatlerin, molaların, yöneticinin bunlarda yaptığı düzeltme ve onaylar (kim, ne zaman, neden),",
           "izin ve müsaitlik talepleri, bunlara yazdığın açıklamalar,",
           "görevler, kontrol listeleri, vardiya notları, duyuruların okunması,",
           "eğitim ve beceri kayıtları, vardiya sonu cevapların, teşekkürler,",
@@ -111,7 +111,7 @@ export const KVKK_DOC: LegalDoc = {
       id: "toplama",
       title: "Nasıl topluyoruz?",
       blocks: [
-        { p: "Çoğunlukla otomatik yolla, elektronik ortamda: senin ya da işletmenin panele yazdıklarından ve uygulamayı kullanırken oluşan kayıtlardan (giriş çıkış saati, oturum, IP adresi). Görüşme ve kart notlarını biz elle yazarız; bunlar da aynı sistemde durur (kısmen otomatik yol). Davet edildiysen adını ve e-postanı işletmen girmiştir." },
+        { p: "Çoğunlukla otomatik yolla, elektronik ortamda: senin ya da işletmenin panele yazdıklarından ve uygulamayı kullanırken oluşan kayıtlardan (giriş çıkış saati, oturum, IP adresi). Görüşme ve kart notlarını biz elle yazarız; bunlar da aynı sistemde durur (kısmen otomatik yol). Adını işletmen girmiştir; e-postanı da işletmen girmiştir ya da hesabını açarken kendin yazmışsındır." },
       ],
     },
     {
@@ -145,7 +145,7 @@ export const KVKK_DOC: LegalDoc = {
           "oturumunu açık tutan çerez (en çok 30 gün),",
           "seçtiğin şubeyi, menünün açık ya da kapalı durumunu ve kapattığın hatırlatmaları tutan çerezler (birkaç günden bir yıla kadar),",
           "şube ekranı kullanılıyorsa o cihazın ekran oturumunu tutan çerez (en çok 400 gün),",
-          "ses ve bildirim tercihini, ekranın son durumunu ve çevrimdışı çalışma için uygulama dosyalarını cihazında tutan kayıtlar.",
+          "ses ve bildirim tercihini, ekranın son durumunu, çevrimdışı çalışma için uygulama dosyalarını ve internet yokken yazdığın, henüz gönderilmemiş giriş çıkış saatlerini cihazında tutan kayıtlar.",
         ] },
         { p: "Reklam, ziyaretçi takibi ya da istatistik amaçlı çerez kullanmıyoruz. Bu yüzden çerez onayı sormuyoruz; ileride eklersek önce ayrıca izin isteriz." },
       ],
@@ -247,7 +247,7 @@ export const TERMS_DOC: LegalDoc = {
         { h: "İşlemenin konusu" },
         { ul: [
           "**Amaç:** işletmenin vardiya, görev, giriş çıkış ve puantaj işlerini yürütmesi için Shiftle hizmetini sunmak. Başka amaçla kullanmayız.",
-          "**Veri kategorileri:** ekip üyelerinin kimlik ve iletişim bilgisi (ad soyad, e-posta), pozisyon ve şube, işe giriş tarihi, vardiya, giriş çıkış ve mola saatleri, izin ve müsaitlik, görev, kontrol listesi ve not kayıtları, eğitim kayıtları, vardiya sonu cevapları ve teşekkürler; açıksa ücret, avans, bahşiş, belge ve fotoğraf.",
+          "**Veri kategorileri:** ekip üyelerinin kimlik ve iletişim bilgisi (ad soyad, e-posta), pozisyon ve şube, işe giriş tarihi, vardiya, giriş çıkış ve mola saatleri, bunlarda yapılan düzeltme ve onayların kaydı (kim, ne zaman, neden), izin ve müsaitlik, görev, kontrol listesi ve not kayıtları, eğitim kayıtları, vardiya sonu cevapları ve teşekkürler; açıksa ücret, avans, bahşiş, belge ve fotoğraf.",
           "**İlgili kişiler:** işletmenin çalışanları ve yöneticileri.",
           "**Süre:** sözleşme süresince ve aşağıdaki silme ve iade hükümleri kadar.",
         ] },
@@ -351,7 +351,7 @@ export const PUSH_CONSENT_DOC: LegalDoc = {
       id: "geri-alma",
       title: "Rızanı geri alma",
       blocks: [
-        { p: "İstediğin an, gerekçe göstermeden geri alabilirsin: zil menüsündeki bildirim satırında **Kapat**'a bas. Cihazının bildirim adresi sunucumuzdan silinir ve bildirim gönderilmez. Geri alman, geri almadan önceki işlemleri geçersiz kılmaz." },
+        { p: "İstediğin an, gerekçe göstermeden geri alabilirsin: zil menüsündeki bildirim satırında **Kapat**'a, sonra **Rızamı geri al** düğmesine bas. Bildirimi açtığın bütün cihazların adresi sunucumuzdan silinir ve hiçbirine bildirim gönderilmez. Yalnız elindeki cihazda kapatmak istersen **Yalnız bu cihazda kapat**'ı seç; bu durumda rızan sürer, öteki cihazların bildirim almaya devam eder. Geri alman, geri almadan önceki işlemleri geçersiz kılmaz." },
         { p: "Verdiğin ve geri aldığın rızanın tarihini, bu metnin sürümünü ve IP adresini (IPv6'da ağ bloğunu) kayıt altına alırız; rızanı doğru aldığımızı gösterebilmek için." },
       ],
     },

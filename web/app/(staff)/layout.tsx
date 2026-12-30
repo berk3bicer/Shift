@@ -21,6 +21,7 @@ import { roleLabel, type StaffExtras } from "@/components/shell/nav";
 import { StaffTabBar } from "@/components/shell/StaffTabBar";
 import { AccountNotices } from "@/components/shell/AccountNotices";
 import OfflineBar from "@/components/shell/OfflineBar";
+import OfflineClockSync from "@/components/staff/OfflineClockSync";
 import RefreshOnReturn from "@/components/shell/RefreshOnReturn";
 import type { MeResponse, NotificationDto } from "@/lib/types";
 
@@ -95,10 +96,11 @@ export default async function StaffLayout({ children }: { children: React.ReactN
 
   return (
     <PilotProvider pilot={account?.pilot === true}>
-    <Shell staff initialMenu={initialMenu} side={side} bar={<StaffTabBar />}>
-      <RefreshOnReturn key="tazele" keep="/today /today/shifts /today/shifts/team" />
+    <Shell staff initialMenu={initialMenu} side={side} bar={<StaffTabBar key="serit" />}>
+      <RefreshOnReturn key="tazele" keep="/today /today/clock /today/shifts /today/shifts/team" />
       <main key="icerik" className="mx-auto w-full max-w-lg px-4 pb-8 pt-5 panel:max-w-[1240px] panel:px-6 panel:pb-16 panel:pt-7 panel:lg:px-10 panel:lg:pt-9">
-        <OfflineBar />
+        <OfflineBar staff />
+        {account && <OfflineClockSync userId={account.userId} />}
         {account && <AccountNotices me={account} />}
         {children}
       </main>

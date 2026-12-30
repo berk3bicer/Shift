@@ -3,7 +3,8 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { ChevronRight, KeyRound, Plus } from "lucide-react";
-import { permissionLabels } from "@/lib/permissions";
+import { openPermissions, permissionLabels } from "@/lib/permissions";
+import { usePilot } from "@/components/shell/PilotContext";
 import { hasLeft } from "@/lib/roles";
 import { ASSIGNABLE_ROLES, type RoleDto, type StaffDto } from "@/lib/types";
 import { Alert, Button, Card, EmptyState, PageHeader } from "@/components/ui";
@@ -12,6 +13,7 @@ import RoleModal from "./RoleModal";
 // İşletmenin kendi rolleri ve hazır roller. Yalnız sahip açar.
 export default function RolesBoard({ roles, staff }: { roles: RoleDto[]; staff: StaffDto[] }) {
   const router = useRouter();
+  const pilot = usePilot();
   const [open, setOpen] = useState<RoleDto | "new" | null>(null);
   const [saved, setSaved] = useState<string | null>(null);
   const peopleOf = (role: RoleDto) => staff.filter((m) => m.customRoleId === role.id && !hasLeft(m)).map((m) => m.fullName);
@@ -48,7 +50,7 @@ export default function RolesBoard({ roles, staff }: { roles: RoleDto[]; staff: 
                         <span className="block text-sm font-medium text-ink wrap-anywhere">{r.name}</span>
                         <span className="block text-[13px] text-muted">{people.length > 0 ? people.join(", ") : "Bu rolde kimse yok"}</span>
                       </span>
-                      <span className="block text-[13px] text-ink-soft max-md:mt-1">{permissionLabels(r.permissions).join(", ")}</span>
+                      <span className="block text-[13px] text-ink-soft max-md:mt-1">{permissionLabels(openPermissions(r.permissions, pilot)).join(", ")}</span>
                     </span>
                     <ChevronRight aria-hidden="true" className="size-4 shrink-0 text-faint transition-transform group-hover:translate-x-0.5" />
                   </button>

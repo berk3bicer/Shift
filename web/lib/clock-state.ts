@@ -107,7 +107,7 @@ export function atTime(iso: string): string {
 }
 
 /** Düğmeyle mi, kod okutulmadan mı yapıldı. */
-export const codelessLabel = (method: string | null) => (method === "Manual" ? "Düğmeyle" : "Kod okutulmadı");
+export const codelessLabel = (method: string | null) => (method === "Manual" ? "Düğmeyle" : method === "Offline" ? "İnternet yokken, kod okutulmadı" : method === "OfflineQr" ? "İnternet yokken kod okutuldu" : "Kod okutulmadı");
 
 export type PendingItem =
   // Kişi bekliyor: molaya çıkmak istiyor. nth: bugünkü kaçıncı molası, total: bugün yaptığı mola (dk).

@@ -1,4 +1,5 @@
 using FluentValidation;
+using Shift.Domain.Entities;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
 using Shift.Application.Common.Interfaces;
@@ -49,10 +50,10 @@ public class UpdatePositionHandler : IRequestHandler<UpdatePositionCommand>
         // Kullanımdan kaldırırken aktif personeli olan pozisyon kapatılamaz (ücretsiz kalırlar).
         if (position.IsActive && !request.IsActive)
         {
-            var inUse = await _db.Users.CountAsync(u => u.PositionId == position.Id && u.IsActive, ct);
+            var inUse = await _db.Users.Where(UserStates.ActiveOrPending).CountAsync(u => u.PositionId == position.Id, ct);
             if (inUse > 0)
                 throw new InvalidOperationException(
-                    $"Bu pozisyonda {inUse} aktif personel var. Önce onları başka pozisyona taşıyın.");
+                    $"Bu pozisyonda {inUse} kişi var. Önce onları başka pozisyona taşıyın.");
         }
 
         // Ücreti görmeyen yönetici ücreti boş gönderir; mevcut ücret olduğu gibi kalır.

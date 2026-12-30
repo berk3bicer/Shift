@@ -36,7 +36,7 @@ public class RateLimitPolicyTests
     [Fact]
     public void Davet_Kabulu_Ayri_Ve_Genis_Sinirda()
     {
-        Assert.Equal(60, AuthRateLimitPolicies.InviteWindow().PermitLimit);
+        Assert.Equal(120, AuthRateLimitPolicies.InviteWindow().PermitLimit);
         Assert.Equal(AuthRateLimitPolicies.AuthInvite, Policy(nameof(AuthController.AcceptInvite)));
         Assert.Equal(AuthRateLimitPolicies.AuthStrict, Policy(nameof(AuthController.ForgotPassword)));
     }
@@ -65,6 +65,16 @@ public class RateLimitPolicyTests
 
     private static readonly UnauthorizedAccessException Wrong = new();
     private static LoginCommand Login(string email) => new(email, "x");
+
+    [Fact]
+    public async Task Eposta_Duzeltmede_Yanlis_Sifre_Denemesi_Sayilir()
+    {
+        var limiter = new FailedLoginLimiter(new Clock());
+        var body = new Shift.Application.Features.Auth.FixEmail.FixMyEmailCommand("a@y.com", "x");
+        for (var i = 0; i < FailedLoginLimiter.MaxAccountFailures; i++)
+            Assert.False(await BlockedAsync(limiter, $"10.0.0.{i + 1}", new Shift.Application.Common.Exceptions.WrongPasswordException(), body));
+        Assert.True(await BlockedAsync(limiter, "10.0.1.1", null, body));
+    }
 
     // Adres değiştirerek tek hesabın şifresini deneyen de durur; kayıtlı olmayan e-posta aynı davranır.
     [Fact]

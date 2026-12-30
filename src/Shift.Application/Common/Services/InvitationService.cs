@@ -15,6 +15,8 @@ public class InvitationService : IInvitationService
 {
     // Davet linki 7 gün geçerli — makul işe-alım penceresi, sonsuz açık kapı değil.
     private static readonly TimeSpan InviteLifetime = TimeSpan.FromDays(7);
+    // Yüz yüze kod: ekranda okutulur, kısa yaşar.
+    private static readonly TimeSpan CodeLifetime = TimeSpan.FromMinutes(15);
 
     private readonly IShiftDbContext _db;
     private readonly IEmailSender _email;
@@ -32,7 +34,7 @@ public class InvitationService : IInvitationService
     public async Task SendInviteAsync(User user, CancellationToken ct)
     {
         await LinkMailLimit.EnsureInvitesAsync(_db, user, 1, ct);
-        var token = await AddTokenAsync(user, ct);
+        var token = (await AddTokenAsync(user, TokenPurpose.Invite, InviteLifetime, ct)).Raw;
         await _db.SaveChangesAsync(ct);
         // E-posta kayıttan SONRA: gönderim patlarsa kayıt durur, davet yeniden gönderilebilir.
         await MailAsync(user, token, await TenantNameAsync(user, ct), ct);
@@ -42,7 +44,7 @@ public class InvitationService : IInvitationService
     {
         if (users.Count > 0) await LinkMailLimit.EnsureInvitesAsync(_db, users[0], users.Count, ct);
         var tokens = new List<string>();
-        foreach (var user in users) tokens.Add(await AddTokenAsync(user, ct));
+        foreach (var user in users) tokens.Add((await AddTokenAsync(user, TokenPurpose.Invite, InviteLifetime, ct)).Raw);
         await _db.SaveChangesAsync(ct);
 
         var failed = new HashSet<Guid>();
@@ -60,15 +62,22 @@ public class InvitationService : IInvitationService
         return failed;
     }
 
-    private async Task<string> AddTokenAsync(User user, CancellationToken ct)
+    public async Task<(string Url, DateTime ExpiresAt)> CreateCodeAsync(User user, CancellationToken ct)
     {
-        // Eski aktif davet token'larını iptal et: token doğrulama hash üzerinden tek tek
+        var (raw, expiresAt) = await AddTokenAsync(user, TokenPurpose.InviteCode, CodeLifetime, ct);
+        await _db.SaveChangesAsync(ct);
+        return (_appUrl.InviteLink(raw), expiresAt);
+    }
+
+    private async Task<(string Raw, DateTime ExpiresAt)> AddTokenAsync(User user, TokenPurpose purpose, TimeSpan lifetime, CancellationToken ct)
+    {
+        // Aynı türden eski aktif token'ları iptal et: token doğrulama hash üzerinden tek tek
         // bakar, iptal edilmezse her resend bir çalışan davet linki daha bırakır.
         var now = DateTime.UtcNow;
         // "Şifremi unuttum" anonim uçtan da gelir; orada tenant filtresi hiçbir satırı göstermez.
         var oldTokens = await _db.OneTimeTokens
             .IgnoreQueryFilters()
-            .Where(t => t.UserId == user.Id && t.Purpose == TokenPurpose.Invite
+            .Where(t => t.UserId == user.Id && t.Purpose == purpose
                         && !t.IsUsed && t.ExpiresAt > now)
             .ToListAsync(ct);
         foreach (var old in oldTokens)
@@ -81,10 +90,10 @@ public class InvitationService : IInvitationService
             TenantId = user.TenantId,
             UserId = user.Id,
             TokenHash = TokenHasher.Hash(rawToken),
-            Purpose = TokenPurpose.Invite,
-            ExpiresAt = now.Add(InviteLifetime),
+            Purpose = purpose,
+            ExpiresAt = now.Add(lifetime),
         });
-        return rawToken;
+        return (rawToken, now.Add(lifetime));
     }
 
     // Tenant tablosunda global filtre YOK → işletme açıkça kişinin TenantId'siyle bulunur.
@@ -96,7 +105,7 @@ public class InvitationService : IInvitationService
     {
         var link = _appUrl.InviteLink(rawToken);
         return _email.SendAsync(
-            user.Email,
+            user.Email!,
             $"{tenantName ?? "Shiftle"}: ekibe davet edildin",
             EmailLayout.Build(
                 _appUrl,

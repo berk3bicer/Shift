@@ -38,6 +38,7 @@ public class DecideClockRequestHandler(IShiftDbContext db, ICurrentUserProvider 
         await PayrollWeek.EnsureEditableAsync(db, record.UserId, [DateOnly.FromDateTime(record.CheckInTime)], ct);
 
         var day = $"{record.CheckInTime:dd.MM}";
+        var times = ((DateTime?)record.CheckInTime, record.CheckOutTime);
         if (!request.Approve && record.CheckInPending)
         {
             record.CheckInPending = record.CheckOutPending = false;
@@ -45,6 +46,7 @@ public class DecideClockRequestHandler(IShiftDbContext db, ICurrentUserProvider 
             record.RejectedAt = DateTime.UtcNow;
             record.RejectedByUserId = currentUser.GetUserId();
             record.RejectNote = request.Note!.Trim();
+            ClockHistory.Add(db, currentUser, record, TimeClockChangeKind.RequestRejected, to: times, note: record.RejectNote);
             // Kayıt sayılmıyor: yanıtsız mola isteği silinir, süren mola kapanır, bekleyen dönüş kalmaz.
             var breaks = await db.ClockBreaks.Where(b => b.TimeClockId == record.Id && b.RejectedAt == null).ToListAsync(ct);
             db.ClockBreaks.RemoveRange(breaks.Where(b => b.StartTime == null));
@@ -77,6 +79,9 @@ public class DecideClockRequestHandler(IShiftDbContext db, ICurrentUserProvider 
                 b.UpdatedAt = DateTime.UtcNow;
             }
             record.CheckInPending = record.CheckOutPending = false;
+            // Kodsuz giriş-çıkış burada hep kabul edilir; ret yalnız vardiya sonrası süreye olabilir.
+            if (codeless is not null)
+                ClockHistory.Add(db, currentUser, record, TimeClockChangeKind.RequestApproved, to: times);
 
             var extra = "";
             if (lateLeave)
@@ -85,6 +90,9 @@ public class DecideClockRequestHandler(IShiftDbContext db, ICurrentUserProvider 
                 record.LateLeaveNote = request.Approve ? null : request.Note!.Trim();
                 record.ApprovedByUserId = currentUser.GetUserId();
                 record.ApprovedAt = DateTime.UtcNow;
+                ClockHistory.Add(db, currentUser, record,
+                    request.Approve ? TimeClockChangeKind.LateLeaveApproved : TimeClockChangeKind.LateLeaveRejected,
+                    to: times, note: record.LateLeaveNote);
                 extra = $"Vardiyandan sonraki {LateLeave.Duration(LateLeave.Minutes(record.LateLeaveFrom!.Value, record.CheckOutTime!.Value))} "
                     + (request.Approve ? "ücretine giriyor." : $"ücretine eklenmedi. Neden: {record.LateLeaveNote}");
             }

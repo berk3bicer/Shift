@@ -78,6 +78,9 @@ public class PublishWeekHandler
         // Ya hepsi yayınlanır + bildirimler gider, ya hiçbiri (hata olursa rollback).
         await _db.SaveChangesAsync(ct);
 
-        return new PublishWeekResult(draftShifts.Count, affected.Count);
+        // Hesabı olmayan kişi bildirimi göremez; "haber gitti" sayısına girmez.
+        var ids = affected.Select(a => a.Key).ToList();
+        var unreached = await _db.Users.CountAsync(u => ids.Contains(u.Id) && !u.IsActive, ct);
+        return new PublishWeekResult(draftShifts.Count, affected.Count - unreached);
     }
 }

@@ -95,4 +95,158 @@ public class UpdateShiftTests
         await Assert.ThrowsAsync<InvalidOperationException>(
             () => handler.Handle(cmd, CancellationToken.None));
     }
+
+    // ── Yayındaki vardiya değişikliği bildirimleri (metinler TAM eşitlikle doğrulanır) ──
+    private static DateTime J(int day, int hour) =>
+        new DateTime(2027, 1, day, hour, 0, 0, DateTimeKind.Utc); // 5 Ocak 2027 Salı, 6 Ocak 2027 Çarşamba
+
+    private static async Task<Guid> SeedPublishedAsync(
+        ShiftDbContext db, Guid branchId, Guid positionId, Guid? userId, DateTime start, DateTime end)
+    {
+        var shift = new ShiftEntity
+        {
+            BranchId = branchId,
+            PositionId = positionId,
+            UserId = userId,
+            StartTime = start,
+            EndTime = end,
+            Status = ShiftStatus.Published
+        };
+        db.Shifts.Add(shift);
+        await db.SaveChangesAsync();
+        return shift.Id;
+    }
+
+    private static async Task<Guid> AddPersonAsync(ShiftDbContext db, Guid tenantId, string name)
+    {
+        var user = new User { TenantId = tenantId, FullName = name, Email = $"{Guid.NewGuid()}@x.com", PasswordHash = "x" };
+        db.Users.Add(user);
+        await db.SaveChangesAsync();
+        return user.Id;
+    }
+
+    private static async Task<Guid> AddPositionAsync(ShiftDbContext db, Guid tenantId, string name)
+    {
+        var position = new Position { TenantId = tenantId, Name = name };
+        db.Positions.Add(position);
+        await db.SaveChangesAsync();
+        return position.Id;
+    }
+
+    // Yalnız vardiya bildirimleri (ShiftChanged / ShiftCancelled) — başka türler bu testleri bozmasın.
+    private static async Task<List<string>> ShiftMessagesAsync(ShiftDbContext db, Guid userId)
+        => await db.Notifications.IgnoreQueryFilters()
+            .Where(n => n.UserId == userId && (n.Type == NotificationType.ShiftChanged || n.Type == NotificationType.ShiftCancelled))
+            .Select(n => n.Message)
+            .ToListAsync();
+
+    [Fact]
+    public async Task Yayinda_Ayni_Gun_Saat_Degisince_Bildirim_Metni_Tam()
+    {
+        var (db, branchId, positionId, userId) = await SetupAsync();
+        var shiftId = await SeedPublishedAsync(db, branchId, positionId, userId, J(5, 9), J(5, 17));
+
+        var handler = new UpdateShiftHandler(db, new ShiftRuleChecker(db));
+        await handler.Handle(new UpdateShiftCommand(shiftId, positionId, userId, J(5, 10), J(5, 18), null), CancellationToken.None);
+
+        var message = Assert.Single(await ShiftMessagesAsync(db, userId));
+        Assert.Equal("5 Ocak Salı 10:00–18:00 oldu, önceki: 09:00–17:00.", message);
+    }
+
+    [Fact]
+    public async Task Yayinda_Gun_de_Degisince_Onceki_Tam_Tarihle_Yazilir()
+    {
+        var (db, branchId, positionId, userId) = await SetupAsync();
+        var shiftId = await SeedPublishedAsync(db, branchId, positionId, userId, J(5, 9), J(5, 17));
+
+        var handler = new UpdateShiftHandler(db, new ShiftRuleChecker(db));
+        await handler.Handle(new UpdateShiftCommand(shiftId, positionId, userId, J(6, 10), J(6, 18), null), CancellationToken.None);
+
+        var message = Assert.Single(await ShiftMessagesAsync(db, userId));
+        Assert.Equal("6 Ocak Çarşamba 10:00–18:00 oldu, önceki: 5 Ocak Salı 09:00–17:00.", message);
+    }
+
+    [Fact]
+    public async Task Yayinda_Yalniz_Gorev_Degisince_Bildirim_Metni_Tam()
+    {
+        var (db, branchId, positionId, userId) = await SetupAsync();
+        var kasiyer = await AddPositionAsync(db, TenantOf(db), "Kasiyer");
+        var shiftId = await SeedPublishedAsync(db, branchId, positionId, userId, J(5, 9), J(5, 17));
+
+        var handler = new UpdateShiftHandler(db, new ShiftRuleChecker(db));
+        await handler.Handle(new UpdateShiftCommand(shiftId, kasiyer, userId, J(5, 9), J(5, 17), null), CancellationToken.None);
+
+        var message = Assert.Single(await ShiftMessagesAsync(db, userId));
+        Assert.Equal("5 Ocak Salı 09:00–17:00 vardiyanda görevin Kasiyer oldu.", message);
+    }
+
+    [Fact]
+    public async Task Yayinda_Saat_ve_Gorev_Birlikte_Degisince_Iki_Cumle_Birlesir()
+    {
+        var (db, branchId, positionId, userId) = await SetupAsync();
+        var kasiyer = await AddPositionAsync(db, TenantOf(db), "Kasiyer");
+        var shiftId = await SeedPublishedAsync(db, branchId, positionId, userId, J(5, 9), J(5, 17));
+
+        var handler = new UpdateShiftHandler(db, new ShiftRuleChecker(db));
+        await handler.Handle(new UpdateShiftCommand(shiftId, kasiyer, userId, J(5, 10), J(5, 18), null), CancellationToken.None);
+
+        var message = Assert.Single(await ShiftMessagesAsync(db, userId));
+        Assert.Equal("5 Ocak Salı 10:00–18:00 oldu, önceki: 09:00–17:00. Görevin Kasiyer.", message);
+    }
+
+    [Fact]
+    public async Task Yayinda_Kisi_Degisince_Eski_ve_Yeni_Kisiye_Ayri_Metin()
+    {
+        var (db, branchId, positionId, userId) = await SetupAsync();
+        var tenantId = TenantOf(db);
+        var yeniKisi = await AddPersonAsync(db, tenantId, "Ayşe");
+        var shiftId = await SeedPublishedAsync(db, branchId, positionId, userId, J(5, 9), J(5, 17));
+
+        var handler = new UpdateShiftHandler(db, new ShiftRuleChecker(db));
+        await handler.Handle(new UpdateShiftCommand(shiftId, positionId, yeniKisi, J(5, 9), J(5, 17), null), CancellationToken.None);
+
+        Assert.Equal("5 Ocak Salı 09:00–17:00 vardiyan başka birine verildi.",
+            Assert.Single(await ShiftMessagesAsync(db, userId)));
+        Assert.Equal("Sana yeni bir vardiya atandı: 5 Ocak Salı 09:00–17:00, Barista.",
+            Assert.Single(await ShiftMessagesAsync(db, yeniKisi)));
+    }
+
+    [Fact]
+    public async Task Yayinda_Kisi_Bosaltilinca_Eski_Kisiye_Senden_Alindi_Metni()
+    {
+        var (db, branchId, positionId, userId) = await SetupAsync();
+        var shiftId = await SeedPublishedAsync(db, branchId, positionId, userId, J(5, 9), J(5, 17));
+
+        var handler = new UpdateShiftHandler(db, new ShiftRuleChecker(db));
+        await handler.Handle(new UpdateShiftCommand(shiftId, positionId, null, J(5, 9), J(5, 17), null), CancellationToken.None);
+
+        Assert.Equal("5 Ocak Salı 09:00–17:00 vardiyan senden alındı.",
+            Assert.Single(await ShiftMessagesAsync(db, userId)));
+    }
+
+    [Fact]
+    public async Task Yayinda_Yalniz_Not_Degisince_Bildirim_Yok()
+    {
+        var (db, branchId, positionId, userId) = await SetupAsync();
+        var shiftId = await SeedPublishedAsync(db, branchId, positionId, userId, J(5, 9), J(5, 17));
+
+        var handler = new UpdateShiftHandler(db, new ShiftRuleChecker(db));
+        await handler.Handle(new UpdateShiftCommand(shiftId, positionId, userId, J(5, 9), J(5, 17), "sadece not"), CancellationToken.None);
+
+        Assert.Empty(await ShiftMessagesAsync(db, userId));
+    }
+
+    [Fact]
+    public async Task Taslakta_Saat_Degisince_Bildirim_Yok()
+    {
+        var (db, branchId, positionId, userId) = await SetupAsync();
+        var shiftId = await SeedShiftAsync(db, branchId, positionId, userId, J(5, 9), J(5, 17));
+
+        var handler = new UpdateShiftHandler(db, new ShiftRuleChecker(db));
+        await handler.Handle(new UpdateShiftCommand(shiftId, positionId, userId, J(5, 10), J(5, 18), null), CancellationToken.None);
+
+        Assert.Empty(await ShiftMessagesAsync(db, userId));
+    }
+
+    private static Guid TenantOf(ShiftDbContext db) => db.Branches.IgnoreQueryFilters().Select(b => b.TenantId).First();
 }

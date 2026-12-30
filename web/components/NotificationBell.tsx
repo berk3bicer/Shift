@@ -34,9 +34,10 @@ import { rememberBranch } from "@/lib/branchCookie";
 import { notificationBranch, notificationTarget } from "@/lib/notification-target";
 import type { Access } from "@/lib/roles";
 import PushConsentDialog from "@/components/legal/PushConsentDialog";
+import PushOffDialog from "@/components/legal/PushOffDialog";
 import { MARKETING_URL } from "@/lib/config";
 import {
-  clearDelivered, disablePush, phoneRings, pushState as readPushState, setBadge, snoozePush, subscribePushState, syncPush, type PushState,
+  clearDelivered, phoneRings, pushState as readPushState, setBadge, subscribePushState, syncPush, type PushState,
 } from "@/lib/push-client";
 import { isSoundEnabled, playNotificationSound, setSoundEnabled, unlockNotificationSound } from "@/lib/notification-sound";
 
@@ -146,9 +147,8 @@ export default function NotificationBell({
   const pushState = useSyncExternalStore<PushState>(subscribePushState, readPushState, () => "unsupported");
   const pushOnRef = useRef(false);
   useEffect(() => { pushOnRef.current = pushState === "subscribed"; }, [pushState]);
-  const [pushBusy, setPushBusy] = useState(false);
   const [pushDialog, setPushDialog] = useState(false);
-  const [pushError, setPushError] = useState<string | null>(null);
+  const [pushOffDialog, setPushOffDialog] = useState(false);
   const [readError, setReadError] = useState(false);
   const [deleteError, setDeleteError] = useState(false);
   const [deleting, setDeleting] = useState(false);
@@ -376,26 +376,8 @@ export default function NotificationBell({
                   </p>
                   <button
                     type="button"
-                    disabled={pushBusy}
-                    onClick={async () => {
-                      if (pushState !== "subscribed") {
-                        setPushDialog(true);
-                        return;
-                      }
-                      setPushBusy(true);
-                      setPushError(null);
-                      try {
-                        if (pushState === "subscribed") {
-                          snoozePush(); // kendisi kapattı, ana sayfada hemen yeniden sorulmasın
-                          await disablePush();
-                        }
-                      } catch {
-                        setPushError("Bildirim açılamadı. Daha sonra tekrar dene.");
-                      } finally {
-                        setPushBusy(false);
-                      }
-                    }}
-                    className="shrink-0 rounded-md px-2 py-1 font-medium text-ink transition-colors hover:bg-ink/[0.06] disabled:opacity-50"
+                    onClick={() => (pushState === "subscribed" ? setPushOffDialog(true) : setPushDialog(true))}
+                    className="shrink-0 rounded-md px-2 py-1 font-medium text-ink transition-colors hover:bg-ink/[0.06]"
                   >
                     {pushState === "subscribed" ? "Kapat" : "Aç"}
                   </button>
@@ -410,8 +392,8 @@ export default function NotificationBell({
                   verirsin.
                 </p>
               )}
-              {pushError && <p className="mt-1 text-danger-ink">{pushError}</p>}
               {pushDialog && <PushConsentDialog onClose={() => setPushDialog(false)} />}
+              {pushOffDialog && <PushOffDialog onClose={() => setPushOffDialog(false)} />}
             </div>
           )}
 

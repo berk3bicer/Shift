@@ -18,6 +18,7 @@ public interface IShiftDbContext
     DbSet<Notification> Notifications { get; }
     DbSet<TimeClock> TimeClocks { get; }
     DbSet<ClockBreak> ClockBreaks { get; }
+    DbSet<TimeClockChange> TimeClockChanges { get; }
     DbSet<BreakType> BreakTypes { get; }
     DbSet<ClockScreen> ClockScreens { get; }
     DbSet<OvertimeSettings> OvertimeSettings { get; }
@@ -54,6 +55,7 @@ public interface IShiftDbContext
     DbSet<TipPool> TipPools { get; }
     DbSet<TipShare> TipShares { get; }
     DbSet<Announcement> Announcements { get; }
+    DbSet<AnnouncementRecipient> AnnouncementRecipients { get; }
     DbSet<Attachment> Attachments { get; }
     DbSet<User> Users { get; }
     DbSet<Role> Roles { get; }

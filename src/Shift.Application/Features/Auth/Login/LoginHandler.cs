@@ -25,7 +25,7 @@ public class LoginHandler : IRequestHandler<LoginCommand, LoginResult>
         // Login'de henüz tenant bilinmiyor -> filtreyi bypass et, e-postayla global ara
         var user = await _db.Users
             .IgnoreQueryFilters()
-            .FirstOrDefaultAsync(u => u.Email.ToLower() == email, ct);
+            .FirstOrDefaultAsync(u => u.Email != null && u.Email.ToLower() == email, ct);
 
         // Kayıtsız e-posta ya da şifresi hiç konmamış davetli: şifre yine de bir hash'e karşı denenir.
         // Yoksa cevap belirgin biçimde hızlı döner ve e-postanın kayıtlı olup olmadığını söyler.

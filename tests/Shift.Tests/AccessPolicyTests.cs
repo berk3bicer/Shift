@@ -65,6 +65,7 @@ using Shift.Application.Features.TimeClocks.Add;
 using Shift.Application.Features.TimeClocks.Approve;
 using Shift.Application.Features.TimeClocks.ClockIn;
 using Shift.Application.Features.TimeClocks.Decide;
+using Shift.Application.Features.TimeClocks.History;
 using Shift.Application.Features.TimeClocks.List;
 using Shift.Application.Features.TimeClocks.Screens;
 using Shift.Application.Features.TimeOff.Create;
@@ -317,7 +318,9 @@ public class AccessPolicyTests
         await w.Denied(await Clock("yonetici2", w.A));
         await w.Denied(await Clock("personelB", w.B));
         await w.Denied(new SetOvertimeApprovalCommand(w.Id["yonetici2"], new(2026, 11, 30), true));
+        var seen = await Clock("personel", w.A);
         await w.As("kidemli").Denied(await Clock("personel", w.A));
+        await w.Denied(new ClockHistoryQuery(seen.TimeClockId));
     }
 
     [Fact]
@@ -336,6 +339,12 @@ public class AccessPolicyTests
         w.As("yonetici");
         await w.Check(staff);
         await w.Denied(own);                                // kendi isteğine karar veremez
+        await w.Check(new ClockHistoryQuery(own.TimeClockId));   // ama kendi kaydının geçmişini görür
+        await w.Check(new ClockHistoryQuery(staff.TimeClockId));
+        var far = await Request("personelB", w.B);
+        (await w.Db.TimeClocks.SingleAsync(t => t.Id == far.TimeClockId)).RejectedAt = DateTime.UtcNow; // süzgeç yetkiyi atlatmaz
+        await w.Db.SaveChangesAsync();
+        await w.Denied(new ClockHistoryQuery(far.TimeClockId));
         await w.Denied(await Request("yonetici2", w.A));
         await w.Denied(await Request("personelB", w.B));
         await w.Check(Add("personel", w.A));

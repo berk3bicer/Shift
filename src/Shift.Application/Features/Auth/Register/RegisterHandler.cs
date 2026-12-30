@@ -28,7 +28,7 @@ public class RegisterHandler : IRequestHandler<RegisterCommand, RegisterResult>
         // Aynı e-posta global olarak kullanılmış mı? (Tenant henüz yok, filtre devrede değil)
         var emailExists = await _db.Users
             .IgnoreQueryFilters()
-            .AnyAsync(u => u.Email.ToLower() == email, ct);
+            .AnyAsync(u => u.Email != null && u.Email.ToLower() == email, ct);
 
         if (emailExists)
             throw new InvalidOperationException("Bu e-posta zaten kayıtlı.");

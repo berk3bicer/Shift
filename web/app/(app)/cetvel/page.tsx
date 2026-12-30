@@ -6,7 +6,7 @@ import { todayIso } from "@/lib/date";
 import { pickMonth } from "@/lib/hours";
 import { Permission } from "@/lib/permissions";
 import { requireAccess } from "@/lib/require-access";
-import { can } from "@/lib/roles";
+import { can, isOwner } from "@/lib/roles";
 
 export const metadata: Metadata = {
   title: "Puantaj Cetveli | Shiftle",
@@ -33,7 +33,9 @@ export default async function TimesheetPage({ searchParams }: { searchParams: Pr
       branchId={branch?.id ?? ""}
       branchName={branch?.name ?? null}
       allBranches={allBranches}
-      canFixHours={can(me, Permission.TimeClock)}
+      owner={isOwner(me.roles)}
+      canOpenClocks={can(me, Permission.TimeClock)}
+      canExport={can(me, Permission.Reports | Permission.Pay | Permission.ClockFix)}
       canPay={can(me, Permission.Pay)}
       meId={me.userId}
     />

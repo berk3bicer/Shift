@@ -14,6 +14,8 @@ import NoCodeModal from "@/components/timeclock/NoCodeModal";
 import RollingClock from "@/components/timeclock/RollingClock";
 import { BreakTypeModal } from "@/components/timeclock/BreakTypes";
 import { BreakCountdown } from "./BreakCountdown";
+import { savedCopyTime, subscribeOnline } from "@/lib/pwa";
+import OfflineClockModal, { type OfflineDraft } from "./OfflineClockModal";
 import { useClockActions } from "@/components/timeclock/useClockActions";
 import { Alert, Badge, Button, Card, EmptyState } from "@/components/ui";
 import { isLateLeavePending, isPendingClock, lateLeaveText } from "@/lib/clock-source";
@@ -25,6 +27,8 @@ const minutesBetween = (from: string, to: string) => Math.round((Date.parse(`${t
 // Bu oturumda vazgeçilen istekten önceki retler (boşlukla ayrılmış id). Sayfa değişip dönülse de gösterilmez.
 const DISMISSED = "shift_mola_ret";
 const readDismissed = () => sessionStorage.getItem(DISMISSED) ?? "";
+// Sayfa saklanan kopyadan açıldıysa telefon bağlı görünse de sunucuya ulaşılamamıştır.
+const isOffline = () => !navigator.onLine || savedCopyTime() !== null;
 const noChanges = () => () => {};
 
 const STATUS: Record<ClockState, string> = {
@@ -117,11 +121,13 @@ function NowPanel({ open, last, serverNow }: { open: TimeClockDto | null; last: 
 // Personel Giriş/Çıkış/Mola. branchId /me'den (birincil şube; clock-in ZORUNLU alanı). Kimlik
 // token'dan → kayıt sahtelenemez. Açık kayıt (checkOutTime=null) varsa "içeride".
 export default function StaffClock({
+  userId,
   branchId,
   initialRecords,
   rule,
   children,
 }: {
+  userId: string;
   branchId: string | null;
   initialRecords: TimeClockDto[];
   rule: ClockRuleDto;
@@ -129,7 +135,11 @@ export default function StaffClock({
 }) {
   const [scanning, setScanning] = useState(false);
   const [noCode, setNoCode] = useState(false);
+  const [draft, setDraft] = useState<OfflineDraft | null>(null);
+  const noConnection = useSyncExternalStore(subscribeOnline, isOffline, () => false);
   const clock = useClockActions(branchId, rule.breakTypes);
+
+  const offline = noConnection || clock.lost;
 
   const open = initialRecords.find((r) => r.checkOutTime == null) ?? null;
   const history = initialRecords.filter((r) => r.checkOutTime != null).slice(0, 10);
@@ -151,13 +161,25 @@ export default function StaffClock({
 
   return (
     <div className="space-y-6 panel:lg:grid panel:lg:grid-cols-[minmax(0,26rem)_minmax(0,1fr)] panel:lg:items-start panel:lg:gap-6 panel:lg:space-y-0">
-      {clock.error && !clock.choice && !clock.picking && <Alert className="panel:lg:col-span-full" tone="danger">{clock.error}</Alert>}
+      {clock.error && !clock.lost && !clock.choice && !clock.picking && <Alert className="panel:lg:col-span-full" tone="danger">{clock.error}</Alert>}
       {clock.notice && <Alert className="panel:lg:col-span-full" tone={clock.notice.tone} onDismiss={clock.clearNotice}>{clock.notice.text}</Alert>}
 
       <div className="space-y-6">
         <Card className="overflow-hidden">
           <NowPanel open={open} last={history[0]} serverNow={rule.serverNow} />
           <div className="p-4">
+            {offline ? (
+              <div className="space-y-2">
+                <p className="text-balance pb-1 text-center text-[13px] text-muted">
+                  İnternet yok. Girişin ya da çıkışın telefonda bekler, sonra yöneticinin onayına gider. Mola için internet gerekir.
+                </p>
+                <Button type="button" size="lg" fullWidth onClick={openScanner} leftIcon={<ScanQrCode />}>Kodu okut</Button>
+                {(open || branchId) && (
+                  <Button type="button" variant="ghost" size="lg" fullWidth onClick={() => setDraft({ at: Date.now(), code: null })}>Kodu okutamıyorum</Button>
+                )}
+                {clock.lost && !noConnection && <Button type="button" variant="ghost" size="lg" fullWidth loading={clock.busy} onClick={clock.retry}>Yeniden bağlan</Button>}
+              </div>
+            ) : (
             <div className="space-y-2">
               {rejected && (
                 <p role="status" className="pb-1 text-center text-[13px] text-warning-ink wrap-anywhere">
@@ -185,18 +207,25 @@ export default function StaffClock({
                 </Button>
               )}
             </div>
+            )}
           </div>
         </Card>
         {scanning && (
           <ClockScanner
             onClose={() => setScanning(false)}
-            onScan={(code) => { setScanning(false); void clock.scan(code); }}
+            onScan={async (code) => {
+              const at = Date.now();
+              setScanning(false);
+              if (offline || !(await clock.scan(code))) setDraft({ at, code });
+            }}
           />
         )}
         {clock.choice && <ChoiceModal clock={clock} onRescan={openScanner} />}
         {clock.picking && <BreakTypeModal clock={clock} needsApproval={rule.breakNeedsApproval} />}
 
-        {noCode && <NoCodeModal branchId={open?.branchId ?? branchId!} state={state} rule={rule} onClose={() => setNoCode(false)} />}
+        {draft && <OfflineClockModal draft={draft} userId={userId} branchId={open?.branchId ?? branchId ?? ""} onClose={() => setDraft(null)} />}
+        {noCode && <NoCodeModal branchId={open?.branchId ?? branchId!} state={state} rule={rule} onClose={() => setNoCode(false)}
+          onUnreachable={(at) => { setNoCode(false); setDraft({ at, code: null }); }} />}
 
         {children}
       </div>

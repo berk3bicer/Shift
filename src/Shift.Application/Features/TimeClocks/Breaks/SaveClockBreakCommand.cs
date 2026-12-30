@@ -93,6 +93,7 @@ public class SaveClockBreakHandler(IShiftDbContext db, ICurrentUserProvider curr
             ? await BreakPick.FindAsync(db, request.BreakTypeId, ct) : null;
 
         var added = rest is null;
+        var before = (rest?.StartTime, rest?.EndTime);
         if (rest is null)
         {
             rest = new ClockBreak { TimeClockId = record.Id, UserId = record.UserId, StartMethod = ClockMethod.Added };
@@ -111,6 +112,8 @@ public class SaveClockBreakHandler(IShiftDbContext db, ICurrentUserProvider curr
         rest.CorrectedAt = DateTime.UtcNow;
         rest.CorrectionNote = request.Note.Trim();
         rest.UpdatedAt = record.UpdatedAt = DateTime.UtcNow;
+        ClockHistory.Add(db, currentUser, record, added ? TimeClockChangeKind.BreakAdded : TimeClockChangeKind.BreakCorrected,
+            before, (start, end), rest.CorrectionNote);
         Notifier.Add(db, record.UserId, NotificationType.ClockCorrected,
             $"{record.CheckInTime:dd.MM} tarihli molan {(added ? "eklendi" : "düzeltildi")}: {start:HH:mm}"
             + (end is { } until ? $"–{until:HH:mm}" : " başlangıç") + $". Neden: {rest.CorrectionNote}", record.Id, branchId: record.BranchId);
@@ -127,6 +130,8 @@ public class DeleteClockBreakHandler(IShiftDbContext db, ICurrentUserProvider cu
             ?? throw new KeyNotFoundException("Mola bulunamadı.");
         var record = await BreakEdit.RecordAsync(db, currentUser, rest.TimeClockId, request.CanSelf, ct);
         db.ClockBreaks.Remove(rest);
+        ClockHistory.Add(db, currentUser, record, TimeClockChangeKind.BreakDeleted,
+            from: (rest.StartTime, rest.EndTime), note: request.Note.Trim());
         record.UpdatedAt = DateTime.UtcNow;
         Notifier.Add(db, record.UserId, NotificationType.ClockCorrected,
             $"{record.CheckInTime:dd.MM} tarihli molan silindi. Neden: {request.Note.Trim()}", record.Id, branchId: record.BranchId);

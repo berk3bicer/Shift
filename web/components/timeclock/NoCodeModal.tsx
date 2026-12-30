@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { ApiClientError, endBreak, requestClock, startBreak } from "@/lib/api-client";
 import { cn } from "@/lib/cn";
 import type { ClockAction, ClockState } from "@/lib/clock-state";
+import { isUnreachable } from "@/lib/offline-clock";
 import { useWallClock } from "@/lib/use-wall-clock";
 import { Alert, Button, Field, Input, Modal, ModalBody, ModalFooter } from "@/components/ui";
 import RollingClock from "./RollingClock";
@@ -31,11 +32,13 @@ export default function NoCodeModal({
   state,
   rule,
   onClose,
+  onUnreachable,
 }: {
   branchId: string;
   state: ClockState;
   rule: ClockRuleDto; // needsApproval: sahibin kaydı beklemez
   onClose: () => void;
+  onUnreachable?: (at: number) => void; // sunucuya ulaşılamadı: basıldığı anla telefona yazılabilir
 }) {
   const router = useRouter();
   const now = useWallClock();
@@ -62,6 +65,7 @@ export default function NoCodeModal({
     lock.current = true;
     setError(null);
     setSaving(true);
+    const at = Date.now();
     try {
       const why = note.trim() || null;
       if (action === "breakStart") await startBreak(4, why, typeId!);
@@ -70,6 +74,7 @@ export default function NoCodeModal({
       router.refresh();
       onClose();
     } catch (err) {
+      if (onUnreachable && isUnreachable(err)) return onUnreachable(at);
       setError(err instanceof ApiClientError ? err.message : "Kaydedilemedi.");
       setSaving(false);
       lock.current = false;

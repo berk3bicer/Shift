@@ -56,6 +56,9 @@ namespace Shift.Infrastructure.Migrations
                     b.Property<DateTime?>("UpdatedAt")
                         .HasColumnType("timestamp with time zone");
 
+                    b.Property<DateOnly?>("WorkDay")
+                        .HasColumnType("date");
+
                     b.HasKey("Id");
 
                     b.HasIndex("BranchId");
@@ -63,6 +66,40 @@ namespace Shift.Infrastructure.Migrations
                     b.HasIndex("CreatedByUserId");
 
                     b.ToTable("Announcements");
+                });
+
+            modelBuilder.Entity("Shift.Domain.Entities.AnnouncementRecipient", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("AnnouncementId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTime?>("ReadAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("UserId");
+
+                    b.HasIndex("AnnouncementId", "UserId")
+                        .IsUnique();
+
+                    b.ToTable("AnnouncementRecipients");
                 });
 
             modelBuilder.Entity("Shift.Domain.Entities.Attachment", b =>
@@ -2907,6 +2944,58 @@ namespace Shift.Infrastructure.Migrations
                     b.ToTable("TimeClocks");
                 });
 
+            modelBuilder.Entity("Shift.Domain.Entities.TimeClockChange", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid?>("ByUserId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTime?>("FromIn")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTime?>("FromOut")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int>("Kind")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Note")
+                        .HasMaxLength(300)
+                        .HasColumnType("character varying(300)");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("TimeClockId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime?>("ToIn")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTime?>("ToOut")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("TimeClockId");
+
+                    b.HasIndex("UserId");
+
+                    b.ToTable("TimeClockChanges");
+                });
+
             modelBuilder.Entity("Shift.Domain.Entities.TimeOffRequest", b =>
                 {
                     b.Property<Guid>("Id")
@@ -3218,7 +3307,6 @@ namespace Shift.Infrastructure.Migrations
                         .HasColumnType("timestamp with time zone");
 
                     b.Property<string>("Email")
-                        .IsRequired()
                         .HasColumnType("text");
 
                     b.Property<DateTime?>("EmailVerifiedAt")
@@ -3371,6 +3459,25 @@ namespace Shift.Infrastructure.Migrations
                     b.Navigation("Branch");
 
                     b.Navigation("CreatedByUser");
+                });
+
+            modelBuilder.Entity("Shift.Domain.Entities.AnnouncementRecipient", b =>
+                {
+                    b.HasOne("Shift.Domain.Entities.Announcement", "Announcement")
+                        .WithMany("Recipients")
+                        .HasForeignKey("AnnouncementId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("Shift.Domain.Entities.User", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Announcement");
+
+                    b.Navigation("User");
                 });
 
             modelBuilder.Entity("Shift.Domain.Entities.Attachment", b =>
@@ -4149,6 +4256,15 @@ namespace Shift.Infrastructure.Migrations
                     b.Navigation("User");
                 });
 
+            modelBuilder.Entity("Shift.Domain.Entities.TimeClockChange", b =>
+                {
+                    b.HasOne("Shift.Domain.Entities.TimeClock", null)
+                        .WithMany()
+                        .HasForeignKey("TimeClockId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("Shift.Domain.Entities.TimeOffRequest", b =>
                 {
                     b.HasOne("Shift.Domain.Entities.User", "DecidedByUser")
@@ -4312,6 +4428,11 @@ namespace Shift.Infrastructure.Migrations
                     b.Navigation("Role");
 
                     b.Navigation("User");
+                });
+
+            modelBuilder.Entity("Shift.Domain.Entities.Announcement", b =>
+                {
+                    b.Navigation("Recipients");
                 });
 
             modelBuilder.Entity("Shift.Domain.Entities.Branch", b =>

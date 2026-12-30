@@ -50,11 +50,20 @@ public class ShiftRuleChecker : IShiftRuleChecker
                 ? "Bu saatlerde zaten bir vardiyan var."
                 : "Bu kişinin bu saatlerde zaten bir vardiyası var.");
 
+        // excludeShiftId: güncellenen vardiyanın eski hali hesaba girmesin.
+        return await WarningsAsync(uid, [new PlannedShift(excludeShiftId ?? Guid.NewGuid(), startTime, endTime)], ct);
+    }
+
+    // Çakışma dışındaki uyarılar. Verilen vardiyalar birlikte hesaba katılır.
+    public async Task<IReadOnlyList<string>> WarningsAsync(
+        Guid uid, IReadOnlyCollection<PlannedShift> shifts, CancellationToken ct)
+    {
+        var warnings = new List<string>();
+
         // ── İş Kanunu sınırları (UYARI) ──
         // Kurallar LaborRules'ta, çizelge ve yayınlama ile ortak. Yalnız sıkı denetimde her kayıtta
         // uyarılır; varsayılan modda çizelgedeki "Kanun denetimi" satırı yeter.
-        var candidate = new PlannedShift(excludeShiftId ?? Guid.NewGuid(), startTime, endTime);
-        warnings.AddRange((await LaborCompliance.ForAssignmentAsync(_db, uid, [candidate], null, ct))
+        warnings.AddRange((await LaborCompliance.ForAssignmentAsync(_db, uid, shifts, null, ct))
             .Where(i => i.NeedsReason).Select(i => i.Message));
 
         // ── Müsaitlik kontrolü (UYARI) ──
@@ -64,7 +73,7 @@ public class ShiftRuleChecker : IShiftRuleChecker
             .Where(a => a.UserId == uid && a.Status == AvailabilityStatus.Approved)
             .ToListAsync(ct);
 
-        foreach (var ua in unavailabilities.Where(a => a.Blocks(startTime, endTime)))
+        foreach (var ua in unavailabilities.Where(a => shifts.Any(s => a.Blocks(s.Start, s.End))))
         {
             var reasonText = string.IsNullOrWhiteSpace(ua.Reason) ? "" : $" (sebep: {ua.Reason})";
             warnings.Add(
@@ -73,8 +82,10 @@ public class ShiftRuleChecker : IShiftRuleChecker
 
         // Vardiyanın değdiği takvim günleri. Gece yarısını aşan vardiya iki güne değer;
         // tam 00:00'da biten vardiya ertesi güne değmez.
-        var firstDay = DateOnly.FromDateTime(startTime);
-        var lastDay = DateOnly.FromDateTime(endTime.AddTicks(-1));
+        var days = shifts.Select(s => (First: DateOnly.FromDateTime(s.Start), Last: DateOnly.FromDateTime(s.End.AddTicks(-1))))
+            .ToList();
+        var firstDay = days.Min(d => d.First);
+        var lastDay = days.Max(d => d.Last);
 
         // ── Onaylı izin kontrolü (UYARI) ──
         // Vardiyanın değdiği günlerden biri ONAYLI (Approved) izne denk geliyor mu?
@@ -88,7 +99,7 @@ public class ShiftRuleChecker : IShiftRuleChecker
             .Select(t => new { t.StartDate, t.EndDate })
             .ToListAsync(ct);
 
-        foreach (var leave in approvedLeaves)
+        foreach (var leave in approvedLeaves.Where(l => days.Any(d => l.StartDate <= d.Last && l.EndDate >= d.First)))
         {
             warnings.Add(
                 $"Personel bu tarihte onaylı izinde: {leave.StartDate:dd.MM.yyyy}–{leave.EndDate:dd.MM.yyyy}.");

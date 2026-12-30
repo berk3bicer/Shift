@@ -16,6 +16,8 @@ using Shift.Application.Features.Staff.SetRate;
 using Shift.Application.Features.Staff.UpdateAccess;
 using Shift.Domain.Entities;
 using Shift.Application.Features.Staff.ResendInvite;
+using Shift.Application.Features.Staff.InviteCode;
+using Shift.Application.Features.Staff.SetEmail;
 
 namespace Shift.API.Controllers;
 
@@ -142,6 +144,23 @@ public class StaffController : ControllerBase
     {
         await _mediator.Send(new ResendInviteCommand(id));
         return Ok(new { message = "Davet e-postası yeniden gönderildi." });
+    }
+
+    // Yüz yüze davet kodu. Rate limit YOK: e-posta gitmez, ekip art arda eklenir.
+    [Authorize(Roles = Roles.Managers)]
+    [HttpPost("{id:guid}/invite-code")]
+    public async Task<IActionResult> InviteCode(Guid id) => Ok(await _mediator.Send(new CreateInviteCodeCommand(id)));
+
+    public record EmailBody(string? Email);
+
+    // Hesabı açılmamış kişinin e-postası; davet de gider → resend ile aynı sınır.
+    [EnableRateLimiting(AuthRateLimitPolicies.AuthStrict)]
+    [Authorize(Roles = Roles.Managers)]
+    [HttpPatch("{id:guid}/email")]
+    public async Task<IActionResult> SetEmail(Guid id, [FromBody] EmailBody body)
+    {
+        await _mediator.Send(new SetStaffEmailCommand(id, body.Email ?? ""));
+        return NoContent();
     }
 
     // İşten ayrılan personeli pasifleştir (silme değil — geçmiş korunur, login kapanır).

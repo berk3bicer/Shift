@@ -1,5 +1,5 @@
 import { formatDuration } from "./format";
-import type { TimeClockDto } from "./types";
+import { PaidStepKind, type TimeClockDto } from "./types";
 
 // Puantajda "bu kod nereden geldi": giriş ve çıkış ayrı yollarla yapılmış olabilir.
 function source(method: string, openedBy: string | null, own: boolean): string {
@@ -8,6 +8,8 @@ function source(method: string, openedBy: string | null, own: boolean): string {
     case "QR": return own ? "Kendi açtığı kod" : openedBy ? `Kodu açan: ${openedBy}` : "QR";
     case "Manual": return "Düğme";
     case "Request": return "Kod okutulmadı";
+    case "Offline": return "İnternet yokken, kod okutulmadı";
+    case "OfflineQr": return "İnternet yokken kod okutuldu";
     case "Added": return "Elle eklendi";
     default: return method;
   }
@@ -34,6 +36,10 @@ export const isLateLeavePending = (c: LateLeave) => lateLeaveMinutes(c) !== null
 export const isPendingClock = (c: LateLeave & Pick<TimeClockDto, "checkInPending" | "checkOutPending">) =>
   c.checkInPending || c.checkOutPending || isLateLeavePending(c);
 
+/** Kaydın kendisi ya da bir molası karar bekliyor. */
+export const awaitsDecision = (c: Parameters<typeof isPendingClock>[0] & Pick<TimeClockDto, "breaks">) =>
+  isPendingClock(c) || c.breaks.some((b) => !b.rejected && (b.waiting || b.endPending));
+
 /** Personele: ücretine girmeyen vardiya sonrası süre. Girdiyse ya da yoksa null. */
 export function lateLeaveText(c: LateLeave): string | null {
   const minutes = lateLeaveMinutes(c);
@@ -45,6 +51,28 @@ export function lateLeaveText(c: LateLeave): string | null {
 const extraTime = (minutes: number) => `Vardiyandan sonraki ${formatDuration(minutes).replaceAll(" ", "\u00a0")}`;
 
 export const waitingText = (minutes: number) => `${extraTime(minutes)} yönetici onayı bekliyor`;
+
+const STEP_LABEL: Record<Exclude<PaidStepKind, typeof PaidStepKind.LateLeave>, string> = {
+  [PaidStepKind.LateIn]: "Geç giriş, kesilmedi",
+  [PaidStepKind.EarlyLeave]: "Erken çıkış, kesilmedi",
+  [PaidStepKind.Rounding]: "Yuvarlama",
+  [PaidStepKind.Break]: "Mola",
+  [PaidStepKind.AutoBreak]: "Otomatik mola",
+};
+
+type Worked = Pick<TimeClockDto, "workedMinutes" | "steps" | "lateLeaveApproved">;
+
+/** Giriş-çıkış arasından sayılan süreye nasıl gelindi; adımlar sunucudan gelir. Adım yoksa null. */
+export function hoursBreakdown(c: Worked): { label: string; minutes: number }[] | null {
+  if (!c.steps?.length || c.workedMinutes == null) return null;
+  return [
+    { label: "Giriş ile çıkış arası", minutes: Math.round(c.workedMinutes) },
+    ...c.steps.map((s) => ({
+      label: s.kind === PaidStepKind.LateLeave ? `Geç çıkış, ${c.lateLeaveApproved === null ? "onay bekliyor" : "onaylanmadı"}` : STEP_LABEL[s.kind],
+      minutes: s.minutes,
+    })),
+  ];
+}
 
 /** İstenen saat vardiyaya göre nerede: "vardiyasından 2 dk önce". Vardiyası yoksa söyler. */
 export function againstShift(at: string, planned: string | null, leaving: boolean): string {

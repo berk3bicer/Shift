@@ -134,6 +134,7 @@ public class TrainingHandlers :
                          && x.UserId != me && x.User.IsActive
                          && _db.UserBranches.Any(b => b.UserId == x.UserId && branches.Contains(b.BranchId)))
                 .Select(x => x.UserId).Distinct().ToListAsync(ct);
+            leads = await LeaveQuiet.AtWorkAsync(_db, leads, ct);
             if (leads.Count == 0)
                 leads = await _db.UserRoles.Where(x => x.Role.Type == RoleType.Owner).Select(x => x.UserId).ToListAsync(ct);
             var name = await _db.Users.Where(u => u.Id == me).Select(u => u.FullName).FirstAsync(ct);

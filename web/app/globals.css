@@ -370,6 +370,13 @@
     min-height: 0;
   }
 
+  /* İçeriği açıkken uzayıp kısalan pencere: üst kenarı yerinde kalır, aşağı doğru büyür. */
+  .ui-modal-steady {
+    --top: clamp(1rem, (100dvh - 44rem) / 2, 8rem);
+    margin-top: var(--top) !important;
+    max-height: calc(100dvh - var(--top) - 1rem);
+  }
+
   /* Mobilde modal = alttan açılan sayfa (bottom sheet). */
   @media (max-width: 639px) {
     .ui-modal {
@@ -378,6 +385,13 @@
       max-width: 100%;
       max-height: calc(100dvh - 2.5rem);
       border-radius: 1.25rem 1.25rem 0 0;
+    }
+    .ui-modal-steady {
+      margin-top: auto !important;
+      max-height: calc(100dvh - 2.5rem);
+    }
+    .ui-modal-steady .ui-modal-panel {
+      height: calc(100dvh - 2.5rem);
     }
     .ui-modal-footer {
       padding-bottom: max(0.875rem, env(safe-area-inset-bottom));

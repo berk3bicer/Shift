@@ -6,6 +6,9 @@ using Shift.Application.Features.Announcements.List;
 using Shift.Application.Features.Announcements.Manage;
 using Shift.Application.Features.Announcements.Get;
 using Shift.Application.Features.Announcements.Mine;
+using Shift.Application.Features.Announcements.Audience;
+using Shift.Application.Features.Announcements.Read;
+using Shift.Domain.Entities;
 
 namespace Shift.API.Controllers;
 
@@ -47,6 +50,26 @@ public class AnnouncementsController : ControllerBase
     [Authorize(Roles = Roles.Team)]
     [HttpGet("mine")]
     public async Task<IActionResult> Mine() => Ok(await _mediator.Send(new MyAnnouncementsQuery()));
+
+    // Yayınlamadan önce: kime gidecek, kim göremeyecek.
+    [Authorize(Roles = Roles.Managers)]
+    [HttpGet("audience")]
+    public async Task<IActionResult> Audience([FromQuery] Guid? branchId, [FromQuery] RoleType? targetRole, [FromQuery] AnnouncementWorkday? workday)
+        => Ok(await _mediator.Send(new AnnouncementAudienceQuery(branchId, targetRole, workday)));
+
+    // Kim okudu.
+    [Authorize(Roles = Roles.Managers)]
+    [HttpGet("{id:guid}/readers")]
+    public async Task<IActionResult> Readers(Guid id) => Ok(await _mediator.Send(new AnnouncementReadersQuery(id)));
+
+    // Ekranımda görünen duyuruları okudum.
+    [Authorize(Roles = Roles.Team)]
+    [HttpPost("read")]
+    public async Task<IActionResult> Read([FromBody] ReadAnnouncementsCommand command)
+    {
+        await _mediator.Send(command);
+        return NoContent();
+    }
 
     // Başlık ve metin; hedef değişmez.
     [Authorize(Roles = Roles.Managers)]

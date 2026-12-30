@@ -45,7 +45,7 @@ public class AddTimeClockHandler(IShiftDbContext db, ICurrentUserProvider curren
         var checkIn = ClockTimes.Wall(request.CheckInTime);
         DateTime? checkOut = request.CheckOutTime is { } co ? ClockTimes.Wall(co) : null;
         ClockTimes.EnsureNotFuture(checkIn, checkOut);
-        if (checkOut is null && (!user.IsActive || checkIn < BusinessTime.Now().AddHours(-24)))
+        if (checkOut is null && (user.HasLeft() || checkIn < BusinessTime.Now().AddHours(-24)))
             throw new InvalidOperationException("Çıkış saatini de yaz; çıkış yalnız kişi hâlâ içerideyse boş kalır.");
 
         await PayrollWeek.EnsureEditableAsync(db, user.Id, [DateOnly.FromDateTime(checkIn)], ct);
@@ -65,6 +65,8 @@ public class AddTimeClockHandler(IShiftDbContext db, ICurrentUserProvider curren
         };
         await ClockTimes.MatchShiftAsync(db, record, checkIn, ct);
         db.TimeClocks.Add(record);
+        ClockHistory.Add(db, currentUser, record, TimeClockChangeKind.Added,
+            to: (checkIn, checkOut), note: record.CorrectionNote);
 
         Notifier.Add(db, user.Id, NotificationType.ClockCorrected,
             $"Puantajına kayıt eklendi: {checkIn:dd.MM} {checkIn:HH:mm}" + (checkOut is { } o ? $"–{o:HH:mm}" : " giriş") + $". Neden: {record.CorrectionNote}", record.Id, branchId: record.BranchId);

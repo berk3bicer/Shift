@@ -14,6 +14,8 @@ import NoCodeModal from "./NoCodeModal";
 import ChoiceModal from "./ChoiceModal";
 import { BreakTypeModal } from "./BreakTypes";
 import ClockButtons, { WithdrawButton } from "./ClockButtons";
+import ClockHistoryModal from "./ClockHistoryModal";
+import HoursBreakdown from "./HoursBreakdown";
 import { useClockActions } from "./useClockActions";
 import { useRouter, useSearchParams } from "next/navigation";
 import PeriodPicker from "./PeriodPicker";
@@ -44,9 +46,9 @@ import { useReveal } from "@/lib/use-reveal";
 import { approvalNote, breakLine, buttonsFor, clockState, currentBreak, pendingItems, qrLabel, restingText, startedBreaks } from "@/lib/clock-state";
 import { useRefreshEvery } from "@/lib/use-refresh-every";
 import { useWallClock } from "@/lib/use-wall-clock";
-import { clockSource, isPendingClock, lateLeaveMinutes } from "@/lib/clock-source";
+import { awaitsDecision, clockSource, hoursBreakdown, lateLeaveMinutes } from "@/lib/clock-source";
 import { TIME_OFF_TYPE } from "@/lib/status";
-import { buildEntries, dayPeriod, matches, monthPeriod, movePeriod, periodLabel, personSummary, showGroups, weekPeriod, type Entry, type Period } from "@/lib/timeclock-view";
+import { buildEntries, checkStrip, countedMinutes, dayPeriod, earlyBy, lateBy, matches, monthPeriod, movePeriod, noClockOut, periodLabel, personSummary, showGroups, weekPeriod, type Entry, type Period } from "@/lib/timeclock-view";
 
 /** "28 Ara Pzt" */
 const dayWithName = (iso: string) => `${formatDayShort(iso)} ${formatWeekdayShort(iso)}`;
@@ -107,7 +109,8 @@ export default function TimeClockBoard({
   const [scanning, setScanning] = useState(false);
   const [correcting, setCorrecting] = useState<{ clock: TimeClockDto; breaks: boolean } | null>(null);
   const [cutting, setCutting] = useState<TimeClockDto | null>(null); // onaylı geç çıkış reddediliyor
-  const [adding, setAdding] = useState(false);
+  const [adding, setAdding] = useState<{ initial?: { userId: string; checkIn: string; checkOut: string } } | null>(null);
+  const [history, setHistory] = useState<TimeClockDto | null>(null);
   const [noCode, setNoCode] = useState(false);
   const [approvingId, setApprovingId] = useState<string | null>(null);
   const own = useClockActions(branchId, rule.breakTypes);
@@ -134,6 +137,7 @@ export default function TimeClockBoard({
   const ofPerson = person ? entries.filter((e) => e.userId === person.id) : entries;
   const visible = ofPerson.filter((e) => matches(e, show, now, settings));
   const filtered = person !== null || show !== null;
+  const strip = checkStrip(ofPerson, now, settings, { seesLeave: leaves !== null, person: person !== null });
 
   const hrefWith = (patch: Record<string, string | null>) => {
     const q = new URLSearchParams(params);
@@ -152,14 +156,13 @@ export default function TimeClockBoard({
 
   // Reddedilen giriş listede durur, hiçbir sayıya girmez.
   const counted = visible.flatMap((e) => (e.kind === "clock" && !e.clock.rejected ? [e.clock] : []));
-  const totalMinutes = counted.reduce((sum, c) => sum + (c.workedMinutes ?? 0), 0);
+  const total = countedMinutes(visible);
   const insideCount = counted.filter((c) => c.checkOutTime === null).length;
   const restingCount = counted.filter((c) => c.checkOutTime === null && clockState(c) === "break").length;
-  const lateCount = counted.filter((c) => c.isLate).length;
   const summary = person ? personSummary(ofPerson, today) : null;
   const figures: [string, string][] = summary ? [
     ["Çalıştığı gün", String(summary.days)],
-    ["Toplam süre", formatDuration(summary.worked)],
+    ["Sayılan süre", formatDuration(summary.paid)],
     ["Geç giriş", String(summary.late)],
     ["Mola", formatDuration(summary.rest)],
     ...(leaves ? [["İzinli gün", String(summary.leave)], ["Giriş yapmadı", String(summary.missing)]] as [string, string][] : []),
@@ -179,6 +182,12 @@ export default function TimeClockBoard({
       earlyLeaveApproved: patch.earlyLeaveApproved ?? c.earlyLeaveApproved,
     }));
 
+  // Vardiyası olup giriş yapmayana vardiyasının saatleriyle kayıt; bitiş yalnız geçtiyse dolar.
+  function addFor(userId: string, shift: ShiftDto) {
+    const end = shift.endTime.slice(0, 16);
+    setAdding({ initial: { userId, checkIn: shift.startTime.slice(0, 16), checkOut: end < now.slice(0, 16) ? end : "" } });
+  }
+
   async function decide(c: TimeClockDto, save: () => Promise<void>) {
     setError(null);
     setApprovingId(c.id);
@@ -192,7 +201,7 @@ export default function TimeClockBoard({
     }
   }
 
-  function row(clock: TimeClockDto) {
+  function row({ clock, cameBack, wentOn }: Extract<Entry, { kind: "clock" }>) {
     const fixable = decidableIds.includes(clock.userId) && !clock.rejected;
     const busy = approvingId === clock.id;
     const day = dayWithName(clock.checkInTime);
@@ -202,27 +211,35 @@ export default function TimeClockBoard({
     const hoursStyle = clock.rejected ? "whitespace-nowrap text-muted line-through" : "whitespace-nowrap";
     const method = clockSource(clock);
     const paid = clock.paidMinutes != null ? formatDuration(clock.paidMinutes) : "—";
-    const paidDiffers =
-      clock.paidMinutes != null && clock.workedMinutes != null && Math.round(clock.paidMinutes) !== Math.round(clock.workedMinutes);
-    const breakNote = clock.breakMinutes > 0 && `−${clock.breakMinutes} dk mola`;
+    const breakdown = hoursBreakdown(clock);
+    const paidDiffers = breakdown !== null;
+    // Döküm varsa mola onun içinde yazar.
+    const breakNote = !breakdown && clock.breakMinutes > 0 && `−${clock.breakMinutes} dk mola`;
 
     // Tolerans aşıldıysa ve henüz onaylanmadıysa satırda onay düğmesi çıkar.
     const planned = fixable && clock.checkOutTime && clock.scheduledStart && clock.scheduledEnd;
-    const lateMin = planned ? (Date.parse(clock.checkInTime) - Date.parse(clock.scheduledStart!)) / 60000 : 0;
-    const earlyMin = planned ? (Date.parse(clock.scheduledEnd!) - Date.parse(clock.checkOutTime!)) / 60000 : 0;
-    const needLate = planned && !clock.lateApproved && lateMin > settings.lateGraceMinutes;
-    const needEarly = planned && !clock.earlyLeaveApproved && earlyMin > settings.earlyLeaveGraceMinutes;
+    const lateMin = Math.floor(lateBy(clock));
+    const needLate = planned && !cameBack && !clock.lateApproved && lateBy(clock) > settings.lateGraceMinutes;
+    const leftEarly = !wentOn && !clock.earlyLeaveApproved && earlyBy(clock) > settings.earlyLeaveGraceMinutes;
+    const needEarly = planned && leftEarly;
+    const plan = !clock.rejected && clock.scheduledStart && clock.scheduledEnd
+      && `Planı ${formatTime(clock.scheduledStart)} – ${formatTime(clock.scheduledEnd)}`;
+    const forgot = fixable && noClockOut(clock, now);
     const approved = planned && (clock.lateApproved || clock.earlyLeaveApproved);
     // Bekleyen geç çıkışın kararı üstteki kartta verilir; satır yalnız verilmiş kararı çevirir.
     const extraMin = lateLeaveMinutes(clock);
 
     const badges = clock.rejected ? [<Badge key="no" tone="danger">Reddedildi</Badge>] : [
-      (isPendingClock(clock) || clock.breaks.some((b) => b.waiting || b.endPending)) && <Badge key="wait" tone="warning">Onay bekliyor</Badge>,
+      awaitsDecision(clock) && <Badge key="wait" tone="warning">Onay bekliyor</Badge>,
       !clock.checkOutTime && (clockState(clock) === "break"
         ? <RestingBadge key="in" clock={clock} />
-        : <Badge key="in" tone="success" dot>İçeride</Badge>),
+        // Dünden kalan çıkışsız kayıtta kişi içeride değildir, çıkışı unutulmuştur.
+        : noClockOut(clock, now) && clock.checkInTime.slice(0, 10) < today
+          ? <Badge key="in" tone="warning">Çıkışı yazılmamış</Badge>
+          : <Badge key="in" tone="success" dot>İçeride</Badge>),
       clock.corrected && (clock.method !== "Added" || clock.originalCheckInTime) && <Badge key="fix" tone="info">Düzeltildi</Badge>,
-      clock.isLate && <Badge key="late" tone="danger">Geç kaldı</Badge>,
+      clock.isLate && <Badge key="late" tone="danger">{lateMin > 0 ? `Geç kaldı, ${formatDuration(lateMin)}` : "Geç kaldı"}</Badge>,
+      leftEarly && <Badge key="early" tone="warning">Erken çıktı, {formatDuration(Math.floor(earlyBy(clock)))}</Badge>,
       clock.lateApproved && <Badge key="late-ok" tone="success">Geç giriş onaylı</Badge>,
       clock.earlyLeaveApproved && <Badge key="early-ok" tone="success">Erken çıkış onaylı</Badge>,
       extraMin !== null && (
@@ -232,6 +249,11 @@ export default function TimeClockBoard({
       ),
     ].filter(Boolean);
     const approvals = [
+      forgot && (
+        <Button key="out" type="button" size="sm" variant="secondary" onClick={() => setCorrecting({ clock, breaks: false })}>
+          Çıkışı yaz
+        </Button>
+      ),
       needLate && (
         <Button key="late" type="button" size="sm" variant="secondary" leftIcon={<ShieldCheck />} disabled={busy}
           onClick={() => handleApprove(clock, { lateApproved: true })}>
@@ -283,6 +305,11 @@ export default function TimeClockBoard({
     const cut = clock.lateLeaveApproved === false && (
       <p className="text-xs text-muted">Geç çıkış süreye eklenmedi: {clock.lateLeaveNote}</p>
     );
+    const past = clock.hasHistory && decidableIds.includes(clock.userId) && (
+      <Button type="button" size="sm" variant="ghost" className="-ml-3 text-muted!" onClick={() => setHistory(clock)}>
+        Geçmişi gör
+      </Button>
+    );
     const status = (badges.length > 0 || approvals.length > 0) && (
       <div className="flex flex-wrap items-center gap-1.5">
         {badges}
@@ -301,11 +328,14 @@ export default function TimeClockBoard({
                 <p className="text-[13px] tabular-nums text-muted">
                   {day}, <span className={hoursStyle}>{hours}</span>
                 </p>
+                {plan && <p className="text-xs tabular-nums text-muted">{plan}</p>}
                 {method && !added && <p className="text-xs text-muted">{method}</p>}
                 {rests.length > 0 && <div>{rests}</div>}
+                {breakdown && <HoursBreakdown lines={breakdown} total={clock.paidMinutes!} />}
                 {status}
                 {original}
                 {cut}
+                {past}
               </div>
             </div>
           </div>
@@ -313,6 +343,7 @@ export default function TimeClockBoard({
         <TD className="whitespace-nowrap text-muted max-xl:hidden">{day}</TD>
         <TD className="tabular-nums max-xl:hidden">
           <span className={hoursStyle}>{hours}</span>
+          {plan && <span className="block whitespace-nowrap text-xs text-muted">{plan}</span>}
           {method && <span className="block text-xs text-muted">{method}</span>}
           {rests}
         </TD>
@@ -327,12 +358,14 @@ export default function TimeClockBoard({
         <TD align="right" className="whitespace-nowrap max-xl:hidden">
           <span className={paidDiffers ? "font-medium text-ink" : "text-muted"}>{paid}</span>
           {breakNote && <span className="block text-xs text-muted">{breakNote}</span>}
+          {breakdown && <HoursBreakdown lines={breakdown} total={clock.paidMinutes!} end />}
         </TD>
         <TD className="max-xl:hidden">
           <div className="space-y-1.5">
             {status || <Badge quiet>Tamamlandı</Badge>}
             {original}
             {cut}
+            {past}
           </div>
         </TD>
         <TD className="w-px py-1.5! pl-0! pr-3! max-xl:align-top max-sm:hidden">
@@ -341,6 +374,17 @@ export default function TimeClockBoard({
       </TR>
     );
   }
+
+  const toggles = strip.length > 0 && (
+    <div className="flex flex-wrap gap-2">
+      {strip.map((s) => (
+        <Button key={s.value} type="button" size="sm" variant={show === s.value ? "primary" : "secondary"} aria-pressed={show === s.value}
+          onClick={() => setFilter({ durum: show === s.value ? null : s.value })}>
+          {s.label} <span className="tabular-nums">{s.count}</span>
+        </Button>
+      ))}
+    </div>
+  );
 
   return (
     <>
@@ -373,7 +417,7 @@ export default function TimeClockBoard({
                 label="Puantaj işlemleri"
                 items={[
                   { label: "QR kodunu göster", icon: <QrCode />, onSelect: () => setQrOpen(true) },
-                  ...(addable && addable.length > 0 ? [{ label: "Kayıt ekle", icon: <Plus />, onSelect: () => setAdding(true) }] : []),
+                  ...(addable && addable.length > 0 ? [{ label: "Kayıt ekle", icon: <Plus />, onSelect: () => setAdding({}) }] : []),
                   ...(rule.requireQr ? [{ label: "Kodu okutamıyorum", icon: <CircleHelp />, onSelect: () => setNoCode(true) }] : []),
                 ]}
               />
@@ -429,7 +473,7 @@ export default function TimeClockBoard({
               </Button>
             )}
             {addable && addable.length > 0 && (
-              <Button type="button" variant="secondary" className="max-sm:hidden! sm:ml-auto" leftIcon={<Plus />} onClick={() => setAdding(true)}>
+              <Button type="button" variant="secondary" className="max-sm:hidden! sm:ml-auto" leftIcon={<Plus />} onClick={() => setAdding({})}>
                 Kayıt ekle
               </Button>
             )}
@@ -456,6 +500,8 @@ export default function TimeClockBoard({
         <ClockRequests requests={requests} onCorrect={(clock, breaks) => setCorrecting({ clock, breaks })} />
 
         {visible.length === 0 ? (
+          <>
+          {toggles && <Card className="px-5 py-3">{toggles}</Card>}
           <EmptyState
             bordered
             icon={<Clock />}
@@ -467,32 +513,40 @@ export default function TimeClockBoard({
               <Button type="button" variant="secondary" onClick={() => setPicking(true)}>Başka tarih seç</Button>
             )}
           />
+          </>
         ) : (
           <Card className="overflow-hidden">
             {summary ? (
-              <dl className="grid grid-cols-3 gap-x-6 gap-y-3 border-b border-line px-5 py-4 sm:flex sm:flex-wrap sm:gap-x-9">
-                {figures.map(([label, value]) => (
-                  <div key={label}>
-                    <dt className="text-[13px] text-muted">{label}</dt>
-                    <dd className="text-lg font-semibold leading-7 tabular-nums text-ink">{value}</dd>
-                  </div>
-                ))}
-              </dl>
-            ) : counted.length > 0 && (
-              <p className="grid grid-cols-[auto_auto_auto] justify-between gap-x-6 border-b border-line px-5 py-3.5 text-[13px] text-muted max-sm:[&_strong]:block max-sm:[&_strong]:text-lg max-sm:[&_strong]:leading-6 sm:flex sm:justify-start">
-                <span>
-                  Toplam süre <strong className="font-semibold tabular-nums text-ink">{formatDuration(totalMinutes)}</strong>
-                </span>
-                {isCurrent && (
-                  <span>
-                    İçeride <strong className="font-semibold tabular-nums text-ink">{insideCount}</strong>
-                    {restingCount > 0 && <span className="max-sm:block">, {restingCount} kişi molada</span>}
-                  </span>
+              <div className="space-y-3 border-b border-line px-5 py-4">
+                <dl className="grid grid-cols-3 gap-x-6 gap-y-3 sm:flex sm:flex-wrap sm:gap-x-9">
+                  {figures.map(([label, value]) => (
+                    <div key={label}>
+                      <dt className="text-[13px] text-muted">{label}</dt>
+                      <dd className="text-lg font-semibold leading-7 tabular-nums text-ink">{value}</dd>
+                    </div>
+                  ))}
+                </dl>
+                {summary.waiting > 0 && <p className="text-[13px] text-muted">Sayılan sürenin {formatDuration(summary.waiting)} kısmı onay bekliyor.</p>}
+                {toggles}
+              </div>
+            ) : (counted.length > 0 || toggles) && (
+              <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 border-b border-line px-5 py-3">
+                {counted.length > 0 && (
+                  <p className="flex flex-wrap gap-x-6 text-[13px] text-muted max-sm:w-full max-sm:justify-between max-sm:[&_strong]:block max-sm:[&_strong]:text-lg max-sm:[&_strong]:leading-6">
+                    <span>
+                      Sayılan süre <strong className="font-semibold tabular-nums text-ink">{formatDuration(total.paid)}</strong>
+                      {total.waiting > 0 && <span className="max-sm:block">, {formatDuration(total.waiting)} kısmı onay bekliyor</span>}
+                    </span>
+                    {isCurrent && (
+                      <span>
+                        İçeride <strong className="font-semibold tabular-nums text-ink">{insideCount}</strong>
+                        {restingCount > 0 && <span className="max-sm:block">, {restingCount} kişi molada</span>}
+                      </span>
+                    )}
+                  </p>
                 )}
-                <span>
-                  Geç giriş <strong className="font-semibold tabular-nums text-ink">{lateCount}</strong>
-                </span>
-              </p>
+                {toggles}
+              </div>
             )}
             {/* Geniş ekranda sütunlar; dar ekranda tarih, saat ve durum adın altında durur, yana kayma olmaz. */}
             <Table>
@@ -507,7 +561,10 @@ export default function TimeClockBoard({
                   <TH className="w-px pl-0! pr-3! max-sm:hidden"><span className="sr-only">Düzelt</span></TH>
                 </TR>
               </THead>
-              <TBody>{visible.map((e) => (e.kind === "clock" ? row(e.clock) : <AwayRow key={e.key} entry={e} />))}</TBody>
+              <TBody>{visible.map((e) => (e.kind === "clock" ? row(e) : (
+                <AwayRow key={e.key} entry={e}
+                  onAdd={e.kind === "missing" && addable?.some((p) => p.id === e.userId) ? () => addFor(e.userId, e.shift) : undefined} />
+              )))}</TBody>
             </Table>
           </Card>
         )}
@@ -520,11 +577,13 @@ export default function TimeClockBoard({
           trackBreaks={rule.trackBreaks}
           breakTypes={rule.breakTypes}
           startOnBreaks={correcting.breaks}
+          now={now}
           onClose={() => setCorrecting(null)}
         />
       )}
       {cutting && <RejectModal clock={cutting} change onClose={() => setCutting(null)} onRejected={() => router.refresh()} />}
-      {adding && addable && <AddTimeClockModal branchId={branchId} people={addable} today={today} onClose={() => setAdding(false)} />}
+      {adding && addable && <AddTimeClockModal branchId={branchId} people={addable} today={today} initial={adding.initial} onClose={() => setAdding(null)} />}
+      {history && <ClockHistoryModal clockId={history.id} subject={`${history.userFullName ?? "Personel"}, ${dayWithName(history.checkInTime)}`} onClose={() => setHistory(null)} />}
       {noCode && <NoCodeModal branchId={branchId} state={myState} rule={rule} onClose={() => setNoCode(false)} />}
       {scanning && <ClockScanner onScan={(code) => { setScanning(false); setError(null); void own.scan(code); }} onClose={() => setScanning(false)} />}
       {own.choice && <ChoiceModal clock={own} onRescan={() => setScanning(true)} />}
@@ -535,11 +594,16 @@ export default function TimeClockBoard({
 }
 
 // Kaydı olmayan satır: izin ya da yayınlanmış vardiyasına giriş yapılmamış gün.
-function AwayRow({ entry }: { entry: Exclude<Entry, { kind: "clock" }> }) {
+function AwayRow({ entry, onAdd }: { entry: Exclude<Entry, { kind: "clock" }>; onAdd?: () => void }) {
   const leave = entry.kind === "leave";
   const when = leave ? (entry.from === entry.to ? dayWithName(entry.from) : formatDayRange(entry.from, entry.to)) : dayWithName(entry.at);
   const plan = leave ? null : `Vardiyası ${formatTime(entry.shift.startTime)} – ${formatTime(entry.shift.endTime)}`;
-  const badge = leave ? <Badge tone="info">{TIME_OFF_TYPE[entry.type]}</Badge> : <Badge tone="warning">Giriş kaydı yok</Badge>;
+  const badge = leave ? <Badge tone="info">{TIME_OFF_TYPE[entry.type]}</Badge> : (
+    <div className="flex flex-wrap items-center gap-1.5">
+      <Badge tone="warning">Giriş kaydı yok</Badge>
+      {onAdd && <Button type="button" size="sm" variant="secondary" onClick={onAdd}>Kayıt ekle</Button>}
+    </div>
+  );
   return (
     <TR>
       <TD className="max-xl:align-top max-sm:pr-2!">

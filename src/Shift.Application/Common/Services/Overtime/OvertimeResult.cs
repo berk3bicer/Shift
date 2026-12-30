@@ -45,7 +45,40 @@ public record StaffOvertimeSummary(
 {
     // Aynı hesabın gün gün hali (puantaj cetveli). Yalnız çıkışı girilmiş kayıtlar.
     public IReadOnlyList<WorkedDay> Days { get; init; } = [];
+
+    // Günleri oluşturan tek tek kayıtlar: şube payı ve onayın neye verildiği buradan okunur. Dışarı gönderilmez.
+    [System.Text.Json.Serialization.JsonIgnore]
+    public IReadOnlyList<WorkedEntry> Entries { get; init; } = [];
 }
+
+// Kayıtlardan gün gün döküm. Bütün ayda da tek şubede de aynı kural.
+public static class WorkedDays
+{
+    public static decimal Total(IEnumerable<WorkedEntry> entries) => Round((decimal)entries.Sum(e => e.Minutes) / 60m);
+
+    public static IReadOnlyList<WorkedDay> Of(IEnumerable<WorkedEntry> entries, decimal total)
+    {
+        var list = new List<WorkedDay>();
+        decimal sum = 0, shown = 0;
+        foreach (var g in entries.GroupBy(e => e.Day).OrderBy(g => g.Key))
+        {
+            var minutes = g.Sum(e => e.Minutes);
+            sum += (decimal)minutes / 60m;
+            var hours = Round(sum) - shown;
+            shown += hours;
+            list.Add(new WorkedDay(g.Key, (int)Math.Round(minutes, MidpointRounding.AwayFromZero), g.Sum(e => e.BreakMinutes),
+                g.Min(e => e.In), g.Max(e => e.Out), g.Count(), hours));
+        }
+        // Toplam, haftaların yuvarlanmışından gelir; kalan yüzde bir saatler son güne yazılır.
+        if (list.Count > 0) list[^1] = list[^1] with { Hours = list[^1].Hours + total - shown };
+        return list;
+    }
+
+    private static decimal Round(decimal v) => Math.Round(v, 2, MidpointRounding.AwayFromZero);
+}
+
+// In/Out gerçek saatlerdir, Minutes ücrete esas (mola düşülmüş) süredir.
+public record WorkedEntry(DateOnly Day, Guid BranchId, DateTime In, DateTime Out, double Minutes, int BreakMinutes);
 
 // Hours: günlerin toplamı dönem toplamına kuruşu kuruşuna eşittir (yuvarlama farkı günlere dağılır).
 // Day: girişin günü. FirstIn/LastOut gerçek saatlerdir; dakikalar ücrete esas süredir.

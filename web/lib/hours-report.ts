@@ -1,5 +1,5 @@
 import { addDaysIso, mondayOf } from "./date";
-import { hasLeft } from "./roles";
+import { hasLeft, isPending } from "./roles";
 import { RoleType, type OvertimeSummaryDto, type PositionDto, type StaffDto } from "./types";
 
 // Raporlar sayfasının verisi: bir ayın saatleri haftaya ve pozisyona göre. Saatler bordronun
@@ -54,7 +54,9 @@ export function buildHoursReport({ summaries, staff, positions, from, to }: {
   for (const m of [...staff].sort((a, b) => a.fullName.localeCompare(b.fullName, "tr"))) {
     const s = summaryOf.get(m.id);
     if (!s || s.totalHours <= 0) {
-      if (m.isActive && !hasLeft(m) && !m.roles.includes(RoleType.Owner)) missing.push(m.fullName);
+      // E-postasız çalışan da sayılır; daveti süren yeni kişi henüz başlamamış olabilir.
+      const works = (m.isActive && !hasLeft(m)) || (isPending(m) && !m.email);
+      if (works && !m.roles.includes(RoleType.Owner)) missing.push(m.fullName);
       continue;
     }
     const byWeek = Object.fromEntries(s.weeks.map((w) => [w.weekStart, { total: w.totalHours, overtime: w.overtimeHours }]));

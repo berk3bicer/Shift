@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { pushState, syncPush } from "@/lib/push-client";
+import { disablePush, pushState, syncPush } from "@/lib/push-client";
 
 const SAVED = "shiftle.push.adres";
 const SNOOZE = "shiftle.push.sonra";
@@ -46,4 +46,16 @@ test("push: sunucu kabul ederse açık kalır", async () => {
   const b = browser(() => Response.json({ isNew: false }), "https://push.test/a");
   assert.equal(await syncPush(), "subscribed");
   assert.equal(b.store.get(SAVED), "https://push.test/a");
+});
+
+test("push: rıza geri alma sunucuya ulaşmazsa hata verir, cihaz açık kalır; yalnız cihaz kapatma yine kapatır", async () => {
+  for (const answer of [() => { throw new TypeError("ağ yok"); }, () => new Response(null, { status: 500 })]) {
+    const b = browser(answer, "https://push.test/a");
+    await assert.rejects(disablePush(true));
+    assert.notEqual(b.sub(), null);
+    assert.equal(b.store.has(SAVED), true);
+    assert.equal(await disablePush(false), "available");
+    assert.equal(b.sub(), null);
+    assert.equal(b.store.has(SAVED), false);
+  }
 });

@@ -124,7 +124,7 @@ public class LeaveHandlers(IShiftDbContext db, ICurrentUserProvider currentUser)
         var scope = await AccessScope.LoadAsync(db, currentUser, ct);
         var visible = scope.PayUserIds(db);   // kendisi + karar verdiği kişiler
         var decides = (await scope.SubordinateIds(db).ToListAsync(ct)).ToHashSet();
-        var books = await BooksAsync(db.Users.Where(u => u.IsActive && visible.Contains(u.Id)), ct);
+        var books = await BooksAsync(db.Users.Where(UserStates.ActiveOrPending).Where(u => visible.Contains(u.Id)), ct);
         return books.Select(b =>
         {
             var s = b.State();

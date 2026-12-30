@@ -58,7 +58,7 @@ export default function SlipDocument({
     ["Ödeme şekli", method || <Blank key="m" />],
     ["Saat ücreti", slip.rate === null ? null : formatMoney(slip.rate)],
   ];
-  const summary: [string, number][] = timesheet
+  const summary: [string, number | null][] = timesheet
     ? [
         ["Çalışılan gün", timesheet.workedDays],
         ["Toplam saat", timesheet.totalHours],
@@ -69,6 +69,7 @@ export default function SlipDocument({
         ["Rapor", timesheet.sickDays],
         ["Ücretsiz izin", timesheet.unpaidDays],
         ["Mazeret", timesheet.excuseDays],
+        ...(timesheet.awayDays > 0 ? [["İzinli", timesheet.awayDays] as [string, number]] : []),
         ["Gelmediği gün", timesheet.absentDays],
       ]
     : [];
@@ -118,7 +119,7 @@ export default function SlipDocument({
           {summary.map(([label, value]) => (
             <div key={label}>
               <dt>{label}</dt>
-              <dd>{formatNumber(value)}</dd>
+              <dd>{value === null ? "" : formatNumber(value)}</dd>
             </div>
           ))}
         </dl>

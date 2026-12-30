@@ -72,15 +72,13 @@ export default function CompliancePanel({
   );
 }
 
-// Tek uyarı için de, yayınlama öncesi toplu gerekçe için de aynı pencere.
+// Tek uyarının gerekçesi. Yayınlarken istenen toplu gerekçe PublishModal'da.
 export function ReasonModal({
-  issues,
-  publishing = false,
+  issue,
   onClose,
   onSubmit,
 }: {
-  issues: ScheduleIssueDto[];
-  publishing?: boolean;
+  issue: ScheduleIssueDto;
   onClose: () => void;
   onSubmit: (reason: string) => Promise<void>;
 }) {
@@ -109,26 +107,18 @@ export function ReasonModal({
     <Modal
       size="lg"
       icon={<Scale />}
-      title={publishing ? "Yayınlamadan önce gerekçe yaz" : "Gerekçe yaz"}
-      description={
-        publishing
-          ? `Bu planda kanun sınırını aşan ${issues.length} durum var. Yazdığın gerekçe hepsine işlenir.`
-          : "Gerekçe adınla birlikte saklanır ve sonradan değiştirilemez."
-      }
+      title="Gerekçe yaz"
+      description="Gerekçe adınla birlikte saklanır ve sonradan değiştirilemez."
       onClose={onClose}
       dismissible={!saving}
     >
       <form onSubmit={submit}>
         <ModalBody>
           {error && <Alert tone="danger">{error}</Alert>}
-          <ul className="max-h-56 divide-y divide-line overflow-y-auto rounded-lg border border-line">
-            {issues.map((i) => (
-              <li key={issueKey(i)} className="px-3.5 py-2.5">
-                <p className="text-[13px] font-medium text-ink">{i.userFullName}</p>
-                <p className="mt-0.5 text-[13px] leading-5 text-muted">{i.message}</p>
-              </li>
-            ))}
-          </ul>
+          <div className="rounded-lg border border-line px-3.5 py-2.5">
+            <p className="text-[13px] font-medium text-ink">{issue.userFullName}</p>
+            <p className="mt-0.5 text-[13px] leading-5 text-muted">{issue.message}</p>
+          </div>
           <Field
             label="Gerekçe"
             htmlFor="labor-reason"
@@ -147,7 +137,7 @@ export function ReasonModal({
         </ModalBody>
         <ModalFooter>
           <Button type="button" variant="secondary" onClick={onClose} disabled={saving}>Vazgeç</Button>
-          <Button type="submit" loading={saving}>{publishing ? "Gerekçeyle yayınla" : "Kaydet"}</Button>
+          <Button type="submit" loading={saving}>Kaydet</Button>
         </ModalFooter>
       </form>
     </Modal>

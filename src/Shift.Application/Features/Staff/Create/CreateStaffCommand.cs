@@ -8,7 +8,7 @@ namespace Shift.Application.Features.Staff.Create;
 // (accept-invite) ve o anda aktifleşir. Spec Modül 7.2 (işe alım/davet).
 public record CreateStaffCommand(
     string FullName,
-    string Email,
+    string? Email,        // boş: davet gitmez; sonra e-posta eklenir ya da kodla katılır
     RoleType Role,        // Manager / AssistantManager / Trainer / Custom / Staff (Owner/Supplier değil)
     IReadOnlyList<Guid> BranchIds,
     Guid? PositionId,

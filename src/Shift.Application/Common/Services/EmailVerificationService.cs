@@ -42,14 +42,19 @@ public class EmailVerificationService
         await _db.SaveChangesAsync(ct);
 
         var link = _appUrl.EmailVerifyLink(rawToken);
+        // Deneme süresi ve ekip daveti yalnız sahibi ilgilendirir.
+        var owner = await _db.UserRoles.IgnoreQueryFilters()
+            .AnyAsync(ur => ur.UserId == user.Id && ur.Role.Type == RoleType.Owner, ct);
         await _email.SendAsync(
-            user.Email,
+            user.Email!,
             "Shiftle: e-postanı doğrula",
             EmailLayout.Build(
                 _appUrl,
                 "E-postanı doğrula",
                 user.FullName,
-                [$"{Tenant.TrialDays} günlük ücretsiz denemen başladı. Ekibini davet edebilmek için e-postanı doğrula."],
+                [owner
+                    ? $"{Tenant.TrialDays} günlük ücretsiz denemen başladı. Ekibini davet edebilmek için e-postanı doğrula."
+                    : "Şifreni unutursan bağlantı bu adrese gelir. Adresin doğru olduğunu onayla."],
                 "E-postamı doğrula",
                 link,
                 "Bağlantı 3 gün geçerlidir ve bir kez kullanılır. Bu hesabı sen açmadıysan bu e-postayı dikkate alma."),

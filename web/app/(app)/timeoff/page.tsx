@@ -2,7 +2,7 @@ import { Permission } from "@/lib/permissions";
 import { requireAccess } from "@/lib/require-access";
 import { getDecidedTimeOff, getLeaveBalances, getStaff, getTimeOffRequests, getMyTimeOffRequests } from "@/lib/api-server";
 import { addDaysIso, todayIso } from "@/lib/date";
-import { hasLeft, isOwner } from "@/lib/roles";
+import { isOwner, leavePeople } from "@/lib/roles";
 import TimeOffBoard from "@/components/timeoff/TimeOffBoard";
 import { Metadata } from "next";
 
@@ -36,9 +36,7 @@ export default async function TimeOffPage({ searchParams }: { searchParams: Prom
       currentUserId={me.userId}
       currentUserName={me.name}
       balances={balances}
-      people={staff
-        .filter((s) => (s.canDecide || (s.id === me.userId && isOwner(me.roles))) && !hasLeft(s) && !s.erasedAt)
-        .map((s) => ({ id: s.id, name: s.fullName }))}
+      people={leavePeople(me, staff)}
       initialView={g === "bakiye" ? "balance" : "requests"}
     />
   );

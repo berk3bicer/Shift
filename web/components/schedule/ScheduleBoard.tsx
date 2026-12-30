@@ -4,7 +4,8 @@ import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useRouter } from "next/navigation";
 import { CalendarDays, ChevronLeft, ChevronRight, Copy, LayoutTemplate, Printer, Send, Undo2, Users } from "lucide-react";
-import type { AvailabilityDto, PositionDto, CopyWeekResultDto, OpenCoverDto, ScheduleIssueDto, ScheduleTemplateDto, ScheduleDocumentDto, ShiftDto, SkillGapDto, StaffDto, TimeOffRequestDto } from "@/lib/types";
+import { unreachedNote } from "@/lib/publish-reminder";
+import type { AvailabilityDto, CommonTimeDto, PositionDto, CopyWeekResultDto, OpenCoverDto, ScheduleIssueDto, ScheduleTemplateDto, ScheduleDocumentDto, ShiftDto, SkillGapDto, StaffDto, TimeOffRequestDto } from "@/lib/types";
 import { ShiftStatus } from "@/lib/types";
 import {
   weekDays,
@@ -22,16 +23,20 @@ import ShiftBlock from "./ShiftBlock";
 import WeekGrid from "./WeekGrid";
 import DayAgenda from "./DayAgenda";
 import { useShiftDrag, type DropTarget } from "./useShiftDrag";
-import ShiftModal from "./ShiftModal";
+import ShiftModal, { type AddedDays } from "./ShiftModal";
+import type { RecordedLeave } from "@/components/timeoff/RecordLeaveModal";
+import type { LeavePerson } from "@/lib/roles";
+import { DAY_LABELS } from "@/lib/availability";
 import { useDropQuery } from "@/lib/useDropQuery";
 import WeekSummary from "./WeekSummary";
 import WeekPicker from "./WeekPicker";
 import TemplatesModal from "./TemplatesModal";
 import SheetModal from "./SheetModal";
 import CoverModal from "./CoverModal";
+import PublishModal from "./PublishModal";
+import { publishCheck } from "@/lib/publish-check";
 import TeamReadinessPanel from "./TeamReadinessPanel";
 import CompliancePanel, { ReasonModal } from "./CompliancePanel";
-import { needsReason } from "@/lib/labor-rules";
 import { buildScheduleGrid, checkPlacement, dayOffLabel, gridPeople, type GridRow } from "@/lib/schedule-grid";
 import {
   copyWeek,
@@ -64,7 +69,7 @@ type Undo = { text: string } & ({ shift: ShiftDto; back: Placement } | { copyId:
 //   • Sürükle: gün ve kişi tek adımda değişir (optimistic + geri alma), Alt ile kopyalar.
 //   • Karta tıkla: düzenleme penceresi (kişi, gün, saat, görev, yerine bul, sil).
 //   • Boş hücre: o kişi ve gün seçili ekleme.
-//   • Haftayı yayınla: toplu, kişi başı tek bildirim.
+//   • Haftayı yayınla: önce kontrol penceresi, sonra toplu, kişi başı tek bildirim.
 export default function ScheduleBoard({
   initialShifts,
   initialIssues,
@@ -82,6 +87,8 @@ export default function ScheduleBoard({
   templates,
   availabilities,
   timeOff,
+  commonTimes,
+  leavePeople,
   overtime,
   showCost,
   showBreakHint,
@@ -93,6 +100,8 @@ export default function ScheduleBoard({
   showBreakHint: boolean; // kanun denetimi kapalıysa mola önerisi de çıkmaz
   availabilities: AvailabilityDto[];
   timeOff: TimeOffRequestDto[]; // kıdemli izinleri okuyamaz, onda boş gelir
+  commonTimes: CommonTimeDto[]; // önceki dört haftanın saatleri
+  leavePeople: LeavePerson[]; // adına izin işleyebildiklerim; izin yetkisi yoksa boş
   previousShifts: ShiftDto[];
   templates: ScheduleTemplateDto[];
   branchName: string;
@@ -130,7 +139,8 @@ export default function ScheduleBoard({
   const [skills, setSkills] = useState(initialSkills);
   const [documents, setDocuments] = useState(initialDocuments);
   const [coverFor, setCoverFor] = useState<ShiftDto | null>(null);
-  const [reasonFor, setReasonFor] = useState<{ issues: ScheduleIssueDto[]; publishing: boolean } | null>(null);
+  const [reasonFor, setReasonFor] = useState<ScheduleIssueDto | null>(null);
+  const [publishOpen, setPublishOpen] = useState(false);
   const issueRequest = useRef(0);
   const router = useRouter();
   // router.refresh() aynı key ile yeni prop getirir; useState(initial) güncellenmediği için elle eşitle.
@@ -315,6 +325,36 @@ export default function ScheduleBoard({
     setFeedback(warnings.length > 0 ? { type: "warning", text: warnings.join(PART) } : null);
   }
 
+  // Birden çok güne ekleme: hepsi taslak, "Geri al" doldurmadakiyle aynı yoldan siler.
+  function onSavedDays({ shifts: added, skippedDays, warnings }: AddedDays) {
+    setShifts((cur) => [...cur, ...added]);
+    if (added[0]) setLastTimes({ start: formatTime(added[0].startTime), end: formatTime(added[0].endTime) });
+    setAdding(null);
+    setUndo(null);
+    setShowNextLink(false);
+    setUndoIds(added.map((s) => s.id));
+    void refreshIssues();
+    void refreshCovers();
+    const skipped = skippedDays.map((d) => DAY_LABELS[new Date(`${d}T00:00:00Z`).getUTCDay()]).join(", ");
+    const parts = [
+      `${added.length} vardiya taslak olarak eklendi.`,
+      ...(skipped ? [`${skipped} atlandı, o saatte vardiyası var.`] : []),
+      ...warnings,
+    ];
+    setFeedback({ type: parts.length > 1 ? "warning" : "success", text: parts.join(PART) });
+  }
+
+  function onLeaveSaved({ userId, name, startDate, endDate }: RecordedLeave) {
+    const left = shifts.filter((s) => s.userId === userId && shiftDay(s.startTime) >= startDate && shiftDay(s.startTime) <= endDate).length;
+    setAdding(null);
+    setUndo(null);
+    setUndoIds([]);
+    setShowNextLink(false);
+    const parts = [`${name} için izin işlendi.`, ...(left > 0 ? [`O günlerde ${left} vardiyası duruyor.`] : [])];
+    setFeedback({ type: left > 0 ? "warning" : "success", text: parts.join(PART) });
+    router.refresh();
+  }
+
   // Atomik hafta kopyası (sunucu): kaynak haftanın vardiyaları hedef haftaya TASLAK açılır;
   // aynı kişi+saat, çakışan ve izinli olanlar atlanır. Yayınlamak ayrı adım.
   async function runCopyWeek(source: string, target: string): Promise<boolean> {
@@ -392,48 +432,46 @@ export default function ScheduleBoard({
     setUndoIds([]);
     setPublishing(true);
     setFeedback(null);
-    // Kapıyı sunucu tutar; burada güncel listeyle gerekçeyi baştan soruyoruz.
-    const blocking = ((await refreshIssues()) ?? issues).filter((i) => i.blocksPublish && needsReason(i));
-    if (blocking.length > 0) {
-      setReasonFor({ issues: blocking, publishing: true });
-      setPublishing(false);
-      return;
-    }
+    await refreshIssues(); // pencere güncel uyarılarla açılsın
+    setPublishing(false);
+    setPublishOpen(true);
+  }
+
+  // Kapıyı sunucu tutar: yeni bir uyarı çıktıysa liste tazelenir ve pencere gerekçe ister.
+  async function onPublish(reason?: string) {
     try {
-      await runPublish();
+      await runPublish(reason);
+      setPublishOpen(false);
     } catch (e) {
-      setFeedback({ type: "error", text: e instanceof ApiClientError ? e.message : "Yayınlanamadı." });
       void refreshIssues();
-    } finally {
-      setPublishing(false);
+      throw e;
     }
   }
 
   async function runPublish(reason?: string) {
     const { startIso, endIso } = rangeForWeek(weekStartIso);
     const { publishedCount, notifiedUserCount } = await publishWeek(branchId, startIso, endIso, reason);
+    const unreached = unreachedNote(shifts.filter((s) => s.status === ShiftStatus.Draft), staff);
     setShifts((cur) => cur.map((s) => (s.status === ShiftStatus.Draft ? { ...s, status: ShiftStatus.Published } : s)));
     setFeedback({
       type: "success",
-      text: `${publishedCount} vardiya yayınlandı, ${notifiedUserCount} kişiye bildirim gönderildi.`,
+      text: [`${publishedCount} vardiya yayınlandı, ${notifiedUserCount} kişiye bildirim gönderildi.`, unreached].filter(Boolean).join(" "),
     });
     void refreshIssues();
   }
 
   async function onReason(reason: string) {
     if (!reasonFor) return;
-    if (reasonFor.publishing) await runPublish(reason);
-    else {
-      await setLaborReason(branchId, reasonFor.issues[0], reason);
-      await refreshIssues();
-    }
+    await setLaborReason(branchId, reasonFor, reason);
+    await refreshIssues();
     setReasonFor(null);
   }
 
-  // Kişinin bu haftaki saati varsa onunla, yoksa en son girilen saatle açılır.
+  // Kişinin bu haftaki saati (görevi seçilmemişse görevi de) varsa onunla, yoksa en son girilen saatle açılır.
   function addPreset({ userId, dayIso, positionId }: { userId: string | null; dayIso: string; positionId?: string }) {
     const known = userId ? shifts.find((s) => s.userId === userId) : undefined;
-    return { userId, dayIso, positionId, start: known ? formatTime(known.startTime) : lastTimes.start, end: known ? formatTime(known.endTime) : lastTimes.end };
+    const own = staff.find((m) => m.id === userId)?.positionId;
+    return { userId, dayIso, positionId: positionId ?? own ?? known?.positionId, start: known ? formatTime(known.startTime) : lastTimes.start, end: known ? formatTime(known.endTime) : lastTimes.end };
   }
 
   // Satır başındaki artı: kişinin bugünden sonraki ilk boş günü, yoksa haftanın herhangi bir boş günü.
@@ -633,7 +671,7 @@ export default function ScheduleBoard({
         </div>
 
         <div className="space-y-2 empty:hidden">
-          <CompliancePanel issues={issues} onWriteReason={(i) => setReasonFor({ issues: [i], publishing: false })} />
+          <CompliancePanel issues={issues} onWriteReason={(i) => setReasonFor(i)} />
           <TeamReadinessPanel skills={skills} documents={documents} />
           {shifts.length > 0 && <WeekSummary shifts={shifts} positions={positions} overtime={overtime} staff={staff} showCost={showCost} issues={issues} />}
         </div>
@@ -718,9 +756,14 @@ export default function ScheduleBoard({
           staff={staff}
           availabilities={availabilities}
           timeOff={timeOff}
+          shifts={shifts}
+          commonHistory={commonTimes}
+          leavePeople={leavePeople}
           showBreakHint={showBreakHint}
           onClose={() => { setAdding(null); setEditing(null); }}
           onSaved={onSaved}
+          onSavedDays={onSavedDays}
+          onLeaveSaved={onLeaveSaved}
           onFindCover={editing ? () => { setCoverFor(editing); setEditing(null); } : undefined}
           onDelete={editing ? () => onDelete(editing) : undefined}
         />
@@ -756,7 +799,15 @@ export default function ScheduleBoard({
         />
       )}
       {reasonFor && (
-        <ReasonModal issues={reasonFor.issues} publishing={reasonFor.publishing} onClose={() => setReasonFor(null)} onSubmit={onReason} />
+        <ReasonModal issue={reasonFor} onClose={() => setReasonFor(null)} onSubmit={onReason} />
+      )}
+      {publishOpen && (
+        <PublishModal
+          check={publishCheck({ shifts, staff, issues, skills, documents, availabilities, timeOff })}
+          weekLabel={weekLabel}
+          onClose={() => setPublishOpen(false)}
+          onPublish={onPublish}
+        />
       )}
       {confirmDialog}
     </>

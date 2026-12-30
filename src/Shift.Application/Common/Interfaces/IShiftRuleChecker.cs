@@ -1,3 +1,5 @@
+using Shift.Application.Common.Services;
+
 namespace Shift.Application.Common.Interfaces;
 
 // Vardiya iş kurallarını tek yerde toplar: çakışma (hata → throw) +
@@ -16,4 +18,7 @@ public interface IShiftRuleChecker
         DateTime endTime,
         Guid? excludeShiftId,
         CancellationToken ct);
+
+    // Atanacak vardiyaların çakışma dışındaki uyarıları (kanun, müsaitlik, izin), hepsi birlikte.
+    Task<IReadOnlyList<string>> WarningsAsync(Guid userId, IReadOnlyCollection<PlannedShift> shifts, CancellationToken ct);
 }

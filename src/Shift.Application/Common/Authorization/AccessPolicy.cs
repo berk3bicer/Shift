@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using Shift.Application.Common.Exceptions;
 using Shift.Application.Common.Interfaces;
 using Shift.Application.Common.Services;
+using Shift.Application.Features.Announcements.Audience;
 using Shift.Application.Features.Announcements.Create;
 using Shift.Application.Features.Announcements.Get;
 using Shift.Application.Features.Announcements;
@@ -14,11 +15,14 @@ using Shift.Application.Features.Notifications.Dismiss;
 using Shift.Application.Features.Positions.Delete;
 using Shift.Application.Features.Tasks.Favorites;
 using Shift.Application.Features.Announcements.Mine;
+using Shift.Application.Features.Announcements.Read;
 using Shift.Application.Features.Attachments.Confirm;
 using Shift.Application.Features.Attachments.List;
 using Shift.Application.Features.Attachments.UploadUrl;
 using Shift.Application.Features.Auth.AcceptInvite;
+using Shift.Application.Features.Auth.FixEmail;
 using Shift.Application.Features.Auth.ForgotPassword;
+using Shift.Application.Features.Auth.InviteInfo;
 using Shift.Application.Features.Auth.Login;
 using Shift.Application.Features.Auth.Logout;
 using Shift.Application.Features.Auth.Refresh;
@@ -26,6 +30,8 @@ using Shift.Application.Features.Auth.Register;
 using Shift.Application.Features.Auth.ResendVerification;
 using Shift.Application.Features.Auth.ResetPassword;
 using Shift.Application.Features.Auth.VerifyEmail;
+using Shift.Application.Features.Shifts.CommonTimes;
+using Shift.Application.Features.Shifts.CreateDays;
 using Shift.Application.Features.Availabilities.Create;
 using Shift.Application.Features.Availabilities.Decide;
 using Shift.Application.Features.Availabilities.Delete;
@@ -109,6 +115,8 @@ using Shift.Application.Features.Staff.Erase;
 using Shift.Application.Features.Staff.List;
 using Shift.Application.Features.Staff.Reactivate;
 using Shift.Application.Features.Staff.ResendInvite;
+using Shift.Application.Features.Staff.InviteCode;
+using Shift.Application.Features.Staff.SetEmail;
 using Shift.Application.Features.Staff.SetRate;
 using Shift.Application.Features.Staff.UpdateAccess;
 using Shift.Application.Features.Subscription;
@@ -126,8 +134,10 @@ using Shift.Application.Features.TimeClocks.ClockIn;
 using Shift.Application.Features.TimeClocks.ClockOut;
 using Shift.Application.Features.TimeClocks.Correct;
 using Shift.Application.Features.TimeClocks.Decide;
+using Shift.Application.Features.TimeClocks.History;
 using Shift.Application.Features.TimeClocks.List;
 using Shift.Application.Features.TimeClocks.Qr;
+using Shift.Application.Features.TimeClocks.Offline;
 using Shift.Application.Features.TimeClocks.Scan;
 using Shift.Application.Features.TimeClocks.Screens;
 using Shift.Application.Features.TimeOff.Approved;
@@ -177,7 +187,7 @@ public class AccessPolicy
     {
         // Oturumsuz uçlar.
         if (request is AskPriceCommand or RegisterCommand or LoginCommand or RefreshCommand or LogoutCommand
-            or AcceptInviteCommand or ForgotPasswordCommand or ResetPasswordCommand
+            or AcceptInviteCommand or InviteInfoQuery or ForgotPasswordCommand or ResetPasswordCommand
             or VerifyEmailCommand
             or ClockScreenCodeQuery) // şube ekranı: kimliği cihazdaki anahtar, handler bakar
             return;
@@ -234,12 +244,14 @@ public class AccessPolicy
             case DismissNotificationCommand:
             case DismissReadNotificationsCommand:
             case ResendVerificationCommand:
+            case FixMyEmailCommand:
             case SubscribePushCommand:
             case UnsubscribePushCommand:
                 break;
             case MyShiftsQuery:
             case MyTasksQuery:
             case MyAnnouncementsQuery:
+            case ReadAnnouncementsCommand:
             case MyTimeOffQuery:
             case CreateTimeOffCommand:
             case WithdrawTimeOffCommand:
@@ -369,6 +381,13 @@ public class AccessPolicy
             case CreateShiftCommand c:
                 Need(me, Permission.Schedule); Branch(me, c.BranchId);
                 await AssigneeAsync(me, c.UserId, c.BranchId, ct);
+                break;
+            case CreateShiftDaysCommand c:
+                Need(me, Permission.Schedule); Branch(me, c.BranchId);
+                await AssigneeAsync(me, c.UserId, c.BranchId, ct);
+                break;
+            case CommonShiftTimesQuery q:
+                Panel(me); Branch(me, q.BranchId);
                 break;
             case UpdateShiftCommand c:
             {
@@ -618,7 +637,8 @@ public class AccessPolicy
             case CreateStaffCommand c:
                 Need(me, Permission.Team);
                 foreach (var branch in c.BranchIds ?? []) Branch(me, branch);
-                await VerifiedAsync(me, ct);
+                // Doğrulama yalnız e-posta gidecekse aranır.
+                if (!string.IsNullOrWhiteSpace(c.Email)) await VerifiedAsync(me, ct);
                 // Kimse kendisinden yetkilisini ekleyemez: yönetici kıdemli ve personel, özel roldeki yalnız personel davet eder.
                 if (!me.IsOwner && c.Role != Staff && !(c.Role == Assistant && me.Role == Manager))
                     throw new ForbiddenAccessException(me.Role == Manager
@@ -629,6 +649,14 @@ public class AccessPolicy
                 break;
             case InviteStaffListCommand c:   // hepsi personel rolüyle davet edilir
                 Need(me, Permission.Team); Branch(me, c.BranchId);
+                if (c.Rows?.Any(x => !string.IsNullOrWhiteSpace(x?.Email)) == true) await VerifiedAsync(me, ct);
+                break;
+            case CreateInviteCodeCommand c:
+                Need(me, Permission.Team); await SubordinateAsync(me, c.UserId, ct);
+                await VerifiedAsync(me, ct);
+                break;
+            case SetStaffEmailCommand c:
+                Need(me, Permission.Team); await SubordinateAsync(me, c.UserId, ct);
                 await VerifiedAsync(me, ct);
                 break;
             case ResendInviteCommand c:
@@ -652,6 +680,9 @@ public class AccessPolicy
             case ScanClockCommand c:
                 Need(me, Staff); await ClockBranchAsync(me, c.BranchId, ct);
                 break;
+            case OfflineClockCommand c:
+                Need(me, Staff); await ClockBranchAsync(me, c.BranchId, ct);
+                break;
             case GetClockQrQuery q:
                 Need(me, Permission.TimeClock); Branch(me, q.BranchId);
                 break;
@@ -667,6 +698,10 @@ public class AccessPolicy
                 break;
             case CorrectTimeClockCommand c:
                 Need(me, Permission.ClockFix); await ClockRecordAsync(me, c.TimeClockId, ct);
+                break;
+            // Geçmişi okumak düzeltmeyle aynı yetkidir; kişi kendi kaydınınkini de görebilir.
+            case ClockHistoryQuery q:
+                Need(me, Permission.ClockFix); await ClockRecordAsync(me, q.TimeClockId, ct, ownToo: true);
                 break;
             case DecideClockRequestCommand c:
                 Need(me, Permission.ClockFix); await ClockRecordAsync(me, c.TimeClockId, ct);
@@ -780,8 +815,8 @@ public class AccessPolicy
             case TimesheetQuery q:
                 Need(me, Permission.Reports | Permission.Pay | Permission.TimeClock); Branch(me, q.BranchId);
                 break;
-            case ExportTimesheetQuery q:
-                Need(me, Permission.Reports | Permission.Pay | Permission.TimeClock); Branch(me, q.BranchId);
+            case ExportTimesheetQuery q:   // yalnız giriş çıkışları görmek dosya almaya yetmez
+                Need(me, Permission.Reports | Permission.Pay | Permission.ClockFix); Branch(me, q.BranchId);
                 break;
             case SendTimesheetsCommand c:
                 Need(me, Permission.ClockFix);
@@ -916,6 +951,16 @@ public class AccessPolicy
             case ListAnnouncementsQuery q:
                 Need(me, Permission.Announcements); BranchRequired(me, q.BranchId);
                 break;
+            case AnnouncementAudienceQuery q:
+                Need(me, Permission.Announcements); BranchRequired(me, q.BranchId);
+                break;
+            case AnnouncementReadersQuery q:
+            {
+                Need(me, Permission.Announcements);
+                var a = await _db.Announcements.Where(x => x.Id == q.Id).Select(x => new { x.BranchId }).FirstOrDefaultAsync(ct);
+                if (a is not null) BranchRequired(me, a.BranchId);
+                break;
+            }
             case UpdateAnnouncementCommand c:
                 Need(me, Permission.Announcements); await AnnouncementAsync(me, c.Id, ct);
                 break;
@@ -925,10 +970,12 @@ public class AccessPolicy
             case GetAnnouncementQuery q:
             {
                 Need(me, Staff);
-                var a = await _db.Announcements.Where(x => x.Id == q.Id).Select(x => new { x.BranchId, x.TargetRole }).FirstOrDefaultAsync(ct);
+                var a = await _db.Announcements.Where(x => x.Id == q.Id).Select(x => new { x.BranchId, x.TargetRole, x.WorkDay,
+                    Mine = x.Recipients.Any(r => r.UserId == me.UserId) }).FirstOrDefaultAsync(ct);
                 if (a is null) break;
                 Branch(me, a.BranchId); // null = tüm şubeler, herkese açık
                 if (a.TargetRole is { } target && target != me.Role && !me.Can(Permission.Announcements)) throw Denied();
+                if (a.WorkDay is not null && !a.Mine && !me.Can(Permission.Announcements)) throw Denied();
                 break;
             }
 
@@ -1079,12 +1126,13 @@ public class AccessPolicy
     private Task<Guid> BreakRecordAsync(Guid breakId, CancellationToken ct)
         => _db.ClockBreaks.Where(b => b.Id == breakId).Select(b => b.TimeClockId).FirstOrDefaultAsync(ct);
 
-    private async Task ClockRecordAsync(AccessScope me, Guid id, CancellationToken ct)
+    private async Task ClockRecordAsync(AccessScope me, Guid id, CancellationToken ct, bool ownToo = false)
     {
-        var t = await _db.TimeClocks.Where(x => x.Id == id).Select(x => new { x.BranchId, x.UserId }).FirstOrDefaultAsync(ct);
+        // Reddedilen kayıt da süzülür: süzgeç gizlerse yetki denetimi atlanırdı.
+        var t = await _db.TimeClocks.IgnoreQueryFilters([TimeClock.RejectedFilter]).Where(x => x.Id == id).Select(x => new { x.BranchId, x.UserId }).FirstOrDefaultAsync(ct);
         if (t is null) return;
         Branch(me, t.BranchId);
-        await SubordinateAsync(me, t.UserId, ct);
+        if (!ownToo || t.UserId != me.UserId) await SubordinateAsync(me, t.UserId, ct);
     }
 
     // Personel yalnız kendisine, pozisyonuna ya da kimseye atanmamış görevi taşıyabilir.

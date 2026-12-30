@@ -44,7 +44,10 @@ export default function RefreshOnReturn({ keep }: { keep?: string }) {
       check();
     };
 
-    const first = setTimeout(() => keepOffline(paths), 4000); // açılışı yavaşlatmasın
+    const first = setTimeout(() => {
+      keepOffline(paths);
+      if (paths.includes("/today/clock")) void import("qr/decode.js").catch(() => {}); // QR okuyucu da telefonda dursun
+    }, 4000); // açılışı yavaşlatmasın
     const timer = setInterval(check, 60_000); // tezgahta açık duran tablet gece yarısını geçince
     document.addEventListener("visibilitychange", onVisibility);
     window.addEventListener(NEWS_EVENT, onNews);

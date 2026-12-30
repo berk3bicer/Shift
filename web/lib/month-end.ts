@@ -1,7 +1,7 @@
 // Cetvel, izin bakiyesi ve kapanış adımlarının metinleri.
 import { formatDayShort } from "./date";
 import { formatNumber } from "./format";
-import { TimesheetFlag, TimesheetState, type TimesheetApprovalDto, type TimesheetCellDto, type TimeOffPreviewDto } from "./types";
+import { TimesheetFlag, TimesheetState, type TimesheetApprovalDto, type TimesheetCellDto, type TimesheetDto, type TimesheetOpenDto, type TimeOffPreviewDto } from "./types";
 import { LEAVE_LETTER, TIMESHEET_STATE } from "./status";
 
 /** "12 Mart'ta" · "1 Aralık'ta" · "3 Eylül'de" */
@@ -58,11 +58,38 @@ export type CellMark = { text: string; kind: "empty" | "hours" | "leave" | "abse
 /** Cetvel hücresinde yazan. Boş gün boş kalır. */
 export function cellMark(c: TimesheetCellDto): CellMark {
   if (c.flag === TimesheetFlag.MissingOut) return { text: "?", kind: "missing" };
-  if (c.flag === TimesheetFlag.Pending) return { text: c.minutes > 0 ? cellHours.format(c.hours) : "?", kind: "pending" };
+  if (c.flag === TimesheetFlag.Pending) return { text: c.minutes > 0 ? `${cellHours.format(c.hours)}*` : "?", kind: "pending" };
   if (c.minutes > 0) return { text: cellHours.format(c.hours), kind: "hours" };
   if (c.leave !== null) return { text: LEAVE_LETTER[c.leave] ?? "", kind: "leave" };
+  if (c.away) return { text: "İ", kind: "leave" };
   if (c.flag === TimesheetFlag.Absent) return { text: "D", kind: "absent" };
   return { text: "", kind: "empty" };
+}
+
+const RANK: Partial<Record<TimesheetFlag, number>> = { [TimesheetFlag.MissingOut]: 0, [TimesheetFlag.Pending]: 1, [TimesheetFlag.Disputed]: 2 };
+const rank = (o: TimesheetOpenDto) => RANK[o.flag] ?? 3;
+
+/** İnceleme listesi, önem sırasıyla. Aynı kişi ve günün açık kayıtları tek satırdır (eksik çıkış önde); farklı türler ayrı kalır. */
+export function openRows(open: TimesheetOpenDto[]): TimesheetOpenDto[] {
+  const rows = new Map<string, TimesheetOpenDto>();
+  for (const o of [...open].sort((a, b) => rank(a) - rank(b))) {
+    const kind = rank(o) < 2 ? "record" : o.flag === TimesheetFlag.MissedShift ? `${o.flag}|${o.checkIn}` : o.flag;
+    const key = `${o.userId}|${o.date}|${kind}`;
+    if (!rows.has(key)) rows.set(key, o);
+  }
+  return [...rows.values()];
+}
+
+/** Cetvelin açıklaması: yalnız bakanın görebileceği kodlar anlatılır. */
+export function legendText({ seesLeaveType, seesSick, people }: Pick<TimesheetDto, "seesLeaveType" | "seesSick" | "people">): string {
+  const codes = [
+    seesLeaveType && "Yİ: yıllık izin (takvim günü), Üİ: ücretsiz izin",
+    seesSick && "R: rapor",
+    seesLeaveType && "M: mazeret",
+    people.some((p) => p.cells.some((c) => c.away)) && "İ: izinli",
+    "D: gelmedi, *: onay bekleyen kayıt var, ?: çıkışı eksik ya da onaysız, •: resmî tatil.",
+  ].filter(Boolean).join(", ");
+  return `Günler saat olarak yazılır (8,50 = 8 saat 30 dakika), mola düşülmüştür. ${codes}`;
 }
 
 /** "Onayladı · 2 Ara" */

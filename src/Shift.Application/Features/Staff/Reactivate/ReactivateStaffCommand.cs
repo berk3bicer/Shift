@@ -5,8 +5,8 @@ using Shift.Application.Features.Staff.Lists;
 
 namespace Shift.Application.Features.Staff.Reactivate;
 
-// Pasifleştirilen (işten ayrılıp dönen) personeli yeniden aç. Şifresi hiç kurulmamış
-// (davet bekleyen) kişi açılamaz: giremez, önce davet kabul edilmeli.
+// Pasifleştirilen (işten ayrılıp dönen) personeli yeniden aç. Hesabını hiç açmadan ayrılan kişi
+// yeniden "hesabı açılmamış" olur: giremez, davet ya da kodla hesabını açar.
 public record ReactivateStaffCommand(Guid UserId) : IRequest;
 
 public class ReactivateStaffHandler : IRequestHandler<ReactivateStaffCommand>
@@ -26,11 +26,12 @@ public class ReactivateStaffHandler : IRequestHandler<ReactivateStaffCommand>
         if (user.ErasedAt != null)
             throw new InvalidOperationException("Bu kişinin bilgileri silindi. Yeni bir davet gönder.");
 
-        if (string.IsNullOrEmpty(user.PasswordHash))
+        var hasAccount = !string.IsNullOrEmpty(user.PasswordHash);
+        if (!hasAccount && user.DeactivatedAt is null)
             throw new InvalidOperationException(
                 "Bu kişi daveti henüz kabul etmedi. Daveti yeniden gönder.");
 
-        user.IsActive = true;
+        user.IsActive = hasAccount;
         (user.DeactivatedAt, user.EmploymentEndDate) = (null, null);
         user.UpdatedAt = DateTime.UtcNow;
         await StaffListRules.OnReactivateAsync(_db, user.Id, ct);

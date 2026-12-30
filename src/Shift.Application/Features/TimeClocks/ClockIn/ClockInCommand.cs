@@ -1,4 +1,6 @@
+using System.Text.Json.Serialization;
 using MediatR;
+using Shift.Application.Features.TimeClocks.Offline;
 using Shift.Domain.Entities;
 
 namespace Shift.Application.Features.TimeClocks.ClockIn;
@@ -12,7 +14,12 @@ public record ClockInCommand(
     ClockMethod Method,
     string? QrToken = null,
     string? Note = null
-) : IRequest<ClockInResult>;
+) : IRequest<ClockInResult>
+{
+    // İnternet yokken yapılan giriş (OfflineClockCommand doldurur); istemci yazamaz.
+    [JsonIgnore]
+    public OfflineStamp? Offline { get; init; }
+}
 
 // Sonuç: oluşan puantaj kaydının id'si + giriş anı + geç mi.
 // Frontend "09:15'te giriş yaptınız (geç)" gibi gösterir.

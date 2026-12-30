@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using Shift.Application.Common.Interfaces;
+using Shift.Application.Common.Services;
 using Shift.Domain.Entities;
 
 namespace Shift.Application.Features.ShiftPool;
@@ -8,9 +9,9 @@ namespace Shift.Application.Features.ShiftPool;
 // çağıran handler'a ait — burası yalnızca _db.Notifications.Add yapar.
 internal static class ShiftPoolNotifications
 {
-    // Aynı şube + aynı pozisyondaki personele bildirim (rol bazlı görünürlükle aynı kriter).
+    // Aynı şube + aynı pozisyondaki personele bildirim; bugün ya da vardiyanın günü izinli olana gitmez (havuzda yine görür).
     public static async Task NotifyEligibleStaffAsync(
-        IShiftDbContext db, Guid branchId, Guid positionId, Guid excludeUserId,
+        IShiftDbContext db, Guid branchId, Guid positionId, Guid excludeUserId, DateTime shiftStart,
         NotificationType type, string message, Guid relatedEntityId, CancellationToken ct)
     {
         var eligibleUserIds = await db.Users
@@ -20,7 +21,7 @@ internal static class ShiftPoolNotifications
             .Select(u => u.Id)
             .ToListAsync(ct);
 
-        foreach (var userId in eligibleUserIds)
+        foreach (var userId in await LeaveQuiet.AtWorkAsync(db, eligibleUserIds, ct, DateOnly.FromDateTime(shiftStart)))
         {
             db.Notifications.Add(new Notification
             {

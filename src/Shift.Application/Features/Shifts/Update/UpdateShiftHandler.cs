@@ -25,9 +25,8 @@ public class UpdateShiftHandler : IRequestHandler<UpdateShiftCommand, UpdateShif
             throw new InvalidOperationException("Vardiya bulunamadı.");
 
         // FK güvenliği: yeni pozisyon/personel bu tenant'a ait mi?
-        var positionExists = await _db.Positions.AnyAsync(p => p.Id == request.PositionId, ct);
-        if (!positionExists)
-            throw new InvalidOperationException("Pozisyon bulunamadı.");
+        var position = await _db.Positions.Where(p => p.Id == request.PositionId).Select(p => p.Name).FirstOrDefaultAsync(ct)
+            ?? throw new InvalidOperationException("Pozisyon bulunamadı.");
 
         if (request.UserId.HasValue)
         {
@@ -43,6 +42,7 @@ public class UpdateShiftHandler : IRequestHandler<UpdateShiftCommand, UpdateShif
         var oldUserId = shift.UserId;
         var oldStart = shift.StartTime;
         var oldEnd = shift.EndTime;
+        var newPosition = shift.PositionId != request.PositionId;
 
         // Güncelle. BranchId değişmez (vardiya şubesi sabit); pozisyon/personel/saat/not güncellenir.
         shift.PositionId = request.PositionId;
@@ -59,16 +59,23 @@ public class UpdateShiftHandler : IRequestHandler<UpdateShiftCommand, UpdateShif
         // Yalnız YAYINDAKİ vardiya personeli ilgilendirir (taslak henüz görünmez).
         if (ShiftMatcher.Assigned.Contains(shift.Status))
         {
-            var when = $"{shift.StartTime:dd.MM HH:mm}–{shift.EndTime:HH:mm}";
+            var before = DateText.Shift(oldStart, oldEnd);
+            var after = DateText.Shift(shift.StartTime, shift.EndTime);
+            var moved = oldStart != shift.StartTime || oldEnd != shift.EndTime;
             if (oldUserId.HasValue && oldUserId != shift.UserId)
                 Notifier.Add(_db, oldUserId.Value, NotificationType.ShiftCancelled,
-                    $"{oldStart:dd.MM HH:mm} vardiyan başka birine verildi.", shift.Id, branchId: shift.BranchId);
+                    $"{before} vardiyan {(shift.UserId is null ? "senden alındı" : "başka birine verildi")}.", shift.Id, branchId: shift.BranchId);
             if (shift.UserId.HasValue && shift.UserId != oldUserId)
                 Notifier.Add(_db, shift.UserId.Value, NotificationType.ShiftChanged,
-                    $"Sana yeni bir vardiya atandı: {when}.", shift.Id, branchId: shift.BranchId);
-            else if (shift.UserId.HasValue && (oldStart != shift.StartTime || oldEnd != shift.EndTime))
+                    $"Sana yeni bir vardiya atandı: {after}, {position}.", shift.Id, branchId: shift.BranchId);
+            else if (shift.UserId.HasValue && (moved || newPosition))
+            {
+                var previous = oldStart.Date == shift.StartTime.Date ? $"{oldStart:HH:mm}–{oldEnd:HH:mm}" : before;
                 Notifier.Add(_db, shift.UserId.Value, NotificationType.ShiftChanged,
-                    $"Vardiyan güncellendi: {when}.", shift.Id, branchId: shift.BranchId);
+                    !moved ? $"{after} vardiyanda görevin {position} oldu."
+                    : $"{after} oldu, önceki: {previous}.{(newPosition ? $" Görevin {position}." : "")}",
+                    shift.Id, branchId: shift.BranchId);
+            }
         }
 
         await _db.SaveChangesAsync(ct);

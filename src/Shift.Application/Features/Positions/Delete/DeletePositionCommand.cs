@@ -1,4 +1,5 @@
 using MediatR;
+using Shift.Domain.Entities;
 using Microsoft.EntityFrameworkCore;
 using Shift.Application.Common.Interfaces;
 using Shift.Application.Common.Services;
@@ -23,7 +24,7 @@ public class DeletePositionHandler : IRequestHandler<DeletePositionCommand, Dele
             ?? throw new KeyNotFoundException("Pozisyon bulunamadı.");
         var id = position.Id;
 
-        var people = await _db.Users.CountAsync(u => u.PositionId == id && u.IsActive, ct);
+        var people = await _db.Users.Where(UserStates.ActiveOrPending).CountAsync(u => u.PositionId == id, ct);
         if (people > 0)
             throw new InvalidOperationException($"Bu pozisyonda {people} kişi var. Önce onların pozisyonunu değiştir.");
         var now = BusinessTime.Now();

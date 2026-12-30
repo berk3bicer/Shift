@@ -89,7 +89,7 @@ public class MonthReadinessHandler(IShiftDbContext db, ICurrentUserProvider curr
             }
             // Cetvel sahibe ve pasif kişiye gönderilmez.
             if (p.IsActive && !p.IsOwner)
-                states.Add(TimesheetApprovals.State(approvals.GetValueOrDefault(p.Id), summary.Days).State);
+                states.Add(TimesheetApprovals.State(approvals.GetValueOrDefault(p.Id), summary).State);
         }
 
         var advances = await db.PayItems.CountAsync(i => ids.Contains(i.UserId) && i.Status == PayItemStatus.Requested, ct);

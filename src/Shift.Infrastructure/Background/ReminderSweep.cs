@@ -11,7 +11,7 @@ namespace Shift.Infrastructure.Background;
 // Otomatik (zamana bağlı) bildirimler. Oturum/tenant bağlamı yok → tüm sorgular
 // IgnoreQueryFilters, her kayıtta TenantId AÇIKÇA yazılır. Aynı olay için ikinci kez
 // bildirim üretilmez (RelatedEntityId + Type ile tekrar kontrolü).
-//   • ShiftReminder  : vardiya başlangıcına ≤60 dk kala → personele (taşınan vardiyada yeniden)
+//   • ShiftReminder  : vardiya başlangıcına ≤60 dk kala → personele (taşınan vardiyada yeniden; izinliye gitmez)
 //   • NoShow         : vardiya başlayalı ≥15 dk, giriş yok → şube yöneticilerine
 //   • ForgotClockOut : vardiya biteli ≥30 dk, çıkış yok → personele + yöneticilere
 //   • PublishReminder: yaklaşan hafta yayınlanmadı → şube yöneticilerine, hafta başına bir kez
@@ -97,6 +97,8 @@ public static class ReminderSweep
         var n = 0;
         foreach (var s in shifts.Where(s => !done.Contains(TurnKey(s.Id, s.UserId, s.StartTime))))
         {
+            // İzin girilmiş ama vardiyası planda kalmış kişi işe çağrılmaz.
+            if ((await LeaveQuiet.OffAsync(db, [s.UserId], DateOnly.FromDateTime(s.StartTime), ct)).Count > 0) continue;
             Add(db, s.TenantId, s.UserId, NotificationType.ShiftReminder,
                 $"{s.StartTime:HH:mm}–{s.EndTime:HH:mm} arası çalışıyorsun.", TurnKey(s.Id, s.UserId, s.StartTime), s.BranchId);
             n++;

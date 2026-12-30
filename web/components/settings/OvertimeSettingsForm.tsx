@@ -116,7 +116,7 @@ export default function OvertimeSettingsForm({
 
         {!canEditPool && (
           <Alert tone="info">
-            Mesai ve ücret kurallarını yalnız işletme sahibi değiştirir. Burada görüntüleyebilirsin.
+            {pilot ? "Mesai kurallarını" : "Mesai ve ücret kurallarını"} yalnız işletme sahibi değiştirir. Burada görüntüleyebilirsin.
           </Alert>
         )}
 
@@ -126,7 +126,7 @@ export default function OvertimeSettingsForm({
 
         <form onSubmit={onSubmit}>
           <fieldset disabled={!canEditPool} className="min-w-0 space-y-8 lg:space-y-9">
-            <FormSection title="Fazla mesai" description="Eşik, çarpanlar ve gece çalışma penceresi.">
+            <FormSection title="Fazla mesai" description={pilot ? "Haftalık eşik ve gece çalışma penceresi." : "Eşik, çarpanlar ve gece çalışma penceresi."}>
               <Card>
                 <CardBody className="space-y-6">
                   <div className="grid gap-4 sm:grid-cols-2">
@@ -149,72 +149,76 @@ export default function OvertimeSettingsForm({
                         }
                       />
                     </Field>
-                    <Field label="Fazla mesai çarpanı" htmlFor="ot-multiplier" hint="Katsayı (×). %50 zam için 1,5.">
-                      <Input
-                        id="ot-multiplier"
-                        type="number"
-                        step="0.1"
-                        min="1"
-                        value={formData.overtimeMultiplier}
-                        onChange={(e) =>
-                          setFormData({
-                            ...formData,
-                            overtimeMultiplier: num(e.target.value),
-                          })
-                        }
-                      />
-                    </Field>
-                    <Field label="Gece çalışma çarpanı" htmlFor="ot-night" hint="Katsayı (×).">
-                      <Input
-                        id="ot-night"
-                        type="number"
-                        step="0.1"
-                        min="1"
-                        value={formData.nightMultiplier}
-                        onChange={(e) =>
-                          setFormData({
-                            ...formData,
-                            nightMultiplier: num(e.target.value),
-                          })
-                        }
-                      />
-                    </Field>
-                    <Field label="Hafta sonu çarpanı" htmlFor="ot-weekend" hint="Katsayı (×).">
-                      <Input
-                        id="ot-weekend"
-                        type="number"
-                        step="0.1"
-                        min="1"
-                        value={formData.weekendMultiplier}
-                        onChange={(e) =>
-                          setFormData({
-                            ...formData,
-                            weekendMultiplier: num(e.target.value),
-                          })
-                        }
-                      />
-                    </Field>
-                    <Field label="Resmi tatil çarpanı" htmlFor="ot-holiday" hint="Katsayı (×). Bayramlar tanınır, arife ve 28 Ekim 13.00'ten sonra.">
-                      <Input
-                        id="ot-holiday"
-                        type="number"
-                        step="0.1"
-                        min="1"
-                        value={formData.holidayMultiplier}
-                        onChange={(e) =>
-                          setFormData({
-                            ...formData,
-                            holidayMultiplier: num(e.target.value),
-                          })
-                        }
-                      />
-                    </Field>
+                    {!pilot && (
+                      <>
+                      <Field label="Fazla mesai çarpanı" htmlFor="ot-multiplier" hint="Katsayı (×). %50 zam için 1,5.">
+                        <Input
+                          id="ot-multiplier"
+                          type="number"
+                          step="0.1"
+                          min="1"
+                          value={formData.overtimeMultiplier}
+                          onChange={(e) =>
+                            setFormData({
+                              ...formData,
+                              overtimeMultiplier: num(e.target.value),
+                            })
+                          }
+                        />
+                      </Field>
+                      <Field label="Gece çalışma çarpanı" htmlFor="ot-night" hint="Katsayı (×).">
+                        <Input
+                          id="ot-night"
+                          type="number"
+                          step="0.1"
+                          min="1"
+                          value={formData.nightMultiplier}
+                          onChange={(e) =>
+                            setFormData({
+                              ...formData,
+                              nightMultiplier: num(e.target.value),
+                            })
+                          }
+                        />
+                      </Field>
+                      <Field label="Hafta sonu çarpanı" htmlFor="ot-weekend" hint="Katsayı (×).">
+                        <Input
+                          id="ot-weekend"
+                          type="number"
+                          step="0.1"
+                          min="1"
+                          value={formData.weekendMultiplier}
+                          onChange={(e) =>
+                            setFormData({
+                              ...formData,
+                              weekendMultiplier: num(e.target.value),
+                            })
+                          }
+                        />
+                      </Field>
+                      <Field label="Resmi tatil çarpanı" htmlFor="ot-holiday" hint="Katsayı (×). Bayramlar tanınır, arife ve 28 Ekim 13.00'ten sonra.">
+                        <Input
+                          id="ot-holiday"
+                          type="number"
+                          step="0.1"
+                          min="1"
+                          value={formData.holidayMultiplier}
+                          onChange={(e) =>
+                            setFormData({
+                              ...formData,
+                              holidayMultiplier: num(e.target.value),
+                            })
+                          }
+                        />
+                      </Field>
+                      </>
+                    )}
                   </div>
 
                   <div className="border-t border-line pt-6">
                     <h3 className="text-sm font-semibold text-ink">Gece çalışma penceresi</h3>
                     <p className="mb-4 mt-0.5 text-[13px] text-muted">
-                      Bu saat aralığına değen vardiyalar gece çarpanıyla primlenir (tüm vardiya). Varsayılan 20:00–06:00.
+                      {!pilot && "Bu saat aralığına değen vardiyalar gece çarpanıyla primlenir (tüm vardiya). "}Varsayılan 20:00–06:00.
                     </p>
                     <div className="grid gap-4 sm:grid-cols-2">
                       <Field label="Gece başlangıcı" htmlFor="ot-night-start">
@@ -255,31 +259,35 @@ export default function OvertimeSettingsForm({
                     <span>
                       <span className="block text-sm font-medium text-ink">Fazla mesai yönetici onayı zorunlu</span>
                       <span className="block text-[13px] text-muted">
-                        Eşiği aşan fazla mesaisi olan haftanın onaylanmadığı dönem kapatılamaz. Ücret yine ödenir.
+                        {pilot
+                          ? "Eşiği aşan hafta, sen onaylayana kadar onay bekler görünür. Saatler silinmez."
+                          : "Eşiği aşan fazla mesaisi olan haftanın onaylanmadığı dönem kapatılamaz. Ücret yine ödenir."}
                       </span>
                     </span>
                   </label>
 
-                  <label className="flex cursor-pointer items-start gap-3">
-                    <Checkbox
-                      className="mt-0.5"
-                      checked={formData.premiumOnlyAffectedHours}
-                      onChange={(e) =>
-                        setFormData({
-                          ...formData,
-                          premiumOnlyAffectedHours: e.target.checked,
-                        })
-                      }
-                    />
-                    <span>
-                      <span className="block text-sm font-medium text-ink">
-                        Gece, hafta sonu ve tatil primi yalnızca o saatlere uygulansın
+                  {!pilot && (
+                    <label className="flex cursor-pointer items-start gap-3">
+                      <Checkbox
+                        className="mt-0.5"
+                        checked={formData.premiumOnlyAffectedHours}
+                        onChange={(e) =>
+                          setFormData({
+                            ...formData,
+                            premiumOnlyAffectedHours: e.target.checked,
+                          })
+                        }
+                      />
+                      <span>
+                        <span className="block text-sm font-medium text-ink">
+                          Gece, hafta sonu ve tatil primi yalnızca o saatlere uygulansın
+                        </span>
+                        <span className="block text-[13px] text-muted">
+                          Kapalıyken geceye değen, hafta sonu ya da tatilde başlayan vardiyanın tüm saatleri primlenir.
+                        </span>
                       </span>
-                      <span className="block text-[13px] text-muted">
-                        Kapalıyken geceye değen, hafta sonu ya da tatilde başlayan vardiyanın tüm saatleri primlenir.
-                      </span>
-                    </span>
-                  </label>
+                    </label>
+                  )}
                 </CardBody>
                 {canEditPool && (
                   <CardFooter>

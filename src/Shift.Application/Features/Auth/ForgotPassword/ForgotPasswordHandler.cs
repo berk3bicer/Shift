@@ -39,7 +39,7 @@ public class ForgotPasswordHandler : IRequestHandler<ForgotPasswordCommand>
         // Anonim uç: tenant context yok → global ara (login deseni).
         var user = await _db.Users
             .IgnoreQueryFilters()
-            .FirstOrDefaultAsync(u => u.Email.ToLower() == email, ct);
+            .FirstOrDefaultAsync(u => u.Email != null && u.Email.ToLower() == email, ct);
 
         if (user is null)
             return; // sessiz: cevap "varsa gönderildi"den farklılaşmaz
@@ -50,9 +50,10 @@ public class ForgotPasswordHandler : IRequestHandler<ForgotPasswordCommand>
         {
             // Daveti hiç kabul etmemiş kişi şifresini davet ekranında belirler: KVKK onayı orada alınır.
             // Sıfırlama bağlantısı o onayı atlatırdı; bu yüzden daveti yeniden gönderilir.
-            if (!user.IsActive && user.PasswordHash == "")
+            // Hesabını açmadan ayrılan kişiye ne davet ne sıfırlama gider.
+            if (user.IsPending())
                 await _invitations.SendInviteAsync(user, ct);
-            else
+            else if (user.PasswordHash != "")
                 await SendResetAsync(user, ct);
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
@@ -91,7 +92,7 @@ public class ForgotPasswordHandler : IRequestHandler<ForgotPasswordCommand>
 
         var link = _appUrl.PasswordResetLink(rawToken);
         await _email.SendAsync(
-            user.Email,
+            user.Email!,
             "Shiftle: şifreni yenile",
             EmailLayout.Build(
                 _appUrl,

@@ -13,17 +13,19 @@ export default function AddTimeClockModal({
   branchId,
   people,
   today,
+  initial,
   onClose,
 }: {
   branchId: string;
   people: { id: string; fullName: string }[];
   today: string; // yyyy-MM-dd
+  initial?: { userId: string; checkIn: string; checkOut: string }; // vardiyadan gelen satır
   onClose: () => void;
 }) {
   const router = useRouter();
-  const [userId, setUserId] = useState(people.length === 1 ? people[0].id : "");
-  const [checkIn, setCheckIn] = useState(`${today}T09:00`);
-  const [checkOut, setCheckOut] = useState("");
+  const [userId, setUserId] = useState(initial?.userId ?? (people.length === 1 ? people[0].id : ""));
+  const [checkIn, setCheckIn] = useState(initial?.checkIn ?? `${today}T09:00`);
+  const [checkOut, setCheckOut] = useState(initial?.checkOut ?? "");
   const [note, setNote] = useState("");
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -31,6 +33,7 @@ export default function AddTimeClockModal({
   // Kaydedince ne görüneceği: yanlış güne yazılmış çıkış burada belli olur.
   const minutes = checkIn && checkOut ? (Date.parse(checkOut) - Date.parse(checkIn)) / 60_000 : null;
   const wrong = minutes !== null && minutes <= 0;
+  const fromShift = !!initial && userId === initial.userId && checkIn === initial.checkIn && checkOut === initial.checkOut;
 
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();
@@ -94,6 +97,7 @@ export default function AddTimeClockModal({
               </span>
             </p>
           )}
+          {fromShift && <p className="text-[13px] text-muted">Saatler vardiyadan geldi, kişiyle doğrula.</p>}
           <Field label="Neden" htmlFor="add-note">
             <Textarea id="add-note" value={note} onChange={(e) => setNote(e.target.value)} maxLength={300} placeholder="Örn. telefonu bozuktu" required />
           </Field>

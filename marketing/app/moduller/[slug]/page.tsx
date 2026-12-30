@@ -15,6 +15,7 @@ import {
   type NavLabel,
 } from "@/components/product";
 import ModuleIcon from "@/components/ModuleIcon";
+import { pageMeta } from "@/lib/seo";
 import RestRule from "@/components/visuals/RestRule";
 import TaskFlow from "@/components/visuals/TaskFlow";
 import ClockFlow from "@/components/visuals/ClockFlow";
@@ -32,11 +33,8 @@ export function generateStaticParams() {
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
   const { slug } = await params;
   const mod = getModule(slug);
-  if (!mod) return {};
-  return {
-    title: `${mod.name} — Shiftle`,
-    description: `${mod.headline} ${mod.sub}`,
-  };
+  if (!mod) return { alternates: { canonical: null }, openGraph: null, twitter: null };
+  return pageMeta({ ...mod.seo, path: `/moduller/${mod.slug}` });
 }
 
 /** Foam masadaki panel ekranı; içindeki parçalar ekrana gelince sırayla yerine oturur. */
@@ -110,7 +108,7 @@ const CLOSING: Record<string, string> = {
   "ay-sonu": "Bu ayı dört adımda kapat.",
   izin: "Kalan izinleri bir kez yaz, bir daha sayma.",
   "vardiya-havuzu": "Bir sonraki “gelemiyorum”a hazır ol.",
-  "stok-tedarik": "Stok gelene kadar ekibini düzene koy.",
+  "stok-tedarik": "Bugün açık olan modüllere bak.",
   hijyen: "Yarın sabahın ölçümünü telefondan yazdır.",
   "egitim-beceri": "İlk iş kartını bugün yaz.",
   "belge-takibi": "Eksik belgeleri bu hafta kapat.",
@@ -124,6 +122,9 @@ export default async function ModuleDetailPage({ params }: { params: Promise<{ s
   if (!mod) notFound();
 
   const others = MODULE_PAGES.filter((m) => m.slug !== mod.slug);
+  // "Sıradaki" yalnız bugün açık olan modüllere götürür.
+  const open = MODULE_PAGES.filter((m) => !m.phase);
+  const upNext = open[(open.indexOf(mod) + 1) % open.length];
 
   return (
     <main>
@@ -158,7 +159,7 @@ export default async function ModuleDetailPage({ params }: { params: Promise<{ s
       </Section>
 
       <Section className="pt-0 sm:pt-0">
-        <SectionHeading title={mod.how.length === 4 ? "Dört adımda" : "Üç adımda"} />
+        <SectionHeading title={mod.phase ? "Planlanan akış" : mod.how.length === 4 ? "Dört adımda" : "Üç adımda"} />
         <ol className="mt-8 sm:mt-10">
           {mod.how.map((s, i) => (
             <li
@@ -187,6 +188,20 @@ export default async function ModuleDetailPage({ params }: { params: Promise<{ s
         </section>
       )}
 
+      <Section className="pb-0 sm:pb-0">
+        <SectionHeading title="Merak edersen" />
+        <ul className="mt-6 divide-y divide-line-strong border-y border-line-strong sm:mt-8">
+          {mod.next.map((n) => (
+            <li key={n.href} className="grid items-center gap-x-8 py-4 sm:grid-cols-[minmax(0,1fr)_auto] sm:py-5">
+              <span className="font-display text-h3 text-espresso">{n.q}</span>
+              <Link href={n.href} className="inline-flex min-h-11 items-center text-base font-semibold text-espresso underline underline-offset-4">
+                {n.label}
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </Section>
+
       <Section>
         <SectionHeading title="Diğer modüller" />
         <ul className="mt-6 grid grid-cols-2 gap-2 sm:mt-8 sm:gap-3 lg:grid-cols-3">
@@ -205,9 +220,9 @@ export default async function ModuleDetailPage({ params }: { params: Promise<{ s
         </ul>
       </Section>
 
-      <NextUp href={`/moduller/${others[MODULE_PAGES.indexOf(mod) % others.length].slug}`} title={others[MODULE_PAGES.indexOf(mod) % others.length].name} text="bir sonraki modül" />
+      <NextUp href={`/moduller/${upNext.slug}`} title={upNext.name} text={mod.phase ? "bugün açık olan modül" : "bir sonraki modül"} />
 
-      <CtaBand title={CLOSING[mod.slug]} />
+      <CtaBand title={CLOSING[mod.slug]} planned={!!mod.phase} />
     </main>
   );
 }

@@ -1,11 +1,11 @@
 import GuideOpening from "@/components/openings/GuideOpening";
-import type { Metadata } from "next";
 import Link from "next/link";
 import { ExternalLink } from "lucide-react";
 import { Container } from "@/components/ui";
 import NextUp from "@/components/openings/NextUp";
 import CtaBand from "@/components/CtaBand";
 import HoursRuler from "@/components/visuals/HoursRuler";
+import { pageMeta } from "@/lib/seo";
 
 // /kaynaklar/ekip-rehberi — İÇERİK SAYFASI (Tur 7, EN HASSAS SAYFA).
 // DÜRÜSTLÜK ÇERÇEVESİ (Berke onaylı): kendi anketimiz/verimiz YOK.
@@ -14,11 +14,12 @@ import HoursRuler from "@/components/visuals/HoursRuler";
 // görünür + tıklanır kaynak linkiyle. UYDURMA anket/yüzde YOK; niteliksel gözlemler sayı
 // verilmeden, gözlem tonunda anlatılır. Pilot verisi geldiğinde kendi verimizle güçlenecek.
 
-export const metadata: Metadata = {
-  title: "Ekip Yönetimi Rehberi: Kaynaklı Veriler | Shiftle",
-  description:
-    "Vardiyalı ekip yönetmek zor. Resmi mevzuat ve kaynaklı veriler: çalışma süresi sınırları, yıllık izin, çalışan giderinin payı. Kaynaklı rehber.",
-};
+export const metadata = pageMeta({
+  title: "Ekip yönetimi rehberi: çalışma süresi ve yıllık izin | Shiftle",
+  description: 
+    "Haftalık 45 saat, günlük 11 saat ve yıllık izin günleri kanunun hangi maddesinde? Resmî metne bağlantılar ve ABD restoranlarından bir çalışan gideri örneği.",
+  path: "/kaynaklar/ekip-rehberi",
+});
 
 // Her insight: gerçek veri + görünür kaynak atfı + Shift bağlantısı. `stat` yoksa niteliksel
 // (sayı uydurulmaz). Kaynak listesi sayfa altında tekrarlanır.
@@ -82,19 +83,19 @@ const SOURCES = [
   { label: "ABD Ulusal Restoran Birliği: işgücü maliyetinin kârlılığa etkisi, 2024 verisi (İngilizce)", url: "https://restaurant.org/research-and-media/research/restaurant-economic-insights/analysis-commentary/elevated-labor-costs-had-a-significant-impact-on-restaurant-profitability-in-2024/" },
 ];
 
-/** 100 TL'lik satış: kaynaktaki tek oran (çalışan gideri %36,5). Kalanı bölünmez, uydurma pay yazılmaz. */
+/** Kaynaktaki tek oran (çalışan gideri %36,5). Lira yazılmaz, Türkiye verisi sanılmasın; kalanı bölünmez, uydurma pay yazılmaz. */
 function LaborBar() {
   return (
     <figure className="rounded-2xl border border-line p-5 sm:p-7">
-      <figcaption className="font-display text-h3 text-espresso">100 TL&apos;lik satışın ne kadarı ekibe gider?</figcaption>
+      <figcaption className="font-display text-h3 text-espresso">ABD örneği: satışın ne kadarı ekibe gider?</figcaption>
       <div aria-hidden="true" className="mt-4 flex h-10 overflow-hidden rounded-lg bg-foam">
         <span className="w-[36.5%] bg-espresso" />
       </div>
       <ul className="mt-4 space-y-1.5 text-sm text-espresso">
-        <li className="flex gap-2"><span aria-hidden="true" className="mt-1.5 size-3 shrink-0 rounded-sm bg-espresso" />Maaş ve yan haklar: 36,5 TL</li>
-        <li className="flex gap-2"><span aria-hidden="true" className="mt-1.5 size-3 shrink-0 rounded-sm bg-foam-2" />Ürün, kira, enerji, diğer giderler ve kâr: 63,5 TL</li>
+        <li className="flex gap-2"><span aria-hidden="true" className="mt-1.5 size-3 shrink-0 rounded-sm bg-espresso" />Maaş ve yan haklar: %36,5</li>
+        <li className="flex gap-2"><span aria-hidden="true" className="mt-1.5 size-3 shrink-0 rounded-sm bg-foam-2" />Ürün, kira, enerji, diğer giderler ve kâr: %63,5</li>
       </ul>
-      <p className="mt-3 text-sm text-muted">ABD&apos;de masaya servis yapan restoranlar, 2024 ortancası.</p>
+      <p className="mt-3 text-sm text-muted">ABD&apos;de masaya servis yapan restoranlar, 2024 ortancası. Türkiye verisi ya da hedef oran değildir.</p>
     </figure>
   );
 }
@@ -209,7 +210,7 @@ export default function TeamGuidePage() {
         </section>
       </Container>
 
-      <NextUp href="/moduller" title="Modüller" text="bu sorunları hangi ekran çözüyor" />
+      <NextUp href="/kaynaklar/vardiya-cizelgesi" title="Vardiya çizelgesi" text="ücretsiz Excel dosyası" />
 
       <CtaBand title="45 saati sayan bir çizelgeyle başla." />
     </main>

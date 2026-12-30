@@ -63,3 +63,9 @@ jobs:
       - run: npm test --if-present
       # build tip denetimini de yapar
       - run: npm run build
+      - run: npm run check:seo --if-present
+      # Canlıdaki hâl: pilot bayrağıyla derlenen site de aynı denetimlerden geçer.
+      - if: matrix.app == 'marketing'
+        run: npm run build && npm run check:pilot && npm run check:seo
+        env:
+          NEXT_PUBLIC_PILOT_MODE: "true"

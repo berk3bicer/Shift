@@ -19,7 +19,8 @@ import Wordmark from "@/components/Wordmark";
 // Konum `fixed`: sayfa açılışları nav yüksekliği (4.5rem) kadar üst boşluk taşır.
 
 const RESOURCES = [
-  { href: "/kaynaklar/ekip-rehberi", title: "Ekip yönetimi rehberi", desc: "Verilerle ekip yönetimi, kaynaklı sektör verileri" },
+  { href: "/kaynaklar/ekip-rehberi", title: "Ekip yönetimi rehberi", desc: "Çalışma süresi ve izin, resmî kaynaklarıyla" },
+  { href: "/kaynaklar/vardiya-cizelgesi", title: "Vardiya çizelgesi", desc: "Ücretsiz Excel dosyası, boş ve doldurulmuş" },
 ];
 
 type PanelKey = "moduller" | "kaynaklar";
@@ -220,6 +221,7 @@ export default function Nav() {
                 { href: "/neden-shift", label: "Neden Shiftle" },
                 { href: "/fiyatlar", label: "Fiyat iste" },
                 { href: "/kaynaklar/ekip-rehberi", label: "Ekip rehberi" },
+                { href: "/kaynaklar/vardiya-cizelgesi", label: "Vardiya çizelgesi" },
               ].map((l, i) => (
                 <li key={l.href} className="anim-item border-b border-espresso-line" style={{ "--i": i } as CSSProperties}>
                   <Link
@@ -240,7 +242,7 @@ export default function Nav() {
                     <ModuleIcon name={m.icon} className="size-5 shrink-0 text-crema" />
                     <span className="min-w-0">
                       {m.name}
-                      {m.phase && <span className="block text-xs font-medium text-foam-ink">Yakında</span>}
+                      {m.phase && <span className="block text-xs font-medium text-foam-ink">Planlanıyor</span>}
                     </span>
                   </Link>
                 </li>
@@ -340,7 +342,7 @@ function MenuItem({ href, title, desc, soon = false, icon }: { href: string; tit
       <span className="min-w-0 flex-1">
       <span className="flex items-center justify-between gap-3 text-[0.9375rem] font-semibold text-espresso">
         {title}
-        {soon && <span className="text-xs font-medium text-muted">Yakında</span>}
+        {soon && <span className="text-xs font-medium text-muted">Planlanıyor</span>}
       </span>
       <span className="mt-0.5 block text-sm leading-snug text-muted">{desc}</span>
       </span>

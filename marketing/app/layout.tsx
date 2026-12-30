@@ -4,6 +4,7 @@ import Nav from "@/components/Nav";
 import Footer from "@/components/Footer";
 import Rise from "@/components/cine/Rise";
 import { SITE_URL } from "@/lib/config";
+import { pageMeta } from "@/lib/seo";
 import "./globals.css";
 
 // Tasarım v3 (TASARIM.md): başlıklar Bricolage Grotesque, gövde + ürün ekranları Inter
@@ -23,9 +24,12 @@ const inter = Inter({
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
-  title: "Shiftle: Vardiyalı ekipler için personel yönetimi",
-  description:
-    "Vardiya, görev, giriş-çıkış, kontrol listesi ve duyuru tek panelde. Vardiyayla çalışan işletmeler için Türkçe İK ve operasyon programı; fazla mesai İş Kanunu'na göre işaretlenir.",
+  ...pageMeta({
+    title: "Shiftle: Vardiyalı ekipler için personel yönetimi",
+    description:
+      "Haftalık vardiyayı planla, ekibin giriş ve çıkış saatlerini gör, açılış ve kapanış görevlerini takip et. Vardiyayla çalışan işletmeler için Türkçe ekip yönetimi programı.",
+    path: "/",
+  }),
   keywords: [
     "vardiya programı",
     "personel yönetim programı",
@@ -35,9 +39,8 @@ export const metadata: Metadata = {
     "giriş çıkış takibi",
   ],
   // "./" her sayfada o sayfanın kendi adresine döner (www, ?utm_… gibi kopyalar tek adreste toplanır).
+  // Sayfalar kendi adresini, başlığını ve paylaşım kartını lib/seo.ts ile yazar.
   alternates: { canonical: "./" },
-  // Başlık ve açıklama yazılmaz: paylaşımda her sayfanın kendi başlığı görünsün.
-  openGraph: { siteName: "Shiftle", locale: "tr_TR", type: "website" },
 };
 
 export const viewport: Viewport = {

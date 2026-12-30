@@ -32,6 +32,7 @@ export default function Footer() {
                   ["Neden Shiftle", "/neden-shift"],
                   ["Fiyat iste", "/fiyatlar"],
                   ["Ekip rehberi", "/kaynaklar/ekip-rehberi"],
+                  ["Vardiya çizelgesi (Excel)", "/kaynaklar/vardiya-cizelgesi"],
                 ]}
               />
               <Col

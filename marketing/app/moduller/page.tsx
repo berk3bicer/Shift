@@ -1,5 +1,4 @@
 import ModulesBoard from "@/components/openings/ModulesBoard";
-import type { Metadata } from "next";
 import Link from "next/link";
 import clsx from "clsx";
 import { OPERATIONS_ONLY } from "@/lib/pilot";
@@ -9,16 +8,18 @@ import NextUp from "@/components/openings/NextUp";
 import CtaBand from "@/components/CtaBand";
 import MiniVisual from "@/components/visuals/MiniVisual";
 import { ArrowRight } from "lucide-react";
+import { pageMeta } from "@/lib/seo";
 
 // /moduller — detay sayfası olan modüller tek çerçevede satır satır; sayfası olmayanlar
 // linksiz, durumuyla. Henüz yayında olmayan modül "var" gibi sunulmaz.
 
-export const metadata: Metadata = {
-  title: "Modüller — Shiftle",
+export const metadata = pageMeta({
+  title: "Vardiya ve ekip yönetimi modülleri | Shiftle",
   description: OPERATIONS_ONLY
-    ? "Vardiya, görev, giriş-çıkış, izin, vardiya havuzu, hijyen defteri, eğitim, nabız ve raporlar bugün; stok ve tedarik yol haritasında."
-    : "Vardiya, görev, giriş-çıkış, ay sonu ve bordro, izin, vardiya havuzu, hijyen defteri, eğitim, belge takibi, nabız ve raporlar bugün; stok ve tedarik yol haritasında.",
-};
+    ? "Vardiya, puantaj, izin, görev ve hijyen kayıtlarının nasıl çalıştığını incele. Hangi modülün bugün açık, hangisinin planda olduğunu gör."
+    : "Vardiya, puantaj, ay sonu, izin, görev, belge ve hijyen kayıtlarının nasıl çalıştığını incele. Hangi modülün bugün açık, hangisinin planda olduğunu gör.",
+  path: "/moduller",
+});
 
 const ALL_JOURNEY = [
   { when: "Pazar", title: "Hafta kurulur", text: "Vardiyalar takvime girer, çakışma ve saat limiti anında görünür, hafta yayınlanır.", href: "/moduller/vardiya" },

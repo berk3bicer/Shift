@@ -76,7 +76,7 @@ export default function PriceAsk() {
             <Words text="Ekibin kaç kişi?" />
           </h1>
           <p className="anim-enter mt-5 max-w-[46ch] text-lead" style={{ animationDelay: "300ms" }}>
-            Fiyat kişi ve şube sayısına göre değişir. Birkaç soruyu cevapla, sana dönüp fiyatını söyleyelim.
+            Fiyat, şube sayına ve her şubede hesabı açık olan kişi sayısına göre belirlenir. İki şubede çalışan biri iki şubede de sayılır.
           </p>
           <p aria-hidden="true" className="mt-7 font-display text-7xl font-extrabold tabular-nums sm:mt-10 sm:text-8xl">
             {people >= MAX_PEOPLE ? `${MAX_PEOPLE}+` : people}

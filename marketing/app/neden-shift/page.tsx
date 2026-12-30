@@ -1,19 +1,20 @@
 import ChaosOpening from "@/components/openings/ChaosOpening";
-import type { Metadata } from "next";
 import { COMPARISON_FULL, WHY_CARDS } from "@/lib/content";
 import { Section, SectionHeading } from "@/components/ui";
 import { ComparisonTable } from "@/components/WhyShift";
 import NextUp from "@/components/openings/NextUp";
 import CtaBand from "@/components/CtaBand";
 import { MessageCircle, CalendarDays, Receipt } from "lucide-react";
+import { pageMeta } from "@/lib/seo";
 
 // /neden-shift — rakipsiz anlatı: marka adı yok, iki araç KATEGORİSİNİN bıraktığı boşluk anlatılır.
 
-export const metadata: Metadata = {
-  title: "Neden Shiftle? — Operasyonun tamamı tek platformda",
-  description:
-    "Çoğu araç ya vardiyayı ya satışı çözer. Shiftle ikisinin arasında kalan ekip operasyonunu tek yerde toplar — İş Kanunu uyarıları, KVKK metinleri ve ekibinin diliyle, Türkiye'ye göre.",
-};
+export const metadata = pageMeta({
+  title: "Çizelgeden ve mesaj grubundan geçiş | Shiftle",
+  description: 
+    "Vardiya mesaj grubunda, puantaj defterde, görev listesi kâğıtta durunca ne kaybolur? Shiftle ile tipik vardiya ve kasa araçlarının kapsamını yan yana gör.",
+  path: "/neden-shift",
+});
 
 const STORY = [
   {

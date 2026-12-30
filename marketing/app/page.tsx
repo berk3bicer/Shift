@@ -13,6 +13,8 @@ import StaffApp from "@/components/StaffApp";
 import Pricing from "@/components/Pricing";
 import CtaBand from "@/components/CtaBand";
 import PilotCTA from "@/components/PilotCTA";
+import JsonLd from "@/components/JsonLd";
+import { SITE_LD } from "@/lib/seo";
 import { PILOT_READY } from "@/lib/config";
 import { OPERATIONS_ONLY } from "@/lib/pilot";
 
@@ -21,6 +23,7 @@ import { OPERATIONS_ONLY } from "@/lib/pilot";
 export default function Home() {
   return (
     <main className="flow">
+      <JsonLd data={SITE_LD} />
       <CineHero />
       <Marquee />
       <Manifesto />

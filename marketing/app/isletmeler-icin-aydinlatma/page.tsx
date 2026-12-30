@@ -1,12 +1,13 @@
-import type { Metadata } from "next";
 import CtaBand from "@/components/CtaBand";
 import LegalDocPage from "@/components/LegalDocPage";
 import { EMPLOYER_NOTICE_DOC } from "@/lib/legal-content";
+import { pageMeta } from "@/lib/seo";
 
-export const metadata: Metadata = {
+export const metadata = pageMeta({
   title: `${EMPLOYER_NOTICE_DOC.title} — Shiftle`,
   description: EMPLOYER_NOTICE_DOC.lead,
-};
+  path: "/isletmeler-icin-aydinlatma",
+});
 
 export default function Page() {
   return (

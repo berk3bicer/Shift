@@ -36,7 +36,7 @@ export default function ModulesBoard() {
                 </span>
                 <span>
                   <span className="block break-words font-display text-[clamp(1.125rem,2vw,1.5rem)] font-bold leading-tight tracking-[-0.02em]">{m.name}</span>
-                  <span className="mt-1.5 block text-sm font-semibold">{m.phase ? "Yakında" : "Yayında"}</span>
+                  <span className="mt-1.5 block text-sm font-semibold">{m.phase ? "Planlanıyor" : "Yayında"}</span>
                 </span>
               </Link>
             </li>

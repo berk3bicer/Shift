@@ -9,7 +9,7 @@ const ITEMS: { t: string; by: string; photo?: boolean }[] = [
   { t: "Vitrini ve rafları sil", by: "Deniz Koç, 07:14", photo: true },
   { t: "Kasayı aç, bozuk para sayımı", by: "Deniz Koç, 07:20" },
   { t: "Raf ve depo stoğunu kontrol et", by: "Deniz Koç, 07:24" },
-  { t: "Teras masalarını yerleştir", by: "Deniz Koç, 07:28", photo: true },
+  { t: "Tabelayı ve giriş alanını hazırla", by: "Deniz Koç, 07:28", photo: true },
   { t: "Müziği ve ışıkları aç", by: "Deniz Koç, 07:30" },
 ];
 const LATE = ITEMS.length - 3; // buraya kadar baştan işaretli

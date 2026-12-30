@@ -125,8 +125,8 @@ Görsel kontrol: Browser paneli ekran dışı bölümleri basmayabilir → böl�
   `data-play` ile ekrana girince bir kez oynar. JS yoksa ve azaltılmış harekette bitmiş hâli görünür.
 - **Kahraman hikâyesi (v5.6):** imleç dört bölüm oynar: açık vardiyayı ver → fazla saati gör → haftayı yayınla → gelemeyenin yerine bul. Bölümler `hero/StoryRail`'den tek tek de oynatılır; çizelgeye dokunulunca durur, ekrandan çıkınca bekler. İmleç gerçek düğmelere basar, ziyaretçi aynı işleri kendisi yapabilir. Yapılanın karşılığı çalışanın telefonunda görünür (`hero/StaffPhone`; dar ekranda bildirim). Sıra ürüne uyar: taslak vardiya ekibe sorulmaz, önce yayın.
 - **Sahne imleci (`product/Hand`):** bir sonucun sebebi görünsün diye düğmeye gelir ve basar; basış `at + 1100 ms`, sonuç ondan sonra gelir. Sahnede tek imleç olur.
-- **Küçük işler (`cine/DetailBoard`):** ana modüllerin dışındaki on bir iş, her karo üründen tek anı büyütür.
-  Masaüstünde 4+2 / 2+4 / 4+2 / 2+4 / 2+2+2, telefonda yana kayan şerit. Yeni özellik eklenince yeni bölüm değil, buraya karo; `Strip count` da artar.
+- **Küçük işler (`cine/DetailBoard`):** ana modüllerin dışındaki işler (pilotta 11, açıkken 13), her karo üründen tek anı büyütür.
+  Masaüstünde 4+2 / 2+4 / 4+2 / 2+4 / 2+2+2 (açıkken altına 4+2), telefonda yana kayan şerit. Yeni özellik eklenince yeni bölüm değil, buraya karo; `Strip count` da artar.
 - **Şube ekranı (`product/BranchScreen`, v5.8):** açık yüzde kod, koyu yüzde şube adı, gün, dönen saat ve kodun ömrünü gösteren çubuk. Ölçüler kabın genişliğinden (`cqi`) gelir;
   sahnede bir kez dakika döner (`.drum`, `.code-in`, `.minute-*`). Saat kadranı çizilmez. Metinde "şube cihazı" denir; "tezgâhtaki tablet" yazılmaz, her işletmede tablet yoktur. Kod örnektir, hiçbir yere bağlanmaz.
 - **Denetime hazırlık (`cine/AuditReady`, v5.7):** kendi listen → bulunan eksik → imzalı döküm; altında denetçinin baktığı dört yer ve önceden nasıl hazır tutulduğu.
@@ -159,7 +159,7 @@ Görsel kontrol: Browser paneli ekran dışı bölümleri basmayabilir → böl�
 
 - **Örnek veri tek yerde:** `product/month.ts` (Aralık 2026; Elif ödenecek ₺37.140, toplam ödenecek ₺261.440). Bordro, cetvel ve hesap pusulası (`product/PaySlip`) buradaki rakamları gösterir; "bugün" 11 Aralık olan telefon ekranlarında biten ay Kasım'dır.
 - **`cine/MonthEnd`:** crema masada Puantaj Cetveli, üstüne binen onay telefonu, altında gerçek sırayla dört numaralı adım. Tek imleç.
-- **Küçük işler** artık 11 karo (4+2 / 2+4 / 4+2 / 2+4 / 2+2+2), **modül** sayısı 12.
+- **Modül** sayısı 12 (pilotta 10).
 - **İddia kuralı:** resmî bordro, vergi ya da SGK hesabı yapılıyormuş gibi yazılmaz; bunlar mali müşavirde kalır.
 
 ## Arama ve paylaşım (v5.10, 2026-12-30)
@@ -169,3 +169,10 @@ Görsel kontrol: Browser paneli ekran dışı bölümleri basmayabilir → böl�
 - **Henüz olmayan modül** her yerde "Planlanıyor" yazar ("Yakında" denmez), sayfasında "Ücretsiz başla" çağrısı olmaz (`CtaBand planned`).
 - **JSON-LD** yalnız ana sayfada site adı, modül sayfasında görünen sayfa yolu. SSS, yazılım ya da puan şeması eklenmez.
 - **Vardiya çizelgesi:** örnek hafta `lib/schedule-example.json`; değişince `node scripts/make-schedule-xlsx.mjs` ile dosyalar yeniden üretilir. Kurgusal olduğu yazılı kalır.
+
+## Yeni özellik anlatmak (v5.11, 2026-12-30)
+
+- **`openings/Moments`:** modül sayfasında ürün masasının altında iki ya da üç panel; her biri bir cümle ve o anın minyatürü. Burada anlatılan iş "Neler var?" listesinde bir daha yazılmaz.
+- **Minyatürler** (`product/PublishCheck`, `DayClose`, `InviteCode`, `ClockHistory`, `StaffScreens` içinde `StaffShiftScreen`, `BreakCard`, `OfflineClock`) paneldeki pencerelerin sözlerini taşır; panel değişince bunlar da güncellenir.
+- **Personel telefonu (`StaffApp`)** hep beş başlıktır: pilotta "Saat" yerine "Vardiya" gelir.
+- **Varsayılanı söyle:** baştan açık gelen kural (yalnız QR, internetsiz kaydın onaya düşmesi) metinde açıkça yazar.

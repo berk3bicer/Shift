@@ -10,11 +10,14 @@ import Scene from "@/components/openings/Scene";
 import NextUp from "@/components/openings/NextUp";
 import CtaBand from "@/components/CtaBand";
 import {
+  AnnouncementsScreen, BreakCard, ClockHistory, DayClose, OfflineClock, PhoneFrame, PublishCheck, StaffShiftScreen,
   DocumentsScreen, HygieneScreen, LeaveScreen, PanelFrame, PayrollScreen, PoolScreen, PulseScreen, ReportsScreen, ScheduleScreen, TimeclockScreen,
   TimesheetScreen, TrainingScreen,
   type NavLabel,
 } from "@/components/product";
 import ModuleIcon from "@/components/ModuleIcon";
+import Moments from "@/components/openings/Moments";
+import { Card } from "@/components/product/parts";
 import { pageMeta } from "@/lib/seo";
 import RestRule from "@/components/visuals/RestRule";
 import TaskFlow from "@/components/visuals/TaskFlow";
@@ -54,16 +57,39 @@ function Visual({ visual }: { visual: ModulePage["visual"] }) {
       return (
         <div className="space-y-4">
           <Desk active="Çizelge"><ScheduleScreen /></Desk>
+          <Moments
+            items={[
+              { title: "Yayınlamadan önce bir bak", text: "Boş kalan vardiya, izinli kişi, aşılan sınır: hepsi tek pencerede. Kararı yine sen verirsin.", piece: <PublishCheck /> },
+              { title: "Ekip vardiyasını açıp bakar", text: "Kiminle hangi saatlerde birlikte, o gün ona hangi iş düşüyor: dokununca görür.", piece: <PhoneFrame><StaffShiftScreen /></PhoneFrame> },
+            ]}
+          />
           <RestRule />
         </div>
       );
     case "kanban":
-      return <TaskFlow />;
+      return (
+        <div className="space-y-4">
+          <TaskFlow />
+          <Moments
+            items={[
+              { title: "Günü tek ekrandan kapat", text: "Çıkış yapmayan, bitmeyen iş, yarının çizelgesi: hepsine bakıp kapatırsın. Açık kalan iş kapatmanı engellemez.", piece: <DayClose /> },
+              { title: "Duyuruyu kimin okuduğunu gör", text: "Bütün şubeye ya da yalnız yarın çalışanlara yaz. Okumayanın adı en üstte durur.", piece: <Card className="p-3 sm:p-4"><AnnouncementsScreen /></Card> },
+            ]}
+          />
+        </div>
+      );
     case "timeclock":
       return (
         <div className="space-y-4">
           <ClockFlow />
           <Desk active="Puantaj"><TimeclockScreen requests /></Desk>
+          <Moments
+            items={[
+              { title: "Mola da kayda geçer", text: "Molaya çıkarken aynı kodu okutur, kalan süresini görür. Mola tutmak istemezsen kapatırsın.", piece: <BreakCard /> },
+              { title: "İnternet kesilse de olur", text: "Saat telefonda bekler, bağlantı gelince gider. Bu kayıtlar her zaman onayına düşer.", piece: <OfflineClock /> },
+              { title: "Saati kim değiştirdi, yazar", text: "Her düzeltmenin eski ve yeni saati, kimin yaptığı ve nedeni kaydın altında kalır.", piece: <ClockHistory /> },
+            ]}
+          />
         </div>
       );
     case "monthend":

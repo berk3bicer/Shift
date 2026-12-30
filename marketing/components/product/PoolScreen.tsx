@@ -2,7 +2,7 @@ import { Check } from "lucide-react";
 import Hand from "./Hand";
 import { Avatar, Card, GhostBtn, PageHead, Pill, PrimaryBtn, ShiftBlock, at } from "./parts";
 
-// web PoolBoard minyatürü: bırakılan vardiyayı aynı pozisyondan biri alır, yönetici onaylar. Örnek veri.
+// web PoolBoard minyatürü: nedeni yazılarak bırakılan vardiyayı aynı pozisyondan biri alır, yönetici onaylar. Örnek veri.
 export default function PoolScreen() {
   return (
     <div className="@container">
@@ -17,6 +17,7 @@ export default function PoolScreen() {
               <span className="text-muted">vardiyasını bıraktı</span>
             </span>
           </div>
+          <p className="mt-2 w-fit rounded-lg rounded-tl-sm bg-[#f5f2ee] px-2.5 py-1 text-[11px] text-[#3a322b]">Kardeşimin nikâhı var</p>
           <ShiftBlock pos="Kasiyer" title="12 Ara Cmt" start="16:00" end="23:00" className="my-2.5 px-2.5! py-2! text-[12px]!" />
           <div className="act flex items-center gap-2.5" style={at(700)}>
             <Avatar name="Selin Arslan" className="size-8 text-[11px]" />

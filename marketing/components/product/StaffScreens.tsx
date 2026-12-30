@@ -1,9 +1,10 @@
 import type { CSSProperties, ReactNode } from "react";
 import clsx from "clsx";
-import { Banknote, Check, ChevronLeft, ChevronRight, RotateCwSquare } from "lucide-react";
+import { Banknote, Check, ChevronLeft, ChevronRight, Hourglass, QrCode, RotateCwSquare, WifiOff } from "lucide-react";
 import { DAYS, INITIAL, TODAY, clock, type Shift } from "../planner";
-import { POSITIONS, Card, toneStyle, type Position } from "./parts";
+import { POSITIONS, Card, at, toneStyle, type Position } from "./parts";
 import BigClock from "./BigClock";
+import Hand from "./Hand";
 import { QrArt } from "./Qr";
 import { StaffShell } from "./StaffTodayScreen";
 
@@ -197,6 +198,103 @@ export function ClockedIn({ className, compact }: { className?: string; compact?
         <span className="whitespace-nowrap text-[min(12px,11.5cqi)] text-[#cbb69f]">İyi çalışmalar.</span>
       </span>
       <span className="m-3 flex h-9 items-center justify-center whitespace-nowrap rounded-lg border border-[#d6cec3] text-[min(12px,11cqi)] font-medium text-[#1c1713]">Ana sayfa</span>
+    </Card>
+  );
+}
+
+/** Vardiyaya dokununca (web today/shifts/[id]): o gün kimle hangi saatlerde birlikte, hangi iş düşüyor. */
+export function StaffShiftScreen() {
+  const mine = INITIAL.find((s) => s.who === ME && s.day === TODAY)!;
+  const span = mine.to - mine.from;
+  const mates = INITIAL.filter((s) => s.day === TODAY && s.who && s.who !== ME && s.from < mine.to && s.to > mine.from).sort((a, b) => a.from - b.from);
+  return (
+    <StaffShell tab="Vardiyalar" title="11 Aralık Cuma">
+      <div>
+        <p className="text-[32px] font-semibold leading-none tracking-[-0.035em] tabular-nums">{clock(mine.from)}–{clock(mine.to)}</p>
+        <p className="mt-1.5 flex items-center gap-1.5 text-[11.5px]"><span className="size-1.5 rounded-full bg-tone" style={toneStyle(mine.pos)} /> {mine.pos}, Kadıköy Şube</p>
+      </div>
+      <Card className="px-3 py-2.5">
+        <p className="text-[13px] font-semibold">Birlikte çalışacakların</p>
+        {mates.map((s, i) => {
+          const start = ((Math.max(s.from, mine.from) - mine.from) / span) * 100;
+          const end = ((Math.min(s.to, mine.to) - mine.from) / span) * 100;
+          return (
+            <span key={s.id} className="mt-2.5 block" style={toneStyle(s.pos)}>
+              <span className="flex items-baseline gap-1.5">
+                <span className="flex min-w-0 flex-1 flex-wrap items-baseline gap-x-1.5">
+                  <span className="text-[12px] font-medium">{s.who}</span>
+                  <span className="text-[10.5px] text-muted">{s.pos}</span>
+                </span>
+                <span className="whitespace-nowrap text-[11px] tabular-nums">{clock(s.from)}–{clock(s.to)}</span>
+              </span>
+              <span className="relative mt-1 block h-1.5 rounded-full bg-[#e6e1da]">
+                <span className="act act-grow-x absolute inset-y-0 rounded-full bg-tone" style={at(300 + i * 150, { left: `${start}%`, width: `${end - start}%` })} />
+              </span>
+            </span>
+          );
+        })}
+      </Card>
+      <Card className="px-3 py-2.5">
+        <p className="text-[13px] font-semibold">Bugün sana düşen işler</p>
+        <span className="mt-1 block divide-y divide-line">
+          {["Cumartesi afişini as", "Vitrin etiketlerini yenile"].map((job) => (
+            <span key={job} className="flex items-center justify-between gap-2 py-2 text-[12px]">
+              {job}
+              <ChevronRight className="size-3.5 shrink-0 text-muted" />
+            </span>
+          ))}
+        </span>
+      </Card>
+    </StaffShell>
+  );
+}
+
+/** Mola kartı (web StaffClock, BreakCountdown): kalan süre ve dönüş için kod. */
+export function BreakCard() {
+  return (
+    <Card className="@container mx-auto w-full max-w-[22rem] overflow-hidden text-center text-[#1c1713]">
+      <span className="flex flex-col items-center bg-[#2e1e16] px-4 pb-4 pt-3 text-[#fbf4ea]">
+        <span className="flex w-full flex-wrap items-center justify-between gap-x-3 gap-y-1 text-[11px]">
+          <span className="flex items-center gap-2 font-medium"><span className="size-1.5 rounded-full bg-[#fbf4ea] ring-2 ring-crema" /> Moladasın, Yemek molası</span>
+          <span className="text-[#cbb69f]">11 Aralık Cuma</span>
+        </span>
+        <span className="mt-4 text-[min(4rem,26cqi)] font-semibold leading-none tracking-[-0.035em] tabular-nums">24:18</span>
+        <span className="mt-1 text-[12px] text-[#cbb69f]">kaldı</span>
+        <span className="mt-3 block h-1.5 w-full overflow-hidden rounded-full bg-white/20">
+          <span className="act act-grow-x block h-full w-[60%] rounded-full bg-crema" style={at(400)} />
+        </span>
+        <span className="mt-2 text-[11px] tabular-nums text-[#cbb69f]">12:00&apos;da başladı, 13:00&apos;te bitiyor</span>
+      </span>
+      <span className="m-3 flex h-9 items-center justify-center gap-1.5 rounded-lg bg-ok text-[12.5px] font-medium text-white">
+        <QrCode className="size-3.5" /> Kodu okut
+      </span>
+    </Card>
+  );
+}
+
+/** İnternet yokken giriş (web OfflineClockModal, OfflineClockSync): saat telefonda bekler, bağlantı gelince gider. */
+export function OfflineClock() {
+  const box = "flex items-center gap-2.5 px-3.5 py-3 [grid-area:1/1]";
+  const btn = "relative flex h-9 items-center justify-center rounded-lg text-[12.5px] font-medium";
+  return (
+    <Card className="@container mx-auto w-full max-w-[22rem] overflow-hidden text-[#1c1713]">
+      <span className="flex flex-col items-center bg-[#2e1e16] px-4 pb-4 pt-3 text-center text-[#fbf4ea]">
+        <span className="flex items-center gap-2 text-[12px] font-medium"><WifiOff className="size-3.5 text-crema" /> İnternet yok</span>
+        <BigClock time="15:58" className="text-[min(4rem,24cqi)]" />
+        <span className="text-balance text-[12px] leading-snug text-[#cbb69f]">Kod okundu. Bu saat telefonda bekler.</span>
+      </span>
+      <span className="grid grid-cols-2 gap-2 p-3">
+        <span className={clsx(btn, "bg-ok text-white")}>Giriş yap<Hand at={300} /></span>
+        <span className={clsx(btn, "bg-[#2e1e16] text-[#fbf4ea]")}>Çıkış yap</span>
+      </span>
+      <span className="act grid border-t border-line text-[12.5px] font-semibold leading-snug" style={at(1500)}>
+        <span className={clsx(box, "act act-out bg-warn-soft text-warn-ink")} style={at(3000)}>
+          <Hourglass className="size-4 shrink-0" /> 15:58 girişin telefonda bekliyor
+        </span>
+        <span className={clsx(box, "act bg-ok-soft text-[#2e6a3f]")} style={at(3150)}>
+          <Check className="size-4 shrink-0" strokeWidth={3} /> 15:58 girişin gönderildi
+        </span>
+      </span>
     </Card>
   );
 }

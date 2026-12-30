@@ -2,10 +2,10 @@
 
 import { useState, type ComponentType } from "react";
 import clsx from "clsx";
-import { CalendarDays, Hourglass, QrCode, Smartphone, Users, type LucideIcon } from "lucide-react";
+import { CalendarDays, ClipboardList, Hourglass, QrCode, Smartphone, Users, type LucideIcon } from "lucide-react";
 import { OPERATIONS_ONLY } from "@/lib/pilot";
 import { Section, SectionHeading } from "./ui";
-import { PhoneFrame, StaffHoursScreen, StaffScanScreen, StaffTeamScreen, StaffTodayScreen, StaffWeekScreen } from "./product";
+import { PhoneFrame, StaffHoursScreen, StaffScanScreen, StaffShiftScreen, StaffTeamScreen, StaffTodayScreen, StaffWeekScreen } from "./product";
 
 // Ekip telefonda: sol listeden konu seçilir, telefon o ekrana geçer. Ekranlar aynı yükseklikte, sayfa zıplamaz.
 const ALL_VIEWS: { icon: LucideIcon; tab: string; title: string; body: string; screen: ComponentType; alt: string }[] = [
@@ -37,7 +37,7 @@ const ALL_VIEWS: { icon: LucideIcon; tab: string; title: string; body: string; s
     icon: QrCode,
     tab: "Giriş",
     title: "Girişi QR ile yapar",
-    body: "Şube cihazındaki kod 10 saniyede bir yenilenir. Telefonuyla okutur, saat kaydedilir.",
+    body: "Şube cihazındaki kod 10 saniyede bir yenilenir. Telefonuyla okutur, saat kaydedilir. İnternet yoksa saat telefonda bekler.",
     screen: StaffScanScreen,
     alt: "Telefonla QR kod okutma, ardından Giriş yapıldı, saat 08:00 ekranı",
   },
@@ -51,8 +51,16 @@ const ALL_VIEWS: { icon: LucideIcon; tab: string; title: string; body: string; s
   },
 ];
 
-// Saat ekranı avans ve kazanç gösterdiği için pilot modunda yoktur.
-const VIEWS = OPERATIONS_ONLY ? ALL_VIEWS.filter((v) => v.tab !== "Saat") : ALL_VIEWS;
+// Pilot modunda Saat ekranı yoktur (avans ve kazanç gösterir); yerine vardiya sayfası gelir, seçim hep beş başlıktır.
+const SHIFT_VIEW: (typeof ALL_VIEWS)[number] = {
+  icon: ClipboardList,
+  tab: "Vardiya",
+  title: "Gününe hazır gelir",
+  body: "Vardiyasına dokununca kiminle hangi saatlerde birlikte olduğunu ve o gün ona düşen işleri görür.",
+  screen: StaffShiftScreen,
+  alt: "Personel telefonunda vardiya sayfası: 11 Aralık Cuma 08:00–16:00, birlikte çalışılacak dört kişi ve günün işleri",
+};
+const VIEWS = OPERATIONS_ONLY ? ALL_VIEWS.map((v) => (v.tab === "Saat" ? SHIFT_VIEW : v)) : ALL_VIEWS;
 
 export default function StaffApp() {
   const [active, setActive] = useState(0);

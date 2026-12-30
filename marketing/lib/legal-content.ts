@@ -20,7 +20,7 @@ export const LEGAL = {
 
 export const LEGAL_READY = Object.values(LEGAL).every(Boolean);
 
-export const LEGAL_VERSION = "2026-12-30.2";
+export const LEGAL_VERSION = "2026-12-30.3";
 
 export type Block = { p: string } | { h: string } | { ul: string[] } | { ol: string[] } | { note: string };
 export type LegalSectionData = { id: string; title: string; blocks: Block[] };
@@ -59,7 +59,7 @@ export const KVKK_DOC: LegalDoc = {
       title: "Bizim sorumlu olduğumuz veriler: ne, neden, hangi sebeple?",
       blocks: [
         { h: "Hesap bilgileri" },
-        { p: "Ad soyad, e-posta, işletme adı ve türü, yazdıysan telefon numaran. Şifrenin kendisini değil, geri çevrilemeyen özetini saklarız." },
+        { p: "Ad soyad, e-posta, işletme adı ve türü, yazdıysan telefon numaran. Şifrenin kendisini değil, geri çevrilemeyen özetini saklarız. İşletmen seni karekodla davet ederse kodun da yalnızca özeti tutulur; kod 15 dakika geçerlidir ve bir kez kullanılır." },
         { ul: [
           "**Amaç:** hesabını açmak ve hizmeti sunmak; davet, e-posta doğrulama ve şifre yenileme e-postalarını göndermek; kurulumda yardım etmek.",
           "**Hukuki sebep:** işletmeyi kaydeden kişi için sözleşmenin kurulması ve ifası (KVKK m.5/2-c). İşletmenin davetiyle katılan çalışan için meşru menfaat (m.5/2-f): işletmen seni davet ettiği için hesabının açılması ve giriş yapabilmen. Bu amaç için yalnızca adın ve e-postan gerekir; reklam için kullanmayız.",
@@ -97,13 +97,16 @@ export const KVKK_DOC: LegalDoc = {
         { ul: [
           "ad soyad, e-posta, pozisyon, şube, işe giriş tarihi, haftalık izin günü,",
           "vardiya planı, giriş ve çıkış saatlerin, molaların, yöneticinin bunlarda yaptığı düzeltme ve onaylar (kim, ne zaman, neden),",
-          "izin ve müsaitlik talepleri, bunlara yazdığın açıklamalar,",
-          "görevler, kontrol listeleri, vardiya notları, duyuruların okunması,",
+          "internet yokken bastığın giriş ve çıkışın saati ve bunun internetsiz yapıldığı bilgisi,",
+          "izin ve müsaitlik talepleri, vardiyanı bırakma ve takas isteklerin, bunlara yazdığın açıklamalar,",
+          "görevler, kontrol listeleri, vardiya notları, gün kapanışı özetleri,",
+          "sana giden duyuruyu okuyup okumadığın ve ne zaman okuduğun,",
           "eğitim ve beceri kayıtları, vardiya sonu cevapların, teşekkürler,",
           "açılırsa: saat ücreti, avans ve ek ödeme, bahşiş payı, belgeler ve fotoğraflar.",
         ] },
         { p: "İzin talebine hastalığının ne olduğunu yazma. Sağlıkla ilgili bilgi özel nitelikli kişisel veridir ve bu bilgiye ihtiyacımız yok. Shiftle konumunu takip etmez, parmak izi ya da yüz verisi almaz." },
-        { p: "İşletmendeki yetkililer bu kayıtları rolüne göre görür: sen kendi kayıtlarını, yöneticin kendi ekibinin kayıtlarını. Başka işletmeler hiçbir şey göremez." },
+        { p: "**Kim görür?** Sen kendi kayıtlarını, yetkililer rolüne göre kendi ekibinin kayıtlarını görür. Duyuruyu kimin okuduğunu duyuru yetkisi olanlar, saatlerindeki düzeltmelerin geçmişini puantaj yetkisi olanlar ve sen görürsün." },
+        { p: "**Ekip arkadaşların** aynı şubenin yayınlanmış çizelgesinde adını, pozisyonunu ve vardiya saatlerini görür; şubenin vardiya defterine yazdığın notu da okuyabilir (yalnız yöneticilere yazdıkların hariç). Takas istersen yazdığın açıklamayı takas istediğin kişi de görür. Ekip çizelgesinde giriş çıkış saatlerin, iznin ve ücretin görünmez. Başka işletmeler hiçbir şey göremez." },
         { p: "Bu kayıtlar için **işletmenin kendi aydınlatma metni** vardır; bize başvurursan isteğini işletmene iletiriz." },
       ],
     },
@@ -120,6 +123,7 @@ export const KVKK_DOC: LegalDoc = {
       blocks: [
         { ul: [
           "**İşletmendeki yetkililer:** iş kayıtlarını, işletmenin verdiği role göre görür.",
+          "**Ekip arkadaşların:** işi birlikte yürütebilmeniz için adını, pozisyonunu ve yayınlanmış vardiyalarını görür.",
           "**Sunucu firması:** {{host}}, verilerin Türkiye'de saklanması için.",
           "**E-posta firmaları:** davet, doğrulama, şifre ve hatırlatma e-postalarının Türkiye'den iletilmesi için.",
           "**Yetkili kurumlar:** kanunen bilgi vermemiz gerekiyorsa, yalnızca istenen kadarı.",
@@ -145,7 +149,8 @@ export const KVKK_DOC: LegalDoc = {
           "oturumunu açık tutan çerez (en çok 30 gün),",
           "seçtiğin şubeyi, menünün açık ya da kapalı durumunu ve kapattığın hatırlatmaları tutan çerezler (birkaç günden bir yıla kadar),",
           "şube ekranı kullanılıyorsa o cihazın ekran oturumunu tutan çerez (en çok 400 gün),",
-          "ses ve bildirim tercihini, ekranın son durumunu, çevrimdışı çalışma için uygulama dosyalarını ve internet yokken yazdığın, henüz gönderilmemiş giriş çıkış saatlerini cihazında tutan kayıtlar.",
+          "ses ve bildirim tercihini, ekranın son durumunu, çevrimdışı çalışma için uygulama dosyalarını cihazında tutan kayıtlar,",
+          "internet yokken bastığın giriş ve çıkışın saati, şubesi ve okuttuğun kod; bağlantı gelince gönderilir ve cihazından silinir. Hesaptan çıksan da sen yeniden girene kadar o cihazda bekler, uygulamada başkasına gösterilmez.",
         ] },
         { p: "Reklam, ziyaretçi takibi ya da istatistik amaçlı çerez kullanmıyoruz. Bu yüzden çerez onayı sormuyoruz; ileride eklersek önce ayrıca izin isteriz." },
       ],
@@ -247,7 +252,7 @@ export const TERMS_DOC: LegalDoc = {
         { h: "İşlemenin konusu" },
         { ul: [
           "**Amaç:** işletmenin vardiya, görev, giriş çıkış ve puantaj işlerini yürütmesi için Shiftle hizmetini sunmak. Başka amaçla kullanmayız.",
-          "**Veri kategorileri:** ekip üyelerinin kimlik ve iletişim bilgisi (ad soyad, e-posta), pozisyon ve şube, işe giriş tarihi, vardiya, giriş çıkış ve mola saatleri, bunlarda yapılan düzeltme ve onayların kaydı (kim, ne zaman, neden), izin ve müsaitlik, görev, kontrol listesi ve not kayıtları, eğitim kayıtları, vardiya sonu cevapları ve teşekkürler; açıksa ücret, avans, bahşiş, belge ve fotoğraf.",
+          "**Veri kategorileri:** ekip üyelerinin kimlik ve iletişim bilgisi (ad soyad, e-posta), pozisyon ve şube, işe giriş tarihi, vardiya, giriş çıkış ve mola saatleri, bunlarda yapılan düzeltme ve onayların kaydı (kim, ne zaman, neden), izin ve müsaitlik, vardiya bırakma ve takas istekleri, görev, kontrol listesi, not ve gün kapanışı kayıtları, duyuruların okunma kaydı, eğitim kayıtları, vardiya sonu cevapları ve teşekkürler; açıksa ücret, avans, bahşiş, belge ve fotoğraf.",
           "**İlgili kişiler:** işletmenin çalışanları ve yöneticileri.",
           "**Süre:** sözleşme süresince ve aşağıdaki silme ve iade hükümleri kadar.",
         ] },
@@ -413,6 +418,8 @@ export const RETENTION_DOC: LegalDoc = {
           "**Panelden gönderilen öneri ve sorunlar:** hesapla birlikte silinir.",
           "**E-posta yazışmaları:** konu kapandıktan sonra en çok 1 yıl; hesabın silinmesi istenirse hesapla birlikte.",
           "**Telefon bildirimi adresi:** kişi bildirimi kapatınca, hesabı pasife alınınca, bilgileri silinince ya da servis adresi geçersiz sayınca silinir.",
+          "**Davet kodu ve bağlantısı:** kod 15 dakika sonra geçersiz olur; özeti hesapla ya da kişi silinince silinir.",
+          "**İnternet yokken bekleyen giriş çıkış:** yalnızca kişinin kendi cihazındadır; gönderilince oradan silinir. Sunucu kabul etmezse kişi ekrandan kaldırana kadar cihazda kalır.",
           "**Deneme kartı kodu:** kullanılmış kod, kullanım kaydı olarak kalır. Kartın kime verildiğine dair not, kodu kullanan işletme silinince; kod bir işletmeye bağlanmadıysa son değişiklikten 1 yıl sonra kendiliğinden silinir.",
           "**İşletmenin iş kayıtları (vardiya, giriş çıkış, izin, görev vb.):** işletmenin talimatı süresince; hesabın silinmesiyle en geç 30 gün içinde.",
           "**Veritabanı yedekleri:** 14 gün tutulur, sonra kendiliğinden düşer. Yedek yalnızca arıza hâlinde kullanılır; geri yüklenirse arada yapılmış silmeler yeniden uygulanır.",
@@ -426,7 +433,7 @@ export const RETENTION_DOC: LegalDoc = {
       id: "kisi",
       title: "Çalışan ayrılınca ne olur?",
       blocks: [
-        { p: "İşletme, ayrılan bir kişinin hesabını önce kapatır, sonra bilgilerini siler. Silmede kişinin kimliği, izin ve müsaitlik kayıtları, belgeleri ve yorumları kaldırılır. İşletmenin kayıtları için gereken çalışılan saat satırları **\"Silinen kişi\"** adıyla durur; toplamlar bozulmaz. Bu satırlar işletmenin kaydıdır, ne kadar tutulacağına işletme karar verir. İşletme kendi başka kayıtlarıyla kişiyi yine bulabileceği için bu satırlar anonim sayılmaz." },
+        { p: "İşletme, ayrılan bir kişinin hesabını önce kapatır, sonra bilgilerini siler. Silmede kişinin kimliği, izin ve müsaitlik kayıtları, belgeleri, yorumları ve duyuru okuma kayıtları kaldırılır. İşletmenin kayıtları için gereken çalışılan saat satırları **\"Silinen kişi\"** adıyla durur; toplamlar bozulmaz. Bu saatlerde yapılan düzeltmelerin geçmişi de saatlerle birlikte kalır, ama yazılan nedenler silinir. Bu satırlar işletmenin kaydıdır, ne kadar tutulacağına işletme karar verir. İşletme kendi başka kayıtlarıyla kişiyi yine bulabileceği için bu satırlar anonim sayılmaz." },
       ],
     },
     {
@@ -489,17 +496,17 @@ export const EMPLOYER_NOTICE_DOC: LegalDoc = {
         { h: "Veri sorumlusu" },
         { p: "[İşletme unvanı], [adres], [iletişim e-postası]." },
         { h: "Hangi verilerini işliyoruz?" },
-        { p: "Ad soyad, iletişim bilgisi, pozisyon ve şube, işe giriş tarihin; vardiya planı; işyerine giriş ve çıkış saatleri ile molaların; izin ve müsaitlik bilgin; görev ve kontrol listesi kayıtların; eğitim kayıtların, vardiya sonu cevapların ve teşekkürler. [Kullanmadığını sil.] [Kullanıyorsan ekle: saat ücretin, avans ve ek ödemelerin, bahşiş payın, belgelerin.]" },
+        { p: "Ad soyad, iletişim bilgisi, pozisyon ve şube, işe giriş tarihin; vardiya planı; işyerine giriş ve çıkış saatlerin ile molaların, bunlarda yapılan düzeltmeler ve nedenleri; izin ve müsaitlik bilgin; vardiya bırakma ve takas isteklerin; görev, kontrol listesi ve vardiya notu kayıtların; duyuruları okuyup okumadığın; eğitim kayıtların, vardiya sonu cevapların ve teşekkürler. [Kullanmadığını sil.] [Kullanıyorsan ekle: saat ücretin, avans ve ek ödemelerin, bahşiş payın, belgelerin.]" },
         { h: "Neden, hangi sebeple?" },
         { ul: [
           "**Çalışma sürelerini ve vardiyaları planlamak, kaydetmek:** iş sözleşmesinin ifası ve işverenin hukuki yükümlülüğü (KVKK m.5/2-c ve ç). [İşletmene göre doğrula.]",
           "**Çalışma sürelerinin ve ücretin belgelenmesi:** kanundan doğan yükümlülük (4857 sayılı İş Kanunu ve ilgili yönetmelikler). [İşletmene göre doğrula.]",
-          "**Görev, kontrol listesi, eğitim ve vardiya sonu cevapları:** işletmenin meşru menfaati (m.5/2-f). Dengeyi yazılı değerlendirdik. [İşletmene göre doğrula.]",
+          "**Görev, kontrol listesi, duyuru okuma bilgisi, eğitim ve vardiya sonu cevapları:** işletmenin meşru menfaati (m.5/2-f). Dengeyi yazılı değerlendirdik. [İşletmene göre doğrula.]",
         ] },
         { h: "Kimlerle paylaşıyoruz?" },
-        { p: "Verilerin, işletmemizin yetkili yöneticileriyle ve yazılım hizmeti aldığımız Shiftle ile (verileri bizim talimatımızla saklar) paylaşılır. [Mali müşavir, SGK gibi yasal alıcıları ekle.] Telefon bildirimi her çalışan için isteğe bağlıdır; seni bu konuda zorlamayız. Açarsan bildirim, yurt dışındaki bildirim servisinden geçer." },
+        { p: "Adını, pozisyonunu ve yayınlanmış vardiyalarını aynı şubede çalışan ekip arkadaşların da görür. Verilerin, işletmemizin yetkili yöneticileriyle ve yazılım hizmeti aldığımız Shiftle ile (verileri bizim talimatımızla saklar) paylaşılır. [Mali müşavir, SGK gibi yasal alıcıları ekle.] Telefon bildirimi her çalışan için isteğe bağlıdır; seni bu konuda zorlamayız. Açarsan bildirim, yurt dışındaki bildirim servisinden geçer." },
         { h: "Nasıl toplanır, ne kadar saklanır?" },
-        { p: "Verilerin sen ve yöneticilerin tarafından uygulamaya girilerek ve giriş çıkışta QR kod okutularak, elektronik ortamda, tamamen ya da kısmen otomatik yolla toplanır. [Saklama sürelerini ekle ve gerekçesini yaz.]" },
+        { p: "Verilerin sen ve yöneticilerin tarafından uygulamaya girilerek ve giriş çıkışta QR kod okutularak ya da uygulamadaki düğmeye basılarak, elektronik ortamda, tamamen ya da kısmen otomatik yolla toplanır. [Saklama sürelerini ekle ve gerekçesini yaz.]" },
         { h: "Haklarını nasıl kullanırsın?" },
         { p: "Kanun'un 11. maddesi kapsamındaki haklarını kullanmak için [başvuru e-postası/adresi] kanalıyla başvurabilirsin. En geç 30 gün içinde cevap veririz." },
       ],

@@ -1,4 +1,4 @@
-import type { PositionDto, ShiftDto, StaffDto } from "./types";
+import { ShiftStatus, type PositionDto, type ShiftDto, type StaffDto } from "./types";
 
 // Ana sayfadaki günün saat çizgisi: kim kaçtan kaça çalışıyor. Zamanlar bugünün 00:00'ından
 // itibaren dakikadır; gece yarısını geçen vardiya 1440'ı aşar, dünden sarkan eksiye düşer.
@@ -81,6 +81,25 @@ export interface DayStatus {
   /** Sıradaki giriş ya da çıkış; gün bittiyse yok. */
   next: { at: number; text: string } | null;
 }
+
+/** Ekibin gördüğü plan ile taslaklar ayrı satırlarda; ikisi aynı saat aralığını paylaşır. */
+export function splitDay(input: Parameters<typeof buildDayTimeline>[0]): { from: number; to: number; rows: TimelineRow[]; drafts: TimelineRow[] } | null {
+  const isDraft = (s: ShiftDto) => s.status === ShiftStatus.Draft;
+  const live = buildDayTimeline({ ...input, shifts: input.shifts.filter((s) => !isDraft(s)) });
+  const planned = buildDayTimeline({ ...input, shifts: input.shifts.filter(isDraft) });
+  const both = [live, planned].filter((d) => d !== null);
+  if (both.length === 0) return null;
+  return {
+    from: Math.min(...both.map((d) => d.from)),
+    to: Math.max(...both.map((d) => d.to)),
+    rows: live?.rows ?? [],
+    drafts: planned?.rows ?? [],
+  };
+}
+
+/** Şu an vardiyası sürenler, satır sırasıyla. */
+export const workingNow = (rows: TimelineRow[], now: number): TimelineRow[] =>
+  rows.filter((r) => r.name && r.bars.some((b) => b.start <= now && now < b.end));
 
 const NAMES_SHOWN = 3;
 const names = new Intl.ListFormat("tr", { type: "conjunction" });

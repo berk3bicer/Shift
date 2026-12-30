@@ -163,6 +163,7 @@ export default function ShiftModal({
   return (
     <Modal
       title={shift ? "Vardiyayı düzenle" : tab === "leave" ? "İzin işle" : "Yeni vardiya"}
+      description={shift && `${formatDayLong(shift.startTime)}, ${shift.positionName}, ${shift.status === ShiftStatus.Draft ? "taslak" : shift.status === ShiftStatus.UpForGrabs ? "havuzda" : "yayında"}`}
       onClose={onClose}
       dismissible={!saving}
       // Uyarı çıkınca gün düğmeleri imlecin altından kaçmasın.
@@ -312,8 +313,8 @@ export default function ShiftModal({
             {shift && (
               <p className="text-xs text-muted">
                 {shift.status === ShiftStatus.Draft
-                  ? "Taslak. Ekip, haftayı yayınlayınca görür."
-                  : "Yayında. Değişikliği kaydedince ilgili kişilere bildirim gider."}
+                  ? "Ekip, haftayı yayınlayınca görür."
+                  : "Değişikliği kaydedince ilgili kişilere bildirim gider."}
               </p>
             )}
           </ModalBody>
@@ -322,7 +323,7 @@ export default function ShiftModal({
               <Button type="button" variant="danger-soft" onClick={onDelete} disabled={saving} className="sm:mr-auto">Sil</Button>
             )}
             <Button type="button" variant="secondary" onClick={onClose} disabled={saving}>Vazgeç</Button>
-            <Button type="submit" loading={saving}>{shift ? "Kaydet" : addable > 1 ? `${addable} güne ekle` : "Ekle"}</Button>
+            <Button type="submit" loading={saving}>{shift ? (shift.status === ShiftStatus.Draft ? "Taslağı kaydet" : "Değişikliği kaydet") : addable > 1 ? `${addable} taslak ekle` : "Taslak ekle"}</Button>
           </ModalFooter>
         </form>
       )}

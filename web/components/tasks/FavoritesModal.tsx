@@ -138,7 +138,7 @@ export default function FavoritesModal({
                           <span className="min-w-0">
                             <span className="block break-words text-sm font-medium text-ink">{f.title}</span>
                             <span className="block text-xs text-muted">
-                              {[CATEGORY_LABEL[f.category], f.assignedPositionName, f.requiresPhoto && "Fotoğraf isteniyor"].filter(Boolean).join(" · ")}
+                              {[CATEGORY_LABEL[f.category], f.assignedPositionName, !pilot && f.requiresPhoto && "Fotoğraf isteniyor"].filter(Boolean).join(" · ")}
                             </span>
                           </span>
                         </label>

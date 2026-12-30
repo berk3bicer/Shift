@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
-import { Avatar, ButtonLink, Card } from "@/components/ui";
+import { Avatar, ButtonLink } from "@/components/ui";
 import { breakClock, breakEndIso, countdownText, wallMs } from "@/lib/break-timer";
 import { currentBreak } from "@/lib/clock-state";
 import { cn } from "@/lib/cn";
@@ -13,7 +13,7 @@ import { useServerNow } from "@/lib/use-server-now";
 
 const endOf = (b: ClockBreakDto) => wallMs(b.startTime!) + b.plannedMinutes * 60_000;
 
-/** Ana sayfada şu an molada olanlar: kalan süre geri sayar, dolunca gecikme yukarı sayar. En çok geciken başta.
+/** "Şu an" kartının içinde molada olanlar: kalan süre geri sayar, dolunca gecikme yukarı sayar. En çok geciken başta.
  *  Kimse molada değilken görünmez ama taze kalır: biri çıkınca kendiliğinden gelir. */
 export default function BreakBoard({ people, serverNow }: { people: TimeClockDto[]; serverNow: string }) {
   useRefreshEvery(30_000);
@@ -23,18 +23,18 @@ export default function BreakBoard({ people, serverNow }: { people: TimeClockDto
   const late = now === null ? 0 : rows.filter(({ rest }) => rest.plannedMinutes > 0 && now >= endOf(rest) + 1000).length;
 
   return (
-    <Card className="overflow-hidden">
-      <div className="flex items-center justify-between gap-3 px-5 pb-2 pt-3 max-sm:px-4">
-        <h2 className="text-heading text-ink">
+    <section className="border-b border-line">
+      <div className="flex items-center justify-between gap-3 px-5 pb-1.5 pt-2.5 max-sm:px-4">
+        <h3 className="text-sm font-semibold text-ink">
           {rows.length} kişi molada
           {late > 0 && <span className="text-danger-ink">, {late === rows.length && late === 1 ? "gecikti" : `${late} kişi gecikti`}</span>}
-        </h2>
+        </h3>
         <ButtonLink href="/timeclock?durum=molada" variant="ghost" size="sm" className="-mr-2.5 shrink-0" rightIcon={<ArrowRight />}>Puantaj</ButtonLink>
       </div>
-      <ul className="grid gap-3 px-5 pb-5 max-sm:px-4 max-sm:pb-4 sm:grid-cols-2 xl:grid-cols-3">
+      <ul className="grid gap-2 px-5 pb-4 max-sm:px-4 @min-[34rem]:grid-cols-2">
         {rows.map(({ clock, rest }) => <Resting key={rest.id} clock={clock} rest={rest} now={now} />)}
       </ul>
-    </Card>
+    </section>
   );
 }
 
@@ -49,26 +49,26 @@ function Resting({ clock, rest, now }: { clock: TimeClockDto; rest: ClockBreakDt
     <li>
       <Link
         href={`/timeclock?kisi=${clock.userId}`}
-        className={cn("block rounded-lg px-4 pb-3.5 pt-3 transition-colors", over ? "bg-danger-soft" : "bg-subtle hover:bg-ink/[0.06]")}
+        className={cn("block rounded-lg px-3 pb-2.5 pt-2 transition-colors", over ? "bg-danger-soft" : "bg-subtle hover:bg-ink/[0.06]")}
       >
         <span className="flex items-center gap-3">
           <Avatar name={name} size="sm" />
           <span className="min-w-0 flex-1">
-            <span className="block truncate text-sm font-medium text-ink">{name}</span>
+            <span className="block text-sm font-medium text-ink wrap-anywhere">{name}</span>
             <span className="block text-[13px] tabular-nums text-muted">
               {rest.typeName}, {formatTime(start)}{timed && `–${formatTime(breakEndIso(start, rest.plannedMinutes))}`}
             </span>
           </span>
           {/* Her saniye okunmaz; yanındaki sözcük durumu söyler. */}
           <span className={cn("shrink-0 text-right", !time && "invisible")}>
-            <span className={cn("block text-[13px]", over ? "font-medium text-danger-ink" : "text-muted")}>{!timed ? "Geçen" : over ? "Gecikme" : "Kalan"}</span>
-            <span role="timer" aria-live="off" className={cn("block text-2xl font-semibold leading-7 tabular-nums", over ? "text-danger-ink" : "text-ink")}>
+            <span className={cn("block text-xs leading-4", over ? "font-medium text-danger-ink" : "text-muted")}>{!timed ? "Geçen" : over ? "Gecikme" : "Kalan"}</span>
+            <span role="timer" aria-live="off" className={cn("block text-lg font-semibold leading-6 tabular-nums", over ? "text-danger-ink" : "text-ink")}>
               {countdownText(time?.seconds ?? 0)}
             </span>
           </span>
         </span>
         {timed && (
-          <span aria-hidden="true" className="mt-3 block h-1.5 overflow-hidden rounded-full bg-ink/10">
+          <span aria-hidden="true" className="mt-2 block h-1 overflow-hidden rounded-full bg-ink/10">
             <span
               className={cn("block h-full origin-left rounded-full transition-transform duration-500 ease-out motion-reduce:transition-none", over ? "bg-danger" : "bg-accent")}
               style={{ transform: `scaleX(${time?.done ?? 0})` }}

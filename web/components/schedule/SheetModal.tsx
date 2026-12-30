@@ -10,8 +10,7 @@ import { buildScheduleGrid, gridPeople } from "@/lib/schedule-grid";
 import { drawScheduleSheet } from "@/lib/schedule-sheet";
 import { ShiftStatus, type PositionDto, type ShiftDto, type StaffDto } from "@/lib/types";
 
-interface Sheet { url: string; file: File; portrait: boolean }
-
+interface Sheet { url: string; file: File; portrait: boolean; withDrafts: boolean }
 
 // Haftayı yazdır ya da paylaş: önizlemede ne görünüyorsa kâğıda ve gruba o gider.
 export default function SheetModal({ shifts, staff, positions, days, branchId, branchName, onClose }: {
@@ -24,8 +23,10 @@ export default function SheetModal({ shifts, staff, positions, days, branchId, b
   onClose: () => void;
 }) {
   const draftCount = shifts.filter((s) => s.status === ShiftStatus.Draft).length;
-  const [withDrafts, setWithDrafts] = useState(true);
-  const [sheet, setSheet] = useState<Sheet | null>(null);
+  const [withDrafts, setWithDrafts] = useState(false);
+  const [drawn, setDrawn] = useState<Sheet | null>(null);
+  // Seçim değişince yenisi çizilene kadar eski görsel yazdırılamaz, inmez, paylaşılmaz.
+  const sheet = drawn?.withDrafts === withDrafts ? drawn : null;
   const [error, setError] = useState<string | null>(null);
   const printed = useRef<HTMLImageElement>(null);
   const period = formatDayRange(days[0], days[days.length - 1]);
@@ -40,6 +41,7 @@ export default function SheetModal({ shifts, staff, positions, days, branchId, b
       const canvas = await drawScheduleSheet({
         title: branchName,
         period,
+        note: withDrafts ? "Taslak içerir, kesinleşmedi" : undefined,
         stamp: `Hazırlanma: ${formatInstant(new Date().toISOString())}`,
         days,
         grid: buildScheduleGrid({ shifts: withDrafts ? shifts : shifts.filter((s) => s.status !== ShiftStatus.Draft), people: gridPeople(staff, branchId), positions, days }),
@@ -49,9 +51,13 @@ export default function SheetModal({ shifts, staff, positions, days, branchId, b
       if (!blob) throw new Error("Görsel hazırlanamadı.");
       if (!alive) return;
       url = URL.createObjectURL(blob);
-      setSheet({ url, file: new File([blob], `cizelge-${days[0]}.png`, { type: "image/png" }), portrait: canvas.height > canvas.width });
+      setDrawn({ withDrafts, url, file: new File([blob], `cizelge-${days[0]}.png`, { type: "image/png" }), portrait: canvas.height > canvas.width });
       setError(null);
-    })().catch(() => alive && setError("Görsel hazırlanamadı. Sayfayı yenileyip tekrar dene."));
+    })().catch(() => {
+      if (!alive) return;
+      setDrawn(null);
+      setError("Görsel hazırlanamadı. Sayfayı yenileyip tekrar dene.");
+    });
     return () => {
       alive = false;
       if (url) URL.revokeObjectURL(url);
@@ -101,9 +107,9 @@ export default function SheetModal({ shifts, staff, positions, days, branchId, b
           </label>
         )}
         <div className="flex min-h-40 items-center justify-center overflow-hidden rounded-lg border border-line bg-surface">
-          {sheet ? (
+          {drawn ? (
             // eslint-disable-next-line @next/next/no-img-element -- tarayıcıda çizilen geçici görsel
-            <img src={sheet.url} alt={`${branchName}, ${period} haftasının çizelgesi`} className="block h-auto w-full" />
+            <img src={drawn.url} aria-busy={!sheet} alt={`${branchName}, ${period} haftasının çizelgesi`} className={cn("block h-auto w-full transition-opacity duration-150", !sheet && "opacity-30")} />
           ) : (
             !error && <Spinner />
           )}

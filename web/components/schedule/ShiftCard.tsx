@@ -17,6 +17,13 @@ export function shiftNotes(shift: Pick<ShiftDto, "status">, cover?: OpenCoverDto
   return text.charAt(0).toLocaleUpperCase("tr") + text.slice(1);
 }
 
+/** Dolu = kişi atanmış, çerçeveli beyaz = açık vardiya. Taslaklar öne çıkarılınca (faded) gerisi açık tona iner ama okunur. */
+export function cardFace(tone: string, open: boolean, faded: boolean): string {
+  if (open) return cn("bg-surface text-tone-ink inset-ring-(--tone)", faded ? "inset-ring-1 inset-ring-(--tone)/35" : "inset-ring-[1.5px]");
+  if (faded) return "bg-tone-soft text-tone-ink";
+  return isLightTone(tone) ? "bg-(--tone) text-ink" : "bg-tone-solid text-white";
+}
+
 // Vardiya kartı: tamamı pozisyonun renginde, görev okunmadan sayılabilsin.
 // Dolu = kişi atanmış, çerçeveli beyaz = açık vardiya. Kişi satırında isim zaten yazdığı için kart
 // yalnız saati taşır; satırı olmayan yerde (açık vardiyalar, telefon) title verilir.
@@ -30,6 +37,7 @@ export default function ShiftCard({
   strict = false,
   cover,
   dense = false,
+  faded = false,
 }: {
   shift: Pick<ShiftDto, "userFullName" | "positionColor" | "startTime" | "endTime" | "status">;
   title?: string;
@@ -40,13 +48,12 @@ export default function ShiftCard({
   cover?: OpenCoverDto; // yerine kişi aranıyor
   /** Personelin telefonda yan çevirdiği tablo: basılmaz, dar sütunda saat ortalanır, gerekirse tireden bölünür. */
   dense?: boolean;
+  faded?: boolean;
 }) {
   const tone = positionTone(shift.positionColor);
   const notes = shiftNotes(shift, cover, position);
   const IssueIcon = strict ? TriangleAlert : Info;
-  const face = !shift.userFullName
-    ? "bg-surface text-tone-ink inset-ring-[1.5px] inset-ring-(--tone)"
-    : isLightTone(tone) ? "bg-(--tone) text-ink" : "bg-tone-solid text-white";
+  const face = cardFace(tone, !shift.userFullName, faded);
 
   if (dense) {
     return (

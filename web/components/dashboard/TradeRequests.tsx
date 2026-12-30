@@ -2,7 +2,8 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { Alert, Avatar, Button, Card } from "@/components/ui";
+import { Alert, Avatar, Card } from "@/components/ui";
+import DecideButtons from "./DecideButtons";
 import { decideShiftTrade, ApiClientError } from "@/lib/api-client";
 import { addDaysIso, formatDayLong, formatDayRange, formatTime } from "@/lib/date";
 import type { ShiftTradeDto, TradeShiftDto } from "@/lib/types";
@@ -67,7 +68,7 @@ export default function TradeRequests({ requests }: { requests: ShiftTradeDto[] 
           const error = errors[r.id];
           return (
             <li key={r.id} className={`px-5 py-3.5 ${isBusy ? "opacity-60" : ""}`}>
-              <div className="flex flex-wrap items-start justify-between gap-3">
+              <div>
                 <div className="flex min-w-0 items-start gap-3">
                   <Avatar name={r.requesterName} size="md" />
                   <div className="min-w-0">
@@ -115,20 +116,7 @@ export default function TradeRequests({ requests }: { requests: ShiftTradeDto[] 
                     <p className="mt-1 text-xs text-muted">Onaylarsan vardiyalar hemen el değiştirir.</p>
                   </div>
                 </div>
-                <div className="ml-auto flex shrink-0 items-center gap-2">
-                  <Button type="button" variant="ghost" disabled={busy !== null} onClick={() => decide(r.id, false)}>
-                    Reddet
-                  </Button>
-                  <Button
-                    type="button"
-                    variant="success"
-                    loading={isBusy}
-                    disabled={busy !== null}
-                    onClick={() => decide(r.id, true)}
-                  >
-                    Onayla
-                  </Button>
-                </div>
+                <DecideButtons busy={isBusy} disabled={busy !== null} onReject={() => decide(r.id, false)} onApprove={() => decide(r.id, true)} />
               </div>
               {error && (
                 <div className="mt-3">

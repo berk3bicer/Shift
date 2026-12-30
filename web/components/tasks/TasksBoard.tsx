@@ -21,6 +21,9 @@ import { usePilot } from "@/components/shell/PilotContext";
 
 const errMsg = (e: unknown) => (e instanceof Error ? e.message : "");
 
+// Geniş ekranda sütun zemini: durumun rengi (TaskStatus 0, 1, 2).
+const COLUMN_BG: Record<number, string> = { 0: "lg:bg-subtle", 1: "lg:bg-info-soft/70", 2: "lg:bg-success-soft/70" };
+
 export default function TasksBoard({
   initialTasks,
   branch,
@@ -328,7 +331,7 @@ export default function TasksBoard({
       )}
 
       {tasks.length > 0 && (
-        <div className="grid gap-4 lg:grid-cols-3">
+        <div className="grid gap-4 lg:grid-cols-3 lg:items-start">
           {columns.map((col) => {
             const colTasks = tasks.filter((t) => t.status === col.id);
             const canPick = col.id === 2 && colTasks.length > 0;
@@ -336,8 +339,8 @@ export default function TasksBoard({
             return (
               <section
                 key={col.id}
-                className={`rounded-2xl ring-1 ring-inset transition-[background-color,box-shadow] duration-150 lg:p-2 ${shownCol === col.id ? "" : "max-lg:hidden"} ${
-                  overCol === col.id && draggingId ? "bg-accent-soft/60 ring-accent/40" : "ring-transparent lg:bg-ink/[0.035]"
+                className={`rounded-2xl ring-1 ring-inset transition-[background-color,box-shadow] duration-150 lg:min-h-72 lg:p-2 ${shownCol === col.id ? "" : "max-lg:hidden"} ${
+                  overCol === col.id && draggingId ? "bg-accent-soft/60 ring-accent/40" : `ring-transparent ${COLUMN_BG[col.id]}`
                 }`}
                 onDragOver={(e) => handleDragOver(e, col.id)}
                 onDragLeave={(e) => {
@@ -393,7 +396,7 @@ export default function TasksBoard({
                           <Badge tone={prio.tone} quiet={task.priority < 2}>{prio.label}</Badge>
                           <span className="text-xs text-muted">{CATEGORY_LABEL[task.category] ?? ""}</span>
                           <TaskDue task={task} />
-                          {task.requiresPhoto && !task.photoUrl && !isDone && <span className="text-xs text-muted">Fotoğraf isteniyor</span>}
+                          {!pilot && task.requiresPhoto && !task.photoUrl && !isDone && <span className="text-xs text-muted">Fotoğraf isteniyor</span>}
                         </div>
 
                         {task.photoUrl && (
@@ -492,7 +495,8 @@ export default function TasksBoard({
                   })}
 
                   {colTasks.length === 0 && (
-                    <div className="px-3 py-6 text-center text-[13px] text-muted max-lg:rounded-xl max-lg:border max-lg:border-dashed max-lg:border-line-strong max-lg:py-10">
+                    <div className="flex flex-col items-center gap-1.5 px-3 pb-6 pt-3 text-center text-[13px] text-muted max-lg:rounded-xl max-lg:border max-lg:border-dashed max-lg:border-line-strong max-lg:py-10">
+                      <ListTodo aria-hidden="true" className="size-4" />
                       Görev yok
                     </div>
                   )}

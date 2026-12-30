@@ -48,7 +48,7 @@ import { useRefreshEvery } from "@/lib/use-refresh-every";
 import { useWallClock } from "@/lib/use-wall-clock";
 import { awaitsDecision, clockSource, hoursBreakdown, lateLeaveMinutes } from "@/lib/clock-source";
 import { TIME_OFF_TYPE } from "@/lib/status";
-import { buildEntries, checkStrip, countedMinutes, dayPeriod, earlyBy, lateBy, matches, monthPeriod, movePeriod, noClockOut, periodLabel, personSummary, showGroups, weekPeriod, type Entry, type Period } from "@/lib/timeclock-view";
+import { buildEntries, checkStrip, countedMinutes, dayPeriod, earlyBy, lateBy, matches, monthPeriod, movePeriod, noClockOut, periodLabel, personSummary, showGroups, stillInside, weekPeriod, type Entry, type Period } from "@/lib/timeclock-view";
 
 /** "28 Ara Pzt" */
 const dayWithName = (iso: string) => `${formatDayShort(iso)} ${formatWeekdayShort(iso)}`;
@@ -157,8 +157,8 @@ export default function TimeClockBoard({
   // Reddedilen giriş listede durur, hiçbir sayıya girmez.
   const counted = visible.flatMap((e) => (e.kind === "clock" && !e.clock.rejected ? [e.clock] : []));
   const total = countedMinutes(visible);
-  const insideCount = counted.filter((c) => c.checkOutTime === null).length;
-  const restingCount = counted.filter((c) => c.checkOutTime === null && clockState(c) === "break").length;
+  const inside = stillInside(counted, now);
+  const restingCount = inside.filter((c) => clockState(c) === "break").length;
   const summary = person ? personSummary(ofPerson, today) : null;
   const figures: [string, string][] = summary ? [
     ["Çalıştığı gün", String(summary.days)],
@@ -238,7 +238,7 @@ export default function TimeClockBoard({
           ? <Badge key="in" tone="warning">Çıkışı yazılmamış</Badge>
           : <Badge key="in" tone="success" dot>İçeride</Badge>),
       clock.corrected && (clock.method !== "Added" || clock.originalCheckInTime) && <Badge key="fix" tone="info">Düzeltildi</Badge>,
-      clock.isLate && <Badge key="late" tone="danger">{lateMin > 0 ? `Geç kaldı, ${formatDuration(lateMin)}` : "Geç kaldı"}</Badge>,
+      clock.isLate && <Badge key="late" tone="danger">{lateMin > 0 ? `Geç giriş, ${formatDuration(lateMin)}` : "Geç giriş"}</Badge>,
       leftEarly && <Badge key="early" tone="warning">Erken çıktı, {formatDuration(Math.floor(earlyBy(clock)))}</Badge>,
       clock.lateApproved && <Badge key="late-ok" tone="success">Geç giriş onaylı</Badge>,
       clock.earlyLeaveApproved && <Badge key="early-ok" tone="success">Erken çıkış onaylı</Badge>,
@@ -454,12 +454,12 @@ export default function TimeClockBoard({
               )}
             </PeriodNav>
           </div>
-          <div className="flex flex-wrap items-center gap-3">
-            <Select aria-label="Kişi" wrapperClassName="max-sm:w-full sm:w-52" value={person?.id ?? ""} onChange={(e) => setFilter({ kisi: e.target.value || null })}>
+          <div className="flex flex-wrap items-center gap-3 max-sm:grid max-sm:grid-cols-2 max-sm:gap-2">
+            <Select aria-label="Kişi" wrapperClassName="max-sm:min-w-0 sm:w-52" value={person?.id ?? ""} onChange={(e) => setFilter({ kisi: e.target.value || null })}>
               <option value="">Bütün ekip</option>
               {people.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
             </Select>
-            <Select aria-label="Hangi kayıtlar" wrapperClassName="max-sm:w-full sm:w-72" value={show ?? ""} onChange={(e) => setFilter({ durum: e.target.value || null })}>
+            <Select aria-label="Hangi kayıtlar" wrapperClassName="max-sm:min-w-0 sm:w-72" value={show ?? ""} onChange={(e) => setFilter({ durum: e.target.value || null })}>
               <option value="">Bütün kayıtlar</option>
               {groups.map((g) => (
                 <optgroup key={g.label} label={g.label}>
@@ -468,7 +468,7 @@ export default function TimeClockBoard({
               ))}
             </Select>
             {filtered && (
-              <Button type="button" variant="ghost" leftIcon={<X />} onClick={() => setFilter({ kisi: null, durum: null })}>
+              <Button type="button" variant="ghost" className="max-sm:col-span-2 max-sm:justify-self-start" leftIcon={<X />} onClick={() => setFilter({ kisi: null, durum: null })}>
                 Filtreyi temizle
               </Button>
             )}
@@ -497,7 +497,7 @@ export default function TimeClockBoard({
           </Alert>
         )}
 
-        <ClockRequests requests={requests} onCorrect={(clock, breaks) => setCorrecting({ clock, breaks })} />
+        <ClockRequests requests={requests} allDates={requests.some((i) => i.clock.checkInTime.slice(0, 10) < period.from || i.clock.checkInTime.slice(0, 10) > period.to)} onCorrect={(clock, breaks) => setCorrecting({ clock, breaks })} />
 
         {visible.length === 0 ? (
           <>
@@ -537,9 +537,9 @@ export default function TimeClockBoard({
                       Sayılan süre <strong className="font-semibold tabular-nums text-ink">{formatDuration(total.paid)}</strong>
                       {total.waiting > 0 && <span className="max-sm:block">, {formatDuration(total.waiting)} kısmı onay bekliyor</span>}
                     </span>
-                    {isCurrent && (
+                    {isCurrent && inside.length > 0 && (
                       <span>
-                        İçeride <strong className="font-semibold tabular-nums text-ink">{insideCount}</strong>
+                        İçeride <strong className="font-semibold tabular-nums text-ink">{inside.length}</strong>
                         {restingCount > 0 && <span className="max-sm:block">, {restingCount} kişi molada</span>}
                       </span>
                     )}

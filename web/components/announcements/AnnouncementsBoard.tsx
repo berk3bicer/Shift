@@ -204,28 +204,32 @@ export default function AnnouncementsBoard({
             {sortedAnns.map((ann) => {
               const audience = audienceOf(ann);
               return (
-                <article key={ann.id} aria-busy={busyId === ann.id || undefined} className="relative grid aria-busy:opacity-60 gap-x-8 gap-y-3 px-5 py-5 lg:grid-cols-[13rem_minmax(0,1fr)]">
-                  <div className="flex items-center gap-2.5 self-start max-lg:pr-12">
-                    <Avatar name={ann.createdByUserName} />
-                    <div className="min-w-0 text-xs text-muted">
-                      <p className="truncate text-[13px] font-medium text-ink">{ann.createdByUserName ?? "Bilinmeyen kullanıcı"}</p>
-                      <p className="tabular-nums">{formatInstant(ann.createdAt)}{ann.updatedAt && ", düzenlendi"}</p>
+                <article key={ann.id} aria-busy={busyId === ann.id || undefined} className="relative flex gap-3 px-5 py-5 aria-busy:opacity-60">
+                  <Avatar name={ann.createdByUserName} size="lg" />
+                  <div className="min-w-0 flex-1">
+                    <div className={ann.canEdit ? "pr-10" : undefined}>
+                      <h2 className="flex flex-wrap items-center gap-2 text-heading text-ink wrap-anywhere">
+                        {ann.title}
+                        {audience && <Badge>{audience}</Badge>}
+                      </h2>
+                      <p className="text-[13px] tabular-nums text-muted">
+                        {ann.createdByUserName ?? "Bilinmeyen kullanıcı"}, {formatInstant(ann.createdAt)}{ann.updatedAt && ", düzenlendi"}
+                      </p>
                     </div>
-                  </div>
-                  <div className={ann.canEdit ? "min-w-0 lg:pr-12" : "min-w-0"}>
-                    <h2 className="flex flex-wrap items-center gap-2 text-heading text-ink">
-                      {ann.title}
-                      {audience && <Badge>{audience}</Badge>}
-                    </h2>
-                    <p className="mt-1.5 max-w-[68ch] whitespace-pre-wrap text-sm leading-[1.375rem] text-ink-soft">{ann.body}</p>
+                    <p className="mt-2 max-w-[68ch] whitespace-pre-wrap text-sm leading-[1.375rem] text-ink-soft wrap-anywhere">{ann.body}</p>
                     {ann.recipientCount > 0 && (
-                      <button
-                        type="button"
-                        onClick={() => setReadersOf(ann)}
-                        className="mt-2 text-[13px] font-medium tabular-nums text-muted underline underline-offset-2 hover:text-ink max-sm:min-h-11"
-                      >
-                        {ann.readCount === ann.recipientCount ? "Herkes okudu" : ann.readCount === 0 ? "Henüz kimse okumadı" : `${ann.recipientCount} kişiden ${ann.readCount} kişi okudu`}
-                      </button>
+                      <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1">
+                        <button
+                          type="button"
+                          onClick={() => setReadersOf(ann)}
+                          className="text-[13px] font-medium tabular-nums text-muted underline underline-offset-2 hover:text-ink max-sm:min-h-11"
+                        >
+                          {ann.readCount === ann.recipientCount ? "Herkes okudu" : ann.readCount === 0 ? "Henüz kimse okumadı" : `${ann.recipientCount} kişiden ${ann.readCount} kişi okudu`}
+                        </button>
+                        <span aria-hidden="true" className="h-1.5 w-32 overflow-hidden rounded-full bg-ink/10">
+                          <span className="block size-full origin-left bg-success" style={{ transform: `scaleX(${ann.readCount / ann.recipientCount})` }} />
+                        </span>
+                      </div>
                     )}
                   </div>
                   {ann.canEdit && (

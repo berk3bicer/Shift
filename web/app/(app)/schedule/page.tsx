@@ -11,7 +11,7 @@ import ScheduleBoard from "@/components/schedule/ScheduleBoard";
 
 export const metadata = { title: "Çizelge | Shiftle" };
 
-type SearchParams = { week?: string; yeni?: string };
+type SearchParams = { week?: string; yeni?: string; taslak?: string };
 
 // Vardiya çizelgesi. Şube global switcher'dan (cookie); hafta link-tabanlı (?week=).
 export default async function SchedulePage({
@@ -86,9 +86,10 @@ export default async function SchedulePage({
   // Müsaitlik ucu kişi başına çalışır (userId zorunlu); uyarıda notu gösterebilmek için hepsi çekilir.
   staff = assignableStaff(me, staff, branchId);
   // İzinler hücrede "İzinli" diye görünür; izin işi kapalı olan okuyamaz, alınamazsa tablo yine açılır.
-  const [availabilities, timeOff] = await Promise.all([
+  const seesLeave = can(me, Permission.TimeOff);
+  const [availabilities, leaves] = await Promise.all([
     Promise.all(staff.map((s) => getAvailabilities(s.id))).then((r) => r.flat()),
-    can(me, Permission.TimeOff) ? Promise.all(staff.map((s) => getTimeOffOf(s.id))).then((r) => r.flat()).catch(() => []) : [],
+    seesLeave ? Promise.all(staff.map((s) => getTimeOffOf(s.id))).then((r) => r.flat()).catch(() => null) : [],
   ]);
 
   // Fazla mesai eşiği/çarpanı maliyet tahmini için; okuma yetkisi yoksa (asistan) yasal varsayılan.
@@ -116,6 +117,7 @@ export default async function SchedulePage({
     <ScheduleBoard
       key={`${branchId}-${weekStart}`}
       openNew={sp.yeni === "1" && weekStart === thisMonday}
+      showDrafts={sp.taslak === "1"}
       initialShifts={shifts}
       initialIssues={issues}
       initialCovers={covers}
@@ -131,7 +133,8 @@ export default async function SchedulePage({
       previousShifts={previousShifts}
       templates={templates}
       availabilities={availabilities}
-      timeOff={timeOff}
+      timeOff={leaves ?? []}
+      leaveCheck={!seesLeave ? "hidden" : leaves ? "ok" : "failed"}
       commonTimes={commonTimes}
       leavePeople={leaveList}
       overtime={overtime}

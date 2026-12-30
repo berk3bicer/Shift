@@ -3,14 +3,14 @@ import { Info, TriangleAlert } from "lucide-react";
 import type { OpenCoverDto, ShiftDto } from "@/lib/types";
 import { cardFont } from "@/lib/card-font";
 import { formatTime } from "@/lib/date";
-import { isLightTone, positionTone } from "@/lib/position-color";
+import { positionTone } from "@/lib/position-color";
 import { cn } from "@/lib/cn";
-import { shiftNotes } from "./ShiftCard";
+import { cardFace, shiftNotes } from "./ShiftCard";
 
 // Telefondaki vardiya: yeri ve boyu saatinden gelir (DayAgenda), içinde ad ve saat alt alta.
 // Renk kuralı ShiftCard ile aynı: dolu = kişi atanmış, çerçeveli beyaz = açık vardiya.
 // Ad boşluktan bölünür, saat bölünmez; kısa vardiya en az yazısı kadar yer tutar.
-export default function ShiftBlock({ shift, title, position, issues, strict = false, cover, mine = false }: {
+export default function ShiftBlock({ shift, title, position, issues, strict = false, cover, mine = false, faded = false }: {
   shift: Pick<ShiftDto, "userFullName" | "positionColor" | "startTime" | "endTime" | "status">;
   title: string;
   position?: string;
@@ -19,6 +19,7 @@ export default function ShiftBlock({ shift, title, position, issues, strict = fa
   cover?: OpenCoverDto;
   /** Bakan kişinin kendi vardiyası: çevresine koyu çizgi gelir. */
   mine?: boolean;
+  faded?: boolean;
 }) {
   const tone = positionTone(shift.positionColor);
   const notes = shiftNotes(shift, cover, position);
@@ -29,9 +30,7 @@ export default function ShiftBlock({ shift, title, position, issues, strict = fa
       className={cn(
         cardFont,
         "block rounded-[10px] px-2.5 py-[7px] text-left tracking-[-0.012em]",
-        !shift.userFullName
-          ? "bg-surface text-tone-ink inset-ring-[1.5px] inset-ring-(--tone)"
-          : isLightTone(tone) ? "bg-(--tone) text-ink" : "bg-tone-solid text-white",
+        cardFace(tone, !shift.userFullName, faded),
         mine && "outline-2 outline-offset-2 outline-ink",
       )}
     >

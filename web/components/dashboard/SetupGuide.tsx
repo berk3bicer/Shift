@@ -7,7 +7,7 @@ import type { PositionDto, SetupGuideDto } from "@/lib/types";
 import { closeSetupGuide, createChecklist, ApiClientError } from "@/lib/api-client";
 import { EVERY_DAY, PRESETS } from "@/lib/checklist";
 import { cn } from "@/lib/cn";
-import { Alert, Button, ButtonLink, Card, CardHeader, IconButton, useConfirm } from "@/components/ui";
+import { Alert, Button, ButtonLink, Card, IconButton, useConfirm } from "@/components/ui";
 import FirstWeekModal from "./FirstWeekModal";
 
 // Yeni işletmenin ilk adımları. Adım, işi yapınca kendiliğinden tamamlanır; hepsi bitince kart kaybolur.
@@ -24,6 +24,7 @@ export default function SetupGuide({
 }) {
   const router = useRouter();
   const { confirm, confirmDialog } = useConfirm();
+  const [picked, setPicked] = useState<string | null>(null);
   const [planning, setPlanning] = useState(false);
   const [adding, setAdding] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -60,77 +61,73 @@ export default function SetupGuide({
     }
   }
 
-  const steps: { key: string; done: boolean; title: string; hint: string; action: (next: boolean) => ReactNode }[] = [
+  const steps: { key: string; done: boolean; title: string; hint: string; action: ReactNode }[] = [
     {
       key: "team", done: guide.team, title: "Ekibini ekle", hint: "Listeni Excel'den ya da WhatsApp'tan yapıştır.",
-      action: (next) => <ButtonLink href="/ekip?liste=1" size="sm" variant={next ? "primary" : "secondary"}>Listeyi yapıştır</ButtonLink>,
+      action: <ButtonLink href="/ekip?liste=1" size="sm" variant="primary">Listeyi yapıştır</ButtonLink>,
     },
     {
       key: "lists", done: guide.checklists, title: "Günlük listeler", hint: "Açılış ve kapanış listesi hazır gelir, sonra düzeltirsin.",
-      action: (next) => <Button type="button" size="sm" variant={next ? "primary" : "secondary"} loading={adding} onClick={addLists}>Listeleri ekle</Button>,
+      action: <Button type="button" size="sm" variant="primary" loading={adding} onClick={addLists}>Listeleri ekle</Button>,
     },
     {
       key: "week", done: guide.week, title: "İlk haftanı kur", hint: "Saatlerini ve kaç kişi gerektiğini yaz.",
-      action: (next) => positions.length > 0
-        ? <Button type="button" size="sm" variant={next ? "primary" : "secondary"} onClick={() => setPlanning(true)}>Haftayı kur</Button>
-        : <ButtonLink href="/ekip" size="sm" variant="secondary">Pozisyon ekle</ButtonLink>,
+      action: positions.length > 0
+        ? <Button type="button" size="sm" variant="primary" onClick={() => setPlanning(true)}>Haftayı kur</Button>
+        : <ButtonLink href="/ekip" size="sm" variant="primary">Pozisyon ekle</ButtonLink>,
     },
     {
       key: "publish", done: guide.published, title: "Yayınla", hint: "Kişileri yerleştirip yayınla, ekibe haber gider.",
-      action: (next) => guide.week &&
-        <ButtonLink href={guide.draftWeek ? `/schedule?week=${guide.draftWeek}` : "/schedule"} size="sm" variant={next ? "primary" : "secondary"}>Çizelgeye git</ButtonLink>,
+      action: guide.week &&
+        <ButtonLink href={guide.draftWeek ? `/schedule?week=${guide.draftWeek}` : "/schedule"} size="sm" variant="primary">Çizelgeye git</ButtonLink>,
     },
     {
       key: "clock", done: guide.clockIn, title: "İlk girişi dene", hint: "Şubedeki bir cihazda kodu aç, ekipten biri telefonuyla okutsun.",
-      action: (next) => guide.team &&
-        <ButtonLink href="/sube-ekrani" size="sm" variant={next ? "primary" : "secondary"}>Şube ekranını kur</ButtonLink>,
+      action: guide.team &&
+        <ButtonLink href="/sube-ekrani" size="sm" variant="primary">Şube ekranını kur</ButtonLink>,
     },
   ];
-  const doneCount = steps.filter((s) => s.done).length;
-  const nextKey = steps.find((s) => !s.done)?.key;
+  const current = steps.find((s) => s.key === picked && !s.done) ?? steps.find((s) => !s.done);
 
   return (
-    <Card className="overflow-hidden">
-      <CardHeader
-        title="Başlangıç"
-        description={doneCount === 0 ? "Beş adımda ilk haftan hazır." : `5 adımın ${doneCount} tanesi tamam.`}
-        className="sm:min-h-[3.25rem] sm:border-b sm:border-line sm:py-3"
-        actions={<IconButton label="Başlangıç kartını kapat" size="sm" type="button" onClick={close}><X /></IconButton>}
-      />
-      {error && <div className="px-5 pt-4"><Alert tone="danger" onDismiss={() => setError(null)}>{error}</Alert></div>}
-      {/* Telefonda biten adımlar bir çizgiye iner, yalnız sıradaki iş açık durur. */}
-      <div aria-hidden="true" className="flex gap-1.5 px-5 pt-4 sm:hidden">
-        {steps.map((s) => (
-          <span key={s.key} className={cn("h-1.5 flex-1 rounded-full", s.done ? "bg-success" : s.key === nextKey ? "bg-ink/25" : "bg-ink/10")} />
-        ))}
+    <Card className="px-5 py-3 max-sm:px-4">
+      {error && <Alert tone="danger" className="mb-3" onDismiss={() => setError(null)}>{error}</Alert>}
+      {/* Tek şerit: adımlar numarayla, yalnız sıradaki (ya da dokunulan) iş açık yazılır. */}
+      <div className="flex flex-wrap items-center gap-x-5 gap-y-3">
+        <div className="flex items-center gap-3">
+          <h2 className="text-heading text-ink">Başlangıç</h2>
+          <ol className="flex items-center gap-1 touch:gap-0">
+            {steps.map((s, i) => {
+              const active = s.key === current?.key;
+              const dot = (
+                <span
+                  className={cn(
+                    "flex size-6 items-center justify-center rounded-full text-xs font-semibold tabular-nums [&_svg]:size-3.5",
+                    s.done ? "bg-success-soft text-success-ink" : active ? "bg-primary text-on-primary" : "bg-subtle text-muted",
+                  )}
+                >
+                  {s.done ? <Check aria-hidden="true" /> : <span aria-hidden="true">{i + 1}</span>}
+                  <span className="sr-only">{s.title}{s.done && ", tamamlandı"}</span>
+                </span>
+              );
+              return (
+                <li key={s.key} title={s.title} aria-current={active ? "step" : undefined}>
+                  {s.done ? dot : (
+                    <button type="button" onClick={() => setPicked(s.key)} className="flex items-center justify-center rounded-full transition-[scale] active:scale-[0.97] motion-reduce:active:scale-100 touch:size-9">{dot}</button>
+                  )}
+                </li>
+              );
+            })}
+          </ol>
+        </div>
+        <IconButton label="Başlangıç kartını kapat" size="sm" type="button" className="-mr-2 ml-auto sm:order-last sm:ml-0" onClick={close}><X /></IconButton>
+        {current && (
+          <div className="flex min-w-0 flex-1 basis-80 items-center justify-between gap-4 max-sm:basis-full">
+            <p className="min-w-0 text-[13px] leading-5 text-muted"><span className="font-semibold text-ink">{current.title}.</span> {current.hint}</p>
+            <div className="shrink-0 empty:hidden">{current.action}</div>
+          </div>
+        )}
       </div>
-      <ol className="divide-line sm:divide-y lg:grid lg:grid-cols-5 lg:divide-x lg:divide-y-0">
-        {steps.map((s, i) => (
-          <li key={s.key} aria-current={s.key === nextKey ? "step" : undefined} className={cn("flex gap-3 px-5 py-4 lg:flex-col lg:px-4", s.key !== nextKey && "max-sm:sr-only")}>
-            <span
-              aria-hidden="true"
-              className={cn(
-                "flex size-7 shrink-0 items-center justify-center rounded-full text-[13px] font-semibold tabular-nums [&_svg]:size-4",
-                s.done ? "bg-success-soft text-success-ink" : s.key === nextKey ? "bg-primary text-on-primary" : "bg-subtle text-muted",
-              )}
-            >
-              {s.done ? <Check /> : i + 1}
-            </span>
-            <div className="flex min-w-0 flex-1 flex-col">
-              <h3 className={cn("text-sm font-medium leading-7 lg:leading-5", s.done ? "text-muted" : "text-ink")}>
-                {s.title}
-                {s.done && <span className="sr-only">, tamamlandı</span>}
-              </h3>
-              {!s.done && (
-                <>
-                  <p className="text-xs leading-5 text-muted lg:mt-1">{s.hint}</p>
-                  <div className="mt-3 empty:hidden lg:mt-auto lg:pt-3">{s.action(s.key === nextKey)}</div>
-                </>
-              )}
-            </div>
-          </li>
-        ))}
-      </ol>
       {planning && <FirstWeekModal branchId={branchId} monday={monday} positions={positions} onClose={() => setPlanning(false)} />}
       {confirmDialog}
     </Card>

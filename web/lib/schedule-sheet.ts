@@ -23,6 +23,8 @@ export interface SheetInput {
   title: string;
   period: string;
   stamp: string;
+  /** Adın altında, göze çarpan tek satır: "Taslak içerir". */
+  note?: string;
   days: string[];
   grid: ScheduleGrid;
   /** Kişinin kendi görevi: o gün başka görevdeyse karta görev adı yazılır. */
@@ -31,7 +33,7 @@ export interface SheetInput {
 
 interface Cell { shift: ShiftDto; label: string | null }
 
-export async function drawScheduleSheet({ title, period, stamp, days, grid, homePosition }: SheetInput): Promise<HTMLCanvasElement> {
+export async function drawScheduleSheet({ title, period, stamp, note, days, grid, homePosition }: SheetInput): Promise<HTMLCanvasElement> {
   const canvas = document.createElement("canvas");
   const ctx = canvas.getContext("2d");
   if (!ctx) throw new Error("Görsel hazırlanamadı.");
@@ -44,7 +46,7 @@ export async function drawScheduleSheet({ title, period, stamp, days, grid, home
   const subtle = token("subtle", "#f4f1ec");
   const font = (weight: number, size: number) => { ctx.font = `${weight} ${size}px ${family}`; };
   // Harfler (ş, ğ, İ) ayrı yazı tipi dosyasında olabilir; çizmeden önce hepsi insin.
-  const sample = [title, period, stamp, ...grid.groups.flatMap((g) => [g.name, ...g.rows.map((r) => r.name)]), "Açık vardiyalar 0123456789:–"].join("");
+  const sample = [title, period, stamp, note ?? "", ...grid.groups.flatMap((g) => [g.name, ...g.rows.map((r) => r.name)]), "Açık vardiyalar 0123456789:–"].join("");
   await Promise.all([400, 500, 600].map((w) => document.fonts.load(`${w} 18px ${family}`, sample)));
 
   /** Tarayıcı yeni renk yazımını tanımazsa atama yok sayılır, yedek renk kalır. */
@@ -101,7 +103,13 @@ export async function drawScheduleSheet({ title, period, stamp, days, grid, home
 
   paint(ink);
   font(600, 28);
-  text(title, PAD, 46);
+  text(title, PAD, note ? 38 : 46);
+  if (note) {
+    paint(token("accent-ink", "#7c4a03"));
+    font(600, 16);
+    text(note, PAD, 64);
+    paint(ink);
+  }
   font(600, 24);
   text(period, WIDTH - PAD, 38, "right");
   paint(muted);

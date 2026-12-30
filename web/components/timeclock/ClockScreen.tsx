@@ -87,7 +87,7 @@ function Board({ code, children }: { code: ReactNode; children: ReactNode }) {
       <div className="flex shrink-0 items-center justify-center bg-canvas pb-[8.4vmin] pl-[max(8.4vmin,env(safe-area-inset-left))] pr-[8.4vmin] pt-[max(8.4vmin,env(safe-area-inset-top))] portrait:pr-[max(8.4vmin,env(safe-area-inset-right))] landscape:w-[min(52vw,100dvh)]">
         <div className="w-[min(100%,41dvh)] [@media(max-height:42rem)]:w-[min(100%,38dvh)] landscape:w-full!">{code}</div>
       </div>
-      <div className="@container flex min-w-0 flex-1 flex-col justify-between gap-5 [@media(max-height:42rem)]:gap-3 pb-[max(1.25rem,env(safe-area-inset-bottom))] pl-[max(5vmin,1.25rem)] pr-[max(5vmin,1.25rem,env(safe-area-inset-right))] pt-5 landscape:pt-[max(1.25rem,env(safe-area-inset-top))] portrait:pl-[max(8.4vmin,env(safe-area-inset-left))] portrait:pr-[max(8.4vmin,env(safe-area-inset-right))]">
+      <div className="on-dark @container flex min-w-0 flex-1 flex-col justify-between gap-5 [@media(max-height:42rem)]:gap-3 pb-[max(1.25rem,env(safe-area-inset-bottom))] pl-[max(5vmin,1.25rem)] pr-[max(5vmin,1.25rem,env(safe-area-inset-right))] pt-5 landscape:pt-[max(1.25rem,env(safe-area-inset-top))] portrait:pl-[max(8.4vmin,env(safe-area-inset-left))] portrait:pr-[max(8.4vmin,env(safe-area-inset-right))]">
         {children}
       </div>
     </main>

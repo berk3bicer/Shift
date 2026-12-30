@@ -26,7 +26,7 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#faf8f5",
+  themeColor: "#f8f4ee",
   // Panel tek tema: açık. CSS'ten önce/bağımsız <meta name="color-scheme"> ile sabitlenir —
   // stil yüklemesi gecikse bile tarayıcı UA-dark'a düşüp siyah ekran göstermesin.
   colorScheme: "light",

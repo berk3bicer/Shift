@@ -10,6 +10,7 @@ import { placeOnAxis, weekAxis } from "@/lib/day-board";
 import { positionTone } from "@/lib/position-color";
 import { NO_POSITION, type GridGroup, type GridRow, type ScheduleGrid } from "@/lib/schedule-grid";
 import { Avatar } from "@/components/ui";
+import { DraftToggle, type DraftFocus } from "./WeekGrid";
 
 const clock = (m: number) => `${String(Math.floor(m / 60) % 24).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`;
 const DOTS = 4;
@@ -29,6 +30,9 @@ export default function DayAgenda({
   offLabel,
   renderShift,
   onAdd,
+  drafts,
+  draftFocus,
+  onDraftFocus,
   className,
 }: {
   grid: ScheduleGrid;
@@ -37,6 +41,10 @@ export default function DayAgenda({
   offLabel?: OffLabel;
   renderShift: Render;
   onAdd?: Add;
+  /** Yalnız yöneticide: günün taslak sayısı ve öne çıkarma. */
+  drafts?: Map<string, number>;
+  draftFocus?: DraftFocus;
+  onDraftFocus?: (next: DraftFocus) => void;
   className?: string;
 }) {
   const [index, setIndex] = useState(() => Math.max(0, days.findIndex((d) => d.iso === todayStr)));
@@ -78,6 +86,7 @@ export default function DayAgenda({
 
   const all = [...grid.groups.flatMap((g) => g.rows.flatMap((r) => Object.values(r.byDay).flat())), ...Object.values(grid.open).flat()];
   const axis = weekAxis(all);
+  const countOf = (iso: string) => grid.open[iso].length + grid.groups.reduce((n, g) => n + g.rows.reduce((m, r) => m + r.byDay[iso].length, 0), 0);
   const at = (m: number) => `${((m - axis.from) / (axis.to - axis.from)) * 100}%`;
   const live = selected.iso === todayStr && now !== null && now > axis.from && now < axis.to ? now : null;
 
@@ -153,6 +162,20 @@ export default function DayAgenda({
             inert={i !== index}
             className={cn("relative w-full shrink-0 snap-start snap-always px-4 pb-6", !ready && i !== index && "hidden")}
           >
+            {drafts?.has(day.iso) && (
+              <div className="relative flex min-h-12 items-center justify-between gap-3 pt-2 text-[13px] text-muted">
+                <span>{drafts.get(day.iso)} taslak, ekip henüz görmüyor</span>
+                {/* Günün hepsi taslaksa ayıracak bir şey yoktur. */}
+                {drafts.get(day.iso)! < countOf(day.iso) && <DraftToggle
+                  className="-mr-1.5 h-10! text-[13px]!"
+                  on={draftFocus === day.iso || draftFocus === "week"}
+                  label={`${formatDayLong(day.iso)}, taslakları göster`}
+                  onClick={() => onDraftFocus?.(draftFocus === day.iso || draftFocus === "week" ? null : day.iso)}
+                >
+                  Göster
+                </DraftToggle>}
+              </div>
+            )}
             <Day
               iso={day.iso}
               grid={grid}

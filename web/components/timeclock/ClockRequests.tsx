@@ -1,8 +1,8 @@
 "use client";
 
-import { useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
-import { Check, CheckCheck, Coffee, Hourglass, LogIn, LogOut, Pencil, Undo2 } from "lucide-react";
+import { Check, CheckCheck, ChevronDown, Coffee, Hourglass, LogIn, LogOut, Pencil, Undo2 } from "lucide-react";
 import { ApiClientError, decideClockBreak, decideClockRequest } from "@/lib/api-client";
 import { againstShift, isLateLeavePending, lateLeaveMinutes } from "@/lib/clock-source";
 import { atTime, bulkApprovable, codelessLabel, tookText, type PendingItem } from "@/lib/clock-state";
@@ -61,7 +61,11 @@ type Settled = { item: PendingItem; rejected: boolean; step: "told" | "closing" 
 // Karar bekleyenler: mola istekleri, düğmeyle ya da kodsuz yapılan işlemler ve geç çıkışlar.
 // Saatler için karar verilene kadar bordro dönemi kapanmaz. Sonuçlanan satır ne olduğunu
 // söyler, sonra kapanır; son satır da kapanınca kart kalkar.
-export default function ClockRequests({ requests, onCorrect }: { requests: PendingItem[]; onCorrect: (c: TimeClockDto, breaks: boolean) => void }) {
+export default function ClockRequests({ requests, allDates, onCorrect }: {
+  requests: PendingItem[];
+  allDates: boolean; // kartta, tablonun tarih aralığı dışında kalan kayıt var
+  onCorrect: (c: TimeClockDto, breaks: boolean) => void;
+}) {
   const router = useRouter();
   const [settled, setSettled] = useState<Record<string, Settled>>({});
   const [busyKey, setBusyKey] = useState<string | null>(null);
@@ -69,6 +73,12 @@ export default function ClockRequests({ requests, onCorrect }: { requests: Pendi
   const [rejecting, setRejecting] = useState<PendingItem | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [deducts, setDeducts] = useState<Record<string, boolean | undefined>>({});
+  const [open, setOpen] = useState(false); // uzun listenin kalanı açıldı mı
+  const list = useRef<HTMLUListElement>(null);
+  // Kalan açılınca klavye odağı ilk yeni satıra geçer.
+  useEffect(() => {
+    if (open) list.current?.children[3]?.querySelector<HTMLElement>("button, input")?.focus();
+  }, [open]);
 
   const waiting = requests.filter((i) => !settled[i.key]);
   const shown = Object.values(settled).filter((s) => s.step !== "gone");
@@ -79,6 +89,11 @@ export default function ClockRequests({ requests, onCorrect }: { requests: Pendi
   // Kesinti kutusuna dokunulan satır kendi Onayla'sını bekler: toplu onay seçimi göndermez.
   const eligible = waiting.filter((i) => bulkApprovable(i) && deducts[i.key] === undefined);
   const locked = busyKey !== null || bulk;
+  // 4'ten çok kayıtta ilk 3'ü görünür; sonuçlanan satır nerede olursa olsun ne olduğunu söyler.
+  const visible = open || rows.length <= 4 ? rows : rows.filter((i, n) => n < 3 || settled[i.key]);
+  const hidden = rows.length - visible.length;
+  // Toplu onay görünmeyenleri de kapsıyorsa düğme kaç kayıt olduğunu söyler.
+  const coversHidden = eligible.some((i) => !visible.includes(i));
 
   function settle(item: PendingItem, rejected: boolean) {
     const move = (step: Settled["step"]) => setSettled((all) => ({ ...all, [item.key]: { item, rejected, step } }));
@@ -136,16 +151,16 @@ export default function ClockRequests({ requests, onCorrect }: { requests: Pendi
             {waiting.length > 0 && <Badge tone="warning" className="tabular-nums">{waiting.length}</Badge>}
           </span>
         }
-        description={describe(rows)}
+        description={allDates ? `${describe(rows)} Bütün tarihler.`.trim() : describe(rows)}
         actions={eligible.length >= 2 || bulk ? (
           <Button type="button" size="sm" variant="secondary" leftIcon={<CheckCheck />} loading={bulk} disabled={locked} onClick={approveAll}>
-            Hepsini onayla
+            Hepsini onayla{coversHidden && ` (${eligible.length})`}
           </Button>
         ) : undefined}
       />
       {error && <Alert tone="danger" className="mx-5 mt-4" onDismiss={() => setError(null)}>{error}</Alert>}
-      <ul className="divide-y divide-line">
-        {rows.map((item) => {
+      <ul ref={list} className="divide-y divide-line">
+        {visible.map((item) => {
           const done = settled[item.key];
           const actions: Actions = {
             busy: busyKey === item.key,
@@ -169,6 +184,16 @@ export default function ClockRequests({ requests, onCorrect }: { requests: Pendi
           );
         })}
       </ul>
+      {hidden > 0 && (
+        <button
+          type="button"
+          onClick={() => setOpen(true)}
+          className="flex min-h-10 w-full items-center gap-3 border-t border-line px-5 py-2.5 text-[13px] font-medium text-muted transition-colors hover:bg-subtle hover:text-ink"
+        >
+          <ChevronDown aria-hidden="true" className="size-[18px]" />
+          {hidden} kayıt daha
+        </button>
+      )}
       {rejecting?.kind === "clock" && <RejectModal clock={rejecting.clock} onClose={() => setRejecting(null)} onRejected={() => settle(rejecting, true)} />}
       {rejecting?.kind === "ask" && <RejectBreakModal item={rejecting} onClose={() => setRejecting(null)} onRejected={() => settle(rejecting, true)} />}
     </Card>

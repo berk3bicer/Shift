@@ -1,5 +1,5 @@
 import type { CSSProperties, ReactNode } from "react";
-import { Plus } from "lucide-react";
+import { Plus, TriangleAlert } from "lucide-react";
 import type { ShiftDto } from "@/lib/types";
 import { cn } from "@/lib/cn";
 import { formatDayLong } from "@/lib/date";
@@ -8,6 +8,9 @@ import { positionTone } from "@/lib/position-color";
 import type { GridRow, ScheduleGrid } from "@/lib/schedule-grid";
 import { Card } from "@/components/ui";
 import type { DropTarget } from "./useShiftDrag";
+
+/** "week" ya da günün tarihi. */
+export type DraftFocus = string | null;
 
 type Day = { iso: string; name: string };
 
@@ -18,6 +21,8 @@ export default function WeekGrid({
   grid,
   days,
   drafts,
+  draftFocus,
+  onDraftFocus,
   todayStr,
   limitHours,
   dragging,
@@ -31,6 +36,9 @@ export default function WeekGrid({
   days: Day[];
   /** Gün başına yayınlanmamış vardiya sayısı. */
   drafts: Map<string, number>;
+  /** Öne çıkan taslaklar: bütün hafta, tek gün ya da hiçbiri. */
+  draftFocus: DraftFocus;
+  onDraftFocus: (next: DraftFocus) => void;
   todayStr: string;
   limitHours: number;
   dragging: boolean;
@@ -108,7 +116,9 @@ export default function WeekGrid({
           </colgroup>
           <thead>
             <tr>
-              <td className="sticky left-0 z-30 rounded-tl-xl border-b border-r border-line bg-surface @min-[58rem]:top-(--shell-top)" />
+              <td className="sticky left-0 z-30 rounded-tl-xl border-b border-r border-line bg-surface px-2 align-middle @min-[58rem]:top-(--shell-top)">
+                {drafts.size > 0 && <DraftToggle wide on={draftFocus === "week"} onClick={() => onDraftFocus(draftFocus === "week" ? null : "week")}>Taslakları göster</DraftToggle>}
+              </td>
               {days.map((day, i) => {
                 const draft = drafts.get(day.iso);
                 const isToday = day.iso === todayStr;
@@ -119,7 +129,7 @@ export default function WeekGrid({
                     scope="col"
                     aria-label={`${formatDayLong(day.iso)}${draft ? `, ${draft} taslak` : ""}${isToday ? ", bugün" : ""}`}
                     className={cn(
-                      "z-20 border-b border-line px-3 py-2.5 text-left align-top font-normal transition-colors duration-100 @min-[58rem]:sticky @min-[58rem]:top-(--shell-top)",
+                      "z-20 border-b border-line px-3 pb-1.5 pt-2.5 text-left align-top font-normal transition-colors duration-100 @min-[58rem]:sticky @min-[58rem]:top-(--shell-top)",
                       i > 0 && "border-l",
                       i === 6 && "rounded-tr-xl",
                       isOver ? "bg-accent-soft" : isToday ? "bg-[color-mix(in_oklab,var(--color-accent-soft)_60%,var(--color-surface))]" : "bg-surface",
@@ -129,7 +139,11 @@ export default function WeekGrid({
                       <span className="text-base font-semibold leading-5 tracking-tight tabular-nums text-ink">{Number(day.iso.slice(8, 10))}</span>
                       <span className="text-[13px] text-ink-soft">{day.name}</span>
                     </span>
-                    {draft && <span className="block text-xs tabular-nums text-muted">{draft} taslak</span>}
+                    {draft && (
+                      <DraftToggle className="-ml-1.5" on={draftFocus === day.iso} label={`${formatDayLong(day.iso)}, ${draft} taslağı göster`} onClick={() => onDraftFocus(draftFocus === day.iso ? null : day.iso)}>
+                        {draft} taslak
+                      </DraftToggle>
+                    )}
                   </th>
                 );
               })}
@@ -160,9 +174,11 @@ export default function WeekGrid({
                       {row.hours > 0 && (
                         <span
                           title={row.hours > limitHours ? `Haftalık ${formatHours(limitHours)} sınırının üstünde` : undefined}
-                          className={cn("shrink-0 text-xs leading-4 tabular-nums", row.hours > limitHours ? "font-medium text-warning-ink" : "text-muted")}
+                          className={cn("inline-flex shrink-0 items-center gap-1 text-xs leading-4 tabular-nums", row.hours > limitHours ? "font-medium text-warning-ink" : "text-muted")}
                         >
+                          {row.hours > limitHours && <TriangleAlert aria-hidden="true" className="size-3" />}
                           {formatHours(row.hours)}
+                          {row.hours > limitHours && <span className="sr-only">, haftalık {formatHours(limitHours)} sınırının üstünde</span>}
                         </span>
                       )}
                     </span>
@@ -176,5 +192,25 @@ export default function WeekGrid({
         </table>
       </Card>
     </div>
+  );
+}
+
+/** Taslakları öne çıkaran düğme: basılıyken yayındaki vardiyalar açık tona iner. */
+export function DraftToggle({ on, onClick, label, wide = false, className, children }: { on: boolean; onClick: () => void; label?: string; wide?: boolean; className?: string; children: ReactNode }) {
+  return (
+    <button
+      type="button"
+      aria-pressed={on}
+      aria-label={label}
+      onClick={onClick}
+      className={cn(
+        "inline-flex items-center rounded-md font-medium tabular-nums transition-[background-color,color,scale] duration-150 active:scale-[0.97] motion-reduce:active:scale-100",
+        wide ? "h-9 w-full justify-center border px-2 text-[13px]" : "h-6 px-1.5 text-xs touch:h-9",
+        on ? "border-accent/50 bg-accent-soft text-accent-ink inset-ring-1 inset-ring-accent/40" : wide ? "border-line-strong bg-surface text-ink hover:bg-subtle" : "text-ink-soft underline decoration-line-strong underline-offset-[3px] hover:bg-ink/[0.06] hover:text-ink",
+        className,
+      )}
+    >
+      {children}
+    </button>
   );
 }

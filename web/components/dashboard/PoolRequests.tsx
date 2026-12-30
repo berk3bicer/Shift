@@ -2,7 +2,8 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { Alert, Avatar, Button, Card } from "@/components/ui";
+import { Alert, Avatar, Card } from "@/components/ui";
+import DecideButtons from "./DecideButtons";
 import { decideShiftSwap, ApiClientError } from "@/lib/api-client";
 import { formatDayLong, formatTime } from "@/lib/date";
 import type { PendingShiftSwapDto } from "@/lib/types";
@@ -57,9 +58,9 @@ export default function PoolRequests({ requests }: { requests: PendingShiftSwapD
           return (
             <li
               key={r.swapId}
-              className={`flex flex-wrap items-center justify-between gap-3 px-5 py-3.5 ${isBusy ? "opacity-60" : ""}`}
+              className={`px-5 py-3.5 ${isBusy ? "opacity-60" : ""}`}
             >
-              <div className="flex min-w-0 flex-1 basis-64 items-start gap-3">
+              <div className="flex min-w-0 items-start gap-3">
                 <Avatar name={r.requestedByUserName} size="md" />
                 <div className="min-w-0">
                   <p className="text-sm font-medium text-ink">
@@ -83,20 +84,7 @@ export default function PoolRequests({ requests }: { requests: PendingShiftSwapD
                   )}
                 </div>
               </div>
-              <div className="ml-auto flex shrink-0 items-center gap-2">
-                <Button type="button" variant="ghost" disabled={busy !== null} onClick={() => decide(r.swapId, "reject")}>
-                  Reddet
-                </Button>
-                <Button
-                  type="button"
-                  variant="success"
-                  loading={isBusy}
-                  disabled={busy !== null}
-                  onClick={() => decide(r.swapId, "approve")}
-                >
-                  Onayla
-                </Button>
-              </div>
+              <DecideButtons busy={isBusy} disabled={busy !== null} onReject={() => decide(r.swapId, "reject")} onApprove={() => decide(r.swapId, "approve")} />
             </li>
           );
         })}

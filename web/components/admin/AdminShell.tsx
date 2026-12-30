@@ -96,12 +96,12 @@ export function AdminShell({
   return (
     <AdminContext.Provider value={{ tenants, messages, codes, requests, openTenant: setOpenId }}>
       <div className="min-h-dvh bg-canvas pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)]">
-        <header className="flex h-14 items-center justify-between bg-espresso pl-4 pr-1.5 lg:hidden">
+        <header className="flex h-14 items-center justify-between on-dark bg-espresso pl-4 pr-1.5 lg:hidden">
           {brand}
           {logoutButton}
         </header>
 
-        <aside className="fixed inset-y-0 left-0 z-30 hidden w-60 flex-col bg-espresso px-3 py-5 lg:flex">
+        <aside className="fixed inset-y-0 left-0 z-30 hidden w-60 flex-col on-dark bg-espresso px-3 py-5 lg:flex">
           <div className="px-2">{brand}</div>
           <nav aria-label="Yönetim menüsü" className="mt-8 flex-1">
             <ul className="space-y-1">

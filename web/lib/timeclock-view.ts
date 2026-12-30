@@ -149,6 +149,10 @@ const overBreak = (c: TimeClockDto, now: string) =>
 export const noClockOut = (c: TimeClockDto, now: string) =>
   c.checkOutTime === null && (c.scheduledEnd ? now.slice(0, 16) > c.scheduledEnd.slice(0, 16) : minutes(c.checkInTime, now) > 16 * 60);
 
+/** "İçeride" sayısı: çıkışı açık olanlar; çıkışı yazmayı unutulanlar ve reddedilenler girmez. */
+export const stillInside = (clocks: TimeClockDto[], now: string) =>
+  clocks.filter((c) => !c.rejected && c.checkOutTime === null && !noClockOut(c, now));
+
 export function matches(e: Entry, show: Show | null, now: string, rules: Rules): boolean {
   // Bütün kayıtlarda henüz başlamamış izin en üste yığılmasın; "İzinli olanlar" hepsini gösterir.
   if (show === null) return e.kind !== "leave" || e.from <= now.slice(0, 10);

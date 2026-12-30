@@ -12,7 +12,7 @@ import ShiftleMark from "@/components/brand/ShiftleMark";
 import Wordmark from "@/components/brand/Wordmark";
 import BranchSwitcher from "@/components/BranchSwitcher";
 import { MENU_COOKIE, readMenu } from "@/lib/menu-cookie";
-import { CommandMenu } from "@/components/shell/CommandMenu";
+import { CommandMenu, SearchButton } from "@/components/shell/CommandMenu";
 import { NavScroll } from "@/components/shell/NavScroll";
 import { MenuToggle, Shell } from "@/components/shell/Shell";
 import { SidebarNav } from "@/components/shell/SidebarNav";
@@ -73,6 +73,7 @@ export default async function StaffLayout({ children }: { children: React.ReactN
                 Panel
               </ButtonLink>
             )}
+            <SearchButton iconOnly />
             <NotificationBell initialNotifications={notifications} me={access} />
             <LogoutButton className="size-10! panel:hidden!" />
             <MenuToggle />

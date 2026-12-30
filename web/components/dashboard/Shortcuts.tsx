@@ -24,8 +24,8 @@ export default function Shortcuts({ access }: { access: Access }) {
           aria-label={label}
           className="group flex items-center justify-center whitespace-nowrap font-medium text-ink-soft transition-colors hover:text-ink max-sm:min-w-0 max-sm:flex-1 max-sm:flex-col max-sm:gap-1.5 max-sm:text-xs sm:h-10 sm:gap-1.5 sm:rounded-lg sm:border sm:border-line-strong sm:bg-surface sm:px-3 sm:text-[13px] sm:hover:bg-subtle desk:h-9"
         >
-          <IconTile className="sm:hidden"><Icon /></IconTile>
-          <Icon aria-hidden="true" className="size-4 shrink-0 text-muted max-sm:hidden" />
+          <IconTile className="text-accent-ink! sm:hidden"><Icon /></IconTile>
+          <Icon aria-hidden="true" className="size-4 shrink-0 text-accent-ink max-sm:hidden" />
           <span className="sm:hidden">{short}</span>
           <span className="max-sm:hidden">{label}</span>
         </Link>

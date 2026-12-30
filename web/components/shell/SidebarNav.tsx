@@ -42,7 +42,7 @@ function NavLink({ item, active, onTip }: { item: NavItem; active: boolean; onTi
       <Icon
         aria-hidden="true"
         strokeWidth={1.75}
-        className={cn("size-[17px] shrink-0 transition-colors rail:size-[18px]", active ? "text-ink" : "text-faint group-hover:text-ink-soft")}
+        className={cn("size-[17px] shrink-0 transition-colors rail:size-[18px]", active ? "text-accent-ink" : "text-faint group-hover:text-ink-soft")}
       />
       <span className="truncate rail:sr-only">{item.label}</span>
     </Link>

@@ -7,6 +7,7 @@ import { Menu, X } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { IconTile } from "@/components/ui";
 import type { Access } from "@/lib/roles";
+import { SearchButton } from "./CommandMenu";
 import { isActivePath, phoneNavFor } from "./nav";
 import { TabFace, TAB_BAR, TAB_ITEM } from "./TabItem";
 
@@ -44,6 +45,7 @@ export function PhoneBar({ me, userCard }: { me: Access; userCard: ReactNode }) 
         )}
       >
         <nav aria-label="Bütün sayfalar" className="min-h-0 flex-1 space-y-5 overflow-y-auto overscroll-contain px-3 pb-5 pt-4">
+          <SearchButton onPress={() => setOpenedOn(null)} />
           {rest.map((group, i) => (
             <div key={group.label ?? i}>
               {group.label && <p className="mb-2 px-1.5 text-[13px] font-semibold text-ink">{group.label}</p>}

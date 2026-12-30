@@ -55,23 +55,23 @@
    PageHeader, EmptyState, Alert, Table, Avatar, StatCard, SegmentedControl…).
    Sayfa kodunda ham sınıf dizisiyle buton/input/modal yazma — bileşeni kullan.
 
-   Kontrast (WCAG, ölçüldü): ink/surface 17.8 · muted/surface 5.90 · muted/canvas 5.57
-   · faint/surface 4.51 · on-primary/primary 14.6 · tüm *-ink/*-soft çiftleri ≥ 5.6.
+   Kontrast (WCAG, ölçüldü): ink/surface 17.8 · muted/surface 5.90 · muted/canvas 5.39
+   · faint/surface 5.14 · on-primary/primary 14.6 · tüm *-ink/*-soft çiftleri ≥ 5.6.
    ───────────────────────────────────────────────────────────────────────────── */
 @theme inline {
   /* Metin */
   --color-ink: #1c1713;          /* birincil metin */
   --color-ink-soft: #3a322b;     /* güçlü ikincil (etiket, menü öğesi) */
   --color-muted: #6b635a;        /* ikincil metin — açıklama, meta */
-  --color-faint: #7f756a;        /* üçüncül — placeholder, ikon, zaman damgası */
+  --color-faint: #766c61;        /* üçüncül — placeholder, ikon, zaman damgası */
 
   /* Yüzeyler */
-  --color-canvas: #faf8f5;       /* içerik zemini */
-  --color-sidebar: #f4f1ec;      /* kenar menü zemini */
+  --color-canvas: #f8f4ee;       /* içerik zemini */
+  --color-sidebar: #f0eae1;      /* kenar menü zemini */
   --color-surface: #ffffff;      /* kart, modal, input */
-  --color-subtle: #f5f2ee;       /* hover, tablo başlığı, ikincil dolgu */
-  --color-line: #eae5de;         /* hairline ayraç */
-  --color-line-strong: #d6cec3;  /* input kenarı, belirgin ayraç */
+  --color-subtle: #f6f1ea;       /* hover, tablo başlığı, ikincil dolgu */
+  --color-line: #e8e0d5;         /* hairline ayraç */
+  --color-line-strong: #d4cabc;  /* input kenarı, belirgin ayraç */
   --color-line-hover: #c9bfb2;   /* input/ikincil buton hover kenarı */
 
   /* Birincil eylem — espresso */
@@ -101,10 +101,10 @@
   --color-info-ink: #2b5c8a;     /* info-soft üstünde 6.07 */
 
   /* ── Geçiş uyumluluğu: eski adlar yeni değerlere bağlandı (YENİ KODDA KULLANMA) ── */
-  --color-paper: #faf8f5;        /* → canvas */
-  --color-paper-deep: #f5f2ee;   /* → subtle */
+  --color-paper: #f8f4ee;        /* → canvas */
+  --color-paper-deep: #f6f1ea;   /* → subtle */
   --color-cream: #fdf1dc;        /* → accent-soft */
-  --color-surface-2: #f5f2ee;    /* → subtle */
+  --color-surface-2: #f6f1ea;    /* → subtle */
   --color-signal: #f59e0b;       /* → accent */
   --color-signal-deep: #b45309;  /* → accent-ink (surface üstünde 5.02) */
   --color-sage: #3f7a50;         /* → success */
@@ -192,6 +192,11 @@
 @keyframes dot-in {
   from { opacity: 0; scale: 0.3; }
   to { opacity: 1; scale: 1; }
+}
+/* Aramadan gelinen yer: çerçeve kısa süre durur, söner (lib/spot). */
+@keyframes spot {
+  0%, 65% { outline-color: var(--color-accent); }
+  to { outline-color: transparent; }
 }
 @keyframes point-down {
   50% { transform: translateY(-8px); }
@@ -308,10 +313,17 @@
     text-rendering: optimizeLegibility;
   }
 
-  /* Klavye odağı: amber halka. Form kontrolleri kendi halkasını (ring) çizer. */
+  /* Klavye odağı: koyu halka, koyu yüzeyde (.on-dark) açık. Form kontrolleri kendi halkasını (ring) çizer. */
   :where(a, button, summary, [tabindex]):focus-visible {
-    outline: 2px solid var(--color-accent);
+    outline: 2px solid var(--focus, var(--color-ink));
     outline-offset: 2px;
+  }
+
+  :where(main) .spot {
+    outline: 2px solid transparent;
+    outline-offset: 4px;
+    border-radius: var(--radius-lg);
+    animation: spot 2.6s ease-out;
   }
 
   ::selection {
@@ -682,6 +694,9 @@
 }
 
 /* Pozisyon tonu: --tone'u veren öğenin içinde kullanılır (vardiya kartı). */
+@utility on-dark {
+  --focus: var(--color-latte);
+}
 @utility text-tone-ink {
   color: color-mix(in oklab, var(--tone) 55%, var(--color-ink));
 }

@@ -8,7 +8,7 @@ import { formatNumber } from "@/lib/format";
 import { useOptimisticList } from "@/lib/useOptimisticList";
 import { cancelTimeOff, decideTimeOffRequest, withdrawTimeOffRequest } from "@/lib/api-client";
 import { TIME_OFF_STATUS, TIME_OFF_TYPE, metaOr } from "@/lib/status";
-import { formatDayRange } from "@/lib/date";
+import { formatDayRange, formatDayShort } from "@/lib/date";
 import { CalendarPlus, Check, Palmtree, Plus, X } from "lucide-react";
 import {
   ActionMenu,
@@ -217,9 +217,16 @@ export default function TimeOffBoard({
                     }`}
                   >
                     <div className="flex min-w-0 flex-1 items-start gap-3">
-                      <Avatar name={req.userFullName} />
+                      {/* Başlangıç günü; tarih satırda da yazıyor. */}
+                      <div aria-hidden="true" className="w-12 shrink-0 rounded-lg bg-accent-soft py-1 text-center">
+                        <p className="text-xs text-accent-ink">{formatDayShort(req.startDate).split(" ")[1]}</p>
+                        <p className="text-lg font-semibold leading-6 tabular-nums text-ink">{Number(req.startDate.slice(8, 10))}</p>
+                      </div>
                       <div className="min-w-0">
-                        <p className="truncate text-sm font-medium text-ink max-sm:pr-24">{req.userFullName ?? "—"}</p>
+                        <div className="flex items-center gap-2 max-sm:pr-24">
+                          <Avatar name={req.userFullName} size="sm" />
+                          <p className="truncate text-sm font-medium text-ink">{req.userFullName ?? "—"}</p>
+                        </div>
                         <p className="text-[13px] text-muted">
                           {TIME_OFF_TYPE[req.type] ?? "İzin"} · {formatDayRange(req.startDate, req.endDate)} ·{" "}
                           <span className="tabular-nums">

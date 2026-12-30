@@ -107,6 +107,7 @@ export default async function DashboardPage() {
       breakAsks={pending.filter((i) => i.kind === "ask").map((i) => i.clock.userFullName ?? "")}
       resting={todayClocks && clockRule && {
         people: todayClocks.filter((c) => !c.rejected && !c.checkOutTime && currentBreak(c)?.startTime),
+        inside: todayClocks.filter((c) => !c.rejected && !c.checkOutTime).map((c) => c.userId),
         serverNow: clockRule.serverNow,
       }}
       clockRequests={pending.flatMap((i) => i.kind === "ask" ? [] : [{

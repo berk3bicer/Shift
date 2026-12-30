@@ -5,7 +5,7 @@ import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 import { unavailabilityFor } from "@/lib/availability";
 import { commonTimes } from "@/lib/common-times";
-import { buildDayTimeline, minuteOfDay, timelineStatus, timelineTicks } from "@/lib/day-timeline";
+import { buildDayTimeline, minuteOfDay, splitDay, timelineStatus, timelineTicks, workingNow } from "@/lib/day-timeline";
 import { breakClock, breakEndIso, countdownText } from "@/lib/break-timer";
 import { againstShift, hoursBreakdown, isPendingClock, lateLeaveMinutes, lateLeaveText } from "@/lib/clock-source";
 import { approvalNote, atTime, breakLine, bulkApprovable, buttonsFor, clockState, deductionHint, isExpiredScan, lastRejected, overText, rejectedIds, rejectedText, restingText, tookText, pendingItems, qrLabel } from "@/lib/clock-state";
@@ -27,6 +27,7 @@ import { minBreakMinutes, shiftMinutes } from "@/lib/labor-rules";
 import { buildHoursReport } from "@/lib/hours-report";
 import { payLines, pickMonth, shiftMonth, weeksWithDays } from "@/lib/hours";
 import { contentSecurityPolicy } from "@/lib/csp";
+import { stillInside } from "@/lib/timeclock-view";
 import { MIN_PASSWORD } from "@/lib/password";
 import { isPhone, telHref, whatsappHref } from "@/lib/phone";
 import { audienceText, formatScore, nearestScore, overdueThanks, reasonText } from "@/lib/pulse";
@@ -813,6 +814,18 @@ test("günün çizgisi: şu anın üstüne binen saat etiketi atlanır", () => {
   assert.deepEqual(timelineTicks(480, 960, 2, 100, 0.08), [480, 600, 720, 840, 960]);
 });
 
+test("günün çizgisi: taslak çalışan sayılmaz, saat aralığı ortaktır", () => {
+  const shift = (id: string, status: ShiftStatus, start: string, end: string) =>
+    ({ id, userId: id, userFullName: id, positionId: "p", positionName: "Kasa", status, startTime: `${DAY}T${start}:00Z`, endTime: `${DAY}T${end}:00Z` }) as ShiftDto;
+  const at = (shifts: ShiftDto[]) => splitDay({ shifts, staff: [], positions: [], today: DAY, now: 720 });
+  const day = at([shift("ali", ShiftStatus.Published, "09:00", "15:00"), shift("can", ShiftStatus.Draft, "11:00", "20:00")])!;
+  assert.deepEqual([day.from, day.to], [540, 1200]);
+  assert.deepEqual([day.rows, day.drafts].map((l) => l.map((r) => r.name)), [["ali"], ["can"]]);
+  assert.deepEqual(workingNow(day.rows, 720).map((r) => r.name), ["ali"]);
+  assert.equal(at([shift("can", ShiftStatus.Draft, "11:00", "20:00")])!.rows.length, 0);
+  assert.equal(at([]), null);
+});
+
 test("vardiyalarım: ilk iki hafta hep görünür, sonrakiler yalnız vardiya varsa; onaylı izin güne yazılır", () => {
   const shift = (id: string, day: string, start = "08:00") => ({ id, startTime: `${day}T${start}:00Z`, endTime: `${day}T23:00:00Z` }) as ShiftDto;
   const leave = [
@@ -918,6 +931,7 @@ test("bugünün işleri: geciken üstte, biten altta, ileri tarihli görev yok",
   assert.equal(work[2].detail, "4 maddenin 1 tanesi yapıldı");
   assert.equal(work[3].detail, "Barista, son gün bugün");
   assert.equal(work[4].detail, null);
+  assert.deepEqual(work.map((w) => [w.progress, w.person]), [[0.25, null], [null, "Ayşe"], [0.25, null], [null, null], [null, null], [1, null]]);
 });
 
 test("yarının özeti", () => {
@@ -928,6 +942,9 @@ test("yarının özeti", () => {
     "2 kişi, ilk vardiya 07:30, 1 vardiya açık",
   );
   assert.equal(tomorrowText([shift("2026-12-24", "09:00", null)], "2026-12-23"), "ilk vardiya 09:00, 1 vardiya açık");
+  const draft = { ...shift("2026-12-24", "09:00", "a"), status: ShiftStatus.Draft };
+  assert.equal(tomorrowText([draft], "2026-12-23"), "1 kişi, ilk vardiya 09:00, henüz yayınlanmadı");
+  assert.equal(tomorrowText([draft, shift("2026-12-24", "10:00", "b")], "2026-12-23"), "2 kişi, ilk vardiya 09:00, 1 tanesi taslak");
 });
 
 test("izin türü numaraları sunucuyla aynı", () => {
@@ -1364,13 +1381,13 @@ const pcIssue = (over: Partial<ScheduleIssueDto>) =>
   ({ userId: "u", userFullName: "Kişi", rule: 1, period: pcDay, value: 50, message: "Sınır aşılıyor",
      isLimit: true, needsReason: true, blocksPublish: true, reason: null, reasonBy: null, shiftIds: [], ...over }) as ScheduleIssueDto;
 const pcRun = (over: Partial<Parameters<typeof publishCheck>[0]> = {}) =>
-  publishCheck({ shifts: [], staff: [], issues: [], skills: [], documents: [], availabilities: [], timeOff: [], ...over });
+  publishCheck({ shifts: [], staff: [], issues: [], skills: [], documents: [], availabilities: [], timeOff: [], today: pcDay, ...over });
 const pcTitled = (result: ReturnType<typeof publishCheck>, title: string) =>
-  result.checks.find((c) => c.title === title)?.lines ?? [];
+  (result.checks.find((c) => c.title === title)?.lines ?? []).flatMap((l) => [l.text, ...(l.more ?? [])]);
 
 test("yayın kontrolü: boş taslak 'Kimse yazılmamış' altında", () => {
   const result = pcRun({ shifts: [pcShift("d1", null, ShiftStatus.Draft)] });
-  assert.equal(result.draftCount, 1);
+  assert.equal(result.drafts.length, 1);
   const lines = pcTitled(result, "Kimse yazılmamış");
   assert.equal(lines.length, 1);
   assert.match(lines[0], /, Barista$/);
@@ -1396,7 +1413,7 @@ test("yayın kontrolü: gerekçesiz kanun uyarısı blocking'de; gerekçeli sın
 
   assert.deepEqual(result.blocking.map((i) => i.userFullName), ["Can"]);
   assert.deepEqual(pcTitled(result, "Kanun sınırı aşılıyor"), ["Ece: Günlük sınır aşılıyor"]);
-  const everything = result.checks.flatMap((c) => c.lines).join("\n");
+  const everything = result.checks.flatMap((c) => c.lines.map((l) => l.text)).join("\n");
   assert.doesNotMatch(everything, /Haftalık sınır|Fazla mesai/);
 });
 
@@ -1414,8 +1431,24 @@ test("yayın kontrolü: 'hazır' kişi başı bir kez, alfabetik; pasif kişi 'h
   });
   assert.deepEqual(result.reached, ["Ayşe", "Can", "Zeynep"]);
   assert.deepEqual(result.unreached, ["Zeki"]);
-  const everywhere = [...result.reached, ...result.unreached, ...result.checks.flatMap((c) => c.lines)].join("\n");
+  const everywhere = [...result.reached, ...result.unreached, ...result.checks.flatMap((c) => c.lines.map((l) => l.text))].join("\n");
   assert.doesNotMatch(everywhere, /Ece/);
+});
+
+test("yayın kontrolü: aynı kişinin sınır uyarıları tek adın altında", () => {
+  const limit = (userId: string, name: string, message: string) => pcIssue({ userId, userFullName: name, message, blocksPublish: false, needsReason: false });
+  const lines = pcRun({ issues: [limit("a", "Ayşe", "Bir"), limit("b", "Bora", "Tek"), limit("a", "Ayşe", "İki")] }).checks[0].lines;
+  assert.deepEqual(lines, [{ text: "Ayşe", more: ["Bir", "İki"] }, { text: "Bora: Tek" }]);
+});
+
+test("yayın kontrolü: aynı adlı iki kişi iki sayılır ve göreviyle ayrılır; geçmiş gün ayrıca sayılır", () => {
+  const result = pcRun({
+    today: "2027-01-06",
+    staff: [pcStaff("a", "Can Demir"), pcStaff("b", "Can Demir")],
+    shifts: [pcShift("d1", "a", ShiftStatus.Draft, "2027-01-05", "Kasa"), pcShift("d2", "b", ShiftStatus.Draft, "2027-01-06", "Servis")],
+  });
+  assert.deepEqual(result.reached, ["Can Demir (Kasa)", "Can Demir (Servis)"]);
+  assert.equal(result.pastCount, 1);
 });
 
 test("yayın kontrolü: temiz planda checks ve blocking boş", () => {
@@ -1423,7 +1456,7 @@ test("yayın kontrolü: temiz planda checks ve blocking boş", () => {
     staff: [pcStaff("a", "Ayşe"), pcStaff("c", "Can")],
     shifts: [pcShift("p1", "a", ShiftStatus.Published), pcShift("p2", "c", ShiftStatus.Published)],
   });
-  assert.equal(result.draftCount, 0);
+  assert.equal(result.drafts.length, 0);
   assert.deepEqual(result.checks, []);
   assert.deepEqual(result.blocking, []);
   assert.deepEqual(result.reached, []);
@@ -1468,4 +1501,19 @@ test("internetsiz giriş: yalnız kişinin bekleyenleri, saat sırasıyla; bozuk
 test("internetsiz giriş: ulaşılamama ile sunucunun reddi ayrılır", () => {
   for (const err of [new TypeError("x"), new ApiClientError(0, "x"), new ApiClientError(502, "x")]) assert.equal(isUnreachable(err), true);
   for (const status of [400, 401, 403, 409, 500]) assert.equal(isUnreachable(new ApiClientError(status, "x")), false);
+});
+
+// ── Puantaj "İçeride" sayısı ──
+test("içeride sayısı: çıkışı unutulan, reddedilen ve çıkmış olan sayılmaz", () => {
+  const c = (id: string, checkInTime: string, scheduledEnd: string | null, more = {}) =>
+    ({ id, checkInTime, scheduledEnd, checkOutTime: null, rejected: false, ...more }) as Parameters<typeof stillInside>[0][number];
+  const clocks = [
+    c("içeride", "2026-12-31T09:00:00Z", "2026-12-31T17:00:00Z"),
+    c("vardiyasız", "2026-12-31T08:00:00Z", null),
+    c("dünden unutulan", "2026-12-30T09:00:00Z", "2026-12-30T17:00:00Z"),
+    c("vardiyasız unutulan", "2026-12-30T09:00:00Z", null),
+    c("reddedilen", "2026-12-31T09:00:00Z", null, { rejected: true }),
+    c("çıkmış", "2026-12-31T09:00:00Z", null, { checkOutTime: "2026-12-31T11:00:00Z" }),
+  ];
+  assert.deepEqual(stillInside(clocks, "2026-12-31T12:00").map((x) => x.id), ["içeride", "vardiyasız"]);
 });

@@ -17,10 +17,11 @@ import {
   formatDayRange,
 } from "@/lib/date";
 import { cn } from "@/lib/cn";
+import { usePilot } from "@/components/shell/PilotContext";
 import { ActionMenu, Alert, Button, ButtonLink, Card, EmptyState, IconButton, PageHeader, PeriodNav, useConfirm } from "@/components/ui";
 import ShiftCard, { shiftNotes } from "./ShiftCard";
 import ShiftBlock from "./ShiftBlock";
-import WeekGrid from "./WeekGrid";
+import WeekGrid, { type DraftFocus } from "./WeekGrid";
 import DayAgenda from "./DayAgenda";
 import { useShiftDrag, type DropTarget } from "./useShiftDrag";
 import ShiftModal, { type AddedDays } from "./ShiftModal";
@@ -34,7 +35,7 @@ import TemplatesModal from "./TemplatesModal";
 import SheetModal from "./SheetModal";
 import CoverModal from "./CoverModal";
 import PublishModal from "./PublishModal";
-import { publishCheck } from "@/lib/publish-check";
+import { publishCheck, type LeaveCheck } from "@/lib/publish-check";
 import TeamReadinessPanel from "./TeamReadinessPanel";
 import CompliancePanel, { ReasonModal } from "./CompliancePanel";
 import { buildScheduleGrid, checkPlacement, dayOffLabel, gridPeople, type GridRow } from "@/lib/schedule-grid";
@@ -93,7 +94,11 @@ export default function ScheduleBoard({
   showCost,
   showBreakHint,
   openNew = false,
+  showDrafts = false,
+  leaveCheck,
 }: {
+  showDrafts?: boolean; // ana sayfadaki taslak satırından gelince taslaklar öne çıkık açılır
+  leaveCheck: LeaveCheck;
   openNew?: boolean; // ana sayfadaki kısayoldan gelince bugüne vardiya ekleme açık başlar
   overtime: OvertimeRules;
   showCost: boolean; // kıdemli ücret ve maliyet görmez
@@ -141,7 +146,10 @@ export default function ScheduleBoard({
   const [coverFor, setCoverFor] = useState<ShiftDto | null>(null);
   const [reasonFor, setReasonFor] = useState<ScheduleIssueDto | null>(null);
   const [publishOpen, setPublishOpen] = useState(false);
+  const [checksFailed, setChecksFailed] = useState(false); // yayın penceresi eksik denetimle "sorun yok" demesin
+  const [focus, setFocus] = useState<DraftFocus>(showDrafts ? "week" : null);
   const issueRequest = useRef(0);
+  const pilot = usePilot(); // pilotta belge işi kapalı, hiç sorulmaz
   const router = useRouter();
   // router.refresh() aynı key ile yeni prop getirir; useState(initial) güncellenmediği için elle eşitle.
   const [seenInitial, setSeenInitial] = useState(initialShifts);
@@ -160,6 +168,8 @@ export default function ScheduleBoard({
   const drafts = new Map<string, number>();
   for (const s of shifts) if (s.status === ShiftStatus.Draft) drafts.set(shiftDay(s.startTime), (drafts.get(shiftDay(s.startTime)) ?? 0) + 1);
   const draftCount = [...drafts.values()].reduce((a, b) => a + b, 0);
+  // Öne çıkan taslak kalmadıysa (yayınlandı, silindi) çizelge kendiliğinden eski hâline döner.
+  const draftFocus = focus && (focus === "week" ? draftCount > 0 : drafts.has(focus)) ? focus : null;
 
   const grid = buildScheduleGrid({ shifts, people: gridPeople(staff, branchId), positions, days: days.map((d) => d.iso), hours: paidHours(shifts, overtime) });
 
@@ -177,23 +187,23 @@ export default function ScheduleBoard({
   }
 
   // Plan her değiştiğinde sunucudan yeniden hesaplanır; geç gelen eski yanıt yok sayılır.
-  async function refreshIssues(): Promise<ScheduleIssueDto[] | null> {
+  // Üç denetimden biri okunamazsa false döner. Göremediği denetim (yetkisi yok, 403) eksik sayılmaz.
+  async function refreshIssues(): Promise<boolean> {
     const request = ++issueRequest.current;
     const { startIso, endIso } = rangeForWeek(weekStartIso);
-    Promise.all([fetchSkillGaps(branchId, startIso, endIso), fetchScheduleDocuments(branchId, startIso, endIso)])
-      .then(([nextSkills, nextDocuments]) => {
-        if (request !== issueRequest.current) return;
-        setSkills(nextSkills);
-        setDocuments(nextDocuments);
-      })
-      .catch(() => undefined); // yalnız bilgi; bir sonraki değişiklikte tazelenir
-    try {
-      const next = await fetchScheduleIssues(branchId, startIso, endIso);
-      if (request === issueRequest.current) setIssues(next);
-      return next;
-    } catch {
-      return null; // yayınlama kapısı sunucuda; liste bir sonraki değişiklikte tazelenir
-    }
+    const load = <T,>(read: Promise<T[]>, set: (next: T[]) => void) =>
+      read
+        .catch((e) => {
+          if (e instanceof ApiClientError && e.status === 403) return [];
+          throw e;
+        })
+        .then((next) => { if (request === issueRequest.current) set(next); });
+    const results = await Promise.allSettled([
+      load(fetchScheduleIssues(branchId, startIso, endIso), setIssues),
+      load(fetchSkillGaps(branchId, startIso, endIso), setSkills),
+      ...(pilot ? [] : [load(fetchScheduleDocuments(branchId, startIso, endIso), setDocuments)]),
+    ]);
+    return results.every((r) => r.status === "fulfilled");
   }
 
   // Vardiya taşınınca ya da atanınca sunucu soruyu kapatır; işaret de kalksın.
@@ -432,9 +442,14 @@ export default function ScheduleBoard({
     setUndoIds([]);
     setPublishing(true);
     setFeedback(null);
-    await refreshIssues(); // pencere güncel uyarılarla açılsın
+    setChecksFailed(!(await refreshIssues())); // pencere güncel uyarılarla açılsın
     setPublishing(false);
     setPublishOpen(true);
+  }
+
+  async function onRetryChecks() {
+    if (leaveCheck === "failed") router.refresh(); // izinler sayfayla birlikte okunur
+    setChecksFailed(!(await refreshIssues()));
   }
 
   // Kapıyı sunucu tutar: yeni bir uyarı çıktıysa liste tazelenir ve pencere gerekçe ister.
@@ -522,6 +537,7 @@ export default function ScheduleBoard({
             issues={messages}
             strict={strictCheck && law !== undefined}
             cover={cover}
+            faded={draftFocus !== null && !(s.status === ShiftStatus.Draft && (draftFocus === "week" || draftFocus === shiftDay(s.startTime)))}
           />
         </button>
       );
@@ -650,6 +666,8 @@ export default function ScheduleBoard({
             grid={grid}
             days={days}
             drafts={drafts}
+            draftFocus={draftFocus}
+            onDraftFocus={setFocus}
             todayStr={todayStr}
             limitHours={overtime.thresholdHours}
             dragging={drag !== null}
@@ -666,6 +684,9 @@ export default function ScheduleBoard({
             todayStr={todayStr}
             offLabel={offLabel}
             renderShift={renderCard(false)}
+            drafts={drafts}
+            draftFocus={draftFocus}
+            onDraftFocus={setFocus}
             onAdd={(dayIso, preset) => setAdding({ userId: null, ...preset, dayIso })}
           />
         </div>
@@ -803,7 +824,12 @@ export default function ScheduleBoard({
       )}
       {publishOpen && (
         <PublishModal
-          check={publishCheck({ shifts, staff, issues, skills, documents, availabilities, timeOff })}
+          check={publishCheck({ shifts, staff, issues, skills, documents, availabilities, timeOff, today: todayStr })}
+          branchName={branchName}
+          weekStartIso={weekStartIso}
+          leaveCheck={leaveCheck}
+          checksFailed={checksFailed}
+          onRetryChecks={onRetryChecks}
           weekLabel={weekLabel}
           onClose={() => setPublishOpen(false)}
           onPublish={onPublish}

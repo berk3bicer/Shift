@@ -95,5 +95,7 @@ public enum ClockMethod
     Manual = 2,  // "Giriş yap / Çıkış yap" düğmesi (QR zorunlu değilse)
     Screen = 3,  // Şube ekranındaki kod okutuldu
     Request = 4, // "Kodu okutamıyorum": kod okutulmadan, onaya düşer
-    Added = 5    // Yönetici sonradan ekledi
+    Added = 5,   // Yönetici sonradan ekledi
+    Offline = 6,   // İnternet yokken telefonda yazıldı, sonra gönderildi: onaya düşer
+    OfflineQr = 7  // Aynısı, kod okutuldu: saat kodun imzalı saati, yine onaya düşer
 }

@@ -13,7 +13,8 @@ public static class AuthRateLimitPolicies
     // e-posta tetikler, token tüketir ya da hesap yaratır → dar pencere (bombardıman önleme).
     public const string AuthStrict = "auth-strict";
 
-    // accept-invite: ekip aynı Wi-Fi'dan (tek IP) art arda katılır, dar pencere onları durdururdu.
+    // invite-info ve accept-invite: ekip aynı Wi-Fi'dan (tek IP) art arda katılır, dar pencere onları durdururdu.
+    // Kişi başına en az iki istek (ekranı açma + kabul).
     // Davet anahtarı uzun ve rastgeledir, deneyerek bulunamaz.
     public const string AuthInvite = "auth-invite";
 
@@ -29,7 +30,7 @@ public static class AuthRateLimitPolicies
 
     public static FixedWindowRateLimiterOptions InviteWindow() => new()
     {
-        PermitLimit = 60,
+        PermitLimit = 120,
         Window = TimeSpan.FromMinutes(15),
         QueueLimit = 0,
     };

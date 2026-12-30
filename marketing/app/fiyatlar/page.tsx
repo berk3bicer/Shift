@@ -1,4 +1,3 @@
-import type { Metadata } from "next";
 import { Plus } from "lucide-react";
 import { TRUST } from "@/lib/content";
 import { OPERATIONS_ONLY } from "@/lib/pilot";
@@ -7,16 +6,18 @@ import Pricing from "@/components/Pricing";
 import PriceAsk from "@/components/visuals/PriceAsk";
 import NextUp from "@/components/openings/NextUp";
 import CtaBand from "@/components/CtaBand";
+import { pageMeta } from "@/lib/seo";
 
 // /fiyatlar — kişi sayısı sürgüsü + fiyat isteme formu + açık özellikler + güven kartları + SSS. Rakam yazmaz.
 // SSS native <details>/<summary>: JS'siz, erişilebilir. Cevaplar panelin gerçek davranışıyla aynı kalmalı
 // (SubscriptionRules.cs, SubscriptionBehavior.cs).
 
-export const metadata: Metadata = {
-  title: "Fiyat iste — Shiftle",
-  description:
-    "Kaç kişi ve kaç şube olduğunu söyle, sana dönüp Shiftle fiyatını verelim. Her özellik her şubede açık. 30 gün ücretsiz, kart gerekmez.",
-};
+export const metadata = pageMeta({
+  title: "Shiftle fiyatı ve 30 günlük ücretsiz deneme",
+  description: 
+    "Fiyat şube ve kişi sayına göre belirlenir. Kimlerin sayıldığını, kartsız denemenin nasıl başladığını ve bitince ne olduğunu öğren, fiyatını iste.",
+  path: "/fiyatlar",
+});
 
 const FAQ = [
   {
@@ -55,7 +56,7 @@ const FAQ = [
   },
   {
     q: "Stok ve tedarik modülü fiyata dahil mi?",
-    a: "Bu modül henüz yayında değil, yakında. Hijyen defteri ise bugün herkese açık. Söylediğimiz fiyat bugün çalışan özellikler içindir.",
+    a: "Bu modül henüz yayında değil, planlanıyor. Hijyen defteri ise bugün herkese açık. Söylediğimiz fiyat bugün çalışan özellikler içindir.",
   },
   {
     q: "Verilerimi kim görebilir?",

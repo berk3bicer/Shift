@@ -25,7 +25,7 @@ export default function Pricing({ hideHeader = false }: { hideHeader?: boolean }
       <div className="grid gap-10 rounded-[1.75rem] bg-night p-6 text-milk sm:p-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)] lg:gap-16">
         <div className="flex flex-col items-start">
           <h3 className="max-w-[16ch] font-display text-h3">Hepsi her şubede açık</h3>
-          <p className="mt-3 max-w-[40ch] text-base text-foam-ink">{TRIAL_NOTE} Devam etmezsen kayıtların silinmez.</p>
+          <p className="mt-3 max-w-[40ch] text-base text-foam-ink">{TRIAL_NOTE} Süre bitince devam etmezsen panel salt okunur olur; kayıtlarını görür ve indirirsin.</p>
           <ButtonLink href={REGISTER_URL} variant="on-dark" size="lg" className="mt-8 lg:mt-auto">
             Ücretsiz başla
             <ArrowRight aria-hidden="true" />

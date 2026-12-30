@@ -93,6 +93,8 @@ const MANAGER_NAV: NavGroup[] = [
 // Vardiyada çalışan yönetici/kıdemli kendi ekranına (vardiya, takas, izin) buradan geçer.
 const MY_SHIFTS_NAV: NavItem = { href: "/today", label: "Kendi vardiyalarım", icon: CalendarCheck };
 
+const MONEY_PAGES = ["/payroll", "/avans", "/tips"];
+
 const visible = (me: Access) => (item: NavItem) => (isOwner(me.roles) || !item.ownerOnly) && (item.needs === undefined || can(me, item.needs));
 
 // Personelin yan menüsü (bilgisayar ve tablet). Telefonda aynı yerler alt çubukta ve Bugün'deki karolardadır.
@@ -144,7 +146,9 @@ export function navFor(me: Access, staff?: StaffExtras): NavGroup[] {
   if (staff) return staffNav(staff);
   return MANAGER_NAV.map((g, i) => {
     const items = g.items.filter(visible(me));
-    return { ...g, items: i === 0 && !isOwner(me.roles) ? [...items, MY_SHIFTS_NAV] : items };
+    // Para işi görünmeyen kişiye (pilotta herkese) grupta yalnız ay sonu dökümleri kalır.
+    const label = g.label === "Finans" && !items.some((item) => MONEY_PAGES.includes(item.href)) ? "Ay sonu" : g.label;
+    return { ...g, label, items: i === 0 && !isOwner(me.roles) ? [...items, MY_SHIFTS_NAV] : items };
   }).filter((g) => g.items.length > 0);
 }
 

@@ -9,7 +9,7 @@ export default function GuideOpening({ items }: { items: string[] }) {
       <Container className="py-8 text-espresso sm:py-20">
         <p className="flex flex-wrap justify-between gap-2 border-b-2 border-espresso pb-3 text-sm font-semibold">
           <span>Ekip yönetimi rehberi</span>
-          <span>Kaynaklı, Temmuz 2026</span>
+          <span>Son kontrol: Aralık 2026</span>
         </p>
         <div className="mt-8 grid items-center gap-8 sm:gap-10 lg:grid-cols-[minmax(0,1fr)_22rem]">
           <div className="min-w-0">

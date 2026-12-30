@@ -179,4 +179,134 @@ public class PushDispatcherTests
     [InlineData("64:ff9b::a00:1", false)]
     public void Bildirim_Yalniz_Internetteki_Adrese_Gider(string ip, bool expected)
         => Assert.Equal(expected, PublicHttp.IsPublic(System.Net.IPAddress.Parse(ip)));
+
+    // ── Rıza ve cihaz sahipliği ──
+
+    private static Shift.Domain.Entities.PushSubscription Sub(Guid tenant, Guid user, string endpoint)
+        => new() { TenantId = tenant, UserId = user, Endpoint = endpoint, P256dh = "p", Auth = "a" };
+
+    private static PushHandlers HandlersFor(ShiftDbContext db, Guid user, Guid tenant)
+        => new(db, new FakeCurrentUserProvider { CurrentUserId = user }, new FakeTenantProvider { CurrentTenantId = tenant });
+
+    private static void Add(IServiceProvider sp, params Shift.Domain.Entities.PushSubscription[] subs)
+    {
+        using var scope = sp.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<ShiftDbContext>();
+        db.PushSubscriptions.AddRange(subs);
+        db.SaveChanges();
+    }
+
+    // Rıza geri çekilince kişinin BÜTÜN cihazları kapanır; başkasının cihazı durur.
+    [Fact]
+    public async Task Rizanin_Geri_Cekilmesi_Butun_Cihazlari_Kapatir()
+    {
+        var (_, sp, tenant, user) = Build();
+        var other = Guid.NewGuid();
+        Add(sp, Sub(tenant, user, "https://push.example/a"), Sub(tenant, user, "https://push.example/b"), Sub(tenant, other, "https://push.example/c"));
+
+        using var scope = sp.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<ShiftDbContext>();
+        await HandlersFor(db, user, tenant).Handle(new UnsubscribePushCommand("https://push.example/a", true), default);
+
+        Assert.Equal(0, await db.PushSubscriptions.IgnoreQueryFilters().CountAsync(p => p.UserId == user));
+        Assert.Equal(1, await db.PushSubscriptions.IgnoreQueryFilters().CountAsync(p => p.UserId == other));
+        Assert.Equal(1, await db.ConsentRecords.IgnoreQueryFilters().CountAsync(c => c.UserId == user && c.Source == ConsentSource.PushWithdrawn));
+    }
+
+    // Yalnız bu cihaz kapanır; rıza sürer ve geri çekme kaydı yazılmaz.
+    [Fact]
+    public async Task Tek_Cihaz_Kapanir_Riza_Surer()
+    {
+        var (_, sp, tenant, user) = Build();
+        var other = Guid.NewGuid();
+        Add(sp, Sub(tenant, user, "https://push.example/a"), Sub(tenant, user, "https://push.example/b"), Sub(tenant, other, "https://push.example/c"));
+
+        using var scope = sp.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<ShiftDbContext>();
+        await HandlersFor(db, user, tenant).Handle(new UnsubscribePushCommand("https://push.example/a", false), default);
+
+        Assert.Equal("https://push.example/b", (await db.PushSubscriptions.IgnoreQueryFilters().SingleAsync(p => p.UserId == user)).Endpoint);
+        Assert.Equal(1, await db.PushSubscriptions.IgnoreQueryFilters().CountAsync(p => p.UserId == other));
+        Assert.Equal(0, await db.ConsentRecords.IgnoreQueryFilters().CountAsync());
+    }
+
+    // Rızasını geri alan kişinin elle eklenmiş cihazı yenilenmez ve ona hiçbir bildirim gitmez.
+    [Fact]
+    public async Task Rizasi_Geri_Alinmis_Kisi_Yenileyemez_Gonderim_Yapilmaz()
+    {
+        var (d, sp, tenant, user) = Build();
+        Add(sp, Sub(tenant, user, "https://push.example/left"));
+        using (var scope = sp.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<ShiftDbContext>();
+            await HandlersFor(db, user, tenant).Handle(new UnsubscribePushCommand("https://push.example/left", true), default);
+        }
+        Add(sp, Sub(tenant, user, "https://push.example/left"));   // geri çekildikten sonra kalan adres
+
+        using (var scope = sp.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<ShiftDbContext>();
+            var renew = new SubscribePushCommand("https://push.example/left", "p", "a", null);
+            await Assert.ThrowsAsync<InvalidOperationException>(() => HandlersFor(db, user, tenant).Handle(renew, default));
+            Assert.Equal(0, await db.PushSubscriptions.IgnoreQueryFilters().CountAsync(p => p.Endpoint == "https://push.example/left"));
+        }
+
+        Add(sp, Sub(tenant, user, "https://push.example/left"));
+        var sent = 0;
+        d.Sender = (_, _, _, _) => { sent++; return Task.CompletedTask; };
+        await d.DispatchAsync(new PushJob(user, NotificationType.TaskAssigned, "x", Guid.NewGuid()), CancellationToken.None);
+        Assert.Equal(0, sent);
+        using var check = sp.CreateScope();
+        Assert.Equal(0, await check.ServiceProvider.GetRequiredService<ShiftDbContext>().PushSubscriptions.IgnoreQueryFilters().CountAsync(p => p.UserId == user));
+    }
+
+    // Adres A'ya kayıtlıyken rızasız B yenilerse A'nın aboneliği silinir; rızalı B yenilerse adres B'ye geçer.
+    [Fact]
+    public async Task Baskasina_Kayitli_Adres_Rizasiz_Yenilenince_Silinir_Rizali_Devralir()
+    {
+        var (_, sp, tenant, a) = Build();
+        var b = Guid.NewGuid();
+        const string endpoint = "https://push.example/dev";
+        Add(sp, Sub(tenant, a, endpoint));
+
+        using (var scope = sp.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<ShiftDbContext>();
+            var renew = new SubscribePushCommand(endpoint, "p", "a", null);
+            await Assert.ThrowsAsync<InvalidOperationException>(() => HandlersFor(db, b, tenant).Handle(renew, default));
+            Assert.Equal(0, await db.PushSubscriptions.IgnoreQueryFilters().CountAsync(p => p.Endpoint == endpoint));
+        }
+
+        Add(sp, Sub(tenant, a, endpoint));
+        using (var scope = sp.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<ShiftDbContext>();
+            db.ConsentRecords.Add(new ConsentRecord { TenantId = tenant, UserId = b, TextVersion = KvkkText.Version, Source = ConsentSource.Push, CreatedAt = DateTime.UtcNow.AddMinutes(-10) });
+            await db.SaveChangesAsync();
+            Assert.False(await HandlersFor(db, b, tenant).Handle(new SubscribePushCommand(endpoint, "p", "a", null), default));
+        }
+
+        using var check = sp.CreateScope();
+        var owner = await check.ServiceProvider.GetRequiredService<ShiftDbContext>().PushSubscriptions.IgnoreQueryFilters().SingleAsync(p => p.Endpoint == endpoint);
+        Assert.Equal(b, owner.UserId);
+    }
+
+    // Hiç rıza kaydı olmayan eski abone kendi adresini yenileyebilir ve bildirim alır.
+    [Fact]
+    public async Task Rizasiz_Eski_Abone_Kendi_Adresini_Yenileyip_Bildirim_Alir()
+    {
+        var (d, sp, tenant, user) = Build();
+        Add(sp, Sub(tenant, user, "https://push.example/old"));
+
+        using (var scope = sp.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<ShiftDbContext>();
+            Assert.False(await HandlersFor(db, user, tenant).Handle(new SubscribePushCommand("https://push.example/old", "p", "a", null), default));
+        }
+
+        var sent = 0;
+        d.Sender = (_, _, _, _) => { sent++; return Task.CompletedTask; };
+        await d.DispatchAsync(new PushJob(user, NotificationType.TaskAssigned, "x", Guid.NewGuid()), CancellationToken.None);
+        Assert.Equal(1, sent);
+    }
 }

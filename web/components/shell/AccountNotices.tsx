@@ -10,7 +10,7 @@ import { VerifyEmailNotice } from "./VerifyEmailNotice";
 export function AccountNotices({ me }: { me: MeResponse }) {
   const owner = isOwner(me.roles);
   const notice = subscriptionNotice(me.subscription, owner);
-  const unverified = owner && !me.emailVerified;
+  const unverified = !me.emailVerified;
   if (!notice && !unverified) return null;
   return (
     <div className="mb-6 space-y-3">
@@ -20,7 +20,7 @@ export function AccountNotices({ me }: { me: MeResponse }) {
           {notice.link && <NoticeLink>{notice.link}</NoticeLink>}
         </Alert>
       )}
-      {unverified && <VerifyEmailNotice email={me.email} />}
+      {unverified && <VerifyEmailNotice email={me.email} owner={owner} />}
     </div>
   );
 }

@@ -2,6 +2,7 @@ using System.Text.Json.Serialization;
 using FluentValidation;
 using MediatR;
 using Shift.Application.Common.Interfaces;
+using Shift.Application.Features.TimeClocks.Offline;
 
 namespace Shift.Application.Features.TimeClocks.ClockOut;
 
@@ -15,6 +16,10 @@ public record ClockOutCommand(string? QrToken = null, bool Request = false, stri
     // Okutmada kod önceden doğrulandıysa (ya da biletle gelindiyse) kaynağı; istemci yazamaz.
     [JsonIgnore]
     public ClockQrSource? Code { get; init; }
+
+    // İnternet yokken yapılan çıkış (OfflineClockCommand doldurur); istemci yazamaz.
+    [JsonIgnore]
+    public OfflineStamp? Offline { get; init; }
 }
 
 public class ClockOutValidator : AbstractValidator<ClockOutCommand>

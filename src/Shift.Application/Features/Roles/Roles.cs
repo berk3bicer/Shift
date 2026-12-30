@@ -75,8 +75,8 @@ public class RoleHandlers : IRequestHandler<ListRolesQuery, IReadOnlyList<RoleDt
         var role = await _db.CustomRoles.FirstOrDefaultAsync(r => r.Id == request.Id, ct)
             ?? throw new KeyNotFoundException("Rol bulunamadı.");
         var people = await _db.Users.Where(u => u.CustomRoleId == role.Id).ToListAsync(ct);
-        // Ayrılan ve bilgisi silinen kişi rolü tutmaz; Personel olur. Davet bekleyen tutar.
-        var left = people.Where(u => !u.IsActive && (u.PasswordHash != string.Empty || u.ErasedAt != null)).ToList();
+        // Ayrılan ve bilgisi silinen kişi rolü tutmaz; Personel olur. Hesabı açılmamış kişi tutar.
+        var left = people.Where(u => u.HasLeft()).ToList();
         if (people.Count > left.Count)
             throw new InvalidOperationException($"Bu rolde {people.Count - left.Count} kişi var. Önce Ekip sayfasından rollerini değiştir.");
 

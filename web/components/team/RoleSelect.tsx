@@ -1,6 +1,7 @@
 "use client";
 
-import { permissionLabels } from "@/lib/permissions";
+import { openPermissions, permissionLabels } from "@/lib/permissions";
+import { usePilot } from "@/components/shell/PilotContext";
 import { isOwner } from "@/lib/roles";
 import { ASSIGNABLE_ROLES, RoleType, type MeResponse, type RoleDto } from "@/lib/types";
 import { Field, Select } from "@/components/ui";
@@ -16,12 +17,13 @@ export default function RoleSelect({ id, me, roles, value, onChange }: {
   value: RoleValue;
   onChange: (value: RoleValue) => void;
 }) {
+  const pilot = usePilot();
   const ready = ASSIGNABLE_ROLES.filter((r) => isOwner(me.roles) || r.value === RoleType.Staff
     || (r.value === RoleType.AssistantManager && me.roles.includes("Manager")));
   if (ready.length + roles.length < 2) return null;
 
   const custom = roles.find((r) => r.id === value.customId);
-  const hint = custom ? permissionLabels(custom.permissions).join(", ") : ASSIGNABLE_ROLES.find((r) => r.value === value.type)?.description;
+  const hint = custom ? permissionLabels(openPermissions(custom.permissions, pilot)).join(", ") : ASSIGNABLE_ROLES.find((r) => r.value === value.type)?.description;
   const readyOptions = ready.map((r) => <option key={r.value} value={r.value}>{r.label}</option>);
 
   return (

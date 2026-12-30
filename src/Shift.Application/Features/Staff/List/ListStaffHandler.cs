@@ -45,7 +45,7 @@ public class ListStaffHandler : IRequestHandler<ListStaffQuery, IReadOnlyList<St
                     .Join(_db.Roles, ur => ur.RoleId, r => r.Id, (ur, r) => (int)r.Type)
                     .ToArray(),
                 u.IsActive,
-                u.PasswordHash != string.Empty || u.ErasedAt != null,
+                u.PasswordHash != string.Empty || u.ErasedAt != null || u.DeactivatedAt != null,
                 seesPay && pay.Contains(u.Id) ? u.HourlyRateOverride : null,
                 _db.UserBranches.Where(ub => ub.UserId == u.Id).Select(ub => ub.BranchId).ToArray(),
                 manages ? _db.ConsentRecords.Where(c => c.UserId == u.Id).Max(c => (DateTime?)c.CreatedAt) : null,

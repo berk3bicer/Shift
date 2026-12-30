@@ -20,7 +20,7 @@ function atMost(ms: number, work: Promise<unknown>): Promise<unknown> {
 }
 
 // Çıkıştan ÖNCE: aboneliği silmek oturum ister.
-export const beforeLogout = () => atMost(3000, disablePush());
+export const beforeLogout = () => atMost(3000, disablePush(false)); // rıza sürer, yalnız bu cihaz
 export const afterLogout = () => {
   setBadge(0);
   return atMost(3000, clearCachedPages());

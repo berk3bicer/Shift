@@ -26,6 +26,7 @@ import TimeOffModal from "./TimeOffModal";
 import LeaveDecision from "./LeaveDecision";
 import ApproveLeaveModal from "./ApproveLeaveModal";
 import RecordLeaveModal from "./RecordLeaveModal";
+import type { LeavePerson } from "@/lib/roles";
 import LeaveBalances from "./LeaveBalances";
 
 type Filter = TimeOffStatus | "all";
@@ -51,7 +52,7 @@ export default function TimeOffBoard({
   currentUserId: string;
   currentUserName: string | null;
   balances: LeaveBalanceDto[] | null; // alınamadıysa null
-  people: { id: string; name: string }[]; // adına izin işleyebildiklerim
+  people: LeavePerson[]; // adına izin işleyebildiklerim
   initialView: "requests" | "balance";
 }) {
   const router = useRouter();
@@ -291,7 +292,7 @@ export default function TimeOffBoard({
         <RecordLeaveModal
           people={people}
           onClose={() => setRecording(false)}
-          onSaved={(name) => {
+          onSaved={({ name }) => {
             setRecording(false);
             setFeedback({ type: "success", text: `${name} için izin işlendi.` });
             router.refresh();

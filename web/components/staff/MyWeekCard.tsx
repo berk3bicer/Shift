@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useState, type CSSProperties, type ReactNode } from "react";
 import { Check } from "lucide-react";
 import { Card } from "@/components/ui";
@@ -30,6 +31,7 @@ export default function MyWeekCard<T extends WeekShift>({
   today,
   now,
   pick,
+  hrefOf,
   header,
   emptyText = "Henüz yayınlanan vardiyan yok.",
 }: {
@@ -39,6 +41,8 @@ export default function MyWeekCard<T extends WeekShift>({
   today: string;
   now: string;
   pick?: WeekPick<T>;
+  /** Verilirse bloklar bağlantı olur: vardiyanın sayfası. */
+  hrefOf?: (shift: T) => string;
   /** Başlık satırının yerine geçer (hafta gezgini). */
   header?: ReactNode;
   emptyText?: string;
@@ -49,7 +53,7 @@ export default function MyWeekCard<T extends WeekShift>({
   const jobs = [...new Map(shifts.map((s) => [s.positionName, positionTone(s.positionColor)]))];
   const notes = shifts.flatMap((s) => {
     const text = [s.status === ShiftStatus.UpForGrabs && "Havuzda", s.notes].filter(Boolean).join(", ");
-    return text ? [{ id: s.id, day: (pick ? formatDayLong : formatDayShort)(s.startTime), text }] : [];
+    return text ? [{ id: s.id, day: (pick || hrefOf ? formatDayLong : formatDayShort)(s.startTime), text }] : [];
   });
 
   return (
@@ -84,7 +88,7 @@ export default function MyWeekCard<T extends WeekShift>({
                 <div className="relative mt-2 h-48 w-full rounded-lg bg-subtle">
                   {day.shifts.map((s) => {
                     const done = s.endTime.slice(0, 16) <= now;
-                    if (!pick) return <Block key={s.id} shift={s} axis={axis} done={done} />;
+                    if (!pick) return <Block key={s.id} shift={s} axis={axis} done={done} href={hrefOf?.(s)} />;
                     const blocked = pick.blockedReason?.(s) ?? null;
                     return (
                       <Block
@@ -138,30 +142,41 @@ export default function MyWeekCard<T extends WeekShift>({
   );
 }
 
-function Block({ shift, axis, done, selected, onPress }: { shift: WeekShift; axis: DayAxis; done: boolean; selected?: boolean; onPress?: () => void }) {
+function Block({ shift, axis, done, href, selected, onPress }: { shift: WeekShift; axis: DayAxis; done: boolean; href?: string; selected?: boolean; onPress?: () => void }) {
   const tone = positionTone(shift.positionColor);
   const { left: top, width: height } = placeOnAxis(shift, axis);
   // Kısa vardiya iki saat satırı (seçilebilirde bir de tik) kadar yer tutar, kutunun altından taşmaz.
-  const min = onPress ? "3.25rem" : "2.375rem";
+  const min = onPress || href ? "3.25rem" : "2.375rem";
   const style = { "--tone": tone, top: `min(${top}%, 100% - ${min})`, height: `${height}%` } as CSSProperties;
   const className = cn(
     cardFont,
     "absolute inset-x-0 flex flex-col items-center justify-between rounded-lg py-1 text-xs font-semibold leading-[15px] tabular-nums tracking-[-0.02em] max-[359px]:text-[11px]",
-    onPress ? "min-h-[3.25rem]" : "min-h-[2.375rem]",
+    onPress || href ? "min-h-[3.25rem]" : "min-h-[2.375rem]",
     done ? "bg-tone-past text-tone-ink" : isLightTone(tone) ? "bg-(--tone) text-ink" : "bg-tone-solid text-white",
   );
 
+  const label = `${formatDayLong(shift.startTime)}, ${formatTime(shift.startTime)} ile ${formatTime(shift.endTime)}, ${shift.positionName}`;
+  const press = "cursor-pointer transition-[scale] duration-150 ease-out active:scale-[0.97] motion-reduce:transition-none motion-reduce:active:scale-100";
+
+  if (href) {
+    return (
+      <Link href={href} aria-label={label} style={style} className={cn(className, press)}>
+        <span>{formatTime(shift.startTime)}</span>
+        <span>{formatTime(shift.endTime)}</span>
+      </Link>
+    );
+  }
   if (onPress) {
     return (
       <button
         type="button"
         aria-pressed={selected}
-        aria-label={`${formatDayLong(shift.startTime)}, ${formatTime(shift.startTime)} ile ${formatTime(shift.endTime)}, ${shift.positionName}`}
+        aria-label={label}
         onClick={onPress}
         style={style}
         className={cn(
           className,
-          "cursor-pointer transition-[scale] duration-150 ease-out active:scale-[0.97] motion-reduce:transition-none motion-reduce:active:scale-100",
+          press,
           selected && "z-10 ring-2 ring-ink ring-offset-1 ring-offset-surface",
         )}
       >

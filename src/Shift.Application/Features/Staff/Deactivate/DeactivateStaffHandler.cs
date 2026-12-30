@@ -29,8 +29,8 @@ public class DeactivateStaffHandler : IRequestHandler<DeactivateStaffCommand, De
             throw new InvalidOperationException("Kendini pasifleştiremezsin.");
 
         // Zaten pasifse 400 — idempotent davranmak yanlış id'yi / çift tıkı sessizce yutar.
-        // (Davet-bekleyen de IsActive=false: onu "pasifleştirmek" zaten anlamsız, aynı mesaj yeter.)
-        if (!user.IsActive)
+        // Hesabı açılmamış kişi de ayrılabilir.
+        if (user.HasLeft())
             throw new InvalidOperationException("Kullanıcı zaten pasif.");
 
         // Son aktif Owner pasifleşirse işletme sahipsiz kalır (ayar/fatura/owner-yetkili
@@ -67,6 +67,10 @@ public class DeactivateStaffHandler : IRequestHandler<DeactivateStaffCommand, De
         // Telefonuna artık bildirim gitmesin: vardiya, isim ve notlar ekibin içindedir.
         _db.PushSubscriptions.RemoveRange(
             await _db.PushSubscriptions.Where(p => p.UserId == user.Id).ToListAsync(ct));
+
+        // Açık bağlantı ve kodlar ölür: ayrılan kişi onlarla hesap açamasın.
+        foreach (var token in await _db.OneTimeTokens.Where(t => t.UserId == user.Id && !t.IsUsed).ToListAsync(ct))
+            token.IsUsed = true;
 
         var result = await StaffRelease.RunAsync(_db, user, _currentUser.GetUserId(), ct);
         await StaffListRules.OnDeactivateAsync(_db, user, ct);

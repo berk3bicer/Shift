@@ -32,10 +32,21 @@ public static class ClockRequests
     // Kod okutulmadan yapılan işlem onaya düşer: "Kodu okutamıyorum" ve "Düğmeler" modundaki düğme.
     public static bool IsCodeless(ClockMethod method) => method is ClockMethod.Request or ClockMethod.Manual;
 
+    // Onaya düşen bütün yöntemler: kodsuzlar ve internet yokken telefonda yazılanlar.
+    public static bool Waits(ClockMethod method) => IsCodeless(method) || method is ClockMethod.Offline or ClockMethod.OfflineQr;
+
+    private static string How(ClockMethod method) => method switch
+    {
+        ClockMethod.Manual => "düğmeyle",
+        ClockMethod.OfflineQr => "internet yokken kod okutarak",
+        ClockMethod.Offline => "internet yokken, kod okutmadan",
+        _ => "kod okutmadan"
+    };
+
     // Karar verebilecek kişilere (Notifier'daki alıcı kuralı).
     public static Task NotifyAsync(IShiftDbContext db, TimeClock record, ClockMethod method, string what, string? note, CancellationToken ct)
         => ApproversAsync(db, record, NotificationType.ClockRequested,
-            $"{(method == ClockMethod.Manual ? "düğmeyle" : "kod okutmadan")} {what} Onayını bekliyor.", note, ct);
+            $"{How(method)} {what} Onayını bekliyor.", note, ct);
 
     // "{Ad} {text} Not: …" — kaydın sahibinin üstüne.
     public static async Task ApproversAsync(IShiftDbContext db, TimeClock record, NotificationType type, string text, string? note, CancellationToken ct)

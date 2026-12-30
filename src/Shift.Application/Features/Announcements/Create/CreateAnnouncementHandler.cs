@@ -1,12 +1,13 @@
 using MediatR;
 using Microsoft.EntityFrameworkCore;
 using Shift.Application.Common.Interfaces;
+using Shift.Application.Features.Announcements.Audience;
 using Shift.Domain.Entities;
 
 namespace Shift.Application.Features.Announcements.Create;
 
 // Duyuruyu kalıcılaştırır + hedef kullanıcılara bildirim FAN-OUT'u yapar (Gün 8 altyapısı).
-// Hedef = şube (varsa) ∩ rol (varsa) kesişimi; gönderen de kapsamdaysa alır (kendi
+// Hedef = şube (varsa) ∩ rol (varsa) ya da o gün çalışanlar; gönderen de kapsamdaysa alır (kendi
 // duyurusunu kendi zilinde görür). Duyuru + tüm bildirimler tek SaveChanges → atomik
 // (ya hepsi gider ya hiçbiri).
 public class CreateAnnouncementHandler
@@ -41,32 +42,20 @@ public class CreateAnnouncementHandler
             Body = request.Body,
             BranchId = request.BranchId,
             TargetRole = request.TargetRole,
+            WorkDay = AnnouncementAudience.DayOf(request.Workday),
             CreatedByUserId = senderId
         };
         _db.Announcements.Add(announcement);
 
-        // ── Hedef kullanıcı çözümü (fan-out) ──
-        // Tüm sorgular global tenant filtresi altında → başka tenant'a sızmaz.
-        var recipients = _db.Users.AsQueryable();
-
-        // Şube hedefi: o şubedeki kullanıcılar (UserBranch köprüsü).
-        if (request.BranchId is { } scopeBranch)
-            recipients = recipients.Where(u =>
-                _db.UserBranches.Any(ub => ub.UserId == u.Id && ub.BranchId == scopeBranch));
-
-        // Rol hedefi: o role sahip kullanıcılar (UserRole → Role.Type).
-        if (request.TargetRole is { } role)
-            recipients = recipients.Where(u =>
-                _db.UserRoles.Any(ur => ur.UserId == u.Id && ur.Role.Type == role));
-
-        // Gönderen de şube∩rol kapsamındaysa alıcıdır — kendi duyurusu kendi zilinde
-        // görünür. Kapsam dışındaysa (ör. farklı şube) doğal olarak almaz.
-        var recipientIds = await recipients
-            .Select(u => u.Id)
-            .ToListAsync(ct);
+        // Hesabını açmamış kişi göremez; ekran adını yazana söyler (AnnouncementAudienceQuery).
+        var recipientIds = (await AnnouncementAudience.ResolveAsync(_db, request.BranchId, request.TargetRole, announcement.WorkDay, ct))
+            .Where(p => p.IsActive).Select(p => p.Id).ToList();
 
         foreach (var userId in recipientIds)
         {
+            // Gönderen de kapsamdaysa kendi zilinde görür ama okuyan sayılmaz.
+            if (userId != senderId)
+                _db.AnnouncementRecipients.Add(new AnnouncementRecipient { AnnouncementId = announcement.Id, UserId = userId });
             _db.Notifications.Add(new Notification
             {
                 UserId = userId,

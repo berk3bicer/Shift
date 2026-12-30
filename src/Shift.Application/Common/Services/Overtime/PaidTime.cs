@@ -16,6 +16,10 @@ public record ClockPayRules(
             s.AutoBreakAfterHours, s.AutoBreakMinutes);
 }
 
+// Sayılan süreyi değiştiren tek adım. Rounding eksi de artı da olabilir.
+public enum PaidStepKind { LateLeave = 0, LateIn = 1, EarlyLeave = 2, Rounding = 3, Break = 4, AutoBreak = 5 }
+public record PaidStep(PaidStepKind Kind, int Minutes);
+
 // Ücretlendirilecek giriş-çıkışı bulur. Gerçek saatler değişmez (puantaj kanıtı);
 // yalnızca BORDRO için sırayla: tolerans/onay → yuvarlama → otomatik mola.
 //   • geç giriş  ≤ tolerans VEYA yönetici onaylı → ücret vardiya başlangıcından
@@ -127,6 +131,36 @@ public static class PaidTime
         }
         return result;
     }
+
+    // Gerçek süreden sayılan süreye giden adımlar. Etkisi olmayan adım yazılmaz; ötekiler bire bir toplanır
+    // (yuvarlama her adımda birikimli süreden alınır). paid: Net'in molasız sonucu; breakMinutes: gün hesabından düşen,
+    // recorded: bunun kayıtlı molalardan gelen kısmı, kalanı otomatik moladır.
+    public static IReadOnlyList<PaidStep> Steps(DateTime checkIn, DateTime checkOut, DateTime? shiftStart, DateTime? shiftEnd,
+        ClockPayRules rules, bool lateApproved, bool earlyLeaveApproved, DateTime? paidUntil,
+        (DateTime In, DateTime Out) paid, int breakMinutes, int recorded)
+    {
+        var cut = paidUntil is { } until && until < checkOut ? (until > checkIn ? until : checkIn) : checkOut;
+        var (i, o) = Compute(checkIn, checkOut, shiftStart, shiftEnd, rules.LateGraceMinutes, rules.EarlyLeaveGraceMinutes,
+            lateApproved, earlyLeaveApproved, paidUntil);
+        var steps = new List<PaidStep>();
+        double sofar = (checkOut - checkIn).TotalMinutes;
+        void Add(PaidStepKind kind, double next)
+        {
+            next = Math.Max(0, next);
+            var minutes = Whole(next) - Whole(sofar);
+            if (minutes != 0) steps.Add(new(kind, minutes));
+            sofar = next;
+        }
+        Add(PaidStepKind.LateLeave, (cut - checkIn).TotalMinutes);
+        Add(PaidStepKind.LateIn, (cut - i).TotalMinutes);
+        Add(PaidStepKind.EarlyLeave, (o - i).TotalMinutes);
+        Add(PaidStepKind.Rounding, (paid.Out - paid.In).TotalMinutes);
+        Add(PaidStepKind.Break, sofar - Math.Min(recorded, breakMinutes));
+        Add(PaidStepKind.AutoBreak, sofar - Math.Max(0, breakMinutes - recorded));
+        return steps;
+    }
+
+    private static int Whole(double minutes) => (int)Math.Floor(minutes + 0.5);
 
     public static double PaidMinutes(DateTime i, DateTime o, int breakMinutes)
         => Math.Max(0, (o - i).TotalMinutes - breakMinutes);

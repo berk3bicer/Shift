@@ -20,5 +20,9 @@ public record AnnouncementDto(
     string? CreatedByUserName,
     DateTime CreatedAt,
     DateTime? UpdatedAt,        // doluysa "düzenlendi"
-    bool CanEdit                // düzenleyebilir ve silebilir
+    bool CanEdit,               // düzenleyebilir ve silebilir
+    DateOnly? WorkDay,          // yalnız o gün çalışanlara gitti
+    int RecipientCount,         // yazan hariç; duyuru yetkisi olmayana ve eski duyuruda 0
+    int ReadCount,
+    bool Unread                 // bana geldi, henüz açmadım
 );

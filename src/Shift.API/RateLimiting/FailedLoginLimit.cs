@@ -3,7 +3,9 @@ using System.Text;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Filters;
 using Shift.API.Controllers;
+using Shift.Application.Common.Exceptions;
 using Shift.Application.Common.Services;
+using Shift.Application.Features.Auth.FixEmail;
 using Shift.Application.Features.Auth.Login;
 
 namespace Shift.API.RateLimiting;
@@ -87,7 +89,7 @@ public class FailedLoginLimitFilter(FailedLoginLimiter limiter, IConfiguration c
     public async Task OnActionExecutionAsync(ActionExecutingContext context, ActionExecutionDelegate next)
     {
         var client = ClientIpResolver.Resolve(context.HttpContext, config["Bff:SharedSecret"]);
-        var account = Account(context.ActionArguments.Values);
+        var account = Account(context.ActionArguments.Values, context.HttpContext.User?.FindFirst("userId")?.Value);
         var release = limiter.TryReserve(client, account, out var wait);
         if (release is null)
         {
@@ -97,18 +99,19 @@ public class FailedLoginLimitFilter(FailedLoginLimiter limiter, IConfiguration c
         }
         // Şifre yanlışsa sayılır; doğru giriş, eksik form ve sunucu hatası sayılmaz.
         var error = (await next()).Exception;
-        if (error is UnauthorizedAccessException) return;
+        if (error is UnauthorizedAccessException or WrongPasswordException) return;
         release();
         if (error is null && account is not null) limiter.Remember(client, account);
     }
 
     // Kayıtlı olmayan e-posta da aynı biçimde sayılır; sınır, e-postanın kayıtlı olup olmadığını söylemez.
-    // Adres bellekte açık durmaz ve uzun metin yer kaplamaz diye özeti tutulur. İki giriş ayrı sayılır.
-    private static string? Account(IEnumerable<object?> arguments)
+    // Adres bellekte açık durmaz ve uzun metin yer kaplamaz diye özeti tutulur. İki giriş ve oturum içi şifre sorusu ayrı sayılır.
+    private static string? Account(IEnumerable<object?> arguments, string? userId)
     {
         var name = arguments.Select(a => a switch
         {
             LoginCommand login => "isletme|" + EmailText.Clean(login.Email ?? ""),
+            FixMyEmailCommand => "oturum|" + userId,
             AdminController.LoginBody admin => "yonetim|" + EmailText.Clean(admin.Email ?? ""),
             _ => null
         }).FirstOrDefault(x => x is not null);

@@ -10,6 +10,11 @@ public class FakeClockQrService : IClockQrService
     public ClockQrSource? Read(Guid branchId, string? token)
         => token == "ok" ? new(null) : token?.StartsWith("ok:") == true ? new(Guid.Parse(token[3..])) : null;
 
+    // "ok@{UTC an}" o an ekranda olan kod.
+    public ClockQrPast? ReadPast(Guid branchId, string? token)
+        => token?.StartsWith("ok@") == true
+            ? new(DateTime.Parse(token[3..], null, System.Globalization.DateTimeStyles.RoundtripKind), new(null)) : null;
+
     public string IssueTicket(Guid userId, Guid branchId, Guid recordId, long state, Guid? openedBy)
         => $"{userId}|{branchId}|{recordId}|{state}|{openedBy}";
 

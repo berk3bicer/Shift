@@ -50,7 +50,7 @@ export const COMPARISON = {
     { feature: "Türkçe Destek", values: ["full", "none", "full"] },
   ],
   footnote:
-    "Marka değil kategori karşılaştırması: \"Tipik vardiya aracı\" = yurt dışı odaklı ekip/vardiya uygulamaları, \"Tipik satış ve kasa sistemi\" = satış odaklı sistemler. \"Yakında\" ve \"Planlanıyor\" = Shiftle yol haritasında, henüz yayında değil.",
+    "Marka değil kategori karşılaştırması: \"Tipik vardiya aracı\" = yurt dışı odaklı ekip/vardiya uygulamaları, \"Tipik satış ve kasa sistemi\" = satış odaklı sistemler. \"Planlanıyor\" = Shiftle yol haritasında, henüz yayında değil.",
 };
 
 // Spec 1.5 — TAM matris (/neden-shift sayfası). Landing'deki sade COMPARISON'ın genişletilmişi:
@@ -72,7 +72,7 @@ export const COMPARISON_FULL = {
     { feature: "Türkçe Destek", values: ["full", "none", "full"] },
   ],
   footnote:
-    "Marka değil kategori karşılaştırması — her kategori kendi işini iyi yapar; tablo kapsam farkını gösterir. \"Yakında\" ve \"Planlanıyor\" = Shiftle yol haritasında, henüz yayında değil.",
+    "Marka değil kategori karşılaştırması — her kategori kendi işini iyi yapar; tablo kapsam farkını gösterir. \"Planlanıyor\" = Shiftle yol haritasında, henüz yayında değil.",
 };
 
 // Deneme süresi panelde Tenant.TrialDays; değişirse burası da değişir.

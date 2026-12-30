@@ -159,7 +159,7 @@ public class DeletionTests : IClassFixture<PostgresFixture>
 
         var left = await CountAsync(k.Tenant);
         string[] gone = ["Availabilities", "TimeOffRequests", "LeaveEntries", "StaffDocuments", "TrainingProgresses", "ShiftPulses", "ShiftThanks",
-            "ShiftNoteReads", "CoverOffers", "Feedbacks", "ConsentRecords", "PushSubscriptions", "RefreshTokens", "OneTimeTokens",
+            "ShiftNoteReads", "AnnouncementRecipients", "CoverOffers", "Feedbacks", "ConsentRecords", "PushSubscriptions", "RefreshTokens", "OneTimeTokens",
             "DocumentFiles", "StaffLists", "StaffListSteps"];
         Assert.All(gone, t => Assert.True(left[t] == 0, $"{t} silinmedi."));
         Assert.All(left.Where(t => !gone.Contains(t.Key)), t => Assert.True(t.Value > 0, $"{t.Key} silinmemeliydi."));
@@ -178,6 +178,7 @@ public class DeletionTests : IClassFixture<PostgresFixture>
             var clock = await db.TimeClocks.IgnoreQueryFilters([TimeClock.RejectedFilter]).SingleAsync();
             Assert.Equal((null, null, null, true), (clock.CorrectionNote, clock.RequestNote, clock.RejectNote, clock.RejectedAt is not null));
             Assert.Null((await db.ShiftTrades.SingleAsync()).Note);
+            Assert.Null((await db.TimeClockChanges.SingleAsync()).Note); // geçmiş satırı durur, neden gider
             Assert.Null((await db.ShiftSwaps.SingleAsync()).Note);
             // Mola saat gibi durur, yazılan metinler gider.
             var rest = await db.ClockBreaks.SingleAsync();

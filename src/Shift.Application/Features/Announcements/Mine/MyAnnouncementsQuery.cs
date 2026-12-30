@@ -6,7 +6,8 @@ using Shift.Application.Features.Announcements.List;
 
 namespace Shift.Application.Features.Announcements.Mine;
 
-// Bana yönelik duyurular (personel ekranı): şubeme ya da tüm işletmeye, rolüme ya da herkese.
+// Bana yönelik duyurular (personel ekranı): şubeme ya da tüm işletmeye, rolüme ya da herkese;
+// güne özel olanlardan yalnız bana gelenler.
 // Yeni → eski, en çok 50.
 public record MyAnnouncementsQuery() : IRequest<IReadOnlyList<AnnouncementDto>>;
 
@@ -28,8 +29,9 @@ public class MyAnnouncementsHandler : IRequestHandler<MyAnnouncementsQuery, IRea
         var role = me.Role;
 
         return await _db.Announcements
-            .Where(a => (a.BranchId == null || branches.Contains(a.BranchId.Value))
-                     && (a.TargetRole == null || a.TargetRole == role))
+            .Where(a => a.WorkDay != null
+                ? a.CreatedByUserId == me.UserId || a.Recipients.Any(r => r.UserId == me.UserId)
+                : (a.BranchId == null || branches.Contains(a.BranchId.Value)) && (a.TargetRole == null || a.TargetRole == role))
             .OrderByDescending(a => a.CreatedAt)
             .Take(50)
             .ToDtos(me)

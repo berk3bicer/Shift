@@ -12,6 +12,8 @@ using Shift.Application.Features.Auth.Login;
 using Shift.Application.Features.Auth.Logout;
 using Shift.Application.Features.Auth.Refresh;
 using Shift.Application.Features.Auth.AcceptInvite;
+using Shift.Application.Features.Auth.InviteInfo;
+using Shift.Application.Features.Auth.FixEmail;
 using Shift.Application.Features.Auth.ForgotPassword;
 using Shift.Application.Features.Auth.ResendVerification;
 using Shift.Application.Features.Auth.ResetPassword;
@@ -114,6 +116,17 @@ public class AuthController : ControllerBase
         return NoContent();
     }
 
+    // Doğrulanmamış e-postayı düzeltme. Şifre ister: deneme sınırı girişteki gibi hesap başına da sayılır.
+    [Authorize]
+    [EnableRateLimiting(AuthRateLimitPolicies.AuthStrict)]
+    [ServiceFilter<FailedLoginLimitFilter>]
+    [HttpPatch("email")]
+    public async Task<IActionResult> FixEmail([FromBody] FixMyEmailCommand command)
+    {
+        await _mediator.Send(command);
+        return NoContent();
+    }
+
     [HttpPost("refresh")]
     public async Task<IActionResult> Refresh([FromBody] RefreshCommand command)
     {
@@ -139,6 +152,13 @@ public class AuthController : ControllerBase
         var result = await _mediator.Send(command with { ClientIp = ClientIp });
         return Ok(result);
     }
+
+    // Davet ekranı açılırken; kabul ile aynı sınırı paylaşır.
+    [AllowAnonymous]
+    [EnableRateLimiting(AuthRateLimitPolicies.AuthInvite)]
+    [HttpPost("invite-info")]
+    public async Task<IActionResult> InviteInfo([FromBody] InviteInfoQuery query)
+        => Ok(await _mediator.Send(query));
 
     // Cevap e-postanın kayıtlı olup olmamasından bağımsız hep aynı (enumeration koruması).
     // Rate limit bu korumayı bozmaz: IP bazlı, limit aşılana kadar cevap yine aynı 200.

@@ -18,7 +18,7 @@ internal static class TaskAssignment
                 $"\"{task.Title}\" görevi sana verildi.", task.Id, branchId: task.BranchId);
         else if (task.AssignedPositionId is { } posId)
         {
-            // Hedef: görevin şubesine atanmış ∩ bu pozisyondaki personel; oluşturan hariç.
+            // Hedef: görevin şubesine atanmış ∩ bu pozisyondaki personel; oluşturan ve izinli olan hariç.
             var targetIds = await db.UserBranches
                 .Where(ub => ub.BranchId == task.BranchId)
                 .Join(db.Users, ub => ub.UserId, u => u.Id, (ub, u) => u)
@@ -26,7 +26,8 @@ internal static class TaskAssignment
                 .Select(u => u.Id)
                 .Distinct()
                 .ToListAsync(ct);
-            foreach (var targetId in targetIds)
+            var due = task.DueDate is { } d ? DateOnly.FromDateTime(d) : (DateOnly?)null;
+            foreach (var targetId in await LeaveQuiet.AtWorkAsync(db, targetIds, ct, due))
                 Notifier.Add(db, targetId, NotificationType.TaskAssigned,
                     $"\"{task.Title}\" görevi pozisyonuna verildi.", task.Id, branchId: task.BranchId);
         }

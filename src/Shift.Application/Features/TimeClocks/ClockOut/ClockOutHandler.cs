@@ -43,7 +43,12 @@ public class ClockOutHandler : IRequestHandler<ClockOutCommand, ClockOutResult>
         var settings = await _db.OvertimeSettings.FirstOrDefaultAsync(ct);
         var method = request.Request ? ClockMethod.Request : ClockMethod.Manual;
         Guid? codeUserId = null;
-        if (request.Code is not null || !string.IsNullOrEmpty(request.QrToken))
+        if (request.Offline is { } offline)
+        {
+            method = offline.Method;
+            codeUserId = offline.Code?.OpenedBy;
+        }
+        else if (request.Code is not null || !string.IsNullOrEmpty(request.QrToken))
         {
             var code = request.Code ?? _qr.Read(openRecord.BranchId, request.QrToken)
                 ?? throw new InvalidOperationException("QR kodunun süresi doldu. Ekrandaki güncel kodu okut.");
@@ -55,20 +60,23 @@ public class ClockOutHandler : IRequestHandler<ClockOutCommand, ClockOutResult>
             throw new InvalidOperationException("Çıkış için şubedeki QR kodu okutmalısın.");
         }
 
-        var now = BusinessTime.Now(); // duvar saati: vardiyalarla aynı eksen
+        var now = request.Offline?.At ?? BusinessTime.Now(); // duvar saati: vardiyalarla aynı eksen
 
         // Güvenlik kontrolü: çıkış, girişten önce olamaz (saat/timezone anomalisi).
         // Normalde imkânsız ama veri bütünlüğü için koruyoruz.
         if (now < openRecord.CheckInTime)
             throw new InvalidOperationException(
                 "Çıkış zamanı giriş zamanından önce olamaz.");
+        if (request.Offline is not null && await _db.ClockBreaks.AnyAsync(
+                b => b.TimeClockId == openRecord.Id && b.RejectedAt == null && (b.StartTime > now || b.EndTime > now), ct))
+            throw new InvalidOperationException("Bu saatten sonra yazılmış bir molan var. Yöneticin saati düzeltebilir.");
 
         // ── KAYDI KAPAT ──
         openRecord.CheckOutTime = now;
         openRecord.CheckOutMethod = method;
         openRecord.CheckOutCodeUserId = codeUserId;
         var needsApproval = await ClockRequests.NeedsApprovalAsync(_db, userId.Value, ct);
-        openRecord.CheckOutPending = ClockRequests.IsCodeless(method) && needsApproval;
+        openRecord.CheckOutPending = ClockRequests.Waits(method) && needsApproval;
         await LateLeave.CheckAsync(_db, openRecord, ct);
 
         // Yanıtsız mola isteği düşer; süren mola çıkış saatinde kapanır. Dönüşü unutmuş olabilir

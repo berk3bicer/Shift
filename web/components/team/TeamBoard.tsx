@@ -8,19 +8,22 @@ import { roleNameOf, RoleType, type BranchDto, type MeResponse, type PositionDto
 import { formatMoney } from "@/lib/format";
 import { positionTone } from "@/lib/position-color";
 import { Permission } from "@/lib/permissions";
-import { can, isOwner } from "@/lib/roles";
+import { can, isOwner, isPending } from "@/lib/roles";
+import { listResult } from "@/lib/staff-list";
 import { teamGroups } from "@/lib/team-groups";
 import { StaffListKind } from "@/lib/types";
 import { ActionMenu, Alert, Avatar, Button, Card, EmptyState, Input, PageHeader } from "@/components/ui";
 import BulkInviteModal from "./BulkInviteModal";
+import InviteCodeModal from "./InviteCodeModal";
 import ListTemplateModal from "./ListTemplateModal";
+import PendingModal from "./PendingModal";
 import PositionModal from "./PositionModal";
 import TeamModal from "./TeamModal";
 
 type Feedback = { type: "success" | "error"; text: string } | null;
 
 // Ekip, çizelgedeki düzenle: pozisyon bandı ve altında kişileri. Satırda yalnız sıra dışı olan
-// yazar (rol, bekleyen davet, süren liste); e-posta, ücret ve bütün işlemler kişinin sayfasındadır.
+// yazar (rol, açılmamış hesap, süren liste); e-posta, ücret ve bütün işlemler kişinin sayfasındadır.
 export default function TeamBoard({
   staff,
   branches,
@@ -31,7 +34,7 @@ export default function TeamBoard({
   openList,
 }: {
   branchId: string | null; // menüde seçili şube
-  openList: boolean; // Başlangıç kartından gelince toplu davet açık başlar
+  openList: boolean; // Başlangıç kartından gelince toplu ekleme açık başlar
   me: MeResponse;
   staff: StaffDto[];
   branches: BranchDto[];
@@ -47,6 +50,9 @@ export default function TeamBoard({
   const [query, setQuery] = useState(useSearchParams().get("ara") ?? "");
   const [template, setTemplate] = useState(false);
   const [position, setPosition] = useState<PositionDto | "new" | null>(null);
+  const [pendingOpen, setPendingOpen] = useState(false);
+  const [code, setCode] = useState<{ id: string; fullName: string } | null>(null); // davet kodu penceresi
+  const pending = staff.filter((m) => m.canDecide && isPending(m)).sort((a, b) => a.fullName.localeCompare(b.fullName, "tr"));
 
   const { groups, passive, removed } = teamGroups(staff, positions, query);
 
@@ -85,12 +91,8 @@ export default function TeamBoard({
     if (openList) router.replace("/ekip"); // yenileyince pencere tekrar açılmasın
   }
 
-  function onListSent(invited: number, mailFailed: string[], allDone: boolean) {
-    setFeedback(
-      mailFailed.length > 0
-        ? { type: "error", text: `${mailFailed.join(", ")} eklendi ama davet e-postası gitmedi. Kişiye tıklayıp yeniden gönder.` }
-        : { type: "success", text: `${invited} kişiye davet e-postası gönderildi. Göremeyen spam klasörüne de baksın.` },
-    );
+  function onListSent(invited: number, added: number, mailFailed: string[], allDone: boolean) {
+    setFeedback({ type: mailFailed.length > 0 ? "error" : "success", text: listResult(invited, added, mailFailed) });
     if (allDone) closeBulk();
     router.refresh();
   }
@@ -100,10 +102,10 @@ export default function TeamBoard({
   const inviteButton = (
     <div className="flex flex-wrap gap-2">
       <Button type="button" variant="secondary" leftIcon={<ClipboardPaste />} onClick={() => setBulkOpen(true)}>
-        Listeden davet et
+        Listeden ekle
       </Button>
       <Button type="button" leftIcon={<UserPlus />} onClick={() => setModalOpen(true)}>
-        Personel davet et
+        Kişi ekle
       </Button>
     </div>
   );
@@ -121,7 +123,7 @@ export default function TeamBoard({
           <span className="min-w-0 flex-1">
             <span className="block text-sm font-medium text-ink">{m.fullName}</span>
             {note && <span className="block text-xs text-muted">{note}</span>}
-            {!m.isActive && !m.inviteAccepted && <span className="block text-xs font-medium text-warning-ink">Davet bekliyor</span>}
+            {isPending(m) && <span className="block text-xs font-medium text-warning-ink">{m.email ? "Davet bekliyor" : "Hesabı yok"}</span>}
             {m.openList && (
               <span className="block text-xs tabular-nums text-ink-soft">
                 {m.openList.kind === StaffListKind.Exit ? "Çıkış" : "Giriş"} listesi {m.openList.done}/{m.openList.total}
@@ -149,13 +151,13 @@ export default function TeamBoard({
                 {inviteButton}
                 {canSetRate && <ActionMenu label="Ekip işlemleri" items={[templateItem]} />}
               </div>
-              {/* Telefonda davet öne çıkar, seyrek işler üç noktada. */}
+              {/* Telefonda ekleme öne çıkar, seyrek işler üç noktada. */}
               <div className="flex gap-2 sm:hidden">
-                <Button type="button" leftIcon={<UserPlus />} onClick={() => setModalOpen(true)}>Davet et</Button>
+                <Button type="button" leftIcon={<UserPlus />} onClick={() => setModalOpen(true)}>Kişi ekle</Button>
                 <ActionMenu
                   label="Ekip işlemleri"
                   items={[
-                    { label: "Listeden davet et", icon: <ClipboardPaste />, onSelect: () => setBulkOpen(true) },
+                    { label: "Listeden ekle", icon: <ClipboardPaste />, onSelect: () => setBulkOpen(true) },
                     { label: "Yeni pozisyon", icon: <Plus />, onSelect: () => setPosition("new") },
                     ...(canSetRate ? [templateItem] : []),
                   ]}
@@ -187,11 +189,18 @@ export default function TeamBoard({
           bordered
           icon={<Users />}
           title="Henüz personel yok"
-          description="İlk personeli davet ederek başla."
+          description="İlk kişiyi ekleyerek başla."
           action={inviteButton}
         />
       ) : (
         <div className="space-y-6">
+          {pending.length > 0 && (
+            <Card className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 py-2 pl-4 pr-2 text-sm text-ink">
+              <span className="tabular-nums">{pending.length} kişi hesabını açmadı.</span>
+              <Button type="button" variant="secondary" size="sm" onClick={() => setPendingOpen(true)}>Kişileri göster</Button>
+            </Card>
+          )}
+
           {groups.length > 0 && (
             <Card className="overflow-hidden">
               {groups.map(({ position: p, members }) => (
@@ -288,14 +297,19 @@ export default function TeamBoard({
           branchId={branchId}
           onClose={() => setModalOpen(false)}
           onInvited={onInvited}
+          onAdded={() => router.refresh()}
+          onShowCode={(person) => { setModalOpen(false); setCode(person); }}
         />
       )}
+      {pendingOpen && <PendingModal people={pending} onClose={() => setPendingOpen(false)} onShowCode={setCode} />}
+      {/* Listeden sonra gelir: açık pencerenin üstünde durur, kişi listeden düşse de kapanmaz. */}
+      {code && <InviteCodeModal key={code.id} userId={code.id} fullName={code.fullName} onClose={() => setCode(null)} />}
       {bulkOpen && (
         <BulkInviteModal
           branchId={branchId}
           branches={branches}
           positions={positions}
-          teamEmails={staff.map((s) => s.email)}
+          teamEmails={staff.flatMap((s) => (s.email ? [s.email] : []))}
           emailVerified={me.emailVerified}
           onClose={closeBulk}
           onSent={onListSent}

@@ -11,7 +11,7 @@ public class TimesheetApproval : BaseEntity, ITenantEntity
     public DateOnly Month { get; set; }
     public DateTime SentAt { get; set; }
     public Guid SentByUserId { get; set; }
-    public string Fingerprint { get; set; } = string.Empty;   // gönderildiği andaki gün:dakika listesi
+    public string Fingerprint { get; set; } = string.Empty;   // gönderildiği andaki saatlerin özeti (TimesheetApprovals)
     public decimal TotalHours { get; set; }
     public TimesheetStatus Status { get; set; }
     public DateTime? RespondedAt { get; set; }

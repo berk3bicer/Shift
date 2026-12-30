@@ -18,5 +18,9 @@ public class CreateAnnouncementValidator : AbstractValidator<CreateAnnouncementC
         RuleFor(x => x.TargetRole!.Value)
             .IsInEnum()
             .When(x => x.TargetRole.HasValue);
+
+        RuleFor(x => x.Workday!.Value).IsInEnum().When(x => x.Workday.HasValue);
+        RuleFor(x => x).Must(x => x.BranchId.HasValue && x.TargetRole is null)
+            .When(x => x.Workday.HasValue).WithMessage("O gün çalışanlara duyuru için yalnız şube seçilir.");
     }
 }

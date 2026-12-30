@@ -39,10 +39,14 @@ export default function PrintSlips({
 
   const picked = chosen ? rows.filter((r) => r.staff.id === chosen) : rows.filter(hasSlip);
   const docs = picked.map((row) => {
-    const timesheet = sheet?.people.find((p) => p.userId === row.staff.id) ?? null;
-    return { row, slip: slipOf(row), timesheet, days: sheet && timesheet ? dayRows(sheet, timesheet, today) : null };
+    const found = sheet?.people.find((p) => p.userId === row.staff.id) ?? null;
+    // Saatlerinin bir kısmı bakanın şubeleri dışındaysa döküm ve özet eksik kalır: kâğıda yazılmaz.
+    const partial = found !== null && found.normalHours === null;
+    const timesheet = partial ? null : found;
+    return { row, slip: slipOf(row), partial, timesheet, days: sheet && timesheet ? dayRows(sheet, timesheet, today) : null };
   });
 
+  const partial = docs.filter((d) => d.partial).map((d) => d.slip.name);
   const noRate = docs.filter((d) => d.slip.gross === null).map((d) => d.slip.name);
   const mismatch = docs.filter((d) => d.days && d.timesheet && daysDiffer(d.days.hours, d.row.figures?.totalHours ?? d.timesheet.totalHours)).map((d) => d.slip.name);
   const monthLabel = formatMonthYear(`${month}-01`);
@@ -110,6 +114,7 @@ export default function PrintSlips({
 
         {!payData && <Alert tone="danger">Avans ve ek ödemeler alınamadı, açık dönemde ödenecek yazılamıyor. Sayfayı yenile.</Alert>}
         {!sheet && <Alert tone="warning">Puantaj cetveli alınamadı. Kâğıtta yalnız para kısmı var; günlük döküm ve özet yok.</Alert>}
+        {partial.length > 0 && <Alert tone="warning">Başka şubede de çalışmış: {partial.join(", ")}. Kâğıtlarında günlük döküm ve özet yok; işletme sahibi yazdırabilir.</Alert>}
         {noRate.length > 0 && <Alert tone="warning">Brütü hesaplanamayanlar: {noRate.join(", ")}. Saat ücreti girilmiş mi kontrol et.</Alert>}
         {mismatch.length > 0 && <Alert tone="warning">Günlerin toplamı ay toplamını tutmuyor: {mismatch.join(", ")}. Yazdırmadan önce kayıtları kontrol et.</Alert>}
 

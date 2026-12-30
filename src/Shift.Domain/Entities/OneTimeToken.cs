@@ -8,6 +8,7 @@ public enum TokenPurpose
     Invite = 1,
     PasswordReset = 2,
     EmailVerify = 3,
+    InviteCode = 4, // yüz yüze davet kodu (QR); e-posta gitmez
 }
 
 // Davet + şifre-sıfırlama token'ı — RefreshToken deseninin kopyası:

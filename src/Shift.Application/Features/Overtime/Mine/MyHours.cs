@@ -66,7 +66,7 @@ public class MyHoursHandler : IRequestHandler<MyHoursQuery, MyHoursDto>
             .OrderBy(i => i.GivenOn).ToListAsync(ct);
         var latest = await _db.TimesheetApprovals.Where(a => a.UserId == me && a.Month == from)
             .OrderByDescending(a => a.SentAt).FirstOrDefaultAsync(ct);
-        var approval = TimesheetApprovals.State(latest, live.Days);
+        var approval = TimesheetApprovals.State(latest, live);
 
         var pay = !payVisible ? null : closed is not null
             ? Pay(closed.OvertimeHours, closed.AppliedHourlyRate, closed.OvertimeMultiplier,

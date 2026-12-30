@@ -5,7 +5,7 @@ namespace Shift.Application.Common.Services;
 // Eski sürümlerin metni git geçmişindedir.
 public static class KvkkText
 {
-    public const string Version = "2026-12-30";
+    public const string Version = "2026-12-30.2";
 
     // Panel, kişiye gösterdiği sürümü yollar. Eski sayfa açık kalmışsa eski metin okunmuş sayılmaz.
     public static bool IsCurrent(string? version) => version == Version;

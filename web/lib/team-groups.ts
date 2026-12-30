@@ -19,7 +19,7 @@ export function teamGroups(staff: StaffDto[], positions: PositionDto[], query = 
   const needle = query.trim().toLocaleLowerCase("tr-TR");
   const found = staff
     .filter((m) => !m.erasedAt)
-    .filter((m) => `${m.fullName} ${m.email} ${m.positionName ?? ""}`.toLocaleLowerCase("tr-TR").includes(needle))
+    .filter((m) => `${m.fullName} ${m.email ?? ""} ${m.positionName ?? ""}`.toLocaleLowerCase("tr-TR").includes(needle))
     .sort((a, b) => a.fullName.localeCompare(b.fullName, "tr"));
   const team = found.filter((m) => !hasLeft(m));
   const known = new Set(positions.map((p) => p.id));

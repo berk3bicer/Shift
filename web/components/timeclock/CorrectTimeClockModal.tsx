@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import type { BreakTypeDto, TimeClockDto } from "@/lib/types";
 import { correctTimeClock, ApiClientError } from "@/lib/api-client";
 import { startedBreaks } from "@/lib/clock-state";
+import { formatTime } from "@/lib/date";
 import { Alert, Button, Field, Input, Modal, ModalBody, ModalFooter, SegmentedControl, Textarea } from "@/components/ui";
 import BreakEditor from "./BreakEditor";
 
@@ -12,11 +13,12 @@ import BreakEditor from "./BreakEditor";
 // (yyyy-MM-ddTHH:mm) alan değeridir; saat dilimi dönüşümü yapılmaz.
 const wall = (iso: string) => iso.slice(0, 16);
 
-export default function CorrectTimeClockModal({ clock, trackBreaks, breakTypes, startOnBreaks = false, onClose }: {
+export default function CorrectTimeClockModal({ clock, trackBreaks, breakTypes, startOnBreaks = false, now, onClose }: {
   clock: TimeClockDto;
   trackBreaks: boolean;
   breakTypes: BreakTypeDto[];
   startOnBreaks?: boolean; // moladan dönüş satırından açıldı
+  now: string; // duvar saati
   onClose: () => void;
 }) {
   const router = useRouter();
@@ -27,6 +29,9 @@ export default function CorrectTimeClockModal({ clock, trackBreaks, breakTypes, 
   const [note, setNote] = useState("");
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // Unutulan çıkış: vardiya bittiyse bitiş saati tek dokunuşla alana yazılır, kaydetmek yine sende.
+  const end = clock.scheduledEnd ? wall(clock.scheduledEnd) : null;
+  const suggested = !clock.checkOutTime && end && end < now.slice(0, 16) && end > wall(clock.checkInTime) ? end : null;
 
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();
@@ -92,6 +97,11 @@ export default function CorrectTimeClockModal({ clock, trackBreaks, breakTypes, 
           >
             <Input id="correct-out" type="datetime-local" value={checkOut} onChange={(e) => setCheckOut(e.target.value)} />
           </Field>
+          {suggested && checkOut !== suggested && (
+            <Button type="button" size="sm" variant="secondary" onClick={() => setCheckOut(suggested)}>
+              Vardiya bitişini yaz ({formatTime(suggested)})
+            </Button>
+          )}
           <Field label="Neden" htmlFor="correct-note">
             <Textarea
               id="correct-note"

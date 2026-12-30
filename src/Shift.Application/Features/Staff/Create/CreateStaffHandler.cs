@@ -26,11 +26,10 @@ public class CreateStaffHandler : IRequestHandler<CreateStaffCommand, CreateStaf
     {
         // E-posta GLOBAL benzersiz olmalı: login e-postayı tenant'tan bağımsız (global)
         // arar → tekil olmalı. Bu yüzden IgnoreQueryFilters (Register'daki gibi).
-        var email = EmailText.Clean(request.Email);
-        var emailExists = await _db.Users
-            .IgnoreQueryFilters()
-            .AnyAsync(u => u.Email.ToLower() == email, ct);
-        if (emailExists)
+        var email = string.IsNullOrWhiteSpace(request.Email) ? null : EmailText.Clean(request.Email);
+        if (email is not null && await _db.Users
+                .IgnoreQueryFilters()
+                .AnyAsync(u => u.Email != null && u.Email.ToLower() == email, ct))
             throw new InvalidOperationException("Bu e-posta zaten kayıtlı.");
 
         // Şubeler bu tenant'a ait mi? (global filter altında)
@@ -72,7 +71,9 @@ public class CreateStaffHandler : IRequestHandler<CreateStaffCommand, CreateStaf
         StaffListRules.Add(_db, user.Id, StaffListKind.Entry, null, items);
 
         // Token üret + kaydet (bekleyen User/rol/şube ekleriyle tek SaveChanges) + e-posta.
-        await _invites.SendInviteAsync(user, ct);
+        // E-postasız kişiye davet yok, yalnız kayıt.
+        if (email is null) await _db.SaveChangesAsync(ct);
+        else await _invites.SendInviteAsync(user, ct);
 
         return new CreateStaffResult(user.Id);
     }

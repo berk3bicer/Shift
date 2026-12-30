@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { buildEntries, dayPeriod, matches, movePeriod, periodLabel, periodOf, personSummary, readPeriod, showGroups, type Show } from "@/lib/timeclock-view";
+import { buildEntries, checkStrip, countedMinutes, dayPeriod, earlyBy, lateBy, matches, movePeriod, periodLabel, periodOf, personSummary, readPeriod, showGroups, type Show } from "@/lib/timeclock-view";
 
 const TODAY = "2026-12-28";
 const rest = (patch = {}) => ({ id: "b", startTime: "2026-12-28T12:00:00Z", endTime: "2026-12-28T12:15:00Z", plannedMinutes: 15, rejected: false, waiting: false, endPending: false, ...patch });
@@ -77,5 +77,56 @@ test("puantaj süzgeci: her seçenek kendi kaydını bulur", () => {
 test("kişi özeti: ret sayılmaz, izin bugüne kadar sayılır", () => {
   const month = readPeriod({}, TODAY);
   const entries = build({ period: month, clocks: [clock({ breaks: [rest()] }), clock({ id: "r", rejected: true, isLate: true })], leaves: [leave({ userId: "a" })] });
-  assert.deepEqual(personSummary(entries, TODAY), { days: 1, worked: 480, late: 0, rest: 15, leave: 3, missing: 0 });
+  assert.deepEqual(personSummary(entries, TODAY), { days: 1, paid: 0, waiting: 0, rest: 15, late: 0, leave: 3, missing: 0 });
+});
+
+test("plana göre fark ve kontrol şeridi", () => {
+  const c = clock({ checkInTime: "2026-12-28T09:05:30Z", checkOutTime: "2026-12-28T16:20:00Z", isLate: true });
+  assert.equal(Math.floor(lateBy(c as never)), 5);
+  assert.equal(earlyBy(c as never), 40);
+  assert.equal(earlyBy(clock({ checkOutTime: "2026-12-28T17:30:00Z" }) as never), 0);
+  assert.equal(lateBy(clock({ scheduledStart: null }) as never), 0);
+
+  const now = `${TODAY}T20:00`;
+  const entries = build({ clocks: [c, clock({ id: "o", checkOutTime: null })], shifts: [shift()], now });
+  const strip = (patch = {}) => checkStrip(entries, now, { earlyLeaveGraceMinutes: 5 }, { seesLeave: true, person: false, ...patch })
+    .map((s) => [s.value, s.count]);
+  assert.deepEqual(strip(), [["cikis-yok", 1], ["gelmeyen", 1], ["gec-gelen", 1], ["erken-cikan", 1]]);
+  assert.deepEqual(strip({ seesLeave: false }).map(([v]) => v), ["cikis-yok", "gec-gelen", "erken-cikan"]);
+  assert.deepEqual(strip({ person: true }).map(([v]) => v), ["cikis-yok", "erken-cikan"]);
+  assert.deepEqual(checkStrip([], now, { earlyLeaveGraceMinutes: 5 }, { seesLeave: true, person: false }), []);
+});
+
+test("vardiya içinde çıkıp dönen ne erken çıkmış ne geç gelmiştir", () => {
+  const first = clock({ id: "1", checkOutTime: "2026-12-28T12:00:00Z" });
+  const second = clock({ id: "2", checkInTime: "2026-12-28T13:00:00Z" });
+  const entries = build({ clocks: [first, second] });
+  assert.equal(entries.filter((e) => matches(e, "erken-cikan", `${TODAY}T18:00`, { earlyLeaveGraceMinutes: 5 } as never)).length, 0);
+  assert.deepEqual(entries.map((e) => e.kind === "clock" && [e.cameBack, e.wentOn]), [[true, false], [false, true]]);
+  // Reddedilen dönüş sayılmaz: kişi gerçekten erken çıkmıştır.
+  const [, left] = build({ clocks: [first, { ...second, rejected: true }] });
+  assert.equal(matches(left, "erken-cikan", `${TODAY}T18:00`, { earlyLeaveGraceMinutes: 5 } as never), true);
+});
+
+test("sayılan ve bekleyen toplam: ret ve dönem dışı girmez", () => {
+  const entries = build({ clocks: [
+    clock({ id: "1", paidMinutes: 450.4 }),
+    clock({ id: "2", paidMinutes: 420.4, checkInPending: true }),
+    clock({ id: "3", paidMinutes: 30, breaks: [rest({ endPending: true })] }),
+    clock({ id: "4", paidMinutes: 100, rejected: true }),
+    clock({ id: "5", paidMinutes: 200, checkInTime: "2026-12-27T09:00:00Z", checkOutTime: null }), // dünden açık: uyarı için listede
+  ] });
+  assert.equal(entries.length, 5);
+  const { paid, waiting } = countedMinutes(entries);
+  assert.deepEqual([Math.round(paid), Math.round(waiting)], [901, 450]);
+});
+
+test("izinli ama giriş yapmış: izni kapsayan günün girişi; reddedilen ve izin görmeyen hariç", () => {
+  const entries = build({ clocks: [clock({ userId: "b" }), clock({ id: "r", userId: "b", rejected: true }), clock({ id: "x" })], leaves: [leave()] });
+  const rules = { earlyLeaveGraceMinutes: 5 };
+  assert.deepEqual(entries.filter((e) => matches(e, "izin-cakisma", `${TODAY}T18:00`, rules)).map((e) => e.key), ["c"]);
+  const strip = (seesLeave: boolean) => checkStrip(entries, `${TODAY}T18:00`, rules, { seesLeave, person: false }).map((s) => s.value);
+  assert.ok(strip(true).includes("izin-cakisma") && !strip(false).includes("izin-cakisma"));
+  const options = (seesLeave: boolean) => showGroups({ isCurrent: true, seesLeave }).flatMap((g) => g.options.map((o) => o.value));
+  assert.ok(options(true).includes("izin-cakisma") && !options(false).includes("izin-cakisma"));
 });

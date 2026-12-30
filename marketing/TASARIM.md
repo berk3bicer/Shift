@@ -161,3 +161,11 @@ Görsel kontrol: Browser paneli ekran dışı bölümleri basmayabilir → böl�
 - **`cine/MonthEnd`:** crema masada Puantaj Cetveli, üstüne binen onay telefonu, altında gerçek sırayla dört numaralı adım. Tek imleç.
 - **Küçük işler** artık 11 karo (4+2 / 2+4 / 4+2 / 2+4 / 2+2+2), **modül** sayısı 12.
 - **İddia kuralı:** resmî bordro, vergi ya da SGK hesabı yapılıyormuş gibi yazılmaz; bunlar mali müşavirde kalır.
+
+## Arama ve paylaşım (v5.10, 2026-12-30)
+
+- **Sayfa bilgisi** `lib/seo.ts` › `pageMeta({ title, description, path })` ile yazılır; başlık ve açıklama her sayfada farklıdır. Modüllerinki `lib/modules.ts` › `seo`.
+- **Yeni sayfa:** `app/sitemap.ts`'e ekle, `npm run build && npm run check:seo` çalıştır (pilot bayrağıyla da).
+- **Henüz olmayan modül** her yerde "Planlanıyor" yazar ("Yakında" denmez), sayfasında "Ücretsiz başla" çağrısı olmaz (`CtaBand planned`).
+- **JSON-LD** yalnız ana sayfada site adı, modül sayfasında görünen sayfa yolu. SSS, yazılım ya da puan şeması eklenmez.
+- **Vardiya çizelgesi:** örnek hafta `lib/schedule-example.json`; değişince `node scripts/make-schedule-xlsx.mjs` ile dosyalar yeniden üretilir. Kurgusal olduğu yazılı kalır.

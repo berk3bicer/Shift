@@ -16,7 +16,7 @@ export const POST = ownPagesOnly(async (req) => {
   const res = await fetch(`${API_BASE_URL}/api/auth/accept-invite`, {
     method: "POST",
     headers: { "Content-Type": "application/json", ...clientHeaders(req.headers) },
-    body: JSON.stringify({ token: body.token, password: body.password, kvkkVersion: body.kvkkVersion }),
+    body: JSON.stringify({ token: body.token, password: body.password, kvkkVersion: body.kvkkVersion, email: body.email }),
     cache: "no-store",
   });
 

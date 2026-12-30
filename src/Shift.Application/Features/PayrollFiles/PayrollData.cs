@@ -23,7 +23,7 @@ public partial class PayrollFileHandlers
     {
         var first = PayrollMonth.Of(month);
         var last = PayrollMonth.End(first);
-        var sheet = await new TimesheetHandlers(db, currentUser, calculator).Handle(new TimesheetQuery(first, branchId), ct);
+        var sheet = await new TimesheetHandlers(db, currentUser, calculator).Handle(new TimesheetQuery(first, branchId, WholePerson: true), ct);
         var ids = sheet.People.Select(p => p.UserId).ToList();
         var (from, to) = PayrollDays.Window(first);
         var fromDt = from.ToDateTime(TimeOnly.MinValue, DateTimeKind.Utc);
@@ -108,7 +108,7 @@ public partial class PayrollFileHandlers
 
             entries.Add(new Entry(
                 new PayrollPerson(row.UserId, row.FullName, user.PayrollCode, days,
-                    row.TotalHours, row.NormalHours, row.OvertimeHours, PayTotals.Of(money[row.UserId])),
+                    row.TotalHours, row.NormalHours ?? 0, row.OvertimeHours ?? 0, PayTotals.Of(money[row.UserId])),
                 row.PositionName, row.IsClosed,
                 user.EmploymentStartDate is null && created >= first && created <= last, issues, open,
                 !user.Left, endDate,

@@ -2,7 +2,7 @@ import "server-only";
 import { getToken } from "./session";
 import type { PayrollFileDto } from "./payroll-file";
 import { API_BASE_URL } from "./backend";
-import type { AvailabilityDto, PendingAvailabilityDto, BranchDto, ClockScreenDto, ClockRuleDto, DailyWorkDto, MeResponse, PositionDto, RoleDto, ProblemDetails, ScheduleIssueDto, ScheduleTemplateDto, SetupGuideDto, OpenCoverDto, MyCoverOfferDto, LaborCheckSettingsDto, ShiftDto, StaffDto, TaskItemDto, TeamScheduleDto, TimeOffRequestDto, TimeClockDto, OvertimeSettingsDto, OvertimeSummaryDto, OvertimeRecordDto, ChecklistDto, ChecklistRunDto, ChecklistRunSummaryDto, LogbookDto, MyChecklistDto, ShiftNoteDto, NoteSubjectDto, DaySummaryDto, AnnouncementDto, NotificationDto, ShiftPoolItemDto, ShiftPoolStateDto, MyPoolOfferDto, PendingShiftSwapDto, ShiftPoolSettingsDto, ShiftTradeDto, SubscriptionDto, TradeColleagueDto, MyPulseDto, PulseWeekDto, PulseSettingsDto, ThanksDto, TrainingBoardDto, MyTrainingDto, SkillGapDto, DocumentBoardDto, DocumentDetailDto, PersonDocumentsDto, StaffDetailDto, StaffListsDto, ScheduleDocumentDto, TipBoardDto, MyTipDto, MyHoursDto, PayVisibilityDto, ExpenseDto, PayItemsDto, MyPayItemsDto, AdvanceSettingsDto, TimesheetDto, MonthReadinessDto, LeaveBalanceDto, MyLeaveDto, FavoriteTaskDto, DayCloseDto, DayCloseHistoryDto } from "./types";
+import type { AvailabilityDto, CommonTimeDto, PendingAvailabilityDto, BranchDto, ClockScreenDto, ClockRuleDto, DailyWorkDto, MeResponse, PositionDto, RoleDto, ProblemDetails, ScheduleIssueDto, ScheduleTemplateDto, SetupGuideDto, OpenCoverDto, MyCoverOfferDto, LaborCheckSettingsDto, ShiftDto, StaffDto, TaskItemDto, TeamScheduleDto, TimeOffRequestDto, TimeClockDto, OvertimeSettingsDto, OvertimeSummaryDto, OvertimeRecordDto, ChecklistDto, ChecklistRunDto, ChecklistRunSummaryDto, LogbookDto, MyChecklistDto, ShiftNoteDto, NoteSubjectDto, DaySummaryDto, AnnouncementDto, NotificationDto, ShiftPoolItemDto, ShiftPoolStateDto, MyPoolOfferDto, PendingShiftSwapDto, ShiftPoolSettingsDto, ShiftTradeDto, SubscriptionDto, TradeColleagueDto, MyPulseDto, PulseWeekDto, PulseSettingsDto, ThanksDto, TrainingBoardDto, MyTrainingDto, SkillGapDto, DocumentBoardDto, DocumentDetailDto, PersonDocumentsDto, StaffDetailDto, StaffListsDto, ScheduleDocumentDto, TipBoardDto, MyTipDto, MyHoursDto, PayVisibilityDto, ExpenseDto, PayItemsDto, MyPayItemsDto, AdvanceSettingsDto, TimesheetDto, MonthReadinessDto, LeaveBalanceDto, MyLeaveDto, FavoriteTaskDto, DayCloseDto, DayCloseHistoryDto } from "./types";
 
 // SUNUCU tarafı API istemcisi. Server component / route handler buradan .NET'i DOĞRUDAN
 // çağırır (server-to-server → CORS YOK; backend'e dokunmadan). Token httpOnly cookie'den.
@@ -131,6 +131,9 @@ export function getShifts(branchId: string, rangeStartIso: string, rangeEndIso: 
   });
   return apiFetch<ShiftDto[]>(`/api/shifts?${qs.toString()}`);
 }
+
+export const getCommonTimes = (branchId: string, before: string) =>
+  apiFetch<CommonTimeDto[]>(`/api/shifts/common-times?${new URLSearchParams({ branchId, before })}`);
 
 export function getScheduleIssues(branchId: string, rangeStartIso: string, rangeEndIso: string) {
   const qs = new URLSearchParams({ branchId, rangeStart: rangeStartIso, rangeEnd: rangeEndIso });

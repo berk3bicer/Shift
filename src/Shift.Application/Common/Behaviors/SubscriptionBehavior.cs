@@ -1,5 +1,6 @@
 using MediatR;
 using Microsoft.EntityFrameworkCore;
+using Shift.Application.Features.Announcements.Read;
 using Shift.Application.Common.Exceptions;
 using Shift.Application.Common.Interfaces;
 using Shift.Application.Common.Services;
@@ -14,6 +15,7 @@ using Shift.Application.Features.Staff.Erase;
 using Shift.Application.Features.Subscription;
 using Shift.Application.Features.TimeClocks.Breaks;
 using Shift.Application.Features.TimeClocks.ClockOut;
+using Shift.Application.Features.TimeClocks.Offline;
 using Shift.Application.Features.TimeClocks.Scan;
 using Shift.Application.Features.TimeClocks.Screens;
 
@@ -55,7 +57,7 @@ public static class SubscriptionGate
         AskPriceCommand => false,
         // İçerideki kişi çıkışını yapabilsin. QR okutma çıkışı da taşır; giriş yaparsa içteki
         // ClockInCommand yine buradan geçer ve durur.
-        ClockOutCommand or ScanClockCommand => false,
+        ClockOutCommand or ScanClockCommand or OfflineClockCommand => false,
         // Süren mola da kapatılabilsin; yeni mola giriş gibi kapalıdır.
         EndBreakCommand or CancelBreakRequestCommand => false,
         // Bordro dosyası dışa aktarmadır; yanında yalnız sütun düzeni hatırlanır.
@@ -68,7 +70,7 @@ public static class SubscriptionGate
         // Süresi biten işletme de bize yazabilsin.
         SendFeedbackCommand => false,
         // Yalnız kişinin kendi cihazı ve bildirim kutusu.
-        MarkNotificationReadCommand or MarkAllNotificationsReadCommand
+        MarkNotificationReadCommand or MarkAllNotificationsReadCommand or ReadAnnouncementsCommand
             or DismissNotificationCommand or DismissReadNotificationsCommand or SubscribePushCommand or UnsubscribePushCommand => false,
         // Giriş, şifre, e-posta doğrulama.
         _ when request.GetType().Namespace!.Contains(".Features.Auth.") => false,

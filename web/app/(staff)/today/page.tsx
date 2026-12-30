@@ -125,7 +125,7 @@ export default async function StaffTodayPage() {
           )}
 
           {nextShift && (
-            <Link href="/today/shifts" className="group -mt-3! flex items-center gap-3 rounded-xl border border-line bg-surface px-4 py-3 shadow-card transition-colors active:bg-subtle">
+            <Link href={`/today/shifts/${nextShift.id}`} className="group -mt-3! flex items-center gap-3 rounded-xl border border-line bg-surface px-4 py-3 shadow-card transition-colors active:bg-subtle">
               <span aria-hidden="true" className="size-2.5 shrink-0 rounded-full" style={{ backgroundColor: positionTone(nextShift.positionColor) }} />
               <span className="min-w-0 flex-1 text-sm text-muted">
                 Sıradaki

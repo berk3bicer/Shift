@@ -27,6 +27,11 @@ export const Permission = {
 
 export const ALL_PERMISSIONS = Object.values(Permission).reduce((all, p) => all | p, 0);
 
+// Pilotta sahipte de kapalı işler (sunucu: AccessScope).
+export const PILOT_CLOSED = Permission.Pay | Permission.Tips | Permission.Documents;
+/** Pilotta gösterilecek ve kopyalanacak izinler; kayıtlı rolün taşıdığı bit ayrıca korunur. */
+export const openPermissions = (permissions: number, pilot: boolean): number => (pilot ? permissions & ~PILOT_CLOSED : permissions);
+
 export type PermissionItem = { value: number; label: string; hint: string; base?: number };
 
 // Rol penceresindeki sıra menüdeki sıradır. base: o olmadan bu iş yapılamaz, birlikte açılır.
@@ -40,7 +45,7 @@ export const PERMISSION_GROUPS: { label: string; items: PermissionItem[] }[] = [
       { value: Permission.TimeClock, label: "Puantajı görme", hint: "Giriş çıkışları görür, QR kodunu açar" },
       { value: Permission.ClockFix, label: "Puantajı onaylama", hint: "Saati düzeltir, fazla mesaiyi onaylar", base: Permission.TimeClock },
       { value: Permission.ClockSettings, label: "Giriş-çıkış ayarı", hint: "QR mı düğme mi, molalar kaydedilsin mi seçer", base: Permission.TimeClock },
-      { value: Permission.Team, label: "Ekip", hint: "Personel davet eder, hesabını kapatır" },
+      { value: Permission.Team, label: "Ekip", hint: "Kişi ekler ve davet eder, hesabını kapatır" },
       { value: Permission.Documents, label: "Belgeler", hint: "Ekibin belgelerini ve dosyalarını görür, ekler" },
       { value: Permission.Training, label: "Eğitim ve beceri", hint: "Kimin neyi bildiğini görür, onaylar" },
       { value: Permission.TrainingCards, label: "Eğitim kartı yazma", hint: "Kart ekler, düzenler, siler", base: Permission.Training },

@@ -1,5 +1,5 @@
-import { byWeekday, formatHoursOff, unavailabilityFor } from "./availability";
-import { dayDeltaDays, formatTime, shiftDay, shiftIsoByDays } from "./date";
+import { byWeekday, DAY_LABELS, describeUnavailability, formatHoursOff, unavailabilityFor } from "./availability";
+import { addDaysIso, dayDeltaDays, formatTime, shiftDay, shiftIsoByDays } from "./date";
 import { hasLeft } from "./roles";
 import { RoleType, TimeOffStatus, type AvailabilityDto, type PositionDto, type ShiftDto, type StaffDto, type TimeOffRequestDto } from "./types";
 
@@ -114,6 +114,40 @@ export function buildScheduleGrid({ shifts, people, positions, days, hours }: {
 
 export const onLeave = (timeOff: TimeOffRequestDto[], userId: string, dayIso: string) =>
   timeOff.some((t) => t.userId === userId && t.status === TimeOffStatus.Approved && t.startDate.slice(0, 10) <= dayIso && t.endDate.slice(0, 10) >= dayIso);
+
+type BusyShift = Pick<ShiftDto, "userId" | "startTime" | "endTime">;
+
+/** Kişinin o gün bu saatlerle çakışan vardiyası. Bitiş küçükse ertesi gün biter. */
+export function clashingShift(shifts: BusyShift[], userId: string, day: string, start: string, end: string) {
+  const from = `${day}T${start}`;
+  const to = `${end < start ? addDaysIso(day, 1) : day}T${end}`;
+  return shifts.find((s) => s.userId === userId && s.startTime.slice(0, 16) < to && s.endTime.slice(0, 16) > from);
+}
+
+/** Yeni vardiyada seçili günlerin uyarıları: çakışan gün atlanır (tek günse eklenemez), izin ve müsaitlik yalnız bilgidir. */
+export function newShiftDayNotes({ userId, days, start, end, shifts, availabilities, timeOff }: {
+  userId: string;
+  days: string[];
+  start: string; // "HH:mm"
+  end: string;
+  shifts: BusyShift[];
+  availabilities: AvailabilityDto[];
+  timeOff: TimeOffRequestDto[];
+}): string[] {
+  if (!userId || !start || !end || start === end) return [];
+  return days.flatMap((day) => {
+    const name = DAY_LABELS[new Date(`${day}T00:00:00Z`).getUTCDay()];
+    const clash = clashingShift(shifts, userId, day, start, end);
+    if (clash) {
+      const what = `${name} ${formatTime(clash.startTime)}–${formatTime(clash.endTime)} vardiyası var`;
+      return [days.length > 1 ? `${what}, o gün atlanır.` : `${what}, aynı saate ikincisi eklenemez.`];
+    }
+    return [
+      ...(onLeave(timeOff, userId, day) ? [`${name} izinli.`] : []),
+      ...unavailabilityFor(availabilities, userId, day, start, end).map((a) => `${name} müsait değil: ${describeUnavailability(a)}.`),
+    ];
+  });
+}
 
 /** Kişinin o günkü engeli: hücreye sığan kısa hali ve saatli tam hali. Vardiya verilirse yalnız onunla çakışan engel döner. */
 export function dayOffLabel(timeOff: TimeOffRequestDto[], availabilities: AvailabilityDto[], userId: string, dayIso: string, shift?: ShiftDto): { short: string; full: string } | null {

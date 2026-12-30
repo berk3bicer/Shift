@@ -30,7 +30,7 @@ public static class WeekFiller
         var positionIds = items.Select(i => i.PositionId).Distinct().ToList();
 
         var people = await db.Users.Where(u => userIds.Contains(u.Id))
-            .Select(u => new { u.Id, u.FullName, Left = !u.IsActive && u.PasswordHash != string.Empty })  // pasif + şifresiz = davet bekliyor
+            .Select(u => new { u.Id, u.FullName, Left = !u.IsActive && (u.PasswordHash != string.Empty || u.ErasedAt != null || u.DeactivatedAt != null) })  // ayrılmış; hesabı açılmamış değil
             .ToDictionaryAsync(u => u.Id, ct);
         var members = (await db.UserBranches.Where(ub => ub.BranchId == branchId && userIds.Contains(ub.UserId))
             .Select(ub => ub.UserId).ToListAsync(ct)).ToHashSet();

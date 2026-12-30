@@ -1,3 +1,4 @@
+using Shift.Application.Common.Services.Overtime;
 using MediatR;
 
 namespace Shift.Application.Features.TimeClocks.List;
@@ -56,7 +57,11 @@ public record TimeClockDto(
     DateTime? LateLeaveFrom,
     bool? LateLeaveApproved,
     string? LateLeaveNote,
-    IReadOnlyList<ClockBreakDto> Breaks
+    IReadOnlyList<ClockBreakDto> Breaks,
+    // Geçmişinde en az bir değişiklik var.
+    bool HasHistory,
+    // Giriş ile çıkış arasından sayılan süreye giden adımlar; fark yoksa boş.
+    IReadOnlyList<PaidStep> Steps
 );
 
 // Waiting: onay bekleyen mola isteği (henüz başlamadı). EndPending: dönüş onay bekliyor.

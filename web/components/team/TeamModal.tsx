@@ -7,12 +7,14 @@ import BranchAccess, { type BranchAccessValue } from "./BranchAccess";
 import PayAccess from "./PayAccess";
 import RoleSelect, { type RoleValue } from "./RoleSelect";
 import { isOwner } from "@/lib/roles";
+import { MARKETING_URL } from "@/lib/config";
 import { Alert, Button, Field, Input, Modal, ModalBody, ModalFooter, Select } from "@/components/ui";
 
 // Pozisyon dropdown'unda "yeni yaz" moduna geçiren sentinel değer (gerçek bir id değil).
 const NEW_POSITION = "__new__";
 
-// Personel DAVET formu. Şifre alanı YOK — personel davet linkiyle kendi kurar.
+// Kişi ekleme formu. Şifre alanı YOK — kişi davet bağlantısı ya da kodla kendi kurar.
+// E-posta boşsa kişi davetsiz eklenir ve pencere kod seçeneğiyle açık kalır.
 // Personel dışındaki rolleri ve "bütün şubeler" yetkisini sahip verir; yönetici kıdemli de davet edebilir (kural sunucuda).
 export default function TeamModal({
   branches,
@@ -22,6 +24,8 @@ export default function TeamModal({
   branchId,
   onClose,
   onInvited,
+  onAdded,
+  onShowCode,
 }: {
   branches: BranchDto[];
   positions: PositionDto[];
@@ -30,6 +34,8 @@ export default function TeamModal({
   branchId: string | null; // menüde seçili şube, işaretli açılır
   onClose: () => void;
   onInvited: (email: string) => void;
+  onAdded: () => void; // davetsiz eklendi: liste tazelenir, pencere açık kalır
+  onShowCode: (person: { id: string; fullName: string }) => void;
 }) {
   const [fullName, setFullName] = useState("");
   const [email, setEmail] = useState("");
@@ -40,6 +46,8 @@ export default function TeamModal({
   const [newPositionName, setNewPositionName] = useState(""); // sadece NEW_POSITION modunda
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+  const [added, setAdded] = useState<{ id: string; fullName: string } | null>(null); // davetsiz eklenen kişi
+  const address = email.trim();
 
   async function onSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -48,7 +56,6 @@ export default function TeamModal({
     const name = fullName.trim();
     if (!name) { setError("Ad soyad zorunludur."); return; }
     if (name.length > 200) { setError("Ad soyad en fazla 200 karakter olabilir."); return; }
-    if (!email.trim()) { setError("E-posta zorunludur."); return; }
     if (!access.all && access.ids.length === 0) { setError("En az bir şube seç."); return; }
 
     setSaving(true);
@@ -60,7 +67,7 @@ export default function TeamModal({
       if (positionId === NEW_POSITION) {
         const newName = newPositionName.trim(); // whitespace-only da boş sayılır
         if (!newName) {
-          finalPositionId = null; // boş → pozisyonsuz davet (bugünkü gibi geçerli)
+          finalPositionId = null; // boş → pozisyonsuz ekleme geçerli
         } else {
           const { positionId: createdId } = await createPosition({
             name: newName,
@@ -74,9 +81,9 @@ export default function TeamModal({
         finalPositionId = positionId || null;
       }
 
-      await createStaff({
+      const { userId } = await createStaff({
         fullName: name,
-        email: email.trim(),
+        email: address || null,
         role: role.type,
         customRoleId: role.customId,
         branchIds: access.ids,
@@ -84,18 +91,34 @@ export default function TeamModal({
         payHidden: role.type === RoleType.Manager && payHidden,
         positionId: finalPositionId,
       });
-      onInvited(email.trim());
+      if (address) onInvited(address);
+      else {
+        setAdded({ id: userId, fullName: name });
+        onAdded();
+      }
     } catch (err) {
-      setError(err instanceof ApiClientError ? err.message : "Davet gönderilemedi.");
+      setError(err instanceof ApiClientError ? err.message : address ? "Davet gönderilemedi." : "Kişi eklenemedi.");
     } finally {
       setSaving(false);
     }
   }
 
+  if (added) {
+    return (
+      // Ayrı anahtar: yeni pencere açılır, odak ilk seçeneğe gider.
+      <Modal key="sonuc" title={`${added.fullName} eklendi.`} description="Yanındaysa kodu göster, hesabını kendi telefonunda açsın." onClose={onClose}>
+        <ModalFooter>
+          <Button type="button" variant="secondary" onClick={onClose}>Şimdi değil</Button>
+          <Button type="button" data-autofocus onClick={() => onShowCode(added)}>Davet kodu göster</Button>
+        </ModalFooter>
+      </Modal>
+    );
+  }
+
   return (
     <Modal
-      title="Personel davet et"
-      description="Davet e-postası gönderilir; personel şifresini kendi kurar."
+      title="Kişi ekle"
+      description="E-posta yazarsan davet gider, yazmazsan sonra davet edebilirsin."
       onClose={onClose}
       dismissible={!saving}
     >
@@ -114,7 +137,12 @@ export default function TeamModal({
             />
           </Field>
 
-          <Field label="E-posta" htmlFor="team-email">
+          <Field
+            label="E-posta"
+            htmlFor="team-email"
+            optional
+            hint={address ? undefined : "E-postasız kişi panele giremez, bildirim almaz. Çizelgeye yazılır, saatini sen girersin."}
+          >
             <Input
               id="team-email"
               type="email"
@@ -151,13 +179,20 @@ export default function TeamModal({
               />
             )}
           </Field>
+
+          <p className="text-xs text-muted">
+            Bilgisini girdiğin kişiyi KVKK gereği senin bilgilendirmen gerekir.{" "}
+            <a href={`${MARKETING_URL}/isletmeler-icin-aydinlatma`} target="_blank" rel="noopener noreferrer" className="font-medium text-ink underline underline-offset-4">
+              Hazır taslağı aç
+            </a>
+          </p>
         </ModalBody>
         <ModalFooter>
           <Button type="button" variant="secondary" onClick={onClose} disabled={saving}>
             Vazgeç
           </Button>
           <Button type="submit" loading={saving}>
-            Davet gönder
+            {address ? "Davet gönder" : "Kişiyi ekle"}
           </Button>
         </ModalFooter>
       </form>

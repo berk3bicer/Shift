@@ -23,7 +23,8 @@ public enum StaffRowOutcome
 {
     Invited = 0,
     MailFailed = 1,   // kişi eklendi ama e-posta gitmedi: Ekip sayfasından yeniden gönderilir
-    Rejected = 2      // eklenmedi, nedeni Message'da
+    Rejected = 2,     // eklenmedi, nedeni Message'da
+    Added = 3         // e-postasız: eklendi, davet gitmedi
 }
 
 public class InviteStaffListValidator : AbstractValidator<InviteStaffListCommand>
@@ -34,7 +35,7 @@ public class InviteStaffListValidator : AbstractValidator<InviteStaffListCommand
     {
         RuleFor(x => x.BranchId).NotEmpty();
         RuleFor(x => x.Rows).NotEmpty().WithMessage("Listede kimse yok.")
-            .Must(r => r is null || r.Count <= MaxRows).WithMessage($"Bir seferde en çok {MaxRows} kişi davet edilebilir.");
+            .Must(r => r is null || r.Count <= MaxRows).WithMessage($"Bir seferde en çok {MaxRows} kişi eklenebilir.");
     }
 }
 
@@ -61,15 +62,15 @@ public class InviteStaffListHandler : IRequestHandler<InviteStaffListCommand, IR
             throw new InvalidOperationException("Şube bulunamadı.");
         var role = await _db.Roles.FirstOrDefaultAsync(x => x.Type == RoleType.Staff, ct)
             ?? throw new InvalidOperationException("Rol bulunamadı.");
-        // Pasif + şifresiz = davet bekliyor.
-        if (await _db.Users.CountAsync(u => !u.IsActive && u.PasswordHash == string.Empty && u.ErasedAt == null, ct) + r.Rows.Count > MaxPending)
-            throw new InvalidOperationException($"Yanıt bekleyen davet sayısı {MaxPending} kişiyi geçemez. Önce bekleyen davetlerin kabul edilmesini bekle.");
+        if (await _db.Users.CountAsync(UserStates.Pending, ct) + r.Rows.Count > MaxPending)
+            throw new InvalidOperationException($"Hesabını açmamış en çok {MaxPending} kişi eklenebilir. Önce bekleyenlerin hesabını açmasını bekle.");
 
         var emails = r.Rows.Select(x => EmailText.Clean(x.Email ?? "")).ToList();
         // Giriş e-postayı bütün işletmelerde arar, bu yüzden benzersizliğe de bütün işletmelerde bakılır.
-        var taken = (await _db.Users.IgnoreQueryFilters().Where(u => emails.Contains(u.Email.ToLower()))
-            .Select(u => u.Email.ToLower()).ToListAsync(ct)).ToHashSet();
-        var team = (await _db.Users.Where(u => emails.Contains(u.Email.ToLower())).Select(u => u.Email.ToLower()).ToListAsync(ct)).ToHashSet();
+        var taken = (await _db.Users.IgnoreQueryFilters().Where(u => u.Email != null && emails.Contains(u.Email.ToLower()))
+            .Select(u => u.Email!.ToLower()).ToListAsync(ct)).ToHashSet();
+        var team = (await _db.Users.Where(u => u.Email != null && emails.Contains(u.Email.ToLower()))
+            .Select(u => u.Email!.ToLower()).ToListAsync(ct)).ToHashSet();
         var positions = await _db.Positions.ToListAsync(ct);
 
         var results = new StaffRowResult[r.Rows.Count];
@@ -81,11 +82,10 @@ public class InviteStaffListHandler : IRequestHandler<InviteStaffListCommand, IR
             var problem =
                 name.Length == 0 ? "Ad soyad eksik."
                 : name.Length > 200 ? "Ad soyad çok uzun."
-                : email.Length == 0 ? "E-posta eksik."
-                : !EmailText.IsValid(email) ? "E-posta geçersiz."
-                : !seen.Add(email) ? "Bu e-posta listede iki kez var."
-                : team.Contains(email) ? "Zaten ekipte."
-                : taken.Contains(email) ? "Bu e-posta başka bir hesapta kullanılıyor."
+                : email.Length > 0 && !EmailText.IsValid(email) ? "E-posta geçersiz."
+                : email.Length > 0 && !seen.Add(email) ? "Bu e-posta listede iki kez var."
+                : email.Length > 0 && team.Contains(email) ? "Zaten ekipte."
+                : email.Length > 0 && taken.Contains(email) ? "Bu e-posta başka bir hesapta kullanılıyor."
                 : wanted.Length > 100 ? "Pozisyon adı çok uzun."
                 : null;
 
@@ -107,7 +107,7 @@ public class InviteStaffListHandler : IRequestHandler<InviteStaffListCommand, IR
                 continue;
             }
 
-            var user = new User { FullName = name, Email = email, PasswordHash = string.Empty, PositionId = position?.Id, IsActive = false };
+            var user = new User { FullName = name, Email = email.Length == 0 ? null : email, PasswordHash = string.Empty, PositionId = position?.Id, IsActive = false };
             _db.Users.Add(user);
             _db.UserRoles.Add(new UserRole { UserId = user.Id, RoleId = role.Id });
             _db.UserBranches.Add(new UserBranch { UserId = user.Id, BranchId = r.BranchId });
@@ -118,9 +118,11 @@ public class InviteStaffListHandler : IRequestHandler<InviteStaffListCommand, IR
         {
             var (items, _) = await StaffListRules.TemplateAsync(_db, StaffListKind.Entry, ct);
             foreach (var (_, user) in added) StaffListRules.Add(_db, user.Id, StaffListKind.Entry, null, items);
-            var failed = await _invites.SendInvitesAsync(added.Select(a => a.User).ToList(), ct);
+            // Bekleyen bütün ekler burada yazılır; e-postası olmayana davet gitmez.
+            var failed = await _invites.SendInvitesAsync(added.Select(a => a.User).Where(u => u.Email != null).ToList(), ct);
             foreach (var (index, user) in added)
-                results[index] = failed.Contains(user.Id)
+                results[index] = user.Email is null ? new StaffRowResult(StaffRowOutcome.Added, null)
+                    : failed.Contains(user.Id)
                     ? new StaffRowResult(StaffRowOutcome.MailFailed, "Eklendi ama davet e-postası gönderilemedi. Ekip sayfasından yeniden gönder.")
                     : new StaffRowResult(StaffRowOutcome.Invited, null);
         }

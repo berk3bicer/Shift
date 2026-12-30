@@ -7,6 +7,7 @@ using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using Shift.Application.Common;
 using Shift.Application.Common.Services;
+using Shift.Application.Features.Push;
 using Shift.Domain.Entities;
 using Shift.Infrastructure.Persistence;
 using WebPush;
@@ -104,6 +105,13 @@ public class PushDispatcher
         var db = scope.ServiceProvider.GetRequiredService<ShiftDbContext>();
         var subs = await db.PushSubscriptions.IgnoreQueryFilters().Where(s => s.UserId == job.UserId).ToListAsync(ct);
         if (subs.Count == 0) return;
+        // Son kapı: rızasını geri alan kişiye, silinmemiş bir adres kalsa bile gönderilmez.
+        if (await PushConsent.LastAsync(db, job.UserId, ct) == ConsentSource.PushWithdrawn)
+        {
+            db.PushSubscriptions.RemoveRange(subs);
+            await db.SaveChangesAsync(ct);
+            return;
+        }
 
         // Uygulama simgesindeki kırmızı sayı.
         var unread = await db.Notifications.IgnoreQueryFilters().CountAsync(n => n.UserId == job.UserId && !n.IsRead && n.DismissedAt == null, ct);

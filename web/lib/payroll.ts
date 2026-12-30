@@ -117,10 +117,11 @@ export function dayNote(cell: TimesheetCellDto, { holiday, today, restDay, start
   if (holiday === HolidayKind.Full) notes.push("Resmî tatil");
   if (holiday === HolidayKind.Half) notes.push("Yarım gün resmî tatil");
   if (cell.leave !== null) notes.push(LEAVE_NOTE[cell.leave] ?? "İzin");
+  if (cell.away) notes.push("İzinli");
   if (cell.flag === TimesheetFlag.Absent) notes.push("Gelmedi");
   if (cell.flag === TimesheetFlag.MissingOut) notes.push("Çıkış girilmemiş");
   if (cell.flag === TimesheetFlag.Pending) notes.push("Onay bekliyor");
-  if (empty && cell.leave === null && cell.flag !== TimesheetFlag.Absent && new Date(`${date}T00:00:00Z`).getUTCDay() === restDay)
+  if (empty && cell.leave === null && !cell.away && cell.flag !== TimesheetFlag.Absent && new Date(`${date}T00:00:00Z`).getUTCDay() === restDay)
     notes.push("Hafta tatili");
   if (empty && notes.length === 0 && date < today) notes.push("Kayıt yok");
   return notes.join(", ");

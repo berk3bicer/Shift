@@ -160,23 +160,35 @@ async function saveSubscription(sub: PushSubscription, consentVersion?: string):
   return ((await res.json()) as { isNew: boolean }).isNew;
 }
 
-export async function disablePush(): Promise<PushState> {
+// everywhere: kişi rızasını geri aldı; sunucu bütün cihazlarını siler. Sunucuya ulaşılamazsa hata fırlatılır ve
+// cihaza dokunulmaz (rıza geri alındı sanılmasın). false: yalnız bu cihaz kapanır (kişinin seçimi ya da çıkış).
+export async function disablePush(everywhere: boolean): Promise<PushState> {
   if (!supported()) return "unsupported";
   await syncing;
-  localStorage.removeItem(SAVED_KEY);
-  const sub = await currentSubscription();
-  if (sub) await drop(sub, true);
+  if (everywhere) {
+    const sub = await currentSubscription();
+    const res = await unsubscribeOnServer(sub?.endpoint ?? "", true);
+    if (!res.ok) throw new Error("Rıza geri alınamadı");
+    localStorage.removeItem(SAVED_KEY);
+    await sub?.unsubscribe().catch(() => {});
+  } else {
+    localStorage.removeItem(SAVED_KEY);
+    const sub = await currentSubscription();
+    if (sub) await drop(sub);
+  }
   return setState("available");
 }
 
-// Adresi hem sunucudan hem cihazdan siler.
-// withdraw: kişi bildirimi bilerek kapattı; sunucu rıza geri çekmeyi kaydeder.
-async function drop(sub: PushSubscription, withdraw = false): Promise<void> {
-  await fetch("/api/proxy/api/push/unsubscribe", {
+const unsubscribeOnServer = (endpoint: string, withdraw: boolean) =>
+  fetch("/api/proxy/api/push/unsubscribe", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ endpoint: sub.endpoint, withdraw }),
-  }).catch(() => {});
+    body: JSON.stringify({ endpoint, withdraw }),
+  });
+
+// Yalnız bu cihazın adresini hem sunucudan hem cihazdan siler; sunucuya ulaşılamasa da cihaz kapanır.
+async function drop(sub: PushSubscription): Promise<void> {
+  await unsubscribeOnServer(sub.endpoint, false).catch(() => {});
   await sub.unsubscribe();
 }
 

@@ -46,7 +46,7 @@ public class SubscriptionReminders
                 .Select(ur => new { ur.User.Email, ur.User.FullName }).ToListAsync(ct);
             try
             {
-                foreach (var o in owners) await SendAsync(t, end, o.Email, o.FullName, ct);
+                foreach (var o in owners) await SendAsync(t, end, o.Email!, o.FullName, ct);
             }
             catch (Exception ex) when (ex is not OperationCanceledException)
             {

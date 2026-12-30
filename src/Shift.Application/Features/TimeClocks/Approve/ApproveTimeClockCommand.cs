@@ -51,6 +51,14 @@ public class ApproveTimeClockHandler : IRequestHandler<ApproveTimeClockCommand>
         var day = DateOnly.FromDateTime(record.CheckInTime);
         await PayrollWeek.EnsureEditableAsync(_db, record.UserId, new[] { day }, ct);
 
+        // Geçmişe yalnız gerçekten değişen onay yazılır.
+        var times = ((DateTime?)record.CheckInTime, record.CheckOutTime);
+        void Log(Shift.Domain.Entities.TimeClockChangeKind kind) => ClockHistory.Add(_db, _currentUser, record, kind, to: times);
+        if (request.LateApproved && !record.LateApproved) Log(Shift.Domain.Entities.TimeClockChangeKind.LateInApproved);
+        if (request.EarlyLeaveApproved && !record.EarlyLeaveApproved) Log(Shift.Domain.Entities.TimeClockChangeKind.EarlyOutApproved);
+        if ((record.LateApproved && !request.LateApproved) || (record.EarlyLeaveApproved && !request.EarlyLeaveApproved))
+            Log(Shift.Domain.Entities.TimeClockChangeKind.ApprovalRemoved);
+
         record.LateApproved = request.LateApproved;
         record.EarlyLeaveApproved = request.EarlyLeaveApproved;
         record.ApprovedByUserId = _currentUser.GetUserId();

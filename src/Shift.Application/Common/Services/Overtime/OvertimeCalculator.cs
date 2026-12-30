@@ -70,6 +70,7 @@ public class OvertimeCalculator : IOvertimeCalculator
             .Select(tc => new
             {
                 tc.Id,
+                tc.BranchId,
                 tc.CheckInTime,
                 CheckOut = tc.CheckOutTime!.Value,
                 tc.ShiftId,
@@ -117,6 +118,7 @@ public class OvertimeCalculator : IOvertimeCalculator
             CheckOut = x.Out,
             BreakMinutes = breaks[i],
             Day = DateOnly.FromDateTime(rawRecords[i].CheckInTime),
+            rawRecords[i].BranchId,
             ActualIn = rawRecords[i].CheckInTime,
             ActualOut = rawRecords[i].CheckOut
         }).ToList();
@@ -216,6 +218,8 @@ public class OvertimeCalculator : IOvertimeCalculator
             grossAmount = basePay + nightPremium.Value + weekendPremium.Value + holidayPremium.Value;
         }
 
+        var entries = records.OrderBy(r => r.ActualIn).Select(r => new WorkedEntry(r.Day, r.BranchId, r.ActualIn, r.ActualOut,
+                PaidTime.PaidMinutes(r.CheckInTime, r.CheckOut, r.BreakMinutes), r.BreakMinutes)).ToList();
         return new StaffOvertimeSummary(
             UserId: userId,
             UserFullName: user.FullName,
@@ -230,26 +234,9 @@ public class OvertimeCalculator : IOvertimeCalculator
             HolidayPremium: holidayPremium,
             GrossAmount: grossAmount)
         {
-            Days = DaysOf(records.GroupBy(r => r.Day).OrderBy(g => g.Key).Select(g => (
-                Minutes: g.Sum(r => PaidTime.PaidMinutes(r.CheckInTime, r.CheckOut, r.BreakMinutes)),
-                Day: new WorkedDay(g.Key, 0, g.Sum(r => r.BreakMinutes), g.Min(r => r.ActualIn), g.Max(r => r.ActualOut), g.Count()))), totalAll)
+            Days = WorkedDays.Of(entries, totalAll),
+            Entries = entries
         };
-    }
-
-    private static List<WorkedDay> DaysOf(IEnumerable<(double Minutes, WorkedDay Day)> days, decimal total)
-    {
-        var list = new List<WorkedDay>();
-        decimal sum = 0, shown = 0;
-        foreach (var (minutes, day) in days)
-        {
-            sum += (decimal)minutes / 60m;
-            var hours = Round(sum) - shown;
-            shown += hours;
-            list.Add(day with { PaidMinutes = (int)Math.Round(minutes, MidpointRounding.AwayFromZero), Hours = hours });
-        }
-        // Toplam, haftaların yuvarlanmışından gelir; kalan yüzde bir saatler son güne yazılır.
-        if (list.Count > 0) list[^1] = list[^1] with { Hours = list[^1].Hours + total - shown };
-        return list;
     }
 
     // [in,out) ile gece aralıklarının kesişim süresi (saat).

@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Security.Cryptography;
 using System.Text;
 using Shift.Application.Common.Services.Overtime;
@@ -22,15 +23,28 @@ public static class TimesheetApprovals
     // Gece vardiyasındaki kişi gece yarısından sonra hâlâ içeridedir; 16 saati geçen kayıt unutulmuştur.
     public static bool OutMissing(DateTime checkIn, DateTime now) => checkIn.AddHours(16) < now;
 
-    public static string Fingerprint(IEnumerable<WorkedDay> days)
-        => Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(
-            string.Join(";", days.Select(d => $"{d.Day:yyyy-MM-dd}:{d.PaidMinutes}")))));
+    // Onay yalnız toplama değil, saatlerin kendisine verilir: giriş, çıkış, şube, mola ya da sayılan süre
+    // değişirse onay eskir. Yönetici dakika yazdığı için saniye farkı değişiklik sayılmaz.
+    private const string Current = "v2:";
+
+    public static string Fingerprint(StaffOvertimeSummary summary)
+        => Current + Convert.ToBase64String(Hash(summary.Entries
+            .OrderBy(e => e.In).ThenBy(e => e.Out).ThenBy(e => e.BranchId)
+            .Select(e => string.Create(CultureInfo.InvariantCulture,
+                $"{e.BranchId:N}|{e.In:yyyy-MM-ddTHH:mm}|{e.Out:yyyy-MM-ddTHH:mm}|{Math.Round(e.Minutes, MidpointRounding.AwayFromZero)}|{e.BreakMinutes}"))));
+
+    // Eski onaylar yalnız günlerin süresini tutuyordu; verildikleri kuralla okunur ki yayınla birlikte hepsi eskimesin.
+    public static bool Matches(string stored, StaffOvertimeSummary summary)
+        => stored == (stored.StartsWith(Current, StringComparison.Ordinal) ? Fingerprint(summary)
+            : Convert.ToHexString(Hash(summary.Days.Select(d => string.Create(CultureInfo.InvariantCulture, $"{d.Day:yyyy-MM-dd}:{d.PaidMinutes}")))));
+
+    private static byte[] Hash(IEnumerable<string> lines) => SHA256.HashData(Encoding.UTF8.GetBytes(string.Join(";", lines)));
 
     // Geçerli olan en yeni satırdır.
-    public static TimesheetApprovalDto State(TimesheetApproval? latest, IEnumerable<WorkedDay> days)
+    public static TimesheetApprovalDto State(TimesheetApproval? latest, StaffOvertimeSummary summary)
     {
         if (latest is null) return new(null, TimesheetState.NotSent, null, null, null, null);
-        var state = latest.Fingerprint != Fingerprint(days) ? TimesheetState.Outdated
+        var state = !Matches(latest.Fingerprint, summary) ? TimesheetState.Outdated
             : latest.Status switch
             {
                 TimesheetStatus.Approved => TimesheetState.Approved,

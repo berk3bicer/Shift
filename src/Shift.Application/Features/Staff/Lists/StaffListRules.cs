@@ -72,7 +72,8 @@ public static class StaffListRules
         IShiftDbContext db, AccessScope me, IReadOnlyCollection<Guid> userIds, CancellationToken ct)
     {
         var people = await db.Users.Where(u => userIds.Contains(u.Id))
-            .Select(u => new { u.Id, u.IsActive, HasPassword = u.PasswordHash != string.Empty, u.PositionId, u.EmploymentStartDate, u.EmploymentEndDate })
+            .Select(u => new { u.Id, HasPassword = u.PasswordHash != string.Empty,
+                Left = !u.IsActive && (u.PasswordHash != string.Empty || u.ErasedAt != null || u.DeactivatedAt != null), u.PositionId, u.EmploymentStartDate, u.EmploymentEndDate })
             .ToListAsync(ct);
         var types = me.Can(Permission.Documents) ? await DocumentReader.TypesAsync(db, ct) : [];
         var docs = (types.Count > 0 ? await DocumentReader.RowsAsync(db, userIds, ct) : []).ToLookup(d => d.UserId);
@@ -99,9 +100,9 @@ public static class StaffListRules
             }
             else
             {
-                Row("Ayrıldığı gün yazıldı", p.EmploymentEndDate != null || (p.IsActive && list.LeavingOn != null), "info");
+                Row("Ayrıldığı gün yazıldı", p.EmploymentEndDate != null || (!p.Left && list.LeavingOn != null), "info");
                 if (waiting != null) Row("Bekleyen avans/kesinti isteği kalmadı", !waiting.Contains(p.Id), "payroll");
-                Row("Hesabı kapatıldı", !p.IsActive, "info");
+                Row("Hesabı kapatıldı", p.Left, "info");
             }
             return rows;
         }));

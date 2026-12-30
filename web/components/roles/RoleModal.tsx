@@ -2,7 +2,8 @@
 
 import { useState } from "react";
 import { ApiClientError, deleteRole, saveRole } from "@/lib/api-client";
-import { PERMISSION_GROUPS, ROLE_PERMISSIONS, togglePermission } from "@/lib/permissions";
+import { openPermissions, PERMISSION_GROUPS, ROLE_PERMISSIONS, togglePermission } from "@/lib/permissions";
+import { usePilot } from "@/components/shell/PilotContext";
 import { ASSIGNABLE_ROLES, type RoleDto } from "@/lib/types";
 import { Alert, Button, Checkbox, Field, Input, Modal, ModalBody, ModalFooter, Select, useConfirm } from "@/components/ui";
 
@@ -14,6 +15,8 @@ export default function RoleModal({ role, roles, people, onClose, onSaved }: {
   onSaved: (message: string) => void;
 }) {
   const { confirm, confirmDialog } = useConfirm();
+  const pilot = usePilot();
+  const groups = PERMISSION_GROUPS.map((g) => ({ ...g, label: pilot && g.label === "Finans" ? "Ay sonu" : g.label, items: g.items.filter((i) => openPermissions(i.value, pilot) !== 0) })).filter((g) => g.items.length > 0);
   const [name, setName] = useState(role?.name ?? "");
   const [permissions, setPermissions] = useState(role?.permissions ?? 0);
   const [underManager, setUnderManager] = useState(role?.underManager ?? true);
@@ -49,7 +52,7 @@ export default function RoleModal({ role, roles, people, onClose, onSaved }: {
 
   function startFrom(value: string) {
     const own = roles.find((r) => r.id === value);
-    setPermissions(own?.permissions ?? ROLE_PERMISSIONS[Number(value)] ?? 0);
+    setPermissions(openPermissions(own?.permissions ?? ROLE_PERMISSIONS[Number(value)] ?? 0, pilot));
   }
 
   return (
@@ -79,7 +82,7 @@ export default function RoleModal({ role, roles, people, onClose, onSaved }: {
             )}
           </div>
 
-          {PERMISSION_GROUPS.map((group) => (
+          {groups.map((group) => (
             <fieldset key={group.label}>
               <legend className="text-[13px] font-medium text-ink-soft">{group.label}</legend>
               <div className="mt-1 grid gap-x-6 sm:grid-cols-2">
@@ -115,7 +118,7 @@ export default function RoleModal({ role, roles, people, onClose, onSaved }: {
 
           <p className="text-[13px] text-muted">
             Ana sayfa, vardiya defteri ve listeleri doldurma her rolde açıktır. Yalnız kendi şubesini görür.
-            Şubeler, roller, ücret belirleme, bordro kapatma, istenen belge listesi, abonelik ve giriş-çıkış dışındaki ayarlar yalnız sende kalır.
+            Şubeler, roller, {!pilot && "ücret belirleme, bordro kapatma, istenen belge listesi, "}abonelik ve giriş-çıkış dışındaki ayarlar yalnız sende kalır.
           </p>
         </ModalBody>
         <ModalFooter>

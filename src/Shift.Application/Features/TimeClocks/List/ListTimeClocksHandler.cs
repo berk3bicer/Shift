@@ -78,6 +78,9 @@ public class ListTimeClocksHandler
         var breaks = (await _db.ClockBreaks.Where(b => allIds.Contains(b.TimeClockId)).ToListAsync(ct))
             .OrderBy(b => b.StartTime ?? b.RequestedAt).ToLookup(b => b.TimeClockId);
 
+        var logged = (await _db.TimeClockChanges.Where(c => ids.Contains(c.TimeClockId))
+            .Select(c => c.TimeClockId).Distinct().ToListAsync(ct)).ToHashSet();
+
         var shiftIds = rows.Select(r => r.ShiftId).Concat(others.Select(o => o.ShiftId)).OfType<Guid>().Distinct().ToList();
         var shifts = shiftIds.Count == 0
             ? new Dictionary<Guid, (DateTime Start, DateTime End)>()
@@ -119,11 +122,14 @@ public class ListTimeClocksHandler
             var (sStart, sEnd, p) = net[i]; // ilk rows.Count girdi listenin satırları
             double? worked = null, paid = null;
             var breakMin = 0;
+            IReadOnlyList<PaidStep> steps = [];
             if (r.CheckOutTime is { } co && p is { } pp)
             {
                 worked = (co - r.CheckInTime).TotalMinutes;
                 breakMin = breakOf[i];
                 paid = PaidTime.PaidMinutes(pp.In, pp.Out, breakMin);
+                var recorded = PaidTime.RecordedMinutes(breaks[r.Id].Select(PaidTime.Deducted).OfType<(DateTime, DateTime)>(), pp.In, pp.Out) ?? 0;
+                steps = PaidTime.Steps(r.CheckInTime, co, sStart, sEnd, noBreakRules, r.LateApproved, r.EarlyLeaveApproved, r.PaidUntil, pp, breakMin, recorded);
             }
             return new TimeClockDto(r.Id, r.UserId, r.Name, r.BranchId, r.CheckInTime,
                 r.CheckOutTime, r.Method, r.IsLate, worked, sStart, sEnd,
@@ -138,7 +144,8 @@ public class ListTimeClocksHandler
                     b.BreakTypeId, b.TypeName, b.PlannedMinutes, b.Deduction,
                     // Bu molanın kendisinden düşen: ücrete esas aralıkla kesişimi (kayıt açıkken ya da reddedilmişken 0).
                     b.RejectedAt == null && p is { } paidRange && PaidTime.Deducted(b) is { } cut
-                        ? PaidTime.RecordedMinutes([cut], paidRange.In, paidRange.Out) ?? 0 : 0)).ToList());
+                        ? PaidTime.RecordedMinutes([cut], paidRange.In, paidRange.Out) ?? 0 : 0)).ToList(),
+                logged.Contains(r.Id), steps);
         }).ToList();
 
         return items;

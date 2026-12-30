@@ -1,12 +1,12 @@
 import { Building2 } from "lucide-react";
 import { EmptyState } from "@/components/ui";
 import { redirect } from "next/navigation";
-import { getBranches, getMe, getLaborCheckSettings, getScheduleDocuments, getSkillGaps, getOpenCovers, getScheduleIssues, getScheduleTemplates, getShifts, getStaff, getPositions, getAvailabilities, getTimeOffOf, getOvertimeSettings, ApiError } from "@/lib/api-server";
+import { getBranches, getMe, getLaborCheckSettings, getScheduleDocuments, getSkillGaps, getOpenCovers, getScheduleIssues, getScheduleTemplates, getShifts, getStaff, getPositions, getAvailabilities, getTimeOffOf, getOvertimeSettings, getCommonTimes, ApiError } from "@/lib/api-server";
 import { Permission } from "@/lib/permissions";
 import { requireAccess } from "@/lib/require-access";
 import { selectBranch } from "@/lib/branch";
 import { mondayOf, addDaysIso, rangeForWeek, todayIso } from "@/lib/date";
-import { assignableStaff, can } from "@/lib/roles";
+import { assignableStaff, can, leavePeople } from "@/lib/roles";
 import ScheduleBoard from "@/components/schedule/ScheduleBoard";
 
 export const metadata = { title: "Çizelge | Shiftle" };
@@ -58,8 +58,9 @@ export default async function SchedulePage({
   let covers;
   let skills;
   let documents;
+  let commonTimes;
   try {
-    [shifts, staff, positions, me, issues, check, templates, covers, skills, documents] = await Promise.all([
+    [shifts, staff, positions, me, issues, check, templates, covers, skills, documents, commonTimes] = await Promise.all([
       getShifts(branchId, startIso, endIso),
       getStaff(),
       getPositions(),
@@ -70,6 +71,7 @@ export default async function SchedulePage({
       getOpenCovers(branchId),
       getSkillGaps(branchId, startIso, endIso).catch(() => []),
       getScheduleDocuments(branchId, startIso, endIso).catch(() => []),
+      getCommonTimes(branchId, weekStart).catch(() => []),
     ]);
     // Pazar gecesi başlayıp bu haftaya sarkan vardiya önceki haftanındır; saatlerde iki kez sayılmasın.
     shifts = shifts.filter((s) => s.startTime.slice(0, 10) >= weekStart);
@@ -77,6 +79,9 @@ export default async function SchedulePage({
     if (e instanceof ApiError && e.status === 401) redirect("/login?oturum=bitti");
     throw e;
   }
+
+  // İzin işleme listesi İzinler sayfasıyla aynı: şubeye göre süzülmemiş ekipten.
+  const leaveList = can(me, Permission.TimeOff) ? leavePeople(me, staff) : [];
 
   // Müsaitlik ucu kişi başına çalışır (userId zorunlu); uyarıda notu gösterebilmek için hepsi çekilir.
   staff = assignableStaff(me, staff, branchId);
@@ -127,6 +132,8 @@ export default async function SchedulePage({
       templates={templates}
       availabilities={availabilities}
       timeOff={timeOff}
+      commonTimes={commonTimes}
+      leavePeople={leaveList}
       overtime={overtime}
       showCost={can(me, Permission.Pay)}
       showBreakHint={check.mode !== 0}

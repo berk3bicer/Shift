@@ -68,8 +68,9 @@ public class SetupTests
             new("Yabancı", "baska@yer.com", null),
             new("Deniz", "deniz@kafe.com", "kasiyer"));
 
-        Assert.Equal([StaffRowOutcome.Invited, StaffRowOutcome.Invited, .. Enumerable.Repeat(StaffRowOutcome.Rejected, 8)], r.Select(x => x.Outcome));
-        Assert.Equal(["Ad soyad eksik.", "E-posta eksik.", "E-posta geçersiz.", "E-posta geçersiz.", "Bu e-posta listede iki kez var.",
+        Assert.Equal([StaffRowOutcome.Invited, StaffRowOutcome.Invited, StaffRowOutcome.Rejected, StaffRowOutcome.Added,
+            .. Enumerable.Repeat(StaffRowOutcome.Rejected, 6)], r.Select(x => x.Outcome));
+        Assert.Equal(["Ad soyad eksik.", null, "E-posta geçersiz.", "E-posta geçersiz.", "Bu e-posta listede iki kez var.",
             "Zaten ekipte.", "Bu e-posta başka bir hesapta kullanılıyor.", "Kasiyer pozisyonu kapalı. Başka bir pozisyon seç."], r.Skip(2).Select(x => x.Message));
 
         var ayse = await _db.Users.SingleAsync(u => u.Email == "ayse@kafe.com");

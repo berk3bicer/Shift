@@ -2,13 +2,11 @@ import { OPERATIONS_ONLY } from "./pilot";
 
 // Modül detay sayfalarının içeriği. Uydurma özellik YOK; her özellik MVP/Faz/TR etiketiyle
 // birlikte taşınır. DÜRÜSTLÜK: henüz inşa edilmemiş modüller (stok-tedarik)
-// `phase` alanı taşır ve sayfada "Yakında" rozetiyle sunulur — "var" gibi anlatılmaz.
+// `phase` alanı taşır ve her yerde "Planlanıyor" diye sunulur — "var" gibi anlatılmaz.
 
-/** Dahili faz etiketini müşteri diline çevirir: Faz 2 → Yakında, Faz 3+ → Planlanıyor. */
+/** Dahili faz etiketini müşteri diline çevirir. Tarih verilmediği için "Yakında" denmez. */
 export function phaseLabel(tag: string): string {
-  if (/^Faz 2/.test(tag)) return "Yakında";
-  if (/^Faz [3-9]/.test(tag)) return "Planlanıyor";
-  return tag;
+  return /^Faz [2-9]/.test(tag) ? "Planlanıyor" : tag;
 }
 
 export type ModuleFeature = { title: string; desc: string; tag: "MVP" | "Faz 2" | "Faz 3" | "TR" };
@@ -16,6 +14,10 @@ export type ModuleStep = { title: string; desc: string };
 
 export type ModulePage = {
   slug: string;
+  /** Arama sonucundaki başlık ve açıklama; her sayfada farklı olmalı (scripts/check-seo.mjs). */
+  seo: { title: string; description: string };
+  /** Okuyanın sıradaki sorusu ve cevabın olduğu sayfa */
+  next: { q: string; href: string; label: string }[];
   name: string;
   /** Mega-menü + grid için tek satır açıklama */
   short: string;
@@ -24,8 +26,8 @@ export type ModulePage = {
   /** Hero fayda başlığı */
   headline: string;
   sub: string;
-  /** Dolu = henüz inşa edilmedi → "Yakında" rozeti */
-  phase?: "Faz 2 — Yakında" | "Faz 3 — Yakında";
+  /** Dolu = henüz inşa edilmedi → "Planlanıyor" rozeti */
+  phase?: "Faz 2" | "Faz 3";
   features: ModuleFeature[];
   how: ModuleStep[];
   /** Türkiye'ye özgü fark (varsa) */
@@ -39,11 +41,20 @@ export type ModulePage = {
 const ALL_MODULE_PAGES: ModulePage[] = [
   {
     slug: "vardiya",
+    seo: {
+      title: "Haftalık vardiya planlama programı | Shiftle",
+      description: "Haftalık çizelgede günü, saati ve pozisyonu seç; vardiyayı birine ata ya da açık bırak. Planı yayınladığında ekip programını telefonundan görür.",
+    },
+    next: [
+      { q: "İzinli olan kişi planda nasıl görünür?", href: "/moduller/izin", label: "İzin ve müsaitlik" },
+      { q: "Biri son anda gelemezse ne olur?", href: "/moduller/vardiya-havuzu", label: "Vardiya havuzu" },
+      { q: "Hazır bir Excel çizelgesi mi arıyorsun?", href: "/kaynaklar/vardiya-cizelgesi", label: "Ücretsiz çizelge dosyası" },
+    ],
     name: "Vardiya & Planlama",
     short: "Haftalık çizelgeyi kur, tek tuşla ekibe yayınla.",
     icon: "CalendarDays",
     accent: "barista",
-    headline: "Haftalık programı dakikalar içinde kur.",
+    headline: "Haftalık vardiya planını dakikalar içinde kur.",
     sub: "Vardiya WhatsApp gruplarında ve kâğıtta dönmesin. Haftayı tek takvimde kur, tek tuşla yayınla; ekibe bildirim gider.",
     features: [
       { title: "Sürükle-bırak haftalık takvim", desc: "Satırlar kişi, sütunlar gün. Vardiyayı başka güne ya da başka birine sürükle, saati ve pozisyonu tek pencereden değiştir.", tag: "MVP" },
@@ -74,6 +85,14 @@ const ALL_MODULE_PAGES: ModulePage[] = [
   },
   {
     slug: "gorev",
+    seo: {
+      title: "Açılış ve kapanış görev takibi | Shiftle",
+      description: "Açılış ve kapanış listesini bir kez yaz, vardiyadaki kişinin telefonuna düşsün. Hangi işi kimin, ne zaman bitirdiğini gör.",
+    },
+    next: [
+      { q: "Dolap sıcaklığını da listede tutabilir miyim?", href: "/moduller/hijyen", label: "Hijyen defteri" },
+      { q: "Yeni gelen işin nasıl yapıldığını nereden öğrenir?", href: "/moduller/egitim-beceri", label: "Eğitim ve beceri" },
+    ],
     name: "Görev & Checklist",
     short: "Görevleri ata, açılış ve kapanış listelerini takip et.",
     icon: "KanbanSquare",
@@ -106,18 +125,26 @@ const ALL_MODULE_PAGES: ModulePage[] = [
   },
   {
     slug: "giris-cikis",
+    seo: {
+      title: "QR ile personel giriş çıkış ve puantaj takibi | Shiftle",
+      description: "Personel şube ekranındaki QR kodu telefonuyla okutur, giriş ve çıkış saati kaydolur. Saatler puantaj cetveline geçer, 45 saati aşan süre işaretlenir.",
+    },
+    next: [
+      { q: "45 saat ve 11 saat sınırı nereden geliyor?", href: "/kaynaklar/ekip-rehberi#bulgu-1", label: "Kanun maddesi ve kaynağı" },
+      { q: "Ay içinde kim kaç saat çalıştı?", href: "/moduller/raporlar", label: "Çalışma saati raporları" },
+    ],
     name: "Giriş-Çıkış & Mesai",
     short: "Telefondan giriş-çıkış, ay sonunda hazır mesai hesabı.",
     icon: "Clock",
     accent: "komi",
     headline: "Mesai hesabı elle bitsin.",
-    sub: "Personel şube cihazındaki kodu okutur, giriş ve çıkışı kaydolur. Mesai İş Kanunu'na göre hesaplanır, ay sonunda hesap makinesi yok.",
+    sub: "Personel şube ekranındaki QR kodu kendi telefonuyla okutur, giriş ve çıkışı kaydolur. Mesai İş Kanunu'na göre hesaplanır, ay sonunda hesap makinesi yok.",
     features: [
       { title: "Telefondan giriş-çıkış", desc: "Personel şubedeki kodu kendi telefonuyla okutur, giriş ve çıkış o anki saatle kaydolur.", tag: "MVP" },
       { title: "Şube ekranı", desc: "İşletmendeki bir bilgisayar ya da tablet kodu gösterir, özel donanım gerekmez. Personel bu cihazda hesabına girmez, yalnız telefonuyla okutur.", tag: "MVP" },
       { title: "QR ile giriş-çıkış", desc: "Kod 10 saniyede bir yenilenir, eski kod okunmaz. Şubede olmayan giriş yapamasın diye baştan açık gelir, istersen kapatırsın.", tag: "MVP" },
       { title: "Kodu okutamayan beklemez", desc: "Kod okunmazsa personel nedenini seçer, girişi o anki saatle yazılır. Sen onaylar, saati düzeltir ya da reddedersin.", tag: "MVP" },
-      { title: "Kaydı elle ekle", desc: "Girişi unutanın ya da telefonu bozulanın kaydını sen eklersin. Elle eklendiği ve nedeni kayıtta yazar.", tag: "MVP" },
+      { title: "Kaydı elle ekle", desc: "Çıkışı unutulan kayıt açık kalır, süresi tahmin edilmez; doğru saati sen yazarsın. Girişi unutanın kaydını da eklersin, nedeni kayıtta yazar.", tag: "MVP" },
       { title: "Kayıt nereden geldi, belli", desc: "Şube ekranı, uygulama ya da elle ekleme: nasıl yapıldığı her giriş ve çıkışın altında durur.", tag: "MVP" },
       { title: "Personel kendi saatini görür", desc: "Ay içinde kaç saat çalıştığını gün gün takip eder. Tahmini kazancını gösterip göstermemek senin kararın.", tag: "MVP" },
       { title: "Geç giriş bildirimi", desc: "Planlanan vardiyadan geç giriş olduğunda yöneticiye bildirim düşer.", tag: "MVP" },
@@ -144,6 +171,14 @@ const ALL_MODULE_PAGES: ModulePage[] = [
   },
   {
     slug: "ay-sonu",
+    seo: {
+      title: "Puantaj cetveli, avans ve ay kapanışı | Shiftle",
+      description: "Ekip saatini telefonundan onaylar, avans ve kesinti hesaptan düşer. Ayı kapatmadan önce eksik kalan kayıtları tek ekranda gör.",
+    },
+    next: [
+      { q: "Saatler cetvele nasıl geliyor?", href: "/moduller/giris-cikis", label: "QR ile giriş-çıkış" },
+      { q: "İzin günleri nasıl hesaplanıyor?", href: "/moduller/izin", label: "İzin ve müsaitlik" },
+    ],
     name: "Ay Sonu & Bordro",
     short: "Puantaj cetveli, saat onayı, avans ve ay kapanışı.",
     icon: "Wallet",
@@ -180,6 +215,14 @@ const ALL_MODULE_PAGES: ModulePage[] = [
   },
   {
     slug: "vardiya-havuzu",
+    seo: {
+      title: "Vardiya devri, takas ve yönetici onayı | Shiftle",
+      description: "Gelemeyen personel vardiyasını havuza bırakır, aynı pozisyondan biri alır. İstersen her devir senin onayından geçer.",
+    },
+    next: [
+      { q: "Haftalık çizelge nasıl kuruluyor?", href: "/moduller/vardiya", label: "Vardiya ve planlama" },
+      { q: "Kimin ne zaman gelemediğini önceden görebilir miyim?", href: "/moduller/izin", label: "İzin ve müsaitlik" },
+    ],
     name: "Vardiya Havuzu",
     short: "Gelemeyen vardiyasını bırakır, uygun biri alır.",
     icon: "ArrowRightLeft",
@@ -213,6 +256,14 @@ const ALL_MODULE_PAGES: ModulePage[] = [
   },
   {
     slug: "izin",
+    seo: {
+      title: "Personel izin ve müsaitlik takibi | Shiftle",
+      description: "Telefondan gelen izin talebini kalan gün sayısı ve aynı tarihte izinli olanlarla birlikte gör, öyle karar ver. Yıllık hak işe giriş tarihinden hesaplanır.",
+    },
+    next: [
+      { q: "Yıllık izin hakkı kaç gün?", href: "/kaynaklar/ekip-rehberi#bulgu-2", label: "Kanun maddesi ve kaynağı" },
+      { q: "Onaylanan izin çizelgeye nasıl yansıyor?", href: "/moduller/vardiya", label: "Vardiya ve planlama" },
+    ],
     name: "İzin & Müsaitlik",
     short: "Kalan izin, talepler ve kim ne zaman gelemiyor.",
     icon: "Palmtree",
@@ -248,6 +299,14 @@ const ALL_MODULE_PAGES: ModulePage[] = [
   },
   {
     slug: "hijyen",
+    seo: {
+      title: "Dijital hijyen defteri ve dolap sıcaklık takibi | Shiftle",
+      description: "Dolap sıcaklığı telefondan yazılır. Senin koyduğun sınır aşılınca haberin olur; ilk ölçüm, düzeltme notu ve ikinci ölçüm yan yana durur.",
+    },
+    next: [
+      { q: "Ölçüm listesi ekibe nasıl düşüyor?", href: "/moduller/gorev", label: "Görev ve kontrol listeleri" },
+      { q: "Ölçmeyi yeni gelene nasıl öğretirim?", href: "/moduller/egitim-beceri", label: "Eğitim ve beceri" },
+    ],
     name: "Hijyen Defteri",
     short: "Dolap sıcaklıkları ve hijyen listeleri, yazdırılabilir kayıtla.",
     icon: "SprayCan",
@@ -280,6 +339,14 @@ const ALL_MODULE_PAGES: ModulePage[] = [
   },
   {
     slug: "egitim-beceri",
+    seo: {
+      title: "Yeni personel eğitimi ve beceri tablosu | Shiftle",
+      description: "İşi adım adım bir karta yaz, yeni gelen telefonundan öğrensin. Kimin hangi işi yapabildiğini tek tabloda gör.",
+    },
+    next: [
+      { q: "Öğrenilen iş günlük listeye nasıl giriyor?", href: "/moduller/gorev", label: "Görev ve kontrol listeleri" },
+      { q: "Yerine kişi ararken bu tablo nasıl kullanılıyor?", href: "/moduller/vardiya-havuzu", label: "Vardiya havuzu" },
+    ],
     name: "Eğitim ve Beceri",
     short: "İş kartları, ilk günlerin planı ve kim neyi biliyor tablosu.",
     icon: "GraduationCap",
@@ -308,6 +375,14 @@ const ALL_MODULE_PAGES: ModulePage[] = [
   },
   {
     slug: "belge-takibi",
+    seo: {
+      title: "Personel belge takibi ve süre hatırlatma | Shiftle",
+      description: "Kimin hangi belgesi eksik, hangisinin süresi doluyor, tek tabloda gör. Son geçerlilik tarihinden 30 gün önce haber gelir.",
+    },
+    next: [
+      { q: "Yeni başlayana işi nasıl öğretirim?", href: "/moduller/egitim-beceri", label: "Eğitim ve beceri" },
+      { q: "Hijyen kayıtları nerede tutuluyor?", href: "/moduller/hijyen", label: "Hijyen defteri" },
+    ],
     name: "Belge Takibi",
     short: "Kimin hangi belgesi eksik, hangisinin süresi doluyor.",
     icon: "FileCheck",
@@ -341,6 +416,14 @@ const ALL_MODULE_PAGES: ModulePage[] = [
   },
   {
     slug: "nabiz-takdir",
+    seo: {
+      title: "Vardiya sonu geri bildirimi ve teşekkür | Shiftle",
+      description: "Çıkış yapan kişiye tek soru gider: vardiyan nasıl geçti? Zor geçen günü planıyla birlikte gör, emeği geçene teşekkür et.",
+    },
+    next: [
+      { q: "Boş kalan vardiyayı kim doldurur?", href: "/moduller/vardiya-havuzu", label: "Vardiya havuzu" },
+      { q: "Fazla mesai kimde birikiyor?", href: "/moduller/raporlar", label: "Çalışma saati raporları" },
+    ],
     name: "Nabız ve Takdir",
     short: "Çıkışta tek soru, emeği geçene teşekkür.",
     icon: "HeartHandshake",
@@ -369,6 +452,14 @@ const ALL_MODULE_PAGES: ModulePage[] = [
   },
   {
     slug: "raporlar",
+    seo: {
+      title: "Çalışma saati ve fazla mesai raporları | Shiftle",
+      description: "Ay içinde kimin kaç saat çalıştığını ve fazla mesainin kimde biriktiğini gör. Rapor giriş-çıkış kayıtlarından kendiliğinden dolar.",
+    },
+    next: [
+      { q: "Bu saatler nasıl kaydediliyor?", href: "/moduller/giris-cikis", label: "QR ile giriş-çıkış" },
+      { q: "Gelecek haftayı buna göre nasıl bölerim?", href: "/moduller/vardiya", label: "Vardiya ve planlama" },
+    ],
     name: "Raporlar ve Maliyet",
     short: "Kim kaç saat çalıştı, hafta kaça mal oluyor.",
     icon: "ChartColumn",
@@ -397,13 +488,21 @@ const ALL_MODULE_PAGES: ModulePage[] = [
   },
   {
     slug: "stok-tedarik",
+    seo: {
+      title: "Stok ve tedarik modülü (planlanıyor) | Shiftle",
+      description: "Stok ve tedarik henüz kullanıma açılmadı. Planlanan düşük stok uyarısını ve sipariş onayını, bugün kullanabileceğin modülleri gör.",
+    },
+    next: [
+      { q: "Bugün hangi modüller açık?", href: "/moduller", label: "Bütün modüller" },
+      { q: "Verilen fiyat neyi kapsıyor?", href: "/fiyatlar", label: "Fiyat ve deneme" },
+    ],
     name: "Stok & Tedarik",
-    short: "Stok azalınca uyarı, tedarikçiye dijital sipariş.",
+    short: "Henüz açık değil. Stok uyarısı ve sipariş onayı planlanıyor.",
     icon: "Package",
     accent: "komi",
-    headline: "Göz kararı biter.",
-    sub: "Ürün, ambalaj, temizlik malzemesi: stok göz kararı değil gerçek zamanlı takip edilir; kritik seviyede uyarı gelir, sipariş WhatsApp'ta değil onay akışında döner.",
-    phase: "Faz 2 — Yakında",
+    headline: "Stok ve tedarik henüz kullanıma açılmadı.",
+    sub: "Düşük stok uyarısı ve sipariş onayı planlanıyor. Bugün söylediğimiz fiyat ve ücretsiz deneme yalnız açık olan modülleri kapsar.",
+    phase: "Faz 2",
     features: [
       { title: "Ürün kataloğu + gerçek zamanlı stok", desc: "Hammadde, içecek ve sarf malzemesi kategorileriyle anlık stok seviyeleri.", tag: "Faz 2" },
       { title: "PAR seviyesi uyarısı", desc: "Minimum stok seviyesini tanımla; altına düşünce otomatik uyarı gelir — \"poşet bitmiş\" sabah sürprizi olmaz.", tag: "Faz 2" },
@@ -419,12 +518,12 @@ const ALL_MODULE_PAGES: ModulePage[] = [
     ],
     tr: {
       title: "Ekip + tedarik aynı çatıda",
-      body: "Vardiya araçları stok ve tedariğe hiç girmez; satış sistemleri ise kasada kalır. Shiftle, ekip operasyonuyla tedariği aynı çatıda birleştirmeyi hedefliyor. Bu modül yakında geliyor — bugün satın alma kararını çekirdek modüller üzerinden verebilirsin.",
+      body: "Hedefimiz ekip operasyonuyla tedariği aynı yerde toplamak. Bu modül henüz açık değil ve bir tarih vermiyoruz; kararını bugün çalışan modüllere bakarak ver.",
     },
     story: {
       when: "Yoğun bir öğle arası",
       before: "Poşet bitmiş. Kim sipariş verecekti, verildi mi, ne zaman gelecek: üç ayrı telefon görüşmesi.",
-      after: "Bu modül yakında. Hedef: kritik seviyede uyarı, tek yerden sipariş ve teslimat kaydı.",
+      after: "Bu modül planlanıyor. Hedef: kritik seviyede uyarı, tek yerden sipariş ve teslimat kaydı.",
     },
     visual: "stock",
   },
@@ -453,7 +552,7 @@ const PILOT_TEXT: Record<string, PilotText> = {
   "giris-cikis": {
     short: "Telefondan giriş-çıkış, ay sonunda hazır saat toplamı.",
     headline: "Saatler elle yazılmasın.",
-    sub: "Personel şube cihazındaki kodu okutur, giriş ve çıkışı kaydolur. Haftalık 45 saati aşan süre işaretlenir, ay sonunda hesap makinesi yok.",
+    sub: "Personel şube ekranındaki QR kodu kendi telefonuyla okutur, giriş ve çıkışı kaydolur. Haftalık 45 saati aşan süre işaretlenir, ay sonunda hesap makinesi yok.",
     features: {
       "Personel kendi saatini görür": { desc: "Ay içinde kaç saat çalıştığını gün gün takip eder." },
       "Haftalık 45 saat üzeri %50 zamlı": { title: "Haftalık 45 saat üzeri işaretlenir", desc: "Fazla mesai İş Kanunu'na göre otomatik işaretlenir." },

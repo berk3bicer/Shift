@@ -39,10 +39,10 @@ public class PushController : ControllerBase
     [HttpPost("unsubscribe")]
     public async Task<IActionResult> Unsubscribe([FromBody] UnsubscribeBody body)
     {
-        await _mediator.Send(new UnsubscribePushCommand(body.Endpoint, body.Withdraw, ClientIp));
+        await _mediator.Send(new UnsubscribePushCommand(body.Endpoint ?? "", body.Withdraw, ClientIp));
         return NoContent();
     }
 
     public record SubscribeBody(string Endpoint, string P256dh, string Auth, string? ConsentVersion = null);
-    public record UnsubscribeBody(string Endpoint, bool Withdraw = false);
+    public record UnsubscribeBody(string? Endpoint, bool Withdraw = false);
 }

@@ -17,7 +17,9 @@ public enum XlsxStyle
     NumberShaded = 6, // hafta sonu ve resmi tatil sütunu
     MarkShaded = 7,
     Count = 8,
-    Total = 9         // kalın sayı
+    Total = 9,        // kalın sayı
+    NumberPending = 10, // onay bekleyen kayıt: sayı kalır, yanında yıldız görünür
+    MarkPending = 11
 }
 
 // Value: string, decimal, int ya da null. Metin "inline string"dir: "=" ile başlasa da formül çalışmaz.
@@ -62,16 +64,19 @@ public static class XlsxBuilder
                 + "</sheets></workbook>");
             Add("xl/styles.xml",
                 $"<styleSheet xmlns=\"{Main}\">"
+                + "<numFmts count=\"1\"><numFmt numFmtId=\"164\" formatCode=\"0.00&quot;*&quot;\"/></numFmts>"
                 + "<fonts count=\"3\"><font><sz val=\"10\"/><name val=\"Calibri\"/></font><font><b/><sz val=\"10\"/><name val=\"Calibri\"/></font>"
                 + "<font><b/><sz val=\"13\"/><name val=\"Calibri\"/></font></fonts>"
-                + "<fills count=\"4\"><fill><patternFill patternType=\"none\"/></fill><fill><patternFill patternType=\"gray125\"/></fill>"
+                + "<fills count=\"5\"><fill><patternFill patternType=\"none\"/></fill><fill><patternFill patternType=\"gray125\"/></fill>"
                 + "<fill><patternFill patternType=\"solid\"><fgColor rgb=\"FFE8E2D9\"/><bgColor indexed=\"64\"/></patternFill></fill>"
-                + "<fill><patternFill patternType=\"solid\"><fgColor rgb=\"FFF5F2EC\"/><bgColor indexed=\"64\"/></patternFill></fill></fills>"
+                + "<fill><patternFill patternType=\"solid\"><fgColor rgb=\"FFF5F2EC\"/><bgColor indexed=\"64\"/></patternFill></fill>"
+                + "<fill><patternFill patternType=\"solid\"><fgColor rgb=\"FFFBE6C2\"/><bgColor indexed=\"64\"/></patternFill></fill></fills>"
                 + "<borders count=\"2\"><border><left/><right/><top/><bottom/><diagonal/></border>"
                 + $"<border>{Line("left")}{Line("right")}{Line("top")}{Line("bottom")}<diagonal/></border></borders>"
                 + "<cellStyleXfs count=\"1\"><xf numFmtId=\"0\" fontId=\"0\" fillId=\"0\" borderId=\"0\"/></cellStyleXfs>"
-                + "<cellXfs count=\"10\">" + Format() + Format(1, 2, 1, center: true) + Format(0, 0, 1, 2) + Format(2) + Format(0, 0, 1)
-                + Format(0, 0, 1, center: true) + Format(0, 3, 1, 2) + Format(0, 3, 1, center: true) + Format(0, 0, 1, 1) + Format(1, 0, 1, 2) + "</cellXfs>"
+                + "<cellXfs count=\"12\">" + Format() + Format(1, 2, 1, center: true) + Format(0, 0, 1, 2) + Format(2) + Format(0, 0, 1)
+                + Format(0, 0, 1, center: true) + Format(0, 3, 1, 2) + Format(0, 3, 1, center: true) + Format(0, 0, 1, 1) + Format(1, 0, 1, 2)
+                + Format(0, 4, 1, 164) + Format(0, 4, 1, center: true) + "</cellXfs>"
                 + "<cellStyles count=\"1\"><cellStyle name=\"Normal\" xfId=\"0\" builtinId=\"0\"/></cellStyles></styleSheet>");
             for (var i = 0; i < sheets.Count; i++)
                 Add($"xl/worksheets/sheet{i + 1}.xml", Sheet(sheets[i]));

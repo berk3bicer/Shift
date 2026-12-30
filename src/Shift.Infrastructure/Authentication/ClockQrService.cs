@@ -40,18 +40,26 @@ public class ClockQrService : IClockQrService
 
     public ClockQrSource? Read(Guid branchId, string? token)
     {
+        if (Verify(branchId, token) is not var (step, source)) return null;
+        var current = _clock.GetUtcNow().ToUnixTimeSeconds() / StepSeconds;
+        return step > current || step < current - OldSteps ? null : source;
+    }
+
+    public ClockQrPast? ReadPast(Guid branchId, string? token)
+        => Verify(branchId, token) is var (step, source)
+            ? new(DateTimeOffset.FromUnixTimeSeconds(step * StepSeconds).UtcDateTime, source) : null;
+
+    private (long Step, ClockQrSource Source)? Verify(Guid branchId, string? token)
+    {
         if (string.IsNullOrWhiteSpace(token)) return null;
         var parts = token.Split('.');
         if (parts.Length != 3 || !long.TryParse(parts[0], out var step)) return null;
-
-        var current = _clock.GetUtcNow().ToUnixTimeSeconds() / StepSeconds;
-        if (step > current || step < current - OldSteps) return null;
 
         var expected = Encoding.UTF8.GetBytes(Sign(branchId, step, parts[1]));
         if (!CryptographicOperations.FixedTimeEquals(expected, Encoding.UTF8.GetBytes(parts[2]))) return null;
 
         // İmza tuttu: kaynağı biz yazdık.
-        return new ClockQrSource(Source(parts[1]));
+        return (step, new ClockQrSource(Source(parts[1])));
     }
 
     // Bilet: "{son}.{kayıt}.{durum}.{kaynak}.{imza}". İmza "ticket|" ile başlar; QR koduyla karışmaz.

@@ -29,7 +29,7 @@ public class JwtTokenGenerator : IJwtTokenGenerator
             new("userId", user.Id.ToString()),
             new("tenantId", user.TenantId.ToString()),
             new(ClaimTypes.Name, user.FullName),
-            new(JwtRegisteredClaimNames.Email, user.Email)
+            new(JwtRegisteredClaimNames.Email, user.Email!)
         };
 
         // Her rol ayrı bir claim olarak eklenir

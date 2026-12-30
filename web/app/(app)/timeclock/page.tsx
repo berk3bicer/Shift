@@ -84,7 +84,7 @@ export default async function TimeClockPage({ searchParams }: { searchParams: Pr
       openQr={qr === "1"}
       noScreen={screens?.length === 0}
       decidableIds={decidable.map((s) => s.id)}
-      addable={fixer ? decidable.filter((s) => s.branchIds.includes(branch.id) && s.inviteAccepted && !s.erasedAt).map(({ id, fullName }) => ({ id, fullName })) : null}
+      addable={fixer ? decidable.filter((s) => s.branchIds.includes(branch.id) && !s.erasedAt).map(({ id, fullName }) => ({ id, fullName })) : null}
     />
   );
 }

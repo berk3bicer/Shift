@@ -78,7 +78,7 @@ public class DecideShiftSwapHandler : IRequestHandler<DecideShiftSwapCommand, De
             shift.UpdatedAt = DateTime.UtcNow;
 
             await ShiftPoolNotifications.NotifyEligibleStaffAsync(
-                _db, shift.BranchId, shift.PositionId, swap.RequestedByUserId,
+                _db, shift.BranchId, shift.PositionId, swap.RequestedByUserId, shift.StartTime,
                 NotificationType.ShiftUpForGrabs, $"{when}. İstersen alabilirsin.",
                 shift.Id, ct);
         }

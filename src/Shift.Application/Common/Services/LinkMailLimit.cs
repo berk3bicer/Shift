@@ -15,7 +15,9 @@ public static class LinkMailLimit
     public static async Task<bool> ReachedAsync(IShiftDbContext db, Guid userId, CancellationToken ct)
     {
         var since = DateTime.UtcNow.AddHours(-1);
-        return await db.OneTimeTokens.IgnoreQueryFilters().CountAsync(t => t.UserId == userId && t.CreatedAt > since, ct) >= PerPersonPerHour;
+        // Yüz yüze davet kodu e-posta değildir, sayılmaz.
+        return await db.OneTimeTokens.IgnoreQueryFilters()
+            .CountAsync(t => t.UserId == userId && t.Purpose != TokenPurpose.InviteCode && t.CreatedAt > since, ct) >= PerPersonPerHour;
     }
 
     public static async Task EnsureAsync(IShiftDbContext db, Guid userId, CancellationToken ct)

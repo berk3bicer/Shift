@@ -4,7 +4,8 @@ import { ArrowRight } from "lucide-react";
 import { ButtonLink, Container } from "@/components/ui";
 import { LOGIN_URL } from "@/lib/config";
 
-export const metadata: Metadata = { title: "Sayfa bulunamadı — Shiftle" };
+// Olmayan sayfanın asıl adresi de paylaşım adresi de yoktur; ana sayfanınkini miras almasın.
+export const metadata: Metadata = { title: "Sayfa bulunamadı | Shiftle", description: null, alternates: { canonical: null }, openGraph: null, twitter: null };
 
 // İlan tahtası: aranan sayfa yok, olanlar tahtada.
 const MENU: [label: string, desc: string, href: string][] = [

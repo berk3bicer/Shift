@@ -14,7 +14,8 @@ namespace Shift.Application.Features.Push;
 // cihazın kendi kendine yenilediği abonelikte (syncPush) boştur ve yeni rıza kaydı yazılmaz; ama yeni bir adres ancak kişinin son rıza kaydı "verdi" ise eklenir.
 public record SubscribePushCommand(string Endpoint, string P256dh, string Auth, string? UserAgent,
     string? ConsentVersion = null, string? ClientIp = null) : IRequest<bool>;
-// Withdraw: kişi bildirimi bilerek kapattı (rıza geri çekilir, kayıt yazılır). Cihaz temizliğinde false.
+// Withdraw: kişi rızasını geri aldı: BÜTÜN cihazlarının adresi silinir, kayıt yazılır.
+// false: yalnız bu cihaz kapanır (kişi öyle seçti ya da çıkış/cihaz temizliği), rıza sürer.
 public record UnsubscribePushCommand(string Endpoint, bool Withdraw = false, string? ClientIp = null) : IRequest;
 
 public class SubscribePushValidator : AbstractValidator<SubscribePushCommand>
@@ -50,14 +51,21 @@ public class PushHandlers : IRequestHandler<SubscribePushCommand, bool>, IReques
         // başka işletmeden olabilir, o yüzden işletme filtresi dışında aranır.
         var existing = await _db.PushSubscriptions.IgnoreQueryFilters()
             .FirstOrDefaultAsync(p => p.Endpoint == request.Endpoint, ct);
-        if (existing is null && request.ConsentVersion is null)
+        if (request.ConsentVersion is null)
         {
-            // Yeni bir cihaz adresi rızasız eklenmez. Rızası kayıtlı kişinin cihaz yenilemesi (syncPush) sürer;
-            // kaydı hiç olmayan ya da geri çekmiş kişi yeniden "Bildirimleri aç" ile rıza metnini okur.
-            var last = await _db.ConsentRecords.Where(c => c.UserId == userId && (c.Source == ConsentSource.Push || c.Source == ConsentSource.PushWithdrawn))
-                .OrderByDescending(c => c.CreatedAt).Select(c => (ConsentSource?)c.Source).FirstOrDefaultAsync(ct);
-            if (last != ConsentSource.Push)
+            // Cihazın kendi kendine yenilemesi (syncPush). Rızasını geri alan kişi hiçbir cihazda yenilenmez; yeni bir adres
+            // ya da başkasından kalan cihaz ancak kişinin kendi rızası varsa ona bağlanır.
+            var last = await PushConsent.LastAsync(_db, userId, ct);
+            if (last == ConsentSource.PushWithdrawn || (last != ConsentSource.Push && existing?.UserId != userId))
+            {
+                // Bu cihaz artık başkasının elinde: eski sahibinin bildirimleri buraya gelmesin.
+                if (existing is not null)
+                {
+                    _db.PushSubscriptions.Remove(existing);
+                    await _db.SaveChangesAsync(ct);
+                }
                 throw new InvalidOperationException("Telefon bildirimi için açık rıza gerekli. Bildirimleri açarak rıza metnini oku.");
+            }
         }
         if (existing is null)
         {
@@ -87,15 +95,15 @@ public class PushHandlers : IRequestHandler<SubscribePushCommand, bool>, IReques
     public async Task Handle(UnsubscribePushCommand request, CancellationToken ct)
     {
         var userId = _currentUser.GetUserId() ?? throw new UnauthorizedAccessException("Oturum bulunamadı.");
-        var existing = await _db.PushSubscriptions.FirstOrDefaultAsync(
-            p => p.Endpoint == request.Endpoint && p.UserId == userId, ct);
-        if (existing is not null) _db.PushSubscriptions.Remove(existing);
+        var gone = await _db.PushSubscriptions
+            .Where(p => p.UserId == userId && (request.Withdraw || p.Endpoint == request.Endpoint)).ToListAsync(ct);
+        _db.PushSubscriptions.RemoveRange(gone);
         if (request.Withdraw)
             _db.ConsentRecords.Add(new ConsentRecord
             {
                 TenantId = _tenant.GetTenantId() ?? throw new UnauthorizedAccessException("Oturum bulunamadı."),
                 UserId = userId, TextVersion = KvkkText.Version, Source = ConsentSource.PushWithdrawn, IpAddress = request.ClientIp
             });
-        if (existing is not null || request.Withdraw) await _db.SaveChangesAsync(ct);
+        if (gone.Count > 0 || request.Withdraw) await _db.SaveChangesAsync(ct);
     }
 }

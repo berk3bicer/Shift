@@ -5,13 +5,13 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { ChevronLeft } from "lucide-react";
 import {
-  ApiClientError, deactivateStaff, eraseStaff, reactivateStaff, resendInvite, savePayrollPeople, startStaffList,
+  ApiClientError, deactivateStaff, eraseStaff, fetchStaffMember, reactivateStaff, resendInvite, savePayrollPeople, startStaffList,
 } from "@/lib/api-client";
 import { formatDate, todayIso } from "@/lib/date";
 import { isLacking } from "@/lib/documents";
 import { Permission } from "@/lib/permissions";
 import { listName, pickSection, type Section } from "@/lib/person-page";
-import { can, hasLeft, isOwner } from "@/lib/roles";
+import { can, hasLeft, isOwner, isPending } from "@/lib/roles";
 import {
   roleNameOf, RoleType, StaffListKind,
   type BranchDto, type LeaveBalanceDto, type MeResponse, type PersonDocumentsDto, type PositionDto, type RoleDto, type StaffDetailDto, type StaffDto,
@@ -20,7 +20,9 @@ import {
 import LeaveSetupModal from "@/components/timeoff/LeaveSetupModal";
 import PersonDocuments from "@/components/documents/PersonDocuments";
 import { Alert, Button, Card, CardBody, Field, Input, Modal, ModalBody, ModalFooter, PageHeader, SegmentedControl, useConfirm } from "@/components/ui";
+import InviteCodeModal from "./InviteCodeModal";
 import MemberForm, { Info } from "./MemberForm";
+import StaffEmailModal from "./StaffEmailModal";
 import StaffListTab from "./StaffListTab";
 
 type Action = "resend" | "deactivate" | "reactivate" | "erase";
@@ -69,63 +71,68 @@ export default function PersonBoard({ member, detail, me, branches, positions, r
   const [feedback, setFeedback] = useState<{ type: "success" | "danger"; text: string } | null>(null);
   const [leaving, setLeaving] = useState(false);
   const [leaveSetup, setLeaveSetup] = useState(false);
+  const [codeOpen, setCodeOpen] = useState(false);
+  const [emailOpen, setEmailOpen] = useState(false);
 
   const owner = isOwner(me.roles);
   const canEdit = member.canDecide;
   // Başka şubede de çalışan kişinin hesabını sahip kapatıp açar (yönetici yalnız kendi şubelerini görür).
   const canClose = owner || (!member.allBranches && member.branchIds.every((id) => branches.some((b) => b.id === id)));
-  const canLeave = !!lists && canEdit && member.isActive && member.id !== me.userId
+  const canLeave = !!lists && canEdit && !hasLeft(member) && member.id !== me.userId
     && !member.roles.includes(RoleType.Owner) && lists.open?.kind !== StaffListKind.Exit;
-  const status = hasLeft(member)
-    ? { text: "Pasif, panele giremez.", label: "Yeniden aç", action: "reactivate" as const }
-    : !member.isActive
-      ? { text: "Hesabını henüz açmadı.", label: "Daveti yeniden gönder", action: "resend" as const }
-      : null;
+  const pending = isPending(member);
+  const left = hasLeft(member);
 
   async function onAction(action: Action) {
     if (action === "deactivate") {
       const ok = await confirm({
         title: `${member.fullName} pasifleştirilsin mi?`,
-        description: "Kişinin panele erişimi kapanır, başlamamış vardiyaları açık vardiyaya, bitmemiş görevleri atanmamışa döner. Bekleyen talepleri kapanır. Geçmiş kayıtları silinmez.",
+        description: !pending
+          ? "Kişinin panele erişimi kapanır, başlamamış vardiyaları açık vardiyaya, bitmemiş görevleri atanmamışa döner. Bekleyen talepleri kapanır. Geçmiş kayıtları silinmez."
+          : `${member.email ? "Davet bağlantısı çalışmaz olur. " : ""}Kişi ekipten ayrılmış sayılır, başlamamış vardiyaları açık vardiyaya, bitmemiş görevleri atanmamışa döner. Geçmiş kayıtları silinmez.`,
         confirmLabel: "Pasifleştir",
         tone: "danger",
       });
       if (!ok) return;
     }
-    const invited = !member.isActive && !member.inviteAccepted;
     if (action === "erase") {
       const ok = await confirm({
-        title: invited ? `${member.fullName} için davet silinsin mi?` : `${member.fullName} için bilgiler silinsin mi?`,
-        description: invited
-          ? "Davet bağlantısı çalışmaz olur, adı ve e-postası silinir. Yazıldığı vardiyalar açık vardiyaya döner."
+        title: !pending ? `${member.fullName} için bilgiler silinsin mi?` : member.email ? `${member.fullName} için davet silinsin mi?` : `${member.fullName} silinsin mi?`,
+        description: pending
+          ? `${member.email ? "Davet bağlantısı çalışmaz olur, adı ve e-postası silinir." : "Adı silinir, geri alınamaz."} Yazıldığı vardiyalar açık vardiyaya döner. Saat kaydı varsa satırları “Silinen kişi” adıyla kalır.`
           : "Adı, iletişim bilgisi, izinleri, müsaitliği, belgeleri, yüklenen dosyaları ve listeleri kalıcı silinir, geri alınamaz. Saat ve bordro satırları “Silinen kişi” adıyla kalır. Adıyla saklaman gereken bordroyu önce indir. Başkalarının yazdığı notlarda adı geçiyorsa orada durur.",
-        confirmLabel: invited ? "Daveti sil" : "Kalıcı sil",
+        confirmLabel: !pending ? "Kalıcı sil" : member.email ? "Daveti sil" : "Kişiyi sil",
         tone: "danger",
       });
       if (!ok) return;
     }
     setFeedback(null);
     setBusy(action);
-    let left = "";
+    let freed = "";
+    let back = false; // şifresiz kişi yeniden açılınca aktif olmaz, ekibe döner
     try {
       if (action === "resend") await resendInvite(member.id);
       else if (action === "deactivate") {
         const { openedShifts, releasedTasks } = await deactivateStaff(member.id);
-        if (openedShifts > 0) left += ` ${openedShifts} vardiyası açığa çıktı, çizelgeden yerine birini yazabilirsin.`;
-        if (releasedTasks > 0) left += ` ${releasedTasks} görevi atanmamışa döndü.`;
+        if (openedShifts > 0) freed += ` ${openedShifts} vardiyası açığa çıktı, çizelgeden yerine birini yazabilirsin.`;
+        if (releasedTasks > 0) freed += ` ${releasedTasks} görevi atanmamışa döndü.`;
       }
       else if (action === "erase") {
         await eraseStaff(member.id);
-        sessionStorage.setItem("ekip-haber", invited ? "Davet silindi." : `${member.fullName} için bilgiler silindi.`);
+        sessionStorage.setItem("ekip-haber", !pending ? `${member.fullName} için bilgiler silindi.` : member.email ? "Davet silindi." : `${member.fullName} silindi.`);
         router.push("/ekip");
         return;
       }
-      else await reactivateStaff(member.id);
+      else {
+        await reactivateStaff(member.id);
+        back = await fetchStaffMember(member.id).then((m) => !m.isActive, () => !member.email);
+      }
       setFeedback({
         type: "success",
         text:
           action === "resend" ? `Davet ${member.email} adresine yeniden gönderildi. Gelmediyse spam klasörüne de baksın.`
-          : action === "deactivate" ? `${member.fullName} pasifleştirildi.${left}`
+          : action === "deactivate" ? `${member.fullName} pasifleştirildi.${freed}`
+          : back ? `${member.fullName} ekibe geri alındı.`
           : `${member.fullName} yeniden aktifleştirildi.`,
       });
       if (action !== "resend") router.refresh();
@@ -137,7 +144,7 @@ export default function PersonBoard({ member, detail, me, branches, positions, r
 
   const role = roleNameOf(member);
   const erasable = canEdit && !member.isActive && owner;
-  const closable = canEdit && member.isActive && canClose && member.id !== me.userId;
+  const closable = canEdit && (member.isActive || pending) && canClose && member.id !== me.userId;
 
   return (
     <div className="max-w-3xl">
@@ -152,13 +159,29 @@ export default function PersonBoard({ member, detail, me, branches, positions, r
 
       {section === "bilgiler" && (
         <div className="space-y-6">
-          {status && (
+          {(left || pending) && (
             <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 rounded-lg bg-warning-soft py-2 pl-3.5 pr-2 text-sm text-warning-ink">
-              {status.text}
-              {canEdit && (canClose || status.action !== "reactivate") && (
-                <Button type="button" variant="secondary" className="h-11!" loading={busy === status.action} disabled={busy !== null} onClick={() => void onAction(status.action)}>
-                  {status.label}
+              {left ? "Pasif, panele giremez." : member.email ? "Hesabını henüz açmadı." : "Hesabı yok; panele giremez, bildirim almaz. Saatini sen girersin."}
+              {left && canEdit && canClose && (
+                <Button type="button" variant="secondary" className="h-11!" loading={busy === "reactivate"} disabled={busy !== null} onClick={() => void onAction("reactivate")}>
+                  Yeniden aç
                 </Button>
+              )}
+              {pending && canEdit && (
+                <div className="flex flex-wrap gap-2">
+                  <Button type="button" variant="secondary" className="h-11!" disabled={busy !== null} onClick={() => setCodeOpen(true)}>
+                    Kod göster
+                  </Button>
+                  {member.email ? (
+                    <Button type="button" variant="secondary" className="h-11!" loading={busy === "resend"} disabled={busy !== null} onClick={() => void onAction("resend")}>
+                      Daveti yeniden gönder
+                    </Button>
+                  ) : (
+                    <Button type="button" variant="secondary" className="h-11!" disabled={busy !== null} onClick={() => setEmailOpen(true)}>
+                      E-posta ekle
+                    </Button>
+                  )}
+                </div>
               )}
             </div>
           )}
@@ -174,7 +197,14 @@ export default function PersonBoard({ member, detail, me, branches, positions, r
 
           <Card>
             <CardBody className="space-y-4">
-              <Info label="E-posta" value={member.email} />
+              <div className="flex flex-wrap items-end justify-between gap-2">
+                <Info label="E-posta" value={member.email ?? "Girilmedi"} />
+                {pending && canEdit && member.email && (
+                  <Button type="button" variant="secondary" className="h-11!" onClick={() => setEmailOpen(true)}>
+                    Değiştir<span className="sr-only">: e-posta</span>
+                  </Button>
+                )}
+              </div>
               {detail?.phoneNumber && <Info label="Telefon" value={detail.phoneNumber} />}
               {detail && (
                 <div className="flex flex-wrap items-end justify-between gap-2">
@@ -215,7 +245,7 @@ export default function PersonBoard({ member, detail, me, branches, positions, r
               )}
               {erasable && (
                 <Button type="button" variant="danger-soft" className="h-11!" loading={busy === "erase"} disabled={busy !== null} onClick={() => void onAction("erase")}>
-                  {hasLeft(member) ? "Bilgilerini sil" : "Daveti sil"}
+                  {!pending ? "Bilgilerini sil" : member.email ? "Daveti sil" : "Kişiyi sil"}
                 </Button>
               )}
             </div>
@@ -226,6 +256,18 @@ export default function PersonBoard({ member, detail, me, branches, positions, r
       {section === "belgeler" && documents && <PersonDocuments data={documents} personName={member.fullName} />}
       {section === "liste" && lists && <StaffListTab member={member} lists={lists} canDocuments={!!documents} onGo={go} />}
 
+      {codeOpen && <InviteCodeModal userId={member.id} fullName={member.fullName} onClose={() => setCodeOpen(false)} />}
+      {emailOpen && (
+        <StaffEmailModal
+          member={member}
+          onClose={() => setEmailOpen(false)}
+          onSaved={(email) => {
+            setEmailOpen(false);
+            setFeedback({ type: "success", text: `Davet ${email} adresine gönderildi. Gelmediyse spam klasörüne de baksın.` });
+            router.refresh();
+          }}
+        />
+      )}
       {leaveSetup && leave && <LeaveSetupModal person={leave} onClose={() => setLeaveSetup(false)} onSaved={() => { setLeaveSetup(false); router.refresh(); }} />}
       {leaving && (
         <LeavingModal

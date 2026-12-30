@@ -14,7 +14,7 @@ const snapshot = () => {
   return saved ? `saved:${saved}` : navigator.onLine ? "" : "offline";
 };
 
-export default function OfflineBar() {
+export default function OfflineBar({ staff = false }: { staff?: boolean }) {
   const router = useRouter();
   const state = useSyncExternalStore(subscribeOnline, snapshot, () => "");
   const saved = state.startsWith("saved:") ? Number(state.slice(6)) : null;
@@ -35,7 +35,9 @@ export default function OfflineBar() {
       <p>
         {saved
           ? `Bu sayfa ${formatInstant(new Date(saved).toISOString())} kaydından açıldı, sonrasında değişmiş olabilir.`
-          : "Ekrandaki bilgi eski olabilir. Yaptığın işlemler bağlantı gelene kadar kaydedilmez."}
+          : staff
+            ? "Ekrandaki bilgi eski olabilir. Bağlantı gelene kadar yalnız giriş ve çıkış yazabilirsin."
+            : "Ekrandaki bilgi eski olabilir. Yaptığın işlemler bağlantı gelene kadar kaydedilmez."}
       </p>
       {/* Düz bağlantı kopmasında gerek yok: bağlantı gelince kendiliğinden tazelenir. */}
       {saved && (

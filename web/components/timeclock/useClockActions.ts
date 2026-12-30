@@ -4,6 +4,7 @@ import { useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { ApiClientError, cancelBreakRequest, clockIn, clockOut, endBreak, scanClock, startBreak } from "@/lib/api-client";
 import type { ClockQrCode } from "@/lib/clock-qr";
+import { isUnreachable } from "@/lib/offline-clock";
 import { scanNotice, type ClockAction } from "@/lib/clock-state";
 import type { BreakTypeDto } from "@/lib/types";
 
@@ -26,10 +27,12 @@ export function useClockActions(branchId: string | null, types: BreakTypeDto[]) 
   const [choice, setChoice] = useState<{ branchId: string; ticket: string } | null>(null);
   const [picking, setPicking] = useState(false); // birden çok mola türü: hangisi?
   const [pickedType, setPickedType] = useState<string | null>(null);
+  const [lost, setLost] = useState(false); // son istek sunucuya ulaşamadı
   const busy = saving || refreshing;
 
-  async function run(key: ClockAction | "scan" | ClockChoice, work: () => Promise<void>, fallback: string) {
-    if (lock.current) return;
+  // Sunucuya ulaşılamadıysa false.
+  async function run(key: ClockAction | "scan" | ClockChoice, work: () => Promise<void>, fallback: string): Promise<boolean> {
+    if (lock.current) return true;
     lock.current = true;
     setSaving(true);
     setLast(key);
@@ -37,11 +40,15 @@ export function useClockActions(branchId: string | null, types: BreakTypeDto[]) 
     setNotice(null);
     try {
       await work();
+      setLost(false);
       startRefresh(() => router.refresh());
+      return true;
     } catch (err) {
       setError(err instanceof ApiClientError ? err.message : fallback);
       // Sunucu reddettiyse ekrandaki durum eskimiş olabilir. Hata yerinde kalır.
       if (err instanceof ApiClientError && [400, 403, 404].includes(err.status)) startRefresh(() => router.refresh());
+      setLost(isUnreachable(err));
+      return !isUnreachable(err);
     } finally {
       lock.current = false;
       setSaving(false);
@@ -112,6 +119,7 @@ export function useClockActions(branchId: string | null, types: BreakTypeDto[]) 
     busy, loading: busy ? last : null, error, notice, choice,
     press, scan, choose, dropChoice, discardChoice,
     types, picking, pickedType, pickType, closeTypes,
+    lost, retry: () => { setLost(false); setError(null); startRefresh(() => router.refresh()); },
     clearError: () => setError(null),
     clearNotice: () => setNotice(null),
   };

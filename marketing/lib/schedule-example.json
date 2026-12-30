@@ -1,0 +1,26 @@
+{
+  "weekStart": "2027-01-04",
+  "people": ["Elif Şahin", "Mert Aydın", "Deniz Koç", "Selin Arslan", "Hakan Yıldız"],
+  "shifts": [
+    { "day": 0, "person": "Elif Şahin", "job": "Kasa", "start": "08:00", "end": "16:00", "break": 30 },
+    { "day": 1, "person": "Elif Şahin", "job": "Kasa", "start": "08:00", "end": "16:00", "break": 30 },
+    { "day": 2, "person": "Elif Şahin", "job": "Kasa", "start": "08:00", "end": "16:00", "break": 30 },
+    { "day": 4, "person": "Elif Şahin", "job": "Kasa", "start": "12:00", "end": "20:00", "break": 30 },
+    { "day": 5, "person": "Elif Şahin", "job": "Kasa", "start": "12:00", "end": "20:00", "break": 30 },
+    { "day": 0, "person": "Mert Aydın", "job": "Satış", "start": "12:00", "end": "20:00", "break": 30 },
+    { "day": 1, "person": "Mert Aydın", "job": "Satış", "start": "12:00", "end": "20:00", "break": 30 },
+    { "day": 3, "person": "Mert Aydın", "job": "Kasa", "start": "08:00", "end": "16:00", "break": 30 },
+    { "day": 5, "person": "Mert Aydın", "job": "Satış", "start": "10:00", "end": "14:00", "break": 0 },
+    { "day": 5, "person": "Mert Aydın", "job": "Satış", "start": "18:00", "end": "22:00", "break": 0 },
+    { "day": 2, "person": "Deniz Koç", "job": "Satış", "start": "12:00", "end": "20:00", "break": 30 },
+    { "day": 3, "person": "Deniz Koç", "job": "Satış", "start": "12:00", "end": "20:00", "break": 30 },
+    { "day": 4, "person": "Deniz Koç", "job": "Satış", "start": "08:00", "end": "16:00", "break": 30 },
+    { "day": 6, "person": "Deniz Koç", "job": "Kasa", "start": "10:00", "end": "18:00", "break": 30 },
+    { "day": 4, "person": "Selin Arslan", "job": "Satış", "start": "16:00", "end": "22:00", "break": 15 },
+    { "day": 5, "person": "Selin Arslan", "job": "Satış", "start": "08:00", "end": "16:00", "break": 30 },
+    { "day": 6, "person": "Selin Arslan", "job": "Satış", "start": "10:00", "end": "18:00", "break": 30 },
+    { "day": 1, "person": "Hakan Yıldız", "job": "Depo", "start": "08:00", "end": "14:00", "break": 15 },
+    { "day": 3, "person": "Hakan Yıldız", "job": "Depo", "start": "08:00", "end": "14:00", "break": 15 },
+    { "day": 5, "person": "Hakan Yıldız", "job": "Depo", "start": "22:00", "end": "02:00", "nextDay": true, "break": 30 }
+  ]
+}

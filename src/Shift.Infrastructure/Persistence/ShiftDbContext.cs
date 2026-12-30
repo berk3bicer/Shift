@@ -61,9 +61,11 @@ public class ShiftDbContext : DbContext, IShiftDbContext
     public DbSet<TipPool> TipPools => Set<TipPool>();
     public DbSet<TipShare> TipShares => Set<TipShare>();
     public DbSet<Announcement> Announcements => Set<Announcement>();
+    public DbSet<AnnouncementRecipient> AnnouncementRecipients => Set<AnnouncementRecipient>();
     public DbSet<Attachment> Attachments => Set<Attachment>();
     public DbSet<TimeClock> TimeClocks => Set<TimeClock>();
     public DbSet<ClockBreak> ClockBreaks => Set<ClockBreak>();
+    public DbSet<TimeClockChange> TimeClockChanges => Set<TimeClockChange>();
     public DbSet<BreakType> BreakTypes => Set<BreakType>();
     public DbSet<ClockScreen> ClockScreens => Set<ClockScreen>();
     public DbSet<User> Users => Set<User>();
@@ -454,6 +456,15 @@ public class ShiftDbContext : DbContext, IShiftDbContext
             e.HasQueryFilter(b => b.TenantId == _tenantProvider.GetTenantId());
         });
 
+        modelBuilder.Entity<TimeClockChange>(e =>
+        {
+            e.HasOne<TimeClock>().WithMany().HasForeignKey(c => c.TimeClockId).OnDelete(DeleteBehavior.Cascade);
+            e.HasIndex(c => c.TimeClockId);
+            e.HasIndex(c => c.UserId);
+            e.Property(c => c.Note).HasMaxLength(300);
+            e.HasQueryFilter(c => c.TenantId == _tenantProvider.GetTenantId());
+        });
+
         modelBuilder.Entity<BreakType>(e =>
         {
             e.HasIndex(t => t.TenantId);
@@ -836,6 +847,13 @@ public class ShiftDbContext : DbContext, IShiftDbContext
         // Announcement tenant'a ait -> global filtre (tenant izolasyonu).
         modelBuilder.Entity<Announcement>().HasQueryFilter(
             a => a.TenantId == _tenantProvider.GetTenantId());
+
+        modelBuilder.Entity<AnnouncementRecipient>().HasOne(r => r.Announcement).WithMany(a => a.Recipients)
+            .HasForeignKey(r => r.AnnouncementId).OnDelete(DeleteBehavior.Cascade);
+        modelBuilder.Entity<AnnouncementRecipient>().HasOne(r => r.User).WithMany()
+            .HasForeignKey(r => r.UserId).OnDelete(DeleteBehavior.Cascade);
+        modelBuilder.Entity<AnnouncementRecipient>().HasIndex(r => new { r.AnnouncementId, r.UserId }).IsUnique();
+        modelBuilder.Entity<AnnouncementRecipient>().HasQueryFilter(r => r.TenantId == _tenantProvider.GetTenantId());
 
         // ── Attachment (Dosya/Fotoğraf iliştirme) ──
         // Yükleyen personel (audit). Silinse kayıt durur → SetNull.

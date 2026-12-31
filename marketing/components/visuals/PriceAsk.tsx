@@ -13,6 +13,10 @@ import Shell from "@/components/openings/Shell";
 // /fiyatlar açılışı: ekip sayısı sürgüsü + üç adımlı kısa form. İstek yönetim ekranına düşer. Sitede rakam yazmaz.
 const STEPS = ["İşletmen", "Neyi düzene sokmak istiyorsun?", "Sana nereden ulaşalım?"];
 const EMPTY = { business: "", name: "", email: "", phone: "", message: "" };
+const TYPE_GROUPS = [...new Set(BUSINESS_TYPES.map((t) => t.group ?? ""))].map(
+  (group) => [group, BUSINESS_TYPES.filter((t) => (t.group ?? "") === group)] as const,
+);
+const typeOption = (t: (typeof BUSINESS_TYPES)[number]) => <option key={t.value} value={t.value}>{t.label}</option>;
 
 export default function PriceAsk() {
   const [people, setPeople] = useState(8);
@@ -131,16 +135,23 @@ export default function PriceAsk() {
                         <Round label="Şube ekle" disabled={branches === MAX_BRANCHES} onClick={() => setBranches((b) => b + 1)}><Plus /></Round>
                       </span>
                     </div>
-                    <fieldset>
-                      <legend className="text-base font-semibold">Alanı</legend>
-                      <div className="mt-2 flex flex-wrap gap-2">
-                        {BUSINESS_TYPES.map((t) => (
-                          <Choice key={t.value} type="radio" name="type" checked={type === t.value} onChange={() => { setType(t.value); setError(null); }}>
-                            {t.label}
-                          </Choice>
-                        ))}
-                      </div>
-                    </fieldset>
+                    <Field label="Alanı">
+                      <select
+                        name="type"
+                        value={type ?? ""}
+                        onChange={(e) => { setType(e.target.value === "" ? null : Number(e.target.value)); setError(null); }}
+                        className={clsx(INPUT, "select-arrow h-12")}
+                      >
+                        <option value="">Seç</option>
+                        {TYPE_GROUPS.map(([group, list]) =>
+                          group ? (
+                            <optgroup key={group} label={group}>{list.map(typeOption)}</optgroup>
+                          ) : (
+                            list.map(typeOption)
+                          ),
+                        )}
+                      </select>
+                    </Field>
                   </>
                 )}
                 {step === 1 && (
@@ -231,7 +242,7 @@ function Field({ label, optional = false, children }: { label: string; optional?
   );
 }
 
-function Choice({ children, ...input }: { type: "radio" | "checkbox"; name: string; checked: boolean; onChange: () => void; children: ReactNode }) {
+function Choice({ children, ...input }: { type: "checkbox"; name: string; checked: boolean; onChange: () => void; children: ReactNode }) {
   return (
     <label className="relative inline-flex min-h-11 cursor-pointer select-none items-center gap-1.5 rounded-full border border-espresso/45 bg-white px-4 text-[0.9375rem] font-medium transition-[transform,background-color,color] duration-150 active:scale-[.97] has-checked:border-espresso has-checked:bg-espresso has-checked:text-milk has-focus-visible:ring-2 has-focus-visible:ring-crema has-focus-visible:ring-offset-2">
       <input {...input} className="absolute inset-0 cursor-pointer appearance-none rounded-full outline-none" />

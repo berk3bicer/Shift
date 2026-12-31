@@ -1,0 +1,4200 @@
+[
+  {
+    "type": 1,
+    "name": "Restoran",
+    "group": 0,
+    "opens": "10:00",
+    "closes": "23:00",
+    "positions": [
+      "Garson",
+      "Aşçı",
+      "Kasiyer",
+      "Komi",
+      "Bulaşık"
+    ],
+    "lists": [
+      {
+        "name": "Mutfak açılışı",
+        "type": 0,
+        "position": "Aşçı",
+        "days": 127,
+        "inLogbook": false,
+        "items": [
+          {
+            "text": "Ocak, fırın ve davlumbazı aç, çalıştığını gör",
+            "unit": null
+          },
+          {
+            "text": "Dolap ve dondurucuların çalıştığını kontrol et",
+            "unit": null
+          },
+          {
+            "text": "Son kullanma tarihlerine bak, geçeni ayır",
+            "unit": null
+          },
+          {
+            "text": "Tezgâh, bıçak ve kesme tahtalarının temiz olduğunu gör",
+            "unit": null
+          },
+          {
+            "text": "Günün hazırlıklarını tamamla",
+            "unit": null
+          },
+          {
+            "text": "Eksik malzemeyi ve bitecek yemeği salona söyle",
+            "unit": null
+          }
+        ]
+      },
+      {
+        "name": "Salon açılışı",
+        "type": 0,
+        "position": "Garson",
+        "days": 127,
+        "inLogbook": false,
+        "items": [
+          {
+            "text": "Işık, klima ve müziği aç",
+            "unit": null
+          },
+          {
+            "text": "Masa ve sandalyeleri sil, masaları kur",
+            "unit": null
+          },
+          {
+            "text": "Tuz, peçete ve menüleri tamamla",
+            "unit": null
+          },
+          {
+            "text": "Rezervasyonlara bak, masaları ayır",
+            "unit": null
+          },
+          {
+            "text": "Tuvaletleri kontrol et",
+            "unit": null
+          },
+          {
+            "text": "Mutfaktan bitenleri ve günün yemeğini öğren",
+            "unit": null
+          }
+        ]
+      },
+      {
+        "name": "Mutfak kapanışı",
+        "type": 1,
+        "position": "Aşçı",
+        "days": 127,
+        "inLogbook": false,
+        "items": [
+          {
+            "text": "Kalan yemekleri etiketle, dolaba kaldır",
+            "unit": null
+          },
+          {
+            "text": "Tarihi geçenleri at",
+            "unit": null
+          },
+          {
+            "text": "Ocak, fırın ve gaz vanasını kapat",
+            "unit": null
+          },
+          {
+            "text": "Tezgâh, ızgara ve zemini temizle",
+            "unit": null
+          },
+          {
+            "text": "Kirli bezleri yıkamaya ayır",
+            "unit": null
+          },
+          {
+            "text": "Çöpleri çıkar, yeni poşet tak",
+            "unit": null
+          },
+          {
+            "text": "Yarın için eksikleri yaz",
+            "unit": null
+          }
+        ]
+      },
+      {
+        "name": "Salon ve kasa kapanışı",
+        "type": 1,
+        "position": null,
+        "days": 127,
+        "inLogbook": false,
+        "items": [
+          {
+            "text": "Masaları topla ve sil",
+            "unit": null
+          },
+          {
+            "text": "Zemini süpür ve sil",
+            "unit": null
+          },
+          {
+            "text": "Kasa kapanış tutarı",
+            "unit": "TL"
+          },
+          {
+            "text": "Klima, müzik ve ekranları kapat",
+            "unit": null
+          },
+          {
+            "text": "Işık ve alarmı kontrol et, kapıyı kilitle",
+            "unit": null
+          }
+        ]
+      },
+      {
+        "name": "Sabah sıcaklık kaydı",
+        "type": 0,
+        "position": "Aşçı",
+        "days": 127,
+        "inLogbook": true,
+        "items": [
+          {
+            "text": "Soğuk dolap",
+            "unit": "°C"
+          },
+          {
+            "text": "Vitrin dolabı",
+            "unit": "°C"
+          },
+          {
+            "text": "Derin dondurucu",
+            "unit": "°C"
+          }
+        ]
+      },
+      {
+        "name": "Akşam sıcaklık kaydı",
+        "type": 1,
+        "position": "Aşçı",
+        "days": 127,
+        "inLogbook": true,
+        "items": [
+          {
+            "text": "Soğuk dolap",
+            "unit": "°C"
+          },
+          {
+            "text": "Vitrin dolabı",
+            "unit": "°C"
+          },
+          {
+            "text": "Derin dondurucu",
+            "unit": "°C"
+          }
+        ]
+      },
+      {
+        "name": "Tuvalet kontrolü",
+        "type": 2,
+        "position": null,
+        "days": 127,
+        "inLogbook": false,
+        "items": [
+          {
+            "text": "Sabun ve kâğıdı tamamla",
+            "unit": null
+          },
+          {
+            "text": "Lavabo ve zemini temizle",
+            "unit": null
+          },
+          {
+            "text": "Çöpü boşalt",
+            "unit": null
+          }
+        ]
+      },
+      {
+        "name": "Ön denetim",
+        "type": 2,
+        "position": null,
+        "days": 16,
+        "inLogbook": true,
+        "items": [
+          {
+            "text": "Son kullanma tarihlerini kontrol et",
+            "unit": null
+          },
+          {
+            "text": "Açılmış ürünlerin etiketini kontrol et",
+            "unit": null
+          },
+          {
+            "text": "Soğuk dolap",
+            "unit": "°C"
+          },
+          {
+            "text": "Derin dondurucu",
+            "unit": "°C"
+          },
+          {
+            "text": "Ürünlerin yerinde ve düzgün istiflendiğini kontrol et",
+            "unit": null
+          },
+          {
+            "text": "Çiğ ve pişmiş ürünlerin ayrı durduğunu kontrol et",
+            "unit": null
+          },
+          {
+            "text": "El yıkama lavabosunda sabun ve havluyu tamamla",
+            "unit": null
+          },
+          {
+            "text": "Çöp kovalarının temiz ve kapalı olduğunu kontrol et",
+            "unit": null
+          },
+          {
+            "text": "Ekibin hijyen eğitimi belgelerini kontrol et",
+            "unit": null
+          },
+          {
+            "text": "Yangın tüpünün kontrol tarihine bak",
+            "unit": null
+          }
+        ]
+      }
+    ],
+    "tasks": [
+      {
+        "title": "Davlumbaz filtrelerini yıka",
+        "category": 2,
+        "position": "Aşçı"
+      },
+      {
+        "title": "Soğuk dolabı boşalt ve temizle",
+        "category": 0,
+        "position": "Aşçı"
+      },
+      {
+        "title": "Menüleri tek tek sil",
+        "category": 0,
+        "position": "Garson"
+      },
+      {
+        "title": "Sebze ve et siparişini ver",
+        "category": 3,
+        "position": null
+      },
+      {
+        "title": "Bardak ve tabak sayımı yap",
+        "category": 1,
+        "position": null
+      }
+    ],
+    "cards": [
+      {
+        "title": "İlk gün: işletmeyi tanı",
+        "day": 1,
+        "steps": [
+          "Giriş, soyunma yeri, depo ve tuvaleti gez.",
+          "Ekiple tanış, vardiya sorumlusunun kim olduğunu öğren.",
+          "Şalter, yangın tüpü ve ilk yardım dolabının yerini gör.",
+          "Telefonundan giriş ve çıkış yapmayı dene."
+        ],
+        "neededOnShift": false,
+        "position": null
+      },
+      {
+        "title": "El yıkama ve hijyen",
+        "day": 1,
+        "steps": [
+          "Saçını topla, iş kıyafetini giy, takılarını çıkar.",
+          "Ellerini sabunla, parmak aralarını atlamadan yıka.",
+          "Tek kullanımlık havluyla kurula.",
+          "Çöp, para ya da telefona dokununca yeniden yıka."
+        ],
+        "neededOnShift": false,
+        "position": null
+      },
+      {
+        "title": "Servis ve sipariş alma",
+        "day": 2,
+        "steps": [
+          "Misafiri karşıla, menüyü ver.",
+          "Siparişi al, geri oku.",
+          "Alerjisi olup olmadığını sor.",
+          "İçeceği önce götür, yemekten sonra masaya uğra."
+        ],
+        "neededOnShift": true,
+        "position": "Garson"
+      },
+      {
+        "title": "Alerjen sorulunca",
+        "day": 3,
+        "steps": [
+          "Tahmin etme, içerik listesine bak.",
+          "Listede yoksa mutfağa sor.",
+          "Emin değilsen \"bilmiyorum\" de, ürünü önerme.",
+          "Siparişe alerji notunu yaz."
+        ],
+        "neededOnShift": false,
+        "position": null
+      },
+      {
+        "title": "Teslimat alma",
+        "day": 4,
+        "steps": [
+          "İrsaliyeyi al, ürünleri tek tek say.",
+          "Hasarlı ya da tarihi yakın olanı ayır.",
+          "Eksiği irsaliyeye yazdır, vardiya defterine not düş.",
+          "Eskiyi öne al, yeniyi arkaya yerleştir."
+        ],
+        "neededOnShift": false,
+        "position": null
+      },
+      {
+        "title": "Şikâyet gelince",
+        "day": 6,
+        "steps": [
+          "Sözünü kesme, ne olduğunu sonuna kadar dinle.",
+          "Yapamayacağın şeye söz verme.",
+          "Çözemiyorsan vardiya sorumlusunu çağır.",
+          "Olanı vardiya defterine yaz."
+        ],
+        "neededOnShift": false,
+        "position": null
+      }
+    ],
+    "note": null
+  },
+  {
+    "type": 0,
+    "name": "Kafe",
+    "group": 0,
+    "opens": "08:00",
+    "closes": "22:00",
+    "positions": [
+      "Barista",
+      "Servis",
+      "Kasiyer",
+      "Mutfak"
+    ],
+    "lists": [
+      {
+        "name": "Bar açılışı",
+        "type": 0,
+        "position": "Barista",
+        "days": 127,
+        "inLogbook": false,
+        "items": [
+          {
+            "text": "Kahve makinesini aç, ısınmasını bekle",
+            "unit": null
+          },
+          {
+            "text": "Değirmeni ayarla, ilk kahveyi tat",
+            "unit": null
+          },
+          {
+            "text": "Süt, şurup ve bardakları tamamla",
+            "unit": null
+          },
+          {
+            "text": "Buhar çubuğunu ve süzgeçleri kontrol et",
+            "unit": null
+          },
+          {
+            "text": "Süt dolabının çalıştığını gör",
+            "unit": null
+          }
+        ]
+      },
+      {
+        "name": "Salon açılışı",
+        "type": 0,
+        "position": null,
+        "days": 127,
+        "inLogbook": false,
+        "items": [
+          {
+            "text": "Işık ve müziği aç",
+            "unit": null
+          },
+          {
+            "text": "Masaları sil, dış alanı kur",
+            "unit": null
+          },
+          {
+            "text": "Vitrini doldur, fiyat etiketlerini koy",
+            "unit": null
+          },
+          {
+            "text": "Kasa açılış tutarı",
+            "unit": "TL"
+          },
+          {
+            "text": "Tuvaletleri kontrol et",
+            "unit": null
+          }
+        ]
+      },
+      {
+        "name": "Bar kapanışı",
+        "type": 1,
+        "position": "Barista",
+        "days": 127,
+        "inLogbook": false,
+        "items": [
+          {
+            "text": "Kahve makinesini ters yıka, süzgeçleri temizle",
+            "unit": null
+          },
+          {
+            "text": "Buhar çubuğunu sök ve temizle",
+            "unit": null
+          },
+          {
+            "text": "Değirmen haznesini boşalt ve sil",
+            "unit": null
+          },
+          {
+            "text": "Açık sütleri at, kalanı etiketle",
+            "unit": null
+          },
+          {
+            "text": "Yarın için süt ve çekirdek eksiğini yaz",
+            "unit": null
+          }
+        ]
+      },
+      {
+        "name": "Kapanış listesi",
+        "type": 1,
+        "position": null,
+        "days": 127,
+        "inLogbook": false,
+        "items": [
+          {
+            "text": "Vitrindeki ürünleri kaldır, tarihine bak",
+            "unit": null
+          },
+          {
+            "text": "Masaları topla, dış alanı içeri al",
+            "unit": null
+          },
+          {
+            "text": "Yerleri ve tezgâhı sil",
+            "unit": null
+          },
+          {
+            "text": "Çöpleri çıkar",
+            "unit": null
+          },
+          {
+            "text": "Kasa kapanış tutarı",
+            "unit": "TL"
+          },
+          {
+            "text": "Işık ve alarmı kontrol et, kapıyı kilitle",
+            "unit": null
+          }
+        ]
+      },
+      {
+        "name": "Sabah sıcaklık kaydı",
+        "type": 0,
+        "position": "Barista",
+        "days": 127,
+        "inLogbook": true,
+        "items": [
+          {
+            "text": "Soğuk dolap",
+            "unit": "°C"
+          },
+          {
+            "text": "Vitrin dolabı",
+            "unit": "°C"
+          },
+          {
+            "text": "Derin dondurucu",
+            "unit": "°C"
+          }
+        ]
+      },
+      {
+        "name": "Akşam sıcaklık kaydı",
+        "type": 1,
+        "position": "Barista",
+        "days": 127,
+        "inLogbook": true,
+        "items": [
+          {
+            "text": "Soğuk dolap",
+            "unit": "°C"
+          },
+          {
+            "text": "Vitrin dolabı",
+            "unit": "°C"
+          },
+          {
+            "text": "Derin dondurucu",
+            "unit": "°C"
+          }
+        ]
+      },
+      {
+        "name": "Tuvalet kontrolü",
+        "type": 2,
+        "position": null,
+        "days": 127,
+        "inLogbook": false,
+        "items": [
+          {
+            "text": "Sabun ve kâğıdı tamamla",
+            "unit": null
+          },
+          {
+            "text": "Lavabo ve zemini temizle",
+            "unit": null
+          },
+          {
+            "text": "Çöpü boşalt",
+            "unit": null
+          }
+        ]
+      },
+      {
+        "name": "Ön denetim",
+        "type": 2,
+        "position": null,
+        "days": 16,
+        "inLogbook": true,
+        "items": [
+          {
+            "text": "Son kullanma tarihlerini kontrol et",
+            "unit": null
+          },
+          {
+            "text": "Açılmış ürünlerin etiketini kontrol et",
+            "unit": null
+          },
+          {
+            "text": "Soğuk dolap",
+            "unit": "°C"
+          },
+          {
+            "text": "Derin dondurucu",
+            "unit": "°C"
+          },
+          {
+            "text": "Ürünlerin yerinde ve düzgün istiflendiğini kontrol et",
+            "unit": null
+          },
+          {
+            "text": "Çiğ ve pişmiş ürünlerin ayrı durduğunu kontrol et",
+            "unit": null
+          },
+          {
+            "text": "El yıkama lavabosunda sabun ve havluyu tamamla",
+            "unit": null
+          },
+          {
+            "text": "Çöp kovalarının temiz ve kapalı olduğunu kontrol et",
+            "unit": null
+          },
+          {
+            "text": "Ekibin hijyen eğitimi belgelerini kontrol et",
+            "unit": null
+          },
+          {
+            "text": "Yangın tüpünün kontrol tarihine bak",
+            "unit": null
+          }
+        ]
+      }
+    ],
+    "tasks": [
+      {
+        "title": "Buz makinesini temizle",
+        "category": 0,
+        "position": "Barista"
+      },
+      {
+        "title": "Değirmen bıçaklarını temizle",
+        "category": 4,
+        "position": "Barista"
+      },
+      {
+        "title": "Süt ve çekirdek siparişini ver",
+        "category": 3,
+        "position": null
+      },
+      {
+        "title": "Menü tahtasını güncelle",
+        "category": 1,
+        "position": null
+      },
+      {
+        "title": "Süt dolabını boşalt ve sil",
+        "category": 0,
+        "position": "Barista"
+      }
+    ],
+    "cards": [
+      {
+        "title": "İlk gün: işletmeyi tanı",
+        "day": 1,
+        "steps": [
+          "Giriş, soyunma yeri, depo ve tuvaleti gez.",
+          "Ekiple tanış, vardiya sorumlusunun kim olduğunu öğren.",
+          "Şalter, yangın tüpü ve ilk yardım dolabının yerini gör.",
+          "Telefonundan giriş ve çıkış yapmayı dene."
+        ],
+        "neededOnShift": false,
+        "position": null
+      },
+      {
+        "title": "El yıkama ve hijyen",
+        "day": 1,
+        "steps": [
+          "Saçını topla, iş kıyafetini giy, takılarını çıkar.",
+          "Ellerini sabunla, parmak aralarını atlamadan yıka.",
+          "Tek kullanımlık havluyla kurula.",
+          "Çöp, para ya da telefona dokununca yeniden yıka."
+        ],
+        "neededOnShift": false,
+        "position": null
+      },
+      {
+        "title": "Espresso ve süt",
+        "day": 3,
+        "steps": [
+          "Süzgeci kurula, kahveyi tart ve bastır.",
+          "Akış süresine bak, çok hızlı ya da yavaşsa söyle.",
+          "Sütü soğuk başlat, elin yanmadan bırak.",
+          "Her kullanımdan sonra buhar çubuğunu sil."
+        ],
+        "neededOnShift": true,
+        "position": "Barista"
+      },
+      {
+        "title": "Alerjen sorulunca",
+        "day": 3,
+        "steps": [
+          "Tahmin etme, içerik listesine bak.",
+          "Listede yoksa mutfağa sor.",
+          "Emin değilsen \"bilmiyorum\" de, ürünü önerme.",
+          "Siparişe alerji notunu yaz."
+        ],
+        "neededOnShift": false,
+        "position": null
+      },
+      {
+        "title": "Teslimat alma",
+        "day": 4,
+        "steps": [
+          "İrsaliyeyi al, ürünleri tek tek say.",
+          "Hasarlı ya da tarihi yakın olanı ayır.",
+          "Eksiği irsaliyeye yazdır, vardiya defterine not düş.",
+          "Eskiyi öne al, yeniyi arkaya yerleştir."
+        ],
+        "neededOnShift": false,
+        "position": null
+      },
+      {
+        "title": "Şikâyet gelince",
+        "day": 6,
+        "steps": [
+          "Sözünü kesme, ne olduğunu sonuna kadar dinle.",
+          "Yapamayacağın şeye söz verme.",
+          "Çözemiyorsan vardiya sorumlusunu çağır.",
+          "Olanı vardiya defterine yaz."
+        ],
+        "neededOnShift": false,
+        "position": null
+      }
+    ],
+    "note": null
+  },
+  {
+    "type": 3,
+    "name": "Hızlı servis",
+    "group": 0,
+    "opens": "10:00",
+    "closes": "00:00",
+    "positions": [
+      "Kasiyer",
+      "Mutfak",
+      "Paketleme",
+      "Kurye"
+    ],
+    "lists": [
+      {
+        "name": "Mutfak açılışı",
+        "type": 0,
+        "position": "Mutfak",
+        "days": 127,
+        "inLogbook": false,
+        "items": [
+          {
+            "text": "Izgara ve fritözü aç, ısındığını gör",
+            "unit": null
+          },
+          {
+            "text": "Fritöz yağının rengine bak",
+            "unit": null
+          },
+          {
+            "text": "Sos ve garnitürleri tamamla",
+            "unit": null
+          },
+          {
+            "text": "Son kullanma tarihlerine bak",
+            "unit": null
+          },
+          {
+            "text": "Tezgâhları sil, eldiven ve bezleri koy",
+            "unit": null
+          }
+        ]
+      },
+      {
+        "name": "Kasa ve paket açılışı",
+        "type": 0,
+        "position": "Kasiyer",
+        "days": 127,
+        "inLogbook": false,
+        "items": [
+          {
+            "text": "Kasa ve yemek uygulamalarını aç, sipariş düştüğünü gör",
+            "unit": null
+          },
+          {
+            "text": "Menüde biten ürünleri kapat",
+            "unit": null
+          },
+          {
+            "text": "Poşet, kutu ve peçeteyi tamamla",
+            "unit": null
+          },
+          {
+            "text": "Kasa açılış tutarı",
+            "unit": "TL"
+          }
+        ]
+      },
+      {
+        "name": "Mutfak kapanışı",
+        "type": 1,
+        "position": "Mutfak",
+        "days": 127,
+        "inLogbook": false,
+        "items": [
+          {
+            "text": "Izgara ve fritözü kapat, soğuyunca temizle",
+            "unit": null
+          },
+          {
+            "text": "Yağı süz ya da değiştir",
+            "unit": null
+          },
+          {
+            "text": "Kalanları etiketle, dolaba kaldır",
+            "unit": null
+          },
+          {
+            "text": "Zemini ve gideri temizle",
+            "unit": null
+          },
+          {
+            "text": "Çöpleri çıkar",
+            "unit": null
+          }
+        ]
+      },
+      {
+        "name": "Kapanış listesi",
+        "type": 1,
+        "position": null,
+        "days": 127,
+        "inLogbook": false,
+        "items": [
+          {
+            "text": "Yemek uygulamalarını kapat",
+            "unit": null
+          },
+          {
+            "text": "Kasa kapanış tutarı",
+            "unit": "TL"
+          },
+          {
+            "text": "Salonu topla ve sil",
+            "unit": null
+          },
+          {
+            "text": "Yarın için eksikleri yaz",
+            "unit": null
+          },
+          {
+            "text": "Gaz, ışık ve alarmı kontrol et, kapıyı kilitle",
+            "unit": null
+          }
+        ]
+      },
+      {
+        "name": "Sabah sıcaklık kaydı",
+        "type": 0,
+        "position": "Mutfak",
+        "days": 127,
+        "inLogbook": true,
+        "items": [
+          {
+            "text": "Soğuk dolap",
+            "unit": "°C"
+          },
+          {
+            "text": "Vitrin dolabı",
+            "unit": "°C"
+          },
+          {
+            "text": "Derin dondurucu",
+            "unit": "°C"
+          }
+        ]
+      },
+      {
+        "name": "Akşam sıcaklık kaydı",
+        "type": 1,
+        "position": "Mutfak",
+        "days": 127,
+        "inLogbook": true,
+        "items": [
+          {
+            "text": "Soğuk dolap",
+            "unit": "°C"
+          },
+          {
+            "text": "Vitrin dolabı",
+            "unit": "°C"
+          },
+          {
+            "text": "Derin dondurucu",
+            "unit": "°C"
+          }
+        ]
+      },
+      {
+        "name": "Tuvalet kontrolü",
+        "type": 2,
+        "position": null,
+        "days": 127,
+        "inLogbook": false,
+        "items": [
+          {
+            "text": "Sabun ve kâğıdı tamamla",
+            "unit": null
+          },
+          {
+            "text": "Lavabo ve zemini temizle",
+            "unit": null
+          },
+          {
+            "text": "Çöpü boşalt",
+            "unit": null
+          }
+        ]
+      },
+      {
+        "name": "Ön denetim",
+        "type": 2,
+        "position": null,
+        "days": 16,
+        "inLogbook": true,
+        "items": [
+          {
+            "text": "Son kullanma tarihlerini kontrol et",
+            "unit": null
+          },
+          {
+            "text": "Açılmış ürünlerin etiketini kontrol et",
+            "unit": null
+          },
+          {
+            "text": "Soğuk dolap",
+            "unit": "°C"
+          },
+          {
+            "text": "Derin dondurucu",
+            "unit": "°C"
+          },
+          {
+            "text": "Ürünlerin yerinde ve düzgün istiflendiğini kontrol et",
+            "unit": null
+          },
+          {
+            "text": "Çiğ ve pişmiş ürünlerin ayrı durduğunu kontrol et",
+            "unit": null
+          },
+          {
+            "text": "El yıkama lavabosunda sabun ve havluyu tamamla",
+            "unit": null
+          },
+          {
+            "text": "Çöp kovalarının temiz ve kapalı olduğunu kontrol et",
+            "unit": null
+          },
+          {
+            "text": "Ekibin hijyen eğitimi belgelerini kontrol et",
+            "unit": null
+          },
+          {
+            "text": "Yangın tüpünün kontrol tarihine bak",
+            "unit": null
+          }
+        ]
+      }
+    ],
+    "tasks": [
+      {
+        "title": "Fritöz yağını değiştir",
+        "category": 2,
+        "position": "Mutfak"
+      },
+      {
+        "title": "Davlumbaz filtrelerini yıka",
+        "category": 0,
+        "position": "Mutfak"
+      },
+      {
+        "title": "Paket malzemesi siparişini ver",
+        "category": 3,
+        "position": null
+      },
+      {
+        "title": "Kurye çantalarını temizle",
+        "category": 0,
+        "position": "Kurye"
+      }
+    ],
+    "cards": [
+      {
+        "title": "İlk gün: işletmeyi tanı",
+        "day": 1,
+        "steps": [
+          "Giriş, soyunma yeri, depo ve tuvaleti gez.",
+          "Ekiple tanış, vardiya sorumlusunun kim olduğunu öğren.",
+          "Şalter, yangın tüpü ve ilk yardım dolabının yerini gör.",
+          "Telefonundan giriş ve çıkış yapmayı dene."
+        ],
+        "neededOnShift": false,
+        "position": null
+      },
+      {
+        "title": "El yıkama ve hijyen",
+        "day": 1,
+        "steps": [
+          "Saçını topla, iş kıyafetini giy, takılarını çıkar.",
+          "Ellerini sabunla, parmak aralarını atlamadan yıka.",
+          "Tek kullanımlık havluyla kurula.",
+          "Çöp, para ya da telefona dokununca yeniden yıka."
+        ],
+        "neededOnShift": false,
+        "position": null
+      },
+      {
+        "title": "Paket sipariş hazırlama",
+        "day": 2,
+        "steps": [
+          "Fişteki ürünleri tek tek say.",
+          "Not ve alerji yazısını oku.",
+          "Sıcağı ve soğuğu ayrı koy.",
+          "Poşeti kapat, fişi üstüne tak."
+        ],
+        "neededOnShift": true,
+        "position": "Paketleme"
+      },
+      {
+        "title": "Fritöz güvenliği",
+        "day": 3,
+        "steps": [
+          "Sepeti yavaş indir, ıslak ürün atma.",
+          "Yanan yağa su dökme, kapağını kapat.",
+          "Yağı soğumadan boşaltma.",
+          "Yangın battaniyesinin yerini öğren."
+        ],
+        "neededOnShift": true,
+        "position": "Mutfak"
+      },
+      {
+        "title": "Alerjen sorulunca",
+        "day": 3,
+        "steps": [
+          "Tahmin etme, içerik listesine bak.",
+          "Listede yoksa mutfağa sor.",
+          "Emin değilsen \"bilmiyorum\" de, ürünü önerme.",
+          "Siparişe alerji notunu yaz."
+        ],
+        "neededOnShift": false,
+        "position": null
+      },
+      {
+        "title": "Şikâyet gelince",
+        "day": 6,
+        "steps": [
+          "Sözünü kesme, ne olduğunu sonuna kadar dinle.",
+          "Yapamayacağın şeye söz verme.",
+          "Çözemiyorsan vardiya sorumlusunu çağır.",
+          "Olanı vardiya defterine yaz."
+        ],
+        "neededOnShift": false,
+        "position": null
+      }
+    ],
+    "note": null
+  },
+  {
+    "type": 2,
+    "name": "Fırın ve pastane",
+    "group": 0,
+    "opens": "06:00",
+    "closes": "20:00",
+    "positions": [
+      "Tezgâhtar",
+      "Fırıncı",
+      "Pastacı",
+      "Kasiyer"
+    ],
+    "lists": [
+      {
+        "name": "Üretim başlangıcı",
+        "type": 0,
+        "position": "Fırıncı",
+        "days": 127,
+        "inLogbook": false,
+        "items": [
+          {
+            "text": "Fırını ve mayalama dolabını aç, sıcaklığa geldiğini gör",
+            "unit": null
+          },
+          {
+            "text": "Hamur ve malzemeyi üretim listesine göre tart",
+            "unit": null
+          },
+          {
+            "text": "Un ve maya tarihine bak",
+            "unit": null
+          },
+          {
+            "text": "Tezgâh ve tepsilerin temiz olduğunu gör",
+            "unit": null
+          },
+          {
+            "text": "Üretim sırasını ekibe söyle",
+            "unit": null
+          }
+        ]
+      },
+      {
+        "name": "Tezgâh açılışı",
+        "type": 0,
+        "position": "Tezgâhtar",
+        "days": 127,
+        "inLogbook": false,
+        "items": [
+          {
+            "text": "Vitrini doldur, eskiyi öne al",
+            "unit": null
+          },
+          {
+            "text": "Fiyat ve alerjen etiketlerini koy",
+            "unit": null
+          },
+          {
+            "text": "Poşet, kutu ve kâğıdı tamamla",
+            "unit": null
+          },
+          {
+            "text": "Kasa açılış tutarı",
+            "unit": "TL"
+          },
+          {
+            "text": "Siparişleri kontrol et, saatini yaz",
+            "unit": null
+          }
+        ]
+      },
+      {
+        "name": "Üretim kapanışı",
+        "type": 1,
+        "position": "Fırıncı",
+        "days": 127,
+        "inLogbook": false,
+        "items": [
+          {
+            "text": "Fırını ve makineleri kapat",
+            "unit": null
+          },
+          {
+            "text": "Hamur makinesini ve tezgâhı temizle",
+            "unit": null
+          },
+          {
+            "text": "Un tozunu topla",
+            "unit": null
+          },
+          {
+            "text": "Yarının hamurunu ve malzemesini hazırla",
+            "unit": null
+          }
+        ]
+      },
+      {
+        "name": "Tezgâh kapanışı",
+        "type": 1,
+        "position": null,
+        "days": 127,
+        "inLogbook": false,
+        "items": [
+          {
+            "text": "Kalan ürünü say ve ayır",
+            "unit": null
+          },
+          {
+            "text": "Kremalı ürünleri dolaba kaldır",
+            "unit": null
+          },
+          {
+            "text": "Vitrini boşalt ve sil",
+            "unit": null
+          },
+          {
+            "text": "Kasa kapanış tutarı",
+            "unit": "TL"
+          },
+          {
+            "text": "Işık ve alarmı kontrol et, kapıyı kilitle",
+            "unit": null
+          }
+        ]
+      },
+      {
+        "name": "Sabah sıcaklık kaydı",
+        "type": 0,
+        "position": "Pastacı",
+        "days": 127,
+        "inLogbook": true,
+        "items": [
+          {
+            "text": "Soğuk dolap",
+            "unit": "°C"
+          },
+          {
+            "text": "Vitrin dolabı",
+            "unit": "°C"
+          },
+          {
+            "text": "Derin dondurucu",
+            "unit": "°C"
+          }
+        ]
+      },
+      {
+        "name": "Akşam sıcaklık kaydı",
+        "type": 1,
+        "position": "Pastacı",
+        "days": 127,
+        "inLogbook": true,
+        "items": [
+          {
+            "text": "Soğuk dolap",
+            "unit": "°C"
+          },
+          {
+            "text": "Vitrin dolabı",
+            "unit": "°C"
+          },
+          {
+            "text": "Derin dondurucu",
+            "unit": "°C"
+          }
+        ]
+      },
+      {
+        "name": "Ön denetim",
+        "type": 2,
+        "position": null,
+        "days": 16,
+        "inLogbook": true,
+        "items": [
+          {
+            "text": "Son kullanma tarihlerini kontrol et",
+            "unit": null
+          },
+          {
+            "text": "Açılmış ürünlerin etiketini kontrol et",
+            "unit": null
+          },
+          {
+            "text": "Soğuk dolap",
+            "unit": "°C"
+          },
+          {
+            "text": "Derin dondurucu",
+            "unit": "°C"
+          },
+          {
+            "text": "Ürünlerin yerinde ve düzgün istiflendiğini kontrol et",
+            "unit": null
+          },
+          {
+            "text": "Çiğ ve pişmiş ürünlerin ayrı durduğunu kontrol et",
+            "unit": null
+          },
+          {
+            "text": "El yıkama lavabosunda sabun ve havluyu tamamla",
+            "unit": null
+          },
+          {
+            "text": "Çöp kovalarının temiz ve kapalı olduğunu kontrol et",
+            "unit": null
+          },
+          {
+            "text": "Ekibin hijyen eğitimi belgelerini kontrol et",
+            "unit": null
+          },
+          {
+            "text": "Yangın tüpünün kontrol tarihine bak",
+            "unit": null
+          }
+        ]
+      }
+    ],
+    "tasks": [
+      {
+        "title": "Un deposunu düzenle",
+        "category": 0,
+        "position": "Fırıncı"
+      },
+      {
+        "title": "Fırın içini temizle",
+        "category": 0,
+        "position": "Fırıncı"
+      },
+      {
+        "title": "Özel gün siparişlerini listele",
+        "category": 1,
+        "position": "Tezgâhtar"
+      },
+      {
+        "title": "Un ve maya siparişini ver",
+        "category": 3,
+        "position": null
+      }
+    ],
+    "cards": [
+      {
+        "title": "İlk gün: işletmeyi tanı",
+        "day": 1,
+        "steps": [
+          "Giriş, soyunma yeri, depo ve tuvaleti gez.",
+          "Ekiple tanış, vardiya sorumlusunun kim olduğunu öğren.",
+          "Şalter, yangın tüpü ve ilk yardım dolabının yerini gör.",
+          "Telefonundan giriş ve çıkış yapmayı dene."
+        ],
+        "neededOnShift": false,
+        "position": null
+      },
+      {
+        "title": "El yıkama ve hijyen",
+        "day": 1,
+        "steps": [
+          "Saçını topla, iş kıyafetini giy, takılarını çıkar.",
+          "Ellerini sabunla, parmak aralarını atlamadan yıka.",
+          "Tek kullanımlık havluyla kurula.",
+          "Çöp, para ya da telefona dokununca yeniden yıka."
+        ],
+        "neededOnShift": false,
+        "position": null
+      },
+      {
+        "title": "Vitrin ve tezgâh",
+        "day": 2,
+        "steps": [
+          "Ekmeği ve tatlıyı ayrı maşayla al.",
+          "Eskiyi öne koy, bayatı ayır.",
+          "Kremalı ürünü dolap dışında bekletme.",
+          "Etiketi ürünle karşılaştır."
+        ],
+        "neededOnShift": true,
+        "position": "Tezgâhtar"
+      },
+      {
+        "title": "Pasta siparişi alma",
+        "day": 4,
+        "steps": [
+          "Kaç kişilik olduğunu ve teslim gününü sor.",
+          "Üstüne ne yazılacağını harf harf oku.",
+          "Alerjisi olup olmadığını sor.",
+          "Fişi yaz, bir kopyasını pastacıya ver."
+        ],
+        "neededOnShift": false,
+        "position": null
+      },
+      {
+        "title": "Alerjen sorulunca",
+        "day": 3,
+        "steps": [
+          "Tahmin etme, içerik listesine bak.",
+          "Listede yoksa mutfağa sor.",
+          "Emin değilsen \"bilmiyorum\" de, ürünü önerme.",
+          "Siparişe alerji notunu yaz."
+        ],
+        "neededOnShift": false,
+        "position": null
+      },
+      {
+        "title": "Şikâyet gelince",
+        "day": 6,
+        "steps": [
+          "Sözünü kesme, ne olduğunu sonuna kadar dinle.",
+          "Yapamayacağın şeye söz verme.",
+          "Çözemiyorsan vardiya sorumlusunu çağır.",
+          "Olanı vardiya defterine yaz."
+        ],
+        "neededOnShift": false,
+        "position": null
+      }
+    ],
+    "note": null
+  },
+  {
+    "type": 4,
+    "name": "Mağaza",
+    "group": 1,
+    "opens": "10:00",
+    "closes": "22:00",
+    "positions": [
+      "Satış danışmanı",
+      "Kasiyer",
+      "Depo",
+      "Mağaza müdürü"
+    ],
+    "lists": [
+      {
+        "name": "Mağaza açılışı",
+        "type": 0,
+        "position": null,
+        "days": 127,
+        "inLogbook": false,
+        "items": [
+          {
+            "text": "Girişte kırık ya da zorlama izi var mı bak",
+            "unit": null
+          },
+          {
+            "text": "Işık, klima, müzik ve ekranları aç",
+            "unit": null
+          },
+          {
+            "text": "Vitrini ve dış camı kontrol et",
+            "unit": null
+          },
+          {
+            "text": "Reyonları düzelt, eksik bedenleri tamamla",
+            "unit": null
+          },
+          {
+            "text": "Deneme kabinlerini boşalt ve temizle",
+            "unit": null
+          },
+          {
+            "text": "Fiyat ve kampanya etiketlerini kontrol et",
+            "unit": null
+          },
+          {
+            "text": "Ekiple günün işini konuş",
+            "unit": null
+          }
+        ]
+      },
+      {
+        "name": "Kasa açılışı",
+        "type": 0,
+        "position": "Kasiyer",
+        "days": 127,
+        "inLogbook": false,
+        "items": [
+          {
+            "text": "Kasa açılış tutarı",
+            "unit": "TL"
+          },
+          {
+            "text": "Kasa, fiş ve kart cihazının çalıştığını gör",
+            "unit": null
+          },
+          {
+            "text": "Poşet ve fiş rulosunu tamamla",
+            "unit": null
+          }
+        ]
+      },
+      {
+        "name": "Kasa kapanışı",
+        "type": 1,
+        "position": "Kasiyer",
+        "days": 127,
+        "inLogbook": false,
+        "items": [
+          {
+            "text": "Kasa kapanış tutarı",
+            "unit": "TL"
+          },
+          {
+            "text": "Kart toplamı",
+            "unit": "TL"
+          },
+          {
+            "text": "Gün sonu raporunu al, farkı yaz",
+            "unit": null
+          },
+          {
+            "text": "Parayı kasaya kilitle",
+            "unit": null
+          }
+        ]
+      },
+      {
+        "name": "Mağaza kapanışı",
+        "type": 1,
+        "position": null,
+        "days": 127,
+        "inLogbook": false,
+        "items": [
+          {
+            "text": "Kabinleri, tuvaleti ve depoyu gez, içeride kimse kalmasın",
+            "unit": null
+          },
+          {
+            "text": "Dağılan ürünleri yerine koy",
+            "unit": null
+          },
+          {
+            "text": "Zemini ve aynaları temizle",
+            "unit": null
+          },
+          {
+            "text": "Çöpleri çıkar",
+            "unit": null
+          },
+          {
+            "text": "Yarına kalan işleri nota yaz",
+            "unit": null
+          },
+          {
+            "text": "Işık ve alarmı kontrol et, kapıyı kilitle",
+            "unit": null
+          }
+        ]
+      },
+      {
+        "name": "Haftalık reyon sayımı",
+        "type": 2,
+        "position": "Satış danışmanı",
+        "days": 1,
+        "inLogbook": false,
+        "items": [
+          {
+            "text": "Çok satan ürünleri say",
+            "unit": null
+          },
+          {
+            "text": "Depoda olup reyonda olmayanı çıkar",
+            "unit": null
+          },
+          {
+            "text": "Hasarlı ve etiketsiz ürünleri ayır",
+            "unit": null
+          }
+        ]
+      }
+    ],
+    "tasks": [
+      {
+        "title": "Vitrini değiştir",
+        "category": 1,
+        "position": "Satış danışmanı"
+      },
+      {
+        "title": "Gelen kolileri aç ve etiketle",
+        "category": 3,
+        "position": "Depo"
+      },
+      {
+        "title": "Sezon sonu ürünlerini ayır",
+        "category": 1,
+        "position": null
+      },
+      {
+        "title": "İade ürünleri gönderime hazırla",
+        "category": 3,
+        "position": "Depo"
+      }
+    ],
+    "cards": [
+      {
+        "title": "İlk gün: işletmeyi tanı",
+        "day": 1,
+        "steps": [
+          "Giriş, soyunma yeri, depo ve tuvaleti gez.",
+          "Ekiple tanış, vardiya sorumlusunun kim olduğunu öğren.",
+          "Şalter, yangın tüpü ve ilk yardım dolabının yerini gör.",
+          "Telefonundan giriş ve çıkış yapmayı dene."
+        ],
+        "neededOnShift": false,
+        "position": null
+      },
+      {
+        "title": "Müşteri karşılama",
+        "day": 2,
+        "steps": [
+          "Göz teması kur, selam ver.",
+          "Ne aradığını sor, sözünü kesmeden dinle.",
+          "Bilmediğin şeyi tahmin etme, sor.",
+          "Beden ya da renk yoksa depoya ve diğer şubeye bak."
+        ],
+        "neededOnShift": true,
+        "position": "Satış danışmanı"
+      },
+      {
+        "title": "Kasa",
+        "day": 2,
+        "steps": [
+          "Müşteriyi selamla, ürünleri tek tek okut.",
+          "Tutarı söyle, ödemeyi al.",
+          "Para üstünü sayarak ver, fişi uzat.",
+          "Kasada açık olursa hemen vardiya sorumlusuna söyle."
+        ],
+        "neededOnShift": true,
+        "position": "Kasiyer"
+      },
+      {
+        "title": "İade ve değişim",
+        "day": 5,
+        "steps": [
+          "Fişi ya da faturayı iste.",
+          "Ürünün durumuna ve etiketine bak.",
+          "Kuralı sakin anlat, tartışma.",
+          "Karar veremiyorsan vardiya sorumlusunu çağır."
+        ],
+        "neededOnShift": false,
+        "position": null
+      },
+      {
+        "title": "Teslimat alma",
+        "day": 4,
+        "steps": [
+          "İrsaliyeyi al, ürünleri tek tek say.",
+          "Hasarlı ya da tarihi yakın olanı ayır.",
+          "Eksiği irsaliyeye yazdır, vardiya defterine not düş.",
+          "Eskiyi öne al, yeniyi arkaya yerleştir."
+        ],
+        "neededOnShift": false,
+        "position": null
+      },
+      {
+        "title": "Şikâyet gelince",
+        "day": 6,
+        "steps": [
+          "Sözünü kesme, ne olduğunu sonuna kadar dinle.",
+          "Yapamayacağın şeye söz verme.",
+          "Çözemiyorsan vardiya sorumlusunu çağır.",
+          "Olanı vardiya defterine yaz."
+        ],
+        "neededOnShift": false,
+        "position": null
+      }
+    ],
+    "note": null
+  },
+  {
+    "type": 11,
+    "name": "Market",
+    "group": 1,
+    "opens": "08:00",
+    "closes": "22:00",
+    "positions": [
+      "Kasiyer",
+      "Reyon görevlisi",
+      "Şarküteri",
+      "Depo"
+    ],
+    "lists": [
+      {
+        "name": "Açılış listesi",
+        "type": 0,
+        "position": null,
+        "days": 127,
+        "inLogbook": false,
+        "items": [
+          {
+            "text": "Işıkları, kasaları ve teraziyi aç",
+            "unit": null
+          },
+          {
+            "text": "Meyve sebzeyi ayıkla, bozulanı ayır",
+            "unit": null
+          },
+          {
+            "text": "Ekmek ve süt teslimatını say",
+            "unit": null
+          },
+          {
+            "text": "Reyonlardaki boşlukları doldur",
+            "unit": null
+          },
+          {
+            "text": "Etiket ile kasa fiyatını birkaç üründe karşılaştır",
+            "unit": null
+          },
+          {
+            "text": "Girişi ve sepetleri temizle",
+            "unit": null
+          }
+        ]
+      },
+      {
+        "name": "Kapanış listesi",
+        "type": 1,
+        "position": null,
+        "days": 127,
+        "inLogbook": false,
+        "items": [
+          {
+            "text": "Açık reyon ve vitrinleri kapat",
+            "unit": null
+          },
+          {
+            "text": "Şarküteri tezgâhını ve dilimleme makinesini temizle",
+            "unit": null
+          },
+          {
+            "text": "Zemini temizle, çöpleri çıkar",
+            "unit": null
+          },
+          {
+            "text": "Kasa kapanış tutarı",
+            "unit": "TL"
+          },
+          {
+            "text": "Dolapların çalıştığını son kez gör",
+            "unit": null
+          },
+          {
+            "text": "Işık ve alarmı kontrol et, kapıyı kilitle",
+            "unit": null
+          }
+        ]
+      },
+      {
+        "name": "Sabah sıcaklık kaydı",
+        "type": 0,
+        "position": null,
+        "days": 127,
+        "inLogbook": true,
+        "items": [
+          {
+            "text": "Süt dolabı",
+            "unit": "°C"
+          },
+          {
+            "text": "Et ve şarküteri dolabı",
+            "unit": "°C"
+          },
+          {
+            "text": "Derin dondurucu",
+            "unit": "°C"
+          }
+        ]
+      },
+      {
+        "name": "Akşam sıcaklık kaydı",
+        "type": 1,
+        "position": null,
+        "days": 127,
+        "inLogbook": true,
+        "items": [
+          {
+            "text": "Süt dolabı",
+            "unit": "°C"
+          },
+          {
+            "text": "Et ve şarküteri dolabı",
+            "unit": "°C"
+          },
+          {
+            "text": "Derin dondurucu",
+            "unit": "°C"
+          }
+        ]
+      },
+      {
+        "name": "Son kullanma tarihi taraması",
+        "type": 2,
+        "position": "Reyon görevlisi",
+        "days": 4,
+        "inLogbook": false,
+        "items": [
+          {
+            "text": "Süt ve yoğurt",
+            "unit": null
+          },
+          {
+            "text": "Et ve şarküteri",
+            "unit": null
+          },
+          {
+            "text": "Paketli gıda",
+            "unit": null
+          },
+          {
+            "text": "İçecek",
+            "unit": null
+          },
+          {
+            "text": "Tarihi yaklaşanları öne al, geçenleri ayır",
+            "unit": null
+          }
+        ]
+      }
+    ],
+    "tasks": [
+      {
+        "title": "Kampanya etiketlerini değiştir",
+        "category": 1,
+        "position": "Reyon görevlisi"
+      },
+      {
+        "title": "Reyon altlarını temizle",
+        "category": 0,
+        "position": "Reyon görevlisi"
+      },
+      {
+        "title": "İade edilecek ürünleri ayır",
+        "category": 3,
+        "position": "Depo"
+      },
+      {
+        "title": "Dondurucunun buzunu çöz",
+        "category": 4,
+        "position": null
+      }
+    ],
+    "cards": [
+      {
+        "title": "İlk gün: işletmeyi tanı",
+        "day": 1,
+        "steps": [
+          "Giriş, soyunma yeri, depo ve tuvaleti gez.",
+          "Ekiple tanış, vardiya sorumlusunun kim olduğunu öğren.",
+          "Şalter, yangın tüpü ve ilk yardım dolabının yerini gör.",
+          "Telefonundan giriş ve çıkış yapmayı dene."
+        ],
+        "neededOnShift": false,
+        "position": null
+      },
+      {
+        "title": "El yıkama ve hijyen",
+        "day": 1,
+        "steps": [
+          "Saçını topla, iş kıyafetini giy, takılarını çıkar.",
+          "Ellerini sabunla, parmak aralarını atlamadan yıka.",
+          "Tek kullanımlık havluyla kurula.",
+          "Çöp, para ya da telefona dokununca yeniden yıka."
+        ],
+        "neededOnShift": false,
+        "position": null
+      },
+      {
+        "title": "Kasa",
+        "day": 2,
+        "steps": [
+          "Müşteriyi selamla, ürünleri tek tek okut.",
+          "Tutarı söyle, ödemeyi al.",
+          "Para üstünü sayarak ver, fişi uzat.",
+          "Kasada açık olursa hemen vardiya sorumlusuna söyle."
+        ],
+        "neededOnShift": true,
+        "position": "Kasiyer"
+      },
+      {
+        "title": "Reyon doldurma",
+        "day": 3,
+        "steps": [
+          "Eskiyi öne al, yeniyi arkaya koy.",
+          "Etiketi ürünle ve fiyatla karşılaştır.",
+          "Hasarlı ve tarihi yakın ürünü ayır.",
+          "Koridorda koli bırakma."
+        ],
+        "neededOnShift": true,
+        "position": "Reyon görevlisi"
+      },
+      {
+        "title": "Teslimat alma",
+        "day": 4,
+        "steps": [
+          "İrsaliyeyi al, ürünleri tek tek say.",
+          "Hasarlı ya da tarihi yakın olanı ayır.",
+          "Eksiği irsaliyeye yazdır, vardiya defterine not düş.",
+          "Eskiyi öne al, yeniyi arkaya yerleştir."
+        ],
+        "neededOnShift": false,
+        "position": null
+      },
+      {
+        "title": "Şikâyet gelince",
+        "day": 6,
+        "steps": [
+          "Sözünü kesme, ne olduğunu sonuna kadar dinle.",
+          "Yapamayacağın şeye söz verme.",
+          "Çözemiyorsan vardiya sorumlusunu çağır.",
+          "Olanı vardiya defterine yaz."
+        ],
+        "neededOnShift": false,
+        "position": null
+      }
+    ],
+    "note": null
+  },
+  {
+    "type": 12,
+    "name": "Akaryakıt istasyonu",
+    "group": 1,
+    "opens": "07:00",
+    "closes": "07:00",
+    "positions": [
+      "Pompa görevlisi",
+      "Market kasiyeri",
+      "Vardiya amiri",
+      "Yıkama"
+    ],
+    "lists": [
+      {
+        "name": "Sabah devri",
+        "type": 0,
+        "position": null,
+        "days": 127,
+        "inLogbook": false,
+        "items": [
+          {
+            "text": "Pompa sayaçlarını yaz",
+            "unit": null
+          },
+          {
+            "text": "Devralınan kasa",
+            "unit": "TL"
+          },
+          {
+            "text": "Kart ve yazarkasa cihazlarının çalıştığını gör",
+            "unit": null
+          },
+          {
+            "text": "Geceden kalan notları oku",
+            "unit": null
+          },
+          {
+            "text": "Saha, pompa ve yağ lekelerini kontrol et",
+            "unit": null
+          },
+          {
+            "text": "Yangın tüplerinin yerinde olduğunu gör",
+            "unit": null
+          }
+        ]
+      },
+      {
+        "name": "Gece devri",
+        "type": 1,
+        "position": null,
+        "days": 127,
+        "inLogbook": false,
+        "items": [
+          {
+            "text": "Pompa sayaçlarını yaz",
+            "unit": null
+          },
+          {
+            "text": "Devredilen kasa",
+            "unit": "TL"
+          },
+          {
+            "text": "Satış raporu ile kasayı karşılaştır, farkı yaz",
+            "unit": null
+          },
+          {
+            "text": "Saha ışıklarını kontrol et",
+            "unit": null
+          },
+          {
+            "text": "Sonraki vardiyaya not bırak",
+            "unit": null
+          }
+        ]
+      },
+      {
+        "name": "Saha turu",
+        "type": 2,
+        "position": "Pompa görevlisi",
+        "days": 127,
+        "inLogbook": false,
+        "items": [
+          {
+            "text": "Pompa ve tabancalarda sızıntı var mı bak",
+            "unit": null
+          },
+          {
+            "text": "Yere dökülen yakıtı hemen temizle",
+            "unit": null
+          },
+          {
+            "text": "Kova, eldiven ve kâğıt havluyu tamamla",
+            "unit": null
+          },
+          {
+            "text": "Çöpleri boşalt",
+            "unit": null
+          }
+        ]
+      },
+      {
+        "name": "Tank ölçümü",
+        "type": 0,
+        "position": "Vardiya amiri",
+        "days": 127,
+        "inLogbook": false,
+        "items": [
+          {
+            "text": "Benzin",
+            "unit": "litre"
+          },
+          {
+            "text": "Motorin",
+            "unit": "litre"
+          },
+          {
+            "text": "LPG",
+            "unit": "%"
+          }
+        ]
+      },
+      {
+        "name": "Tuvalet kontrolü",
+        "type": 2,
+        "position": null,
+        "days": 127,
+        "inLogbook": false,
+        "items": [
+          {
+            "text": "Sabun ve kâğıdı tamamla",
+            "unit": null
+          },
+          {
+            "text": "Lavabo ve zemini temizle",
+            "unit": null
+          },
+          {
+            "text": "Çöpü boşalt",
+            "unit": null
+          }
+        ]
+      }
+    ],
+    "tasks": [
+      {
+        "title": "Yakıt siparişini ver",
+        "category": 3,
+        "position": "Vardiya amiri"
+      },
+      {
+        "title": "Market reyonunu doldur",
+        "category": 1,
+        "position": "Market kasiyeri"
+      },
+      {
+        "title": "Pompaları ve tabelayı yıka",
+        "category": 0,
+        "position": "Pompa görevlisi"
+      },
+      {
+        "title": "Yıkama makinesinin bakımını yaptır",
+        "category": 4,
+        "position": "Yıkama"
+      }
+    ],
+    "cards": [
+      {
+        "title": "İlk gün: işletmeyi tanı",
+        "day": 1,
+        "steps": [
+          "Giriş, soyunma yeri, depo ve tuvaleti gez.",
+          "Ekiple tanış, vardiya sorumlusunun kim olduğunu öğren.",
+          "Şalter, yangın tüpü ve ilk yardım dolabının yerini gör.",
+          "Telefonundan giriş ve çıkış yapmayı dene."
+        ],
+        "neededOnShift": false,
+        "position": null
+      },
+      {
+        "title": "Yakıt verme",
+        "day": 2,
+        "steps": [
+          "Motorun kapalı olduğunu gör, sigara ve telefona izin verme.",
+          "Yakıt türünü müşteriye sor ve tekrar et.",
+          "Dolum bitmeden başından ayrılma.",
+          "Kapağı kapat, tutarı söyle."
+        ],
+        "neededOnShift": true,
+        "position": "Pompa görevlisi"
+      },
+      {
+        "title": "Dökülme ve yangın",
+        "day": 3,
+        "steps": [
+          "Acil durdurma düğmesinin yerini öğren.",
+          "Dökülünce satışı durdur, sahayı boşalt.",
+          "Üstünü emici malzemeyle kapat.",
+          "Vardiya amirine ve 112'ye haber ver."
+        ],
+        "neededOnShift": true,
+        "position": null
+      },
+      {
+        "title": "Şikâyet gelince",
+        "day": 6,
+        "steps": [
+          "Sözünü kesme, ne olduğunu sonuna kadar dinle.",
+          "Yapamayacağın şeye söz verme.",
+          "Çözemiyorsan vardiya sorumlusunu çağır.",
+          "Olanı vardiya defterine yaz."
+        ],
+        "neededOnShift": false,
+        "position": null
+      }
+    ],
+    "note": null
+  },
+  {
+    "type": 6,
+    "name": "Otel ve konaklama",
+    "group": 2,
+    "opens": "08:00",
+    "closes": "08:00",
+    "positions": [
+      "Resepsiyon",
+      "Kat görevlisi",
+      "Kahvaltı ve servis",
+      "Teknik",
+      "Gece görevlisi"
+    ],
+    "lists": [
+      {
+        "name": "Resepsiyon sabah devri",
+        "type": 0,
+        "position": "Resepsiyon",
+        "days": 127,
+        "inLogbook": false,
+        "items": [
+          {
+            "text": "Devralınan kasa",
+            "unit": "TL"
+          },
+          {
+            "text": "Gece notlarını oku",
+            "unit": null
+          },
+          {
+            "text": "Bugün gelen ve ayrılan odaları çıkar",
+            "unit": null
+          },
+          {
+            "text": "Oda durumunu kat ekibiyle karşılaştır",
+            "unit": null
+          },
+          {
+            "text": "Özel istekleri ilgili kişiye ilet",
+            "unit": null
+          }
+        ]
+      },
+      {
+        "name": "Resepsiyon gece devri",
+        "type": 1,
+        "position": "Resepsiyon",
+        "days": 127,
+        "inLogbook": false,
+        "items": [
+          {
+            "text": "Devredilen kasa",
+            "unit": "TL"
+          },
+          {
+            "text": "Gelmeyen rezervasyonları yaz",
+            "unit": null
+          },
+          {
+            "text": "Sabah uyandırma ve transferleri listele",
+            "unit": null
+          },
+          {
+            "text": "Dış kapıları ve ortak alanları gez",
+            "unit": null
+          },
+          {
+            "text": "Sabah ekibine not bırak",
+            "unit": null
+          }
+        ]
+      },
+      {
+        "name": "Kat işleri",
+        "type": 2,
+        "position": "Kat görevlisi",
+        "days": 127,
+        "inLogbook": false,
+        "items": [
+          {
+            "text": "Çıkış yapan odalardan başla",
+            "unit": null
+          },
+          {
+            "text": "Çarşaf ve havluları değiştir",
+            "unit": null
+          },
+          {
+            "text": "Banyoyu temizle, sabun ve şampuanı tamamla",
+            "unit": null
+          },
+          {
+            "text": "Işık, klima, televizyon ve prizleri dene",
+            "unit": null
+          },
+          {
+            "text": "Unutulan eşyayı kayda al",
+            "unit": null
+          },
+          {
+            "text": "Biten odayı resepsiyona bildir",
+            "unit": null
+          },
+          {
+            "text": "Arızayı teknik ekibe yaz",
+            "unit": null
+          }
+        ]
+      },
+      {
+        "name": "Kahvaltı hazırlığı",
+        "type": 0,
+        "position": "Kahvaltı ve servis",
+        "days": 127,
+        "inLogbook": true,
+        "items": [
+          {
+            "text": "Büfeyi kur, etiketleri koy",
+            "unit": null
+          },
+          {
+            "text": "Soğuk büfe",
+            "unit": "°C"
+          },
+          {
+            "text": "Sıcak büfe",
+            "unit": "°C"
+          },
+          {
+            "text": "Çay, kahve ve suyu hazırla",
+            "unit": null
+          },
+          {
+            "text": "Masaları kur",
+            "unit": null
+          }
+        ]
+      },
+      {
+        "name": "Teknik tur",
+        "type": 2,
+        "position": "Teknik",
+        "days": 127,
+        "inLogbook": false,
+        "items": [
+          {
+            "text": "Sıcak su ve kazanı kontrol et",
+            "unit": null
+          },
+          {
+            "text": "Asansörü dene",
+            "unit": null
+          },
+          {
+            "text": "Acil çıkışların açık olduğunu gör",
+            "unit": null
+          },
+          {
+            "text": "Odalardan gelen arızaları kapat",
+            "unit": null
+          }
+        ]
+      }
+    ],
+    "tasks": [
+      {
+        "title": "Kat arabalarını tamamla",
+        "category": 3,
+        "position": "Kat görevlisi"
+      },
+      {
+        "title": "Halı ve perde temizliği",
+        "category": 0,
+        "position": "Kat görevlisi"
+      },
+      {
+        "title": "Klima filtrelerini temizle",
+        "category": 4,
+        "position": "Teknik"
+      },
+      {
+        "title": "Çamaşırhane sayımı yap",
+        "category": 3,
+        "position": "Kat görevlisi"
+      }
+    ],
+    "cards": [
+      {
+        "title": "İlk gün: işletmeyi tanı",
+        "day": 1,
+        "steps": [
+          "Giriş, soyunma yeri, depo ve tuvaleti gez.",
+          "Ekiple tanış, vardiya sorumlusunun kim olduğunu öğren.",
+          "Şalter, yangın tüpü ve ilk yardım dolabının yerini gör.",
+          "Telefonundan giriş ve çıkış yapmayı dene."
+        ],
+        "neededOnShift": false,
+        "position": null
+      },
+      {
+        "title": "Giriş işlemi",
+        "day": 3,
+        "steps": [
+          "Misafiri selamla, rezervasyonu bul.",
+          "Kimlik kaydını işletmenin sistemine yap.",
+          "Oda, kahvaltı ve çıkış saatini söyle.",
+          "Anahtarı verirken oda numarasını yüksek sesle söyleme."
+        ],
+        "neededOnShift": true,
+        "position": "Resepsiyon"
+      },
+      {
+        "title": "Oda temizliği sırası",
+        "day": 2,
+        "steps": [
+          "Kapıyı çal, bekle, tekrar çal.",
+          "Yukarıdan aşağı, içeriden kapıya doğru çalış.",
+          "Banyo bezini odada kullanma.",
+          "Çıkmadan kapıdan odaya bir kez bak."
+        ],
+        "neededOnShift": true,
+        "position": "Kat görevlisi"
+      },
+      {
+        "title": "Şikâyet gelince",
+        "day": 6,
+        "steps": [
+          "Sözünü kesme, ne olduğunu sonuna kadar dinle.",
+          "Yapamayacağın şeye söz verme.",
+          "Çözemiyorsan vardiya sorumlusunu çağır.",
+          "Olanı vardiya defterine yaz."
+        ],
+        "neededOnShift": false,
+        "position": null
+      }
+    ],
+    "note": "Listelere misafir adı yerine oda numarası yaz."
+  },
+  {
+    "type": 13,
+    "name": "Kuaför ve güzellik",
+    "group": 2,
+    "opens": "09:00",
+    "closes": "20:00",
+    "positions": [
+      "Kuaför",
+      "Güzellik uzmanı",
+      "Karşılama",
+      "Asistan"
+    ],
+    "lists": [
+      {
+        "name": "Salon açılışı",
+        "type": 0,
+        "position": null,
+        "days": 127,
+        "inLogbook": false,
+        "items": [
+          {
+            "text": "Işık, su ısıtıcı ve müziği aç",
+            "unit": null
+          },
+          {
+            "text": "Randevulara bak, koltukları ayır",
+            "unit": null
+          },
+          {
+            "text": "Koltuk, ayna ve lavaboları sil",
+            "unit": null
+          },
+          {
+            "text": "Temiz havlu ve tek kullanımlık önlükleri koy",
+            "unit": null
+          },
+          {
+            "text": "Aletlerin temiz ve kutusunda olduğunu gör",
+            "unit": null
+          }
+        ]
+      },
+      {
+        "name": "Müşteri arası temizlik",
+        "type": 2,
+        "position": null,
+        "days": 127,
+        "inLogbook": false,
+        "items": [
+          {
+            "text": "Koltuğu ve tezgâhı sil",
+            "unit": null
+          },
+          {
+            "text": "Tarak, makas ve aletleri dezenfekte et",
+            "unit": null
+          },
+          {
+            "text": "Havlu ve önlüğü değiştir",
+            "unit": null
+          },
+          {
+            "text": "Yerdeki saçı topla",
+            "unit": null
+          },
+          {
+            "text": "Ellerini yıka",
+            "unit": null
+          }
+        ]
+      },
+      {
+        "name": "Salon kapanışı",
+        "type": 1,
+        "position": null,
+        "days": 127,
+        "inLogbook": false,
+        "items": [
+          {
+            "text": "Aletleri yıka, dezenfekte et ve kurula",
+            "unit": null
+          },
+          {
+            "text": "Havluları yıkamaya at",
+            "unit": null
+          },
+          {
+            "text": "Boya kapları ve lavaboları temizle",
+            "unit": null
+          },
+          {
+            "text": "Maşa, fön ve ısıtıcıların fişini çek",
+            "unit": null
+          },
+          {
+            "text": "Yarının randevularını kontrol et",
+            "unit": null
+          },
+          {
+            "text": "Kasa kapanış tutarı",
+            "unit": "TL"
+          },
+          {
+            "text": "Işık ve alarmı kontrol et, kapıyı kilitle",
+            "unit": null
+          }
+        ]
+      },
+      {
+        "name": "Haftalık malzeme kontrolü",
+        "type": 2,
+        "position": null,
+        "days": 1,
+        "inLogbook": false,
+        "items": [
+          {
+            "text": "Boya ve oksidan",
+            "unit": null
+          },
+          {
+            "text": "Eldiven, önlük ve bant",
+            "unit": null
+          },
+          {
+            "text": "Dezenfektan",
+            "unit": null
+          },
+          {
+            "text": "Son kullanma tarihleri",
+            "unit": null
+          }
+        ]
+      }
+    ],
+    "tasks": [
+      {
+        "title": "Boya siparişini ver",
+        "category": 3,
+        "position": null
+      },
+      {
+        "title": "Ağda ve cihaz bakımını yaptır",
+        "category": 4,
+        "position": "Güzellik uzmanı"
+      },
+      {
+        "title": "Raf ürünlerini say",
+        "category": 3,
+        "position": "Karşılama"
+      },
+      {
+        "title": "Fön ve makine filtrelerini temizle",
+        "category": 0,
+        "position": "Asistan"
+      }
+    ],
+    "cards": [
+      {
+        "title": "İlk gün: işletmeyi tanı",
+        "day": 1,
+        "steps": [
+          "Giriş, soyunma yeri, depo ve tuvaleti gez.",
+          "Ekiple tanış, vardiya sorumlusunun kim olduğunu öğren.",
+          "Şalter, yangın tüpü ve ilk yardım dolabının yerini gör.",
+          "Telefonundan giriş ve çıkış yapmayı dene."
+        ],
+        "neededOnShift": false,
+        "position": null
+      },
+      {
+        "title": "Alet temizliği",
+        "day": 1,
+        "steps": [
+          "Önce saçı ve kiri temizle.",
+          "Dezenfektanı ürünün üstünde yazan oranda hazırla.",
+          "Yazan süre kadar beklet, sonra durula ve kurula.",
+          "Tek kullanımlık ürünü ikinci kez kullanma."
+        ],
+        "neededOnShift": true,
+        "position": null
+      },
+      {
+        "title": "Randevu alma",
+        "day": 2,
+        "steps": [
+          "İşlemi, günü ve saati sor.",
+          "Süreyi doğru yaz, arkasına randevu sıkıştırma.",
+          "Boya için deneme gerekip gerekmediğini uzmana sor.",
+          "Randevuyu geri oku."
+        ],
+        "neededOnShift": false,
+        "position": null
+      },
+      {
+        "title": "Şikâyet gelince",
+        "day": 6,
+        "steps": [
+          "Sözünü kesme, ne olduğunu sonuna kadar dinle.",
+          "Yapamayacağın şeye söz verme.",
+          "Çözemiyorsan vardiya sorumlusunu çağır.",
+          "Olanı vardiya defterine yaz."
+        ],
+        "neededOnShift": false,
+        "position": null
+      }
+    ],
+    "note": null
+  },
+  {
+    "type": 14,
+    "name": "Spor salonu",
+    "group": 2,
+    "opens": "07:00",
+    "closes": "23:00",
+    "positions": [
+      "Antrenör",
+      "Karşılama",
+      "Temizlik"
+    ],
+    "lists": [
+      {
+        "name": "Salon açılışı",
+        "type": 0,
+        "position": null,
+        "days": 127,
+        "inLogbook": false,
+        "items": [
+          {
+            "text": "Zeminde ıslaklık ya da hasar var mı bak",
+            "unit": null
+          },
+          {
+            "text": "Koşu bandı ve bisikletleri aç, çalıştığını gör",
+            "unit": null
+          },
+          {
+            "text": "Ağırlıkları yerine koy, gevşek kilit var mı bak",
+            "unit": null
+          },
+          {
+            "text": "Kablolu aletlerde kablo ve pimleri kontrol et",
+            "unit": null
+          },
+          {
+            "text": "Sprey, havlu ve suyu tamamla",
+            "unit": null
+          },
+          {
+            "text": "Acil çıkışların açık olduğunu gör",
+            "unit": null
+          }
+        ]
+      },
+      {
+        "name": "Soyunma odası turu",
+        "type": 2,
+        "position": "Temizlik",
+        "days": 127,
+        "inLogbook": false,
+        "items": [
+          {
+            "text": "Zemini kurula",
+            "unit": null
+          },
+          {
+            "text": "Duş ve tuvaletleri temizle",
+            "unit": null
+          },
+          {
+            "text": "Sabun ve kâğıdı tamamla",
+            "unit": null
+          },
+          {
+            "text": "Unutulan eşyayı kayda al",
+            "unit": null
+          },
+          {
+            "text": "Çöpleri boşalt",
+            "unit": null
+          }
+        ]
+      },
+      {
+        "name": "Salon kapanışı",
+        "type": 1,
+        "position": null,
+        "days": 127,
+        "inLogbook": false,
+        "items": [
+          {
+            "text": "Salonu ve soyunma odalarını gez, içeride kimse kalmasın",
+            "unit": null
+          },
+          {
+            "text": "Aletleri sil, ağırlıkları yerine koy",
+            "unit": null
+          },
+          {
+            "text": "Koşu bantlarını, ekranları ve müziği kapat",
+            "unit": null
+          },
+          {
+            "text": "Kirli havluları topla",
+            "unit": null
+          },
+          {
+            "text": "Kasa kapanış tutarı",
+            "unit": "TL"
+          },
+          {
+            "text": "Işık ve alarmı kontrol et, kapıyı kilitle",
+            "unit": null
+          }
+        ]
+      },
+      {
+        "name": "Haftalık alet kontrolü",
+        "type": 2,
+        "position": "Antrenör",
+        "days": 4,
+        "inLogbook": false,
+        "items": [
+          {
+            "text": "Cıvata ve kaynakları kontrol et",
+            "unit": null
+          },
+          {
+            "text": "Koşu bandı kayışlarına bak",
+            "unit": null
+          },
+          {
+            "text": "Döşeme yırtığı var mı bak",
+            "unit": null
+          },
+          {
+            "text": "Bozuk aleti kapat, üstüne yazı as",
+            "unit": null
+          },
+          {
+            "text": "Servis gerekeni yaz",
+            "unit": null
+          }
+        ]
+      }
+    ],
+    "tasks": [
+      {
+        "title": "Bozuk alet için servis ara",
+        "category": 4,
+        "position": null
+      },
+      {
+        "title": "Üyeliği bitenleri ara",
+        "category": 1,
+        "position": "Karşılama"
+      },
+      {
+        "title": "Grup dersi programını as",
+        "category": 1,
+        "position": "Antrenör"
+      },
+      {
+        "title": "Havlu ve temizlik siparişini ver",
+        "category": 3,
+        "position": null
+      }
+    ],
+    "cards": [
+      {
+        "title": "İlk gün: işletmeyi tanı",
+        "day": 1,
+        "steps": [
+          "Giriş, soyunma yeri, depo ve tuvaleti gez.",
+          "Ekiple tanış, vardiya sorumlusunun kim olduğunu öğren.",
+          "Şalter, yangın tüpü ve ilk yardım dolabının yerini gör.",
+          "Telefonundan giriş ve çıkış yapmayı dene."
+        ],
+        "neededOnShift": false,
+        "position": null
+      },
+      {
+        "title": "Yeni üyeyi gezdirme",
+        "day": 2,
+        "steps": [
+          "Salonu, soyunma odasını ve çıkışları göster.",
+          "Aletten sonra silme kuralını söyle.",
+          "Hedefini sor, antrenörle tanıştır.",
+          "Sağlık sorununu listeye ya da nota yazma, antrenöre yönlendir."
+        ],
+        "neededOnShift": false,
+        "position": null
+      },
+      {
+        "title": "Salonda kaza olunca",
+        "day": 3,
+        "steps": [
+          "Kişiyi kaldırmaya çalışma.",
+          "112'yi ara, adresi açık söyle.",
+          "Çevreyi boşalt, yanından ayrılma.",
+          "Vardiya sorumlusuna haber ver."
+        ],
+        "neededOnShift": true,
+        "position": null
+      },
+      {
+        "title": "Şikâyet gelince",
+        "day": 6,
+        "steps": [
+          "Sözünü kesme, ne olduğunu sonuna kadar dinle.",
+          "Yapamayacağın şeye söz verme.",
+          "Çözemiyorsan vardiya sorumlusunu çağır.",
+          "Olanı vardiya defterine yaz."
+        ],
+        "neededOnShift": false,
+        "position": null
+      }
+    ],
+    "note": "Listelere üyelerin sağlık bilgisini yazma."
+  },
+  {
+    "type": 15,
+    "name": "Klinik ve muayenehane",
+    "group": 3,
+    "opens": "08:30",
+    "closes": "18:30",
+    "positions": [
+      "Karşılama",
+      "Hemşire",
+      "Asistan",
+      "Temizlik"
+    ],
+    "lists": [
+      {
+        "name": "Klinik açılışı",
+        "type": 0,
+        "position": null,
+        "days": 127,
+        "inLogbook": false,
+        "items": [
+          {
+            "text": "Işık, havalandırma ve cihazları aç",
+            "unit": null
+          },
+          {
+            "text": "Bekleme salonunu ve tuvaletleri kontrol et",
+            "unit": null
+          },
+          {
+            "text": "Muayene odalarında eldiven, maske ve örtüyü tamamla",
+            "unit": null
+          },
+          {
+            "text": "Randevu listesini odalara göre ayır",
+            "unit": null
+          },
+          {
+            "text": "Geceden kalan mesajlara dön",
+            "unit": null
+          }
+        ]
+      },
+      {
+        "name": "Cihaz ve malzeme kontrolü",
+        "type": 0,
+        "position": "Hemşire",
+        "days": 127,
+        "inLogbook": false,
+        "items": [
+          {
+            "text": "Sterilizasyon cihazını aç, günlük testini yap",
+            "unit": null
+          },
+          {
+            "text": "Steril paketlerin tarihine ve sağlamlığına bak",
+            "unit": null
+          },
+          {
+            "text": "Acil müdahale dolabının tam olduğunu gör",
+            "unit": null
+          },
+          {
+            "text": "İlaç ve aşı dolabı",
+            "unit": "°C"
+          },
+          {
+            "text": "Kesici alet kutusunun doluluğuna bak",
+            "unit": null
+          }
+        ]
+      },
+      {
+        "name": "Oda temizliği",
+        "type": 2,
+        "position": "Temizlik",
+        "days": 127,
+        "inLogbook": false,
+        "items": [
+          {
+            "text": "Muayene masası ve tezgâhları dezenfekte et",
+            "unit": null
+          },
+          {
+            "text": "Kapı kolu ve sandalyeleri sil",
+            "unit": null
+          },
+          {
+            "text": "Çöpü ve örtüyü değiştir",
+            "unit": null
+          },
+          {
+            "text": "Lavaboda sabun ve havluyu tamamla",
+            "unit": null
+          }
+        ]
+      },
+      {
+        "name": "Klinik kapanışı",
+        "type": 1,
+        "position": null,
+        "days": 127,
+        "inLogbook": false,
+        "items": [
+          {
+            "text": "Kullanılan aletleri temizlemeye ve sterilizasyona ver",
+            "unit": null
+          },
+          {
+            "text": "Tıbbi atığı kırmızı poşette ayır, geçici deposuna götür",
+            "unit": null
+          },
+          {
+            "text": "Ekranları kilitle, kâğıt dosyaları dolaba kaldır",
+            "unit": null
+          },
+          {
+            "text": "İlaç ve aşı dolabı",
+            "unit": "°C"
+          },
+          {
+            "text": "İlaç dolabı dışındaki cihazları kapat",
+            "unit": null
+          },
+          {
+            "text": "Işık ve alarmı kontrol et, kapıyı kilitle",
+            "unit": null
+          }
+        ]
+      },
+      {
+        "name": "Haftalık sarf malzemesi",
+        "type": 2,
+        "position": "Asistan",
+        "days": 16,
+        "inLogbook": false,
+        "items": [
+          {
+            "text": "Eldiven, maske ve örtü",
+            "unit": null
+          },
+          {
+            "text": "Enjektör ve pansuman malzemesi",
+            "unit": null
+          },
+          {
+            "text": "Dezenfektan",
+            "unit": null
+          },
+          {
+            "text": "Son kullanma tarihleri",
+            "unit": null
+          },
+          {
+            "text": "Kâğıt ve toner",
+            "unit": null
+          }
+        ]
+      }
+    ],
+    "tasks": [
+      {
+        "title": "Yarının randevularını hatırlat",
+        "category": 1,
+        "position": "Karşılama"
+      },
+      {
+        "title": "Sarf malzemesi siparişini ver",
+        "category": 3,
+        "position": "Asistan"
+      },
+      {
+        "title": "Cihaz bakımı için servis çağır",
+        "category": 4,
+        "position": null
+      },
+      {
+        "title": "Tıbbi atık teslimini takip et",
+        "category": 0,
+        "position": null
+      }
+    ],
+    "cards": [
+      {
+        "title": "İlk gün: işletmeyi tanı",
+        "day": 1,
+        "steps": [
+          "Giriş, soyunma yeri, depo ve tuvaleti gez.",
+          "Ekiple tanış, vardiya sorumlusunun kim olduğunu öğren.",
+          "Şalter, yangın tüpü ve ilk yardım dolabının yerini gör.",
+          "Telefonundan giriş ve çıkış yapmayı dene."
+        ],
+        "neededOnShift": false,
+        "position": null
+      },
+      {
+        "title": "Kişisel bilgileri koruma",
+        "day": 1,
+        "steps": [
+          "Hasta bilgisini başkasının yanında sesli söyleme.",
+          "Ekrandan kalkarken kilitle.",
+          "Hasta bilgisini mesaj grubuna yazma.",
+          "Telefonda bilgi vermeden önce işletmenin kuralını sor."
+        ],
+        "neededOnShift": false,
+        "position": null
+      },
+      {
+        "title": "El hijyeni",
+        "day": 1,
+        "steps": [
+          "Her hastadan önce ve sonra ellerini temizle.",
+          "Eldiven el yıkamanın yerine geçmez.",
+          "Eldiveni odadan çıkarken at.",
+          "Tırnaklarını kısa tut, takı takma."
+        ],
+        "neededOnShift": true,
+        "position": null
+      },
+      {
+        "title": "Atık ayırma",
+        "day": 3,
+        "steps": [
+          "Kesici ve deliciyi yalnız kendi kutusuna at.",
+          "Kutuyu ağzına kadar doldurma.",
+          "Tıbbi atığı evsel çöpe karıştırma.",
+          "İğne batarsa hemen vardiya sorumlusuna söyle."
+        ],
+        "neededOnShift": true,
+        "position": null
+      },
+      {
+        "title": "Şikâyet gelince",
+        "day": 6,
+        "steps": [
+          "Sözünü kesme, ne olduğunu sonuna kadar dinle.",
+          "Yapamayacağın şeye söz verme.",
+          "Çözemiyorsan vardiya sorumlusunu çağır.",
+          "Olanı vardiya defterine yaz."
+        ],
+        "neededOnShift": false,
+        "position": null
+      }
+    ],
+    "note": "Listelere hasta adı ya da sağlık bilgisi yazma. Hasta kaydı kendi sisteminde kalsın."
+  },
+  {
+    "type": 16,
+    "name": "Bakım merkezi",
+    "group": 3,
+    "opens": "08:00",
+    "closes": "08:00",
+    "positions": [
+      "Bakım personeli",
+      "Hemşire",
+      "Mutfak",
+      "Temizlik",
+      "Gece görevlisi"
+    ],
+    "lists": [
+      {
+        "name": "Sabah devri",
+        "type": 0,
+        "position": "Bakım personeli",
+        "days": 127,
+        "inLogbook": false,
+        "items": [
+          {
+            "text": "Gece ekibinin notlarını oku",
+            "unit": null
+          },
+          {
+            "text": "Çağrı zillerini birkaç odada dene",
+            "unit": null
+          },
+          {
+            "text": "Koridor ve odalarda ıslak zemin ya da engel var mı bak",
+            "unit": null
+          },
+          {
+            "text": "Tekerlekli sandalye frenlerini kontrol et",
+            "unit": null
+          },
+          {
+            "text": "Eldiven, bez ve örtüyü tamamla",
+            "unit": null
+          }
+        ]
+      },
+      {
+        "name": "Gece devri",
+        "type": 1,
+        "position": "Bakım personeli",
+        "days": 127,
+        "inLogbook": false,
+        "items": [
+          {
+            "text": "Dış kapıları ve pencereleri kontrol et",
+            "unit": null
+          },
+          {
+            "text": "Gece ışıklarını aç",
+            "unit": null
+          },
+          {
+            "text": "Yatak korkuluklarını ve çağrı zillerini kontrol et",
+            "unit": null
+          },
+          {
+            "text": "Acil çıkışların açık olduğunu gör",
+            "unit": null
+          },
+          {
+            "text": "Sabah ekibine genel notu bırak",
+            "unit": null
+          }
+        ]
+      },
+      {
+        "name": "Mutfak kontrolü",
+        "type": 2,
+        "position": "Mutfak",
+        "days": 127,
+        "inLogbook": true,
+        "items": [
+          {
+            "text": "Soğuk dolap",
+            "unit": "°C"
+          },
+          {
+            "text": "Derin dondurucu",
+            "unit": "°C"
+          },
+          {
+            "text": "Son kullanma tarihlerine bak",
+            "unit": null
+          },
+          {
+            "text": "Tezgâh ve zemini temizle",
+            "unit": null
+          },
+          {
+            "text": "Öğünü saatinde çıkar",
+            "unit": null
+          }
+        ]
+      },
+      {
+        "name": "Ortak alan temizliği",
+        "type": 2,
+        "position": "Temizlik",
+        "days": 127,
+        "inLogbook": false,
+        "items": [
+          {
+            "text": "Tutunma kolları ve kapı kollarını sil",
+            "unit": null
+          },
+          {
+            "text": "Banyo ve tuvaletleri temizle",
+            "unit": null
+          },
+          {
+            "text": "Zemini kuru bırak, uyarı levhası koy",
+            "unit": null
+          },
+          {
+            "text": "Çöpleri boşalt",
+            "unit": null
+          }
+        ]
+      },
+      {
+        "name": "Haftalık güvenlik turu",
+        "type": 2,
+        "position": null,
+        "days": 4,
+        "inLogbook": false,
+        "items": [
+          {
+            "text": "Yangın tüpleri",
+            "unit": null
+          },
+          {
+            "text": "Asansör",
+            "unit": null
+          },
+          {
+            "text": "Jeneratör ve acil ışıklar",
+            "unit": null
+          },
+          {
+            "text": "Bahçe ve rampalar",
+            "unit": null
+          },
+          {
+            "text": "Arızaları yaz",
+            "unit": null
+          }
+        ]
+      }
+    ],
+    "tasks": [
+      {
+        "title": "Çamaşırları ayır ve yerine koy",
+        "category": 0,
+        "position": "Temizlik"
+      },
+      {
+        "title": "Haftalık etkinliği hazırla",
+        "category": 1,
+        "position": "Bakım personeli"
+      },
+      {
+        "title": "Tekerlekli sandalye bakımı",
+        "category": 4,
+        "position": null
+      },
+      {
+        "title": "Temizlik ve bez siparişini ver",
+        "category": 3,
+        "position": null
+      }
+    ],
+    "cards": [
+      {
+        "title": "İlk gün: işletmeyi tanı",
+        "day": 1,
+        "steps": [
+          "Giriş, soyunma yeri, depo ve tuvaleti gez.",
+          "Ekiple tanış, vardiya sorumlusunun kim olduğunu öğren.",
+          "Şalter, yangın tüpü ve ilk yardım dolabının yerini gör.",
+          "Telefonundan giriş ve çıkış yapmayı dene."
+        ],
+        "neededOnShift": false,
+        "position": null
+      },
+      {
+        "title": "El yıkama ve hijyen",
+        "day": 1,
+        "steps": [
+          "Saçını topla, iş kıyafetini giy, takılarını çıkar.",
+          "Ellerini sabunla, parmak aralarını atlamadan yıka.",
+          "Tek kullanımlık havluyla kurula.",
+          "Çöp, para ya da telefona dokununca yeniden yıka."
+        ],
+        "neededOnShift": false,
+        "position": null
+      },
+      {
+        "title": "Mahremiyet ve saygı",
+        "day": 1,
+        "steps": [
+          "Odaya kapıyı çalarak gir.",
+          "Ne yapacağını önce söyle, sonra başla.",
+          "Sakinlerin bilgisini ve fotoğrafını paylaşma.",
+          "Yakını bilgi isterse yetkiliye yönlendir."
+        ],
+        "neededOnShift": false,
+        "position": null
+      },
+      {
+        "title": "Düşme olunca",
+        "day": 2,
+        "steps": [
+          "Hemen kaldırma, yanında kal.",
+          "Hemşireyi çağır.",
+          "Gerekirse 112'yi ara.",
+          "Olayı merkezin kendi kayıt formuna yaz."
+        ],
+        "neededOnShift": true,
+        "position": null
+      }
+    ],
+    "note": "Listelere sakinlerin adını ya da sağlık bilgisini yazma. Bakım kaydı kendi sisteminde kalsın."
+  },
+  {
+    "type": 17,
+    "name": "Temizlik hizmeti",
+    "group": 4,
+    "opens": "07:00",
+    "closes": "19:00",
+    "positions": [
+      "Temizlik görevlisi",
+      "Ekip sorumlusu",
+      "Makine operatörü",
+      "Şoför"
+    ],
+    "lists": [
+      {
+        "name": "İşe çıkış",
+        "type": 0,
+        "position": null,
+        "days": 127,
+        "inLogbook": false,
+        "items": [
+          {
+            "text": "Gidilecek yeri ve özel istekleri oku",
+            "unit": null
+          },
+          {
+            "text": "Anahtar ve giriş kartını teslim al",
+            "unit": null
+          },
+          {
+            "text": "Arabada bez, eldiven ve kimyasalı tamamla",
+            "unit": null
+          },
+          {
+            "text": "Makinenin şarjını ve kablosunu kontrol et",
+            "unit": null
+          }
+        ]
+      },
+      {
+        "name": "Ofis temizliği",
+        "type": 2,
+        "position": "Temizlik görevlisi",
+        "days": 127,
+        "inLogbook": false,
+        "items": [
+          {
+            "text": "Çöpleri boşalt, poşetleri değiştir",
+            "unit": null
+          },
+          {
+            "text": "Masa ve yüzeyleri sil, kâğıtlara dokunma",
+            "unit": null
+          },
+          {
+            "text": "Kapı kolu ve düğmeleri dezenfekte et",
+            "unit": null
+          },
+          {
+            "text": "Mutfak tezgâhını ve lavaboyu temizle",
+            "unit": null
+          },
+          {
+            "text": "Zemini süpür ve sil",
+            "unit": null
+          }
+        ]
+      },
+      {
+        "name": "Tuvalet temizliği",
+        "type": 2,
+        "position": "Temizlik görevlisi",
+        "days": 127,
+        "inLogbook": false,
+        "items": [
+          {
+            "text": "Klozet için ayrı, lavabo için ayrı bez kullan",
+            "unit": null
+          },
+          {
+            "text": "Ayna ve muslukları sil",
+            "unit": null
+          },
+          {
+            "text": "Sabun, kâğıt ve havluyu tamamla",
+            "unit": null
+          },
+          {
+            "text": "Zemini sil, kuruyana kadar levha koy",
+            "unit": null
+          }
+        ]
+      },
+      {
+        "name": "İşten ayrılma",
+        "type": 1,
+        "position": null,
+        "days": 127,
+        "inLogbook": false,
+        "items": [
+          {
+            "text": "Bütün odaları son kez gez",
+            "unit": null
+          },
+          {
+            "text": "Işık, su ve pencereleri kontrol et",
+            "unit": null
+          },
+          {
+            "text": "Hasar ya da eksik gördüysen yaz",
+            "unit": null
+          },
+          {
+            "text": "Bezleri yıkamaya ayır, makineyi temizle",
+            "unit": null
+          },
+          {
+            "text": "Kapıyı kilitle, anahtarı teslim et",
+            "unit": null
+          }
+        ]
+      }
+    ],
+    "tasks": [
+      {
+        "title": "Cam temizliği",
+        "category": 0,
+        "position": null
+      },
+      {
+        "title": "Halı yıkama",
+        "category": 0,
+        "position": "Makine operatörü"
+      },
+      {
+        "title": "Malzeme deposunu say",
+        "category": 3,
+        "position": "Ekip sorumlusu"
+      },
+      {
+        "title": "Müşteriyi arayıp memnuniyetini sor",
+        "category": 1,
+        "position": "Ekip sorumlusu"
+      }
+    ],
+    "cards": [
+      {
+        "title": "İlk gün: işletmeyi tanı",
+        "day": 1,
+        "steps": [
+          "Giriş, soyunma yeri, depo ve tuvaleti gez.",
+          "Ekiple tanış, vardiya sorumlusunun kim olduğunu öğren.",
+          "Şalter, yangın tüpü ve ilk yardım dolabının yerini gör.",
+          "Telefonundan giriş ve çıkış yapmayı dene."
+        ],
+        "neededOnShift": false,
+        "position": null
+      },
+      {
+        "title": "Kimyasal kullanımı",
+        "day": 1,
+        "steps": [
+          "Etiketi oku, yazan oranda sulandır.",
+          "İki ürünü birbirine karıştırma.",
+          "Eldiven tak, odayı havalandır.",
+          "Etiketsiz şişeye ürün koyma."
+        ],
+        "neededOnShift": true,
+        "position": null
+      },
+      {
+        "title": "Bez renkleri",
+        "day": 2,
+        "steps": [
+          "Tuvalet bezini başka yerde kullanma.",
+          "Ekibin renk düzenini öğren.",
+          "Bezi sık durula, kirlenince değiştir.",
+          "Gün sonunda hepsini yıkamaya ayır."
+        ],
+        "neededOnShift": false,
+        "position": null
+      },
+      {
+        "title": "Müşterinin yerinde davranış",
+        "day": 2,
+        "steps": [
+          "Eşyaların yerini değiştirme.",
+          "Gördüğün belgeyi okuma, fotoğraf çekme.",
+          "Bir şey kırılırsa hemen söyle.",
+          "Bulduğun eşyayı ekip sorumlusuna ver."
+        ],
+        "neededOnShift": false,
+        "position": null
+      }
+    ],
+    "note": null
+  },
+  {
+    "type": 18,
+    "name": "Güvenlik hizmeti",
+    "group": 4,
+    "opens": "08:00",
+    "closes": "08:00",
+    "positions": [
+      "Güvenlik görevlisi",
+      "Vardiya amiri",
+      "Kamera operatörü",
+      "Karşılama"
+    ],
+    "lists": [
+      {
+        "name": "Gündüz nöbeti devri",
+        "type": 0,
+        "position": null,
+        "days": 127,
+        "inLogbook": false,
+        "items": [
+          {
+            "text": "Önceki nöbetin notlarını oku",
+            "unit": null
+          },
+          {
+            "text": "Telsiz, telefon ve feneri dene",
+            "unit": null
+          },
+          {
+            "text": "Kameraların görüntü verdiğini kontrol et",
+            "unit": null
+          },
+          {
+            "text": "Anahtarları sayarak teslim al",
+            "unit": null
+          },
+          {
+            "text": "Acil numara listesinin yerinde olduğunu gör",
+            "unit": null
+          }
+        ]
+      },
+      {
+        "name": "Gece nöbeti devri",
+        "type": 1,
+        "position": null,
+        "days": 127,
+        "inLogbook": false,
+        "items": [
+          {
+            "text": "Kapı ve pencereleri kontrol et",
+            "unit": null
+          },
+          {
+            "text": "Çevre aydınlatmasını kontrol et",
+            "unit": null
+          },
+          {
+            "text": "Anahtarları sayarak teslim et",
+            "unit": null
+          },
+          {
+            "text": "Olanları resmî deftere ve devir notuna yaz",
+            "unit": null
+          },
+          {
+            "text": "Sonraki görevliye sözlü olarak da anlat",
+            "unit": null
+          }
+        ]
+      },
+      {
+        "name": "Devriye turu",
+        "type": 2,
+        "position": "Güvenlik görevlisi",
+        "days": 127,
+        "inLogbook": false,
+        "items": [
+          {
+            "text": "Çevre duvarı ve giriş kapıları",
+            "unit": null
+          },
+          {
+            "text": "Otopark",
+            "unit": null
+          },
+          {
+            "text": "Depo ve teknik odalar",
+            "unit": null
+          },
+          {
+            "text": "Yangın merdiveni ve acil çıkışlar",
+            "unit": null
+          },
+          {
+            "text": "Yangın tüpleri yerinde mi",
+            "unit": null
+          },
+          {
+            "text": "Gördüğün arızayı yaz",
+            "unit": null
+          }
+        ]
+      },
+      {
+        "name": "Haftalık donanım kontrolü",
+        "type": 2,
+        "position": "Vardiya amiri",
+        "days": 1,
+        "inLogbook": false,
+        "items": [
+          {
+            "text": "Telsiz ve yedek piller",
+            "unit": null
+          },
+          {
+            "text": "Kamera kayıtları alınıyor mu",
+            "unit": null
+          },
+          {
+            "text": "Alarm denemesi",
+            "unit": null
+          },
+          {
+            "text": "Yangın tüplerinin tarihi",
+            "unit": null
+          },
+          {
+            "text": "İlk yardım çantası",
+            "unit": null
+          }
+        ]
+      }
+    ],
+    "tasks": [
+      {
+        "title": "Arızalı kamera için servis ara",
+        "category": 4,
+        "position": "Kamera operatörü"
+      },
+      {
+        "title": "Ziyaretçi kartlarını say",
+        "category": 1,
+        "position": "Karşılama"
+      },
+      {
+        "title": "Nöbet kulübesini temizle",
+        "category": 0,
+        "position": null
+      },
+      {
+        "title": "Aydınlatma arızalarını bildir",
+        "category": 4,
+        "position": null
+      }
+    ],
+    "cards": [
+      {
+        "title": "İlk gün: işletmeyi tanı",
+        "day": 1,
+        "steps": [
+          "Giriş, soyunma yeri, depo ve tuvaleti gez.",
+          "Ekiple tanış, vardiya sorumlusunun kim olduğunu öğren.",
+          "Şalter, yangın tüpü ve ilk yardım dolabının yerini gör.",
+          "Telefonundan giriş ve çıkış yapmayı dene."
+        ],
+        "neededOnShift": false,
+        "position": null
+      },
+      {
+        "title": "Ziyaretçi karşılama",
+        "day": 2,
+        "steps": [
+          "Kime geldiğini sor, o kişiyi ara.",
+          "Onay gelmeden içeri alma.",
+          "Yalnız işletmenin istediği bilgiyi al.",
+          "Çıkarken kartı geri iste."
+        ],
+        "neededOnShift": true,
+        "position": null
+      },
+      {
+        "title": "Olay olunca",
+        "day": 2,
+        "steps": [
+          "Önce kendini ve çevreni güvene al.",
+          "155 ya da 112'yi ara, adresi açık söyle.",
+          "Olay yerine dokunma, kimseyi yaklaştırma.",
+          "Vardiya amirine haber ver, saatiyle yaz."
+        ],
+        "neededOnShift": true,
+        "position": null
+      },
+      {
+        "title": "Telsiz konuşması",
+        "day": 1,
+        "steps": [
+          "Bas, bir saniye bekle, konuş.",
+          "Önce kime, sonra kim olduğunu söyle.",
+          "Kısa konuş, isim ve kişisel bilgi verme.",
+          "Anladıysan \"anlaşıldı\" de."
+        ],
+        "neededOnShift": false,
+        "position": null
+      }
+    ],
+    "note": "Resmî nöbet ve silah devir defterlerin yerinde kalsın. Bu listeler onların yerine geçmez."
+  },
+  {
+    "type": 7,
+    "name": "Üretim",
+    "group": 4,
+    "opens": "08:00",
+    "closes": "00:00",
+    "positions": [
+      "Operatör",
+      "Kalite kontrol",
+      "Bakım",
+      "Vardiya amiri"
+    ],
+    "lists": [
+      {
+        "name": "Vardiya başlangıcı",
+        "type": 0,
+        "position": "Operatör",
+        "days": 127,
+        "inLogbook": false,
+        "items": [
+          {
+            "text": "Önceki vardiyanın notunu oku",
+            "unit": null
+          },
+          {
+            "text": "Koruyucu ekipmanını giy",
+            "unit": null
+          },
+          {
+            "text": "Makine koruyucularının takılı olduğunu gör",
+            "unit": null
+          },
+          {
+            "text": "Acil durdurma düğmesini dene",
+            "unit": null
+          },
+          {
+            "text": "Yağ, basınç ve göstergelere bak",
+            "unit": null
+          },
+          {
+            "text": "Hammadde ve iş emrini kontrol et",
+            "unit": null
+          }
+        ]
+      },
+      {
+        "name": "Üretim kaydı",
+        "type": 2,
+        "position": "Operatör",
+        "days": 127,
+        "inLogbook": false,
+        "items": [
+          {
+            "text": "Sağlam ürün",
+            "unit": "adet"
+          },
+          {
+            "text": "Hatalı ürün",
+            "unit": "adet"
+          },
+          {
+            "text": "Duruş süresi",
+            "unit": "dk"
+          },
+          {
+            "text": "Duruşun nedenini yaz",
+            "unit": null
+          }
+        ]
+      },
+      {
+        "name": "Kalite turu",
+        "type": 2,
+        "position": "Kalite kontrol",
+        "days": 127,
+        "inLogbook": false,
+        "items": [
+          {
+            "text": "İlk ürünü ölç ve onayla",
+            "unit": null
+          },
+          {
+            "text": "Saat başı örnek al",
+            "unit": null
+          },
+          {
+            "text": "Hatalıyı ayır ve etiketle",
+            "unit": null
+          },
+          {
+            "text": "Etiket ve paket bilgisini kontrol et",
+            "unit": null
+          }
+        ]
+      },
+      {
+        "name": "Vardiya sonu",
+        "type": 1,
+        "position": null,
+        "days": 127,
+        "inLogbook": false,
+        "items": [
+          {
+            "text": "Makineyi güvenli kapat",
+            "unit": null
+          },
+          {
+            "text": "Çalışma alanını ve makineyi temizle",
+            "unit": null
+          },
+          {
+            "text": "Artan malzemeyi yerine kaldır",
+            "unit": null
+          },
+          {
+            "text": "Arızaları bakıma yaz",
+            "unit": null
+          },
+          {
+            "text": "Sonraki vardiyaya iş durumunu bırak",
+            "unit": null
+          }
+        ]
+      },
+      {
+        "name": "Haftalık makine bakımı",
+        "type": 2,
+        "position": "Bakım",
+        "days": 16,
+        "inLogbook": false,
+        "items": [
+          {
+            "text": "Yağlama",
+            "unit": null
+          },
+          {
+            "text": "Kayış ve bağlantılar",
+            "unit": null
+          },
+          {
+            "text": "Filtreler",
+            "unit": null
+          },
+          {
+            "text": "Elektrik panosu çevresi",
+            "unit": null
+          },
+          {
+            "text": "Yedek parça eksiği",
+            "unit": null
+          }
+        ]
+      }
+    ],
+    "tasks": [
+      {
+        "title": "Yedek parça siparişini ver",
+        "category": 3,
+        "position": "Bakım"
+      },
+      {
+        "title": "Ölçü aletlerini kontrole gönder",
+        "category": 4,
+        "position": "Kalite kontrol"
+      },
+      {
+        "title": "Hurda alanını düzenle",
+        "category": 0,
+        "position": null
+      },
+      {
+        "title": "Yeni iş emrini ekibe anlat",
+        "category": 5,
+        "position": "Vardiya amiri"
+      }
+    ],
+    "cards": [
+      {
+        "title": "İlk gün: işletmeyi tanı",
+        "day": 1,
+        "steps": [
+          "Giriş, soyunma yeri, depo ve tuvaleti gez.",
+          "Ekiple tanış, vardiya sorumlusunun kim olduğunu öğren.",
+          "Şalter, yangın tüpü ve ilk yardım dolabının yerini gör.",
+          "Telefonundan giriş ve çıkış yapmayı dene."
+        ],
+        "neededOnShift": false,
+        "position": null
+      },
+      {
+        "title": "Makineyi güvenli kullanma",
+        "day": 1,
+        "steps": [
+          "Eğitimini almadığın makineyi çalıştırma.",
+          "Koruyucuyu sökme, bol giysi ve takıyla yaklaşma.",
+          "Sıkışmayı makine dururken ve enerjisi kesikken gider.",
+          "Acil durdurmanın yerini gözün kapalı bil."
+        ],
+        "neededOnShift": true,
+        "position": "Operatör"
+      },
+      {
+        "title": "Koruyucu ekipman",
+        "day": 1,
+        "steps": [
+          "Hangi alanda ne takılacağını öğren.",
+          "Hasarlı ekipmanı değiştir.",
+          "Kulaklık ve gözlüğü iş bitene kadar çıkarma."
+        ],
+        "neededOnShift": false,
+        "position": null
+      },
+      {
+        "title": "Vardiya devri",
+        "day": 5,
+        "steps": [
+          "Makine başında yüz yüze devret.",
+          "Yarım kalan işi ve arızayı söyle.",
+          "Hatalı ürün varsa göster.",
+          "Notu yazmadan ayrılma."
+        ],
+        "neededOnShift": true,
+        "position": null
+      }
+    ],
+    "note": null
+  },
+  {
+    "type": 19,
+    "name": "Depo ve lojistik",
+    "group": 4,
+    "opens": "08:00",
+    "closes": "20:00",
+    "positions": [
+      "Depo görevlisi",
+      "Forklift operatörü",
+      "Sevkiyat",
+      "Şoför"
+    ],
+    "lists": [
+      {
+        "name": "Depo açılışı",
+        "type": 0,
+        "position": null,
+        "days": 127,
+        "inLogbook": false,
+        "items": [
+          {
+            "text": "Koridorları ve acil çıkışları gez, engel varsa kaldır",
+            "unit": null
+          },
+          {
+            "text": "Günün giriş ve çıkış listesini al",
+            "unit": null
+          },
+          {
+            "text": "El terminali ve yazıcıları dene",
+            "unit": null
+          },
+          {
+            "text": "Dünden kalan siparişleri öne al",
+            "unit": null
+          }
+        ]
+      },
+      {
+        "name": "Forklift günlük kontrolü",
+        "type": 0,
+        "position": "Forklift operatörü",
+        "days": 127,
+        "inLogbook": false,
+        "items": [
+          {
+            "text": "Çatal, zincir ve direkte hasar var mı bak",
+            "unit": null
+          },
+          {
+            "text": "Yağ ya da hidrolik kaçağı var mı bak",
+            "unit": null
+          },
+          {
+            "text": "Lastiklere bak",
+            "unit": null
+          },
+          {
+            "text": "Fren, direksiyon ve kornayı dene",
+            "unit": null
+          },
+          {
+            "text": "Işık ve geri vites uyarısını dene",
+            "unit": null
+          },
+          {
+            "text": "Kemer çalışıyor mu bak",
+            "unit": null
+          },
+          {
+            "text": "Arıza varsa kullanma, sorumluya söyle",
+            "unit": null
+          }
+        ]
+      },
+      {
+        "name": "Mal kabul",
+        "type": 2,
+        "position": "Depo görevlisi",
+        "days": 127,
+        "inLogbook": false,
+        "items": [
+          {
+            "text": "İrsaliye ile koliyi karşılaştır",
+            "unit": null
+          },
+          {
+            "text": "Hasarlı koliyi ayır, sürücünün yanında yaz",
+            "unit": null
+          },
+          {
+            "text": "Etiketle ve rafına koy",
+            "unit": null
+          },
+          {
+            "text": "Gelen palet",
+            "unit": "adet"
+          }
+        ]
+      },
+      {
+        "name": "Sevkiyat kapanışı",
+        "type": 1,
+        "position": "Sevkiyat",
+        "days": 127,
+        "inLogbook": false,
+        "items": [
+          {
+            "text": "Çıkan siparişleri say",
+            "unit": null
+          },
+          {
+            "text": "Çıkan koli",
+            "unit": "adet"
+          },
+          {
+            "text": "Gitmeyenleri nedeniyle yaz",
+            "unit": null
+          },
+          {
+            "text": "Yarının yüklemesini sıraya koy",
+            "unit": null
+          }
+        ]
+      },
+      {
+        "name": "Depo kapanışı",
+        "type": 1,
+        "position": null,
+        "days": 127,
+        "inLogbook": false,
+        "items": [
+          {
+            "text": "Forklifti çatalı yerde bırak, şarja tak",
+            "unit": null
+          },
+          {
+            "text": "Koridor ve rampayı temizle",
+            "unit": null
+          },
+          {
+            "text": "Kapı ve rampaları kapat",
+            "unit": null
+          },
+          {
+            "text": "Işık ve alarmı kontrol et, kapıyı kilitle",
+            "unit": null
+          }
+        ]
+      }
+    ],
+    "tasks": [
+      {
+        "title": "Raf sayımı yap",
+        "category": 3,
+        "position": "Depo görevlisi"
+      },
+      {
+        "title": "Hasarlı rafları işaretle",
+        "category": 4,
+        "position": null
+      },
+      {
+        "title": "Araç bakımını yaptır",
+        "category": 4,
+        "position": "Şoför"
+      },
+      {
+        "title": "Paket malzemesi siparişini ver",
+        "category": 3,
+        "position": null
+      }
+    ],
+    "cards": [
+      {
+        "title": "İlk gün: işletmeyi tanı",
+        "day": 1,
+        "steps": [
+          "Giriş, soyunma yeri, depo ve tuvaleti gez.",
+          "Ekiple tanış, vardiya sorumlusunun kim olduğunu öğren.",
+          "Şalter, yangın tüpü ve ilk yardım dolabının yerini gör.",
+          "Telefonundan giriş ve çıkış yapmayı dene."
+        ],
+        "neededOnShift": false,
+        "position": null
+      },
+      {
+        "title": "Yük kaldırma",
+        "day": 1,
+        "steps": [
+          "Kaldırmadan önce ağırlığını dene.",
+          "Dizlerini bük, belini düz tut.",
+          "Yükü gövdene yakın taşı, dönerken ayağınla dön.",
+          "Ağırsa yardım iste ya da araç kullan."
+        ],
+        "neededOnShift": false,
+        "position": null
+      },
+      {
+        "title": "Sipariş toplama",
+        "day": 2,
+        "steps": [
+          "Listeyi raf sırasına göre oku.",
+          "Ürün kodunu ve adedi iki kez kontrol et.",
+          "Eksik çıkarsa yerine başkasını koyma, sor.",
+          "Paketi kapatmadan listeyle karşılaştır."
+        ],
+        "neededOnShift": true,
+        "position": "Depo görevlisi"
+      },
+      {
+        "title": "Forklift çevresinde yürüme",
+        "day": 1,
+        "steps": [
+          "Yaya yolundan ayrılma, köşede dur ve bak.",
+          "Operatörle göz göze gelmeden geçme.",
+          "Kalkık çatalın altından geçme.",
+          "Çatala ya da kabine yolcu olarak binme."
+        ],
+        "neededOnShift": false,
+        "position": null
+      }
+    ],
+    "note": "Forklifti yalnız belgesi olan kullansın. Günlük kontrol, periyodik kontrolün yerine geçmez."
+  },
+  {
+    "type": 10,
+    "name": "Diğer",
+    "group": 5,
+    "opens": "09:00",
+    "closes": "18:00",
+    "positions": [
+      "Vardiya sorumlusu",
+      "Çalışan"
+    ],
+    "lists": [
+      {
+        "name": "Açılış listesi",
+        "type": 0,
+        "position": null,
+        "days": 127,
+        "inLogbook": false,
+        "items": [
+          {
+            "text": "Işıkları ve cihazları aç, çalıştığını gör",
+            "unit": null
+          },
+          {
+            "text": "Dünden kalan notları oku",
+            "unit": null
+          },
+          {
+            "text": "Çalışma alanını gez, eksikleri yaz",
+            "unit": null
+          },
+          {
+            "text": "Girişi temizle",
+            "unit": null
+          }
+        ]
+      },
+      {
+        "name": "Kapanış listesi",
+        "type": 1,
+        "position": null,
+        "days": 127,
+        "inLogbook": false,
+        "items": [
+          {
+            "text": "Açık kalması gerekmeyen cihazları kapat",
+            "unit": null
+          },
+          {
+            "text": "Çalışma alanını topla ve temizle",
+            "unit": null
+          },
+          {
+            "text": "Çöpleri çıkar",
+            "unit": null
+          },
+          {
+            "text": "Yarına kalan işleri nota yaz",
+            "unit": null
+          },
+          {
+            "text": "Işık ve alarmı kontrol et, kapıyı kilitle",
+            "unit": null
+          }
+        ]
+      },
+      {
+        "name": "Tuvalet kontrolü",
+        "type": 2,
+        "position": null,
+        "days": 127,
+        "inLogbook": false,
+        "items": [
+          {
+            "text": "Sabun ve kâğıdı tamamla",
+            "unit": null
+          },
+          {
+            "text": "Lavabo ve zemini temizle",
+            "unit": null
+          },
+          {
+            "text": "Çöpü boşalt",
+            "unit": null
+          }
+        ]
+      }
+    ],
+    "tasks": [
+      {
+        "title": "Depoyu düzenle",
+        "category": 0,
+        "position": null
+      },
+      {
+        "title": "Eksik malzeme listesini çıkar",
+        "category": 3,
+        "position": null
+      },
+      {
+        "title": "Arızalı cihaz için servis ara",
+        "category": 4,
+        "position": null
+      }
+    ],
+    "cards": [
+      {
+        "title": "İlk gün: işletmeyi tanı",
+        "day": 1,
+        "steps": [
+          "Giriş, soyunma yeri, depo ve tuvaleti gez.",
+          "Ekiple tanış, vardiya sorumlusunun kim olduğunu öğren.",
+          "Şalter, yangın tüpü ve ilk yardım dolabının yerini gör.",
+          "Telefonundan giriş ve çıkış yapmayı dene."
+        ],
+        "neededOnShift": false,
+        "position": null
+      },
+      {
+        "title": "Şikâyet gelince",
+        "day": 6,
+        "steps": [
+          "Sözünü kesme, ne olduğunu sonuna kadar dinle.",
+          "Yapamayacağın şeye söz verme.",
+          "Çözemiyorsan vardiya sorumlusunu çağır.",
+          "Olanı vardiya defterine yaz."
+        ],
+        "neededOnShift": false,
+        "position": null
+      }
+    ],
+    "note": null
+  }
+]

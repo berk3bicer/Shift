@@ -43,6 +43,8 @@ export const MANAGER_PLACES: Place[] = [
   { href: "/settings", at: "Vardiya havuzu", label: "Vardiya havuzu kuralı", hint: "Havuzdan alınan vardiya sana sorulsun mu.", words: "takas bırakma alma onay" },
   { href: "/settings", at: "Nabız ve takdir", label: "Vardiya sonu sorusu", hint: "Çıkışta “Vardiyan nasıl geçti?” sorusunu açar ya da kapatır.", words: "nabız takdir memnuniyet anket" },
 
+  { href: "/settings", at: "Hazır kurulum", label: "Hazır kurulum", hint: "Alanına göre hazır pozisyon, liste, görev ve eğitim kartlarını ekler.", words: "şablon örnek sektör alan paket başlangıç", ownerOnly: true },
+
   // Çizelge
   { href: "/schedule", label: "Vardiya yaz", hint: "Kişinin satırında güne dokun; vardiya ya da izin ekle.", words: "yeni vardiya ekle shift plan program" },
   { href: "/schedule", at: "Haftayı yayınla", label: "Haftayı yayınla", hint: "Taslakları ekibe açar. Önce boş ve sorunlu yerleri gösterir.", words: "plan duyur paylaş taslak gönder" },

@@ -6,7 +6,7 @@ import { HandCoins, Mail, Trash2 } from "lucide-react";
 import { Alert, Avatar, Badge, Button, Card, EmptyState, IconButton, PageHeader, buttonStyles, useConfirm } from "@/components/ui";
 import { deletePriceRequest, setPriceRequestHandled } from "@/lib/admin";
 import { formatInstant } from "@/lib/date";
-import { BUSINESS_TYPES, needLabels, teamText } from "@/lib/price-request";
+import { businessTypeLabel, needLabels, teamText } from "@/lib/price-request";
 import type { AdminPriceRequestDto } from "@/lib/types";
 import { useAdmin } from "./AdminShell";
 import { PhoneLinks } from "./PhoneLinks";
@@ -84,7 +84,7 @@ function RequestCard({ request: r, busy, onHandled, onRemove }: {
   onRemove: () => void;
 }) {
   const needs = needLabels(r.needs);
-  const type = BUSINESS_TYPES.find((t) => t.value === r.type)?.label;
+  const type = businessTypeLabel(r.type);
   return (
     <Card className="p-5">
       <div className="flex items-center gap-3">

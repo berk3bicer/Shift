@@ -9,8 +9,8 @@ import { isPhone } from "@/lib/phone";
 import { afterLogin } from "@/lib/device-cleanup";
 import { KvkkCheck, TermsCheck } from "@/components/shell/KvkkCheck";
 import { AuthShell, authLinkClass } from "@/components/shell/AuthShell";
-import { Alert, Button, Field, Input, Select } from "@/components/ui";
-import { BUSINESS_TYPES } from "@/lib/price-request";
+import { Alert, Button, Field, Input } from "@/components/ui";
+import SectorSelect from "@/components/setup/SectorSelect";
 
 // Client validation backend RegisterValidator ile aynalı: BusinessName/FullName NotEmpty,
 // Email EmailAddress, Password MinimumLength(8), BusinessType tanımlı bir değer.
@@ -104,20 +104,13 @@ export default function RegisterPage() {
           />
         </Field>
 
-        <Field label="İşletmenin alanı" htmlFor="businessType">
-          <Select
+        <Field label="İşletmenin alanı" htmlFor="businessType" hint="Pozisyonların ve listelerin buna göre hazır gelir, sonra değiştirirsin.">
+          <SectorSelect
             id="businessType"
             controlSize="lg"
             value={businessType}
             onChange={(e) => setBusinessType(Number(e.target.value))}
-          >
-            <option value={-1} disabled>Seç</option>
-            {BUSINESS_TYPES.map((t) => (
-              <option key={t.value} value={t.value}>
-                {t.label}
-              </option>
-            ))}
-          </Select>
+          />
         </Field>
 
         <Field label="Ad soyad" htmlFor="fullName">

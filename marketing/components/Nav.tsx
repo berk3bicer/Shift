@@ -23,9 +23,12 @@ const RESOURCES = [
   { href: "/kaynaklar/vardiya-cizelgesi", title: "Vardiya çizelgesi", desc: "Ücretsiz Excel dosyası, boş ve doldurulmuş" },
 ];
 
-type PanelKey = "moduller" | "kaynaklar";
+type PanelKey = "moduller" | "sektorler" | "kaynaklar";
 
-export default function Nav() {
+export type SectorGroup = { name: string; items: { slug: string; name: string }[] };
+
+// Sektör adları sunucudan gelir (layout): paket dosyası istemciye inmesin.
+export default function Nav({ sectorGroups }: { sectorGroups: SectorGroup[] }) {
   const [scrolled, setScrolled] = useState(false);
   const [open, setOpen] = useState(false);
   const [panel, setPanel] = useState<PanelKey | null>(null);
@@ -129,13 +132,13 @@ export default function Nav() {
           scrolled && !open && "shadow-frame",
         )}
       >
-        <div className="flex items-center gap-8">
+        <div className="flex items-center gap-4 xl:gap-8">
           <Link href="/" className="flex min-h-11 items-center gap-2" aria-label="Shiftle ana sayfa">
             <ShiftleMark className="h-8 w-8" variant="onDark" />
             <Wordmark className="text-xl text-milk" />
           </Link>
 
-          <div ref={barRef} className="hidden items-center gap-1 lg:flex">
+          <div ref={barRef} className="hidden items-center lg:flex xl:gap-1">
             <Dropdown
               id="moduller"
               label="Modüller"
@@ -157,6 +160,41 @@ export default function Nav() {
                 className="mt-1 flex items-center justify-between rounded-xl bg-foam px-3 py-3 text-[0.9375rem] font-semibold text-espresso hover:bg-foam-2"
               >
                 Tüm modüller
+                <ArrowRight size={16} aria-hidden="true" />
+              </Link>
+            </Dropdown>
+            <Dropdown
+              id="sektorler"
+              label="Sektörler"
+              active={pathname.startsWith("/sektorler")}
+              open={panel === "sektorler"}
+              onOpen={() => openPanel("sektorler")}
+              onLeave={scheduleClose}
+              onToggle={() => togglePanel("sektorler")}
+              onBlurOut={() => setPanel(null)}
+              width="w-[min(38rem,calc(100vw-22rem))]"
+            >
+              <div className="columns-3 gap-1 p-1">
+                {sectorGroups.map((g) => (
+                  <div key={g.name} className="mb-3 break-inside-avoid">
+                    <p className="px-2 py-1 text-sm font-semibold text-muted">{g.name}</p>
+                    <ul>
+                      {g.items.map((s) => (
+                        <li key={s.slug}>
+                          <Link href={`/sektorler/${s.slug}`} className="block rounded-lg px-2 py-1.5 text-[0.9375rem] font-medium leading-snug text-espresso transition-colors hover:bg-foam">
+                            {s.name}
+                          </Link>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                ))}
+              </div>
+              <Link
+                href="/sektorler"
+                className="flex items-center justify-between rounded-xl bg-foam px-3 py-3 text-[0.9375rem] font-semibold text-espresso hover:bg-foam-2"
+              >
+                Tüm sektörler
                 <ArrowRight size={16} aria-hidden="true" />
               </Link>
             </Dropdown>
@@ -218,6 +256,7 @@ export default function Nav() {
             <ul>
               {[
                 { href: "/moduller", label: "Modüller" },
+                { href: "/sektorler", label: "Sektörler" },
                 { href: "/neden-shift", label: "Neden Shiftle" },
                 { href: "/fiyatlar", label: "Fiyat iste" },
                 { href: "/kaynaklar/ekip-rehberi", label: "Ekip rehberi" },
@@ -237,7 +276,7 @@ export default function Nav() {
             </ul>
             <ul className="mt-4 grid grid-cols-2 gap-2">
               {MODULE_PAGES.map((m, i) => (
-                <li key={m.slug} className="anim-item" style={{ "--i": i + 4 } as CSSProperties}>
+                <li key={m.slug} className="anim-item" style={{ "--i": i + 6 } as CSSProperties}>
                   <Link href={`/moduller/${m.slug}`} className="flex h-full min-h-13 items-center gap-2.5 rounded-2xl bg-espresso-2 px-3 py-2 text-[0.9375rem] font-semibold leading-tight text-milk">
                     <ModuleIcon name={m.icon} className="size-5 shrink-0 text-crema" />
                     <span className="min-w-0">
@@ -267,7 +306,7 @@ function TopLink({ href, label, active }: { href: string; label: string; active:
     <Link
       href={href}
       className={clsx(
-        "whitespace-nowrap rounded-full px-3 py-2 text-[0.9375rem] font-medium transition-colors hover:bg-espresso-2 hover:text-milk",
+        "whitespace-nowrap rounded-full px-2.5 py-2 xl:px-3 text-[0.9375rem] font-medium transition-colors hover:bg-espresso-2 hover:text-milk",
         active ? "bg-espresso-2 text-milk" : "text-foam-ink",
       )}
     >
@@ -315,7 +354,7 @@ function Dropdown({
         aria-expanded={open}
         aria-haspopup="true"
         className={clsx(
-          "inline-flex items-center gap-1 rounded-full px-3 py-2 text-[0.9375rem] font-medium transition-colors hover:bg-espresso-2 hover:text-milk",
+          "inline-flex items-center gap-1 whitespace-nowrap rounded-full px-2.5 py-2 xl:px-3 text-[0.9375rem] font-medium transition-colors hover:bg-espresso-2 hover:text-milk",
           active || open ? "bg-espresso-2 text-milk" : "text-foam-ink",
         )}
       >

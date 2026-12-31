@@ -29,50 +29,35 @@ export const WHY_CARDS = [
   {
     icon: "Zap",
     title: "10 dakikada kurulum",
-    detail: "Teknik bilgi gerektirmez: şubeni aç, pozisyonları seç, ekibini davet et. İlk vardiya programını aynı gün yayınla.",
+    detail: "Teknik bilgi gerektirmez: şubeni aç, alanına göre hazır gelen pozisyon ve listelerden seç, ekibini davet et. İlk vardiya programını aynı gün yayınla.",
     badge: "Kolay başlangıç",
   },
 ];
 
-// Spec 1.5'ten türetilmiş KAVRAMSAL karşılaştırma (Tur 8 kuralı: marka değil KATEGORİ).
-// "Tipik vardiya aracı" = yurt dışı odaklı vardiya/ekip uygulamaları kategorisi;
-// "Tipik satış ve kasa sistemi" = satış odaklı yerli sistemler kategorisi.
-// value: "full" | "partial" | "none" | metin. Shift sütunu vurgulanır.
-// DÜRÜSTLÜK: henüz inşa edilmemiş modüller Shift sütununda faz etiketiyle ("var" gibi sunulmaz).
-export const COMPARISON = {
-  competitors: ["Shiftle", "Tipik vardiya aracı", "Tipik satış ve kasa sistemi"],
-  rows: [
-    { feature: "Vardiya & Havuz", values: ["full", "full", "none"] },
-    { feature: OPERATIONS_ONLY ? "Görev panosu (Kanban)" : "Görev (Kanban + foto)", values: ["full", "partial", "none"] },
-    { feature: "Stok & Tedarik", values: ["Faz 2", "none", "partial"] },
-    { feature: "Sıcaklık & Hijyen Defteri", values: ["full", "none", "none"] },
-    { feature: "İş Kanunu uyarıları", values: ["full", "none", "partial"] },
-    { feature: "Türkçe Destek", values: ["full", "none", "full"] },
-  ],
-  footnote:
-    "Marka değil kategori karşılaştırması: \"Tipik vardiya aracı\" = yurt dışı odaklı ekip/vardiya uygulamaları, \"Tipik satış ve kasa sistemi\" = satış odaklı sistemler. \"Planlanıyor\" = Shiftle yol haritasında, henüz yayında değil.",
-};
-
-// Spec 1.5 — TAM matris (/neden-shift sayfası). Landing'deki sade COMPARISON'ın genişletilmişi:
-// 11 satır. Tur 8: kolonlar kavramsal kategori (marka ismi YOK). DÜRÜSTLÜK: spec Shift vizyonunu
+// Spec 1.5 — TAM matris (/neden-shift sayfası).
+// Tur 8: kolonlar kavramsal kategori (marka ismi YOK). DÜRÜSTLÜK: spec Shift vizyonunu
 // "Tam" yazar ama stok/tedarik henüz İNŞA EDİLMEDİ → Shift hücresinde faz etiketi
 // gösterilir ("var" gibi sunulmaz).
+// "Yok" yalnız kategorideki hiçbir üründe olmayan şeye yazılır; iddiayı kanıtlamak bize düşer.
+// Yerli vardiya araçları 2026-12-31'de kendi sayfalarından kontrol edildi.
+const SOME = "bazılarında";
+
 export const COMPARISON_FULL = {
-  competitors: ["Shiftle", "Tipik vardiya aracı", "Tipik satış ve kasa sistemi"],
+  competitors: ["Shiftle", "Tipik vardiya aracı"],
   rows: [
-    { feature: "Vardiya Planlama", values: ["full", "full", "temel"] },
-    { feature: "Vardiya Havuzu / Takas", values: ["full", "full", "none"] },
-    { feature: OPERATIONS_ONLY ? "Görev panosu (Kanban)" : "Görev (Kanban + foto)", values: ["full", "temel", "none"] },
-    { feature: "Giriş-Çıkış & Mesai", values: ["full", "full", "kısmi"] },
-    { feature: "Stok Takibi", values: ["Faz 2", "none", "temel"] },
-    { feature: "Tedarik Yönetimi", values: ["Faz 2", "none", "none"] },
-    { feature: "Sıcaklık & Hijyen Defteri", values: ["full", "none", "none"] },
-    { feature: OPERATIONS_ONLY ? "İzin & Eğitim Takibi" : "İzin, Belge & Eğitim Takibi", values: ["full", "temel", "none"] },
-    { feature: "İş Kanunu uyarıları", values: ["full", "none", "kısmi"] },
-    { feature: "Türkçe Destek", values: ["full", "none", "full"] },
+    { feature: "Vardiya Planlama", values: ["full", "full"] },
+    { feature: "Vardiya Havuzu / Takas", values: ["full", "full"] },
+    { feature: OPERATIONS_ONLY ? "Görev panosu (Kanban)" : "Görev (Kanban + foto)", values: ["full", SOME] },
+    { feature: "Giriş-Çıkış & Mesai", values: ["full", "full"] },
+    { feature: "Stok Takibi", values: ["Faz 2", SOME] },
+    { feature: "Tedarik Yönetimi", values: ["Faz 2", SOME] },
+    { feature: "Sıcaklık & Hijyen Defteri", values: ["full", SOME] },
+    { feature: OPERATIONS_ONLY ? "İzin & Eğitim Takibi" : "İzin, Belge & Eğitim Takibi", values: ["full", SOME] },
+    { feature: "İş Kanunu uyarıları", values: ["full", SOME] },
+    { feature: "Türkçe Destek", values: ["full", SOME] },
   ],
   footnote:
-    "Marka değil kategori karşılaştırması — her kategori kendi işini iyi yapar; tablo kapsam farkını gösterir. \"Planlanıyor\" = Shiftle yol haritasında, henüz yayında değil.",
+    "Marka değil kategori karşılaştırması. \"Bazılarında\" = üründen ürüne değişir, almadan önce sor. \"Planlanıyor\" = Shiftle yol haritasında, henüz yayında değil.",
 };
 
 // Deneme süresi panelde Tenant.TrialDays; değişirse burası da değişir.

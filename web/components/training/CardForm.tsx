@@ -3,8 +3,9 @@
 import { useEffect, useRef, useState } from "react";
 import { ImagePlus, Plus, X } from "lucide-react";
 import { ApiClientError, deleteTrainingPhoto, saveTrainingCard, uploadPhoto } from "@/lib/api-client";
-import { MAX_PHOTOS, MAX_STEPS, PLAN_DAYS, TRAINING_PRESETS } from "@/lib/training";
-import type { BranchDto, PositionDto, TrainingCardDto } from "@/lib/types";
+import { MAX_PHOTOS, MAX_STEPS, PLAN_DAYS } from "@/lib/training";
+import { positionIdFor } from "@/lib/sector-pack";
+import type { BranchDto, PositionDto, SectorPackDto, TrainingCardDto } from "@/lib/types";
 import { Alert, Button, Checkbox, Field, IconButton, Input, Modal, ModalBody, ModalFooter, Select, Textarea } from "@/components/ui";
 import { usePilot } from "@/components/shell/PilotContext";
 
@@ -18,6 +19,7 @@ export default function CardForm({
   branches,
   positions,
   allBranches,
+  presets,
   onClose,
   onSaved,
 }: {
@@ -26,6 +28,7 @@ export default function CardForm({
   branches: BranchDto[];
   positions: PositionDto[];
   allBranches: boolean;
+  presets: SectorPackDto["cards"]; // alanın hazır kartları; okunamadıysa boş
   onClose: () => void;
   onSaved: () => void;
 }) {
@@ -92,17 +95,23 @@ export default function CardForm({
       <form onSubmit={onSubmit} className="flex min-h-0 flex-1 flex-col">
         <ModalBody>
           {error && <Alert tone="danger" onDismiss={() => setError(null)}>{error}</Alert>}
-          {untouched && (
+          {untouched && presets.length > 0 && (
             <div>
               <p className="mb-1.5 text-[13px] font-medium text-ink-soft">Örnekten başla, kendi işletmene göre düzelt</p>
               <div className="flex flex-wrap gap-2">
-                {TRAINING_PRESETS.map((p) => (
+                {presets.map((p) => (
                   <Button
                     key={p.title}
                     type="button"
                     size="sm"
                     variant="secondary"
-                    onClick={() => { setTitle(p.title); setSteps(p.steps.map(row)); setDay(p.day ? String(p.day) : ""); setNeeded(!!p.needed); }}
+                    onClick={() => {
+                      setTitle(p.title);
+                      setSteps(p.steps.map(row));
+                      setDay(p.day ? String(p.day) : "");
+                      setNeeded(p.neededOnShift);
+                      setPositionId(positionIdFor(positions, p.position));
+                    }}
                   >
                     {p.title}
                   </Button>

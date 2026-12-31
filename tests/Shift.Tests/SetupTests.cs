@@ -200,16 +200,16 @@ public class SetupTests
     {
         await SetupAsync();
         Task<SetupGuideDto> Guide() => new SetupGuideHandlers(_db, _tp, _cu).Handle(new SetupGuideQuery(), default);
-        Assert.Equal(new SetupGuideDto(true, false, false, false, false, false, null), await Guide());
+        Assert.Equal(new SetupGuideDto(true, false, false, false, false, false, null, "08:00", "22:00"), await Guide());
 
         await Invite(new StaffRow("Ayşe", "ayse@kafe.com", "Barista"));
         _db.Checklists.Add(new Checklist { Name = "Açılış" });
         await Plan(Monday(1), new PlanItem(2, new(9, 0), 480, _barista, 1));
-        Assert.Equal(new SetupGuideDto(true, true, true, true, false, false, Monday(1)), await Guide());
+        Assert.Equal(new SetupGuideDto(true, true, true, true, false, false, Monday(1), "08:00", "22:00"), await Guide());
 
         (await _db.Shifts.SingleAsync()).Status = ShiftStatus.Published;
         await _db.SaveChangesAsync();
-        Assert.Equal(new SetupGuideDto(true, true, true, true, true, false, null), await Guide());
+        Assert.Equal(new SetupGuideDto(true, true, true, true, true, false, null, "08:00", "22:00"), await Guide());
 
         _db.TimeClocks.Add(new TimeClock { BranchId = _branch, UserId = _cu.CurrentUserId!.Value, CheckInTime = BusinessTime.Now() });
         await _db.SaveChangesAsync();

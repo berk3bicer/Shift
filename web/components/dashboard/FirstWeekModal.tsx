@@ -19,17 +19,21 @@ export default function FirstWeekModal({
   branchId,
   monday,
   positions,
+  opens: defaultOpens,
+  closes: defaultCloses,
   onClose,
 }: {
   branchId: string;
   monday: string; // içinde bulunulan haftanın Pazartesi'si
   positions: PositionDto[];
+  opens: string; // işletmenin alanının saatleri
+  closes: string;
   onClose: () => void;
 }) {
   const router = useRouter();
   const [week, setWeek] = useState<"next" | "this">("next");
-  const [opens, setOpens] = useState("08:00");
-  const [closes, setCloses] = useState("23:00");
+  const [opens, setOpens] = useState(defaultOpens);
+  const [closes, setCloses] = useState(defaultCloses);
   const [days, setDays] = useState(EVERY_DAY);
   // İlk üç pozisyondan birer kişiyle başlar; sayılar vardiya sırasına göre tutulur.
   const [needs, setNeeds] = useState<Record<string, number[]>>(() =>

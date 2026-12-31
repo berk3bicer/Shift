@@ -1,18 +1,18 @@
 import ChaosOpening from "@/components/openings/ChaosOpening";
 import { COMPARISON_FULL, WHY_CARDS } from "@/lib/content";
 import { Section, SectionHeading } from "@/components/ui";
-import { ComparisonTable } from "@/components/WhyShift";
+import { ComparisonTable } from "@/components/ComparisonTable";
 import NextUp from "@/components/openings/NextUp";
 import CtaBand from "@/components/CtaBand";
-import { MessageCircle, CalendarDays, Receipt } from "lucide-react";
+import { MessageCircle, CalendarDays } from "lucide-react";
 import { pageMeta } from "@/lib/seo";
 
-// /neden-shift — rakipsiz anlatı: marka adı yok, iki araç KATEGORİSİNİN bıraktığı boşluk anlatılır.
+// /neden-shift — rakipsiz anlatı: marka adı yok, ekiplerin bugün kullandığı araçlar anlatılır.
 
 export const metadata = pageMeta({
   title: "Çizelgeden ve mesaj grubundan geçiş | Shiftle",
   description: 
-    "Vardiya mesaj grubunda, puantaj defterde, görev listesi kâğıtta durunca ne kaybolur? Shiftle ile tipik vardiya ve kasa araçlarının kapsamını yan yana gör.",
+    "Vardiya mesaj grubunda, puantaj defterde, görev listesi kâğıtta durunca ne kaybolur? Shiftle ile tipik bir vardiya aracının kapsamını yan yana gör.",
   path: "/neden-shift",
 });
 
@@ -28,15 +28,8 @@ const STORY = [
     icon: CalendarDays,
     name: "Genel amaçlı vardiya uygulaması",
     story:
-      "Planlamada gerçekten iyidir. Ama iş günün geri kalanına, görevlere ve kontrollere gelince sayfa biter. Çoğu başka coğrafyanın mevzuatına göre yazılmıştır: mesai hesabı oranın kurallarıyla, arayüz oranın dilinde.",
-    gap: "Günlük iş takibi ve Türkiye mevzuatı dışarıda kalır.",
-  },
-  {
-    icon: Receipt,
-    name: "Satış ve kasa sistemi",
-    story:
-      "Kasada güçlüdür: satış, rapor, e-Fatura. Ama vardiyayı kim planlıyor, açılış listesini kim dolduruyor, fazla mesai kaç saat oldu? Bu soruların cevabı sistemin dışında yaşar.",
-    gap: "Ekip operasyonu boşta kalır.",
+      "Planlamada gerçekten iyidir. Günün geri kalanı, yani görevler, kontrol listeleri ve hijyen kaydı ise üründen ürüne değişir. Yurt dışında yazılanlarda mesai kuralları ve arayüz de Türkiye’ye göre olmayabilir.",
+    gap: "Günlük işi ve Türkiye kurallarını karşılıyor mu, almadan önce sor.",
   },
 ];
 
@@ -51,7 +44,7 @@ export default function WhyShiftPage() {
           {STORY.map((s, i) => (
             <article
               key={s.name}
-              className={`mb-5 md:sticky grid gap-6 rounded-[2rem] p-7 sm:p-12 lg:grid-cols-[20rem_1fr] lg:gap-14 ${["bg-foam-2 text-espresso", "bg-crema text-espresso", "bg-terra text-milk"][i]}`}
+              className={`mb-5 md:sticky grid gap-6 rounded-[2rem] p-7 sm:p-12 lg:grid-cols-[20rem_1fr] lg:gap-14 ${["bg-foam-2 text-espresso", "bg-crema text-espresso"][i]}`}
               style={{ top: `${6 + i * 1.25}rem` }}
             >
               <h3 className="font-display text-[clamp(1.75rem,3vw,2.5rem)] font-extrabold leading-tight tracking-[-0.02em]">
@@ -88,7 +81,7 @@ export default function WhyShiftPage() {
       <Section>
         <SectionHeading
           title="Kapsam, yan yana"
-          lead="İsimlere gerek yok, kategoriler yeter. Tablo, tipik bir vardiya aracının ve tipik bir satış ve kasa sisteminin kapsamıyla Shiftle'nin kapsamını yan yana koyar."
+          lead="İsimlere gerek yok. Tablo, Shiftle'nin kapsamıyla tipik bir vardiya aracınınkini yan yana koyar."
         />
         <div className="mt-10">
           <ComparisonTable data={COMPARISON_FULL} />

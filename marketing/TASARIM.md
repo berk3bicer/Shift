@@ -5,7 +5,7 @@
 
 ## 1. Brief
 
-- **Kime:** Vardiyayla çalışan işletmelerin sahibi ve yöneticisi (mağaza, yeme içme, konaklama, üretim, bakım). Metinde tek sektörün adı ve malzemesi geçmez: "işletme", "şube", "ekip".
+- **Kime:** Vardiyayla çalışan işletmelerin sahibi ve yöneticisi (mağaza, yeme içme, konaklama, üretim, bakım). Metinde tek sektörün adı ve malzemesi geçmez: "işletme", "şube", "ekip". İstisna: `/sektorler` sayfaları ve ana sayfadaki `SectorStart` (§Sektörler).
 - **Sitenin işi:** "Vardiya WhatsApp'ta, hijyen kâğıtta, mesai hesap makinesinde" düzeninden çıkmak
   isteyene ürünü GÖSTERMEK ve ücretsiz kayda (`REGISTER_URL`) götürmek.
 - **Konunun dünyası:** duvardaki haftalık vardiya panosu, açılış/kapanış listesi, giriş-çıkış,
@@ -144,7 +144,7 @@ Görsel kontrol: Browser paneli ekran dışı bölümleri basmayabilir → böl�
 - **Dokunma:** her hedef en az 44 px; form alanı yazısı en az 16 px (yoksa iOS yakınlaştırır). Sürüklenen alan (`BeforeAfter`)
   yatay harekete yanıt verir, dikey hareket sayfayı kaydırır.
 - **Örnek ekranların yazısı** dar kapta büyür (`@container panel`, `globals.css`). Sığmayan sütun çıkarılır; ad ve saat kısaltılmaz, üstünden çizgi geçmez.
-- **Karşılaştırma tablosu** telefonda özellik adı üstte, üç değer altta; sütun adları yukarıda sabit kalır. Yana kaydırma yok.
+- **Karşılaştırma tablosu** telefonda özellik adı üstte, iki değer altta; sütun adları yukarıda sabit kalır. Yana kaydırma yok.
 - **Yazı tipleri:** Inter yalnız ağırlık ekseniyle, Bricolage ağırlık + `opsz` ile iner (toplam 237 KB). Yeni eksen ekleme;
   Inter'in büyük boy harf aralığı `--text-*--letter-spacing` ile ayarlıdır.
 - **Bitti demeden:** 320, 390, 430, 844×390 ve masaüstü 1440'ta taşma ve kesik yazı yok; masaüstü değişmemiş.
@@ -176,3 +176,10 @@ Görsel kontrol: Browser paneli ekran dışı bölümleri basmayabilir → böl�
 - **Minyatürler** (`product/PublishCheck`, `DayClose`, `InviteCode`, `ClockHistory`, `StaffScreens` içinde `StaffShiftScreen`, `BreakCard`, `OfflineClock`) paneldeki pencerelerin sözlerini taşır; panel değişince bunlar da güncellenir.
 - **Personel telefonu (`StaffApp`)** hep beş başlıktır: pilotta "Saat" yerine "Vardiya" gelir.
 - **Varsayılanı söyle:** baştan açık gelen kural (yalnız QR, internetsiz kaydın onaya düşmesi) metinde açıkça yazar.
+
+## Sektörler (v5.12, 2026-12-31)
+
+- **Tek sektörün adı** yalnız `/sektorler` sayfalarında, ana sayfadaki `cine/SectorStart` bölümünde ve onlara giden menü bağlantılarında geçer. Metnin geri kalanı yine "işletme", "şube", "ekip" der.
+- **İçerik** `lib/sectors.json` panelde kurulan paketin aynısıdır; üretilir, elle yazılmaz (`tests/Shift.Tests/SectorSiteFileTests.cs`). Sitenin kendi metni `lib/sectors.ts` › `COPY`; yeni sektör eklenince oraya kayıt açılır.
+- **İstemciye json inmez:** `SectorStart`, menü ve diğer istemci bileşenleri yalnız gereken alanları sunucudan prop olarak alır.
+- **Sayfa:** bütün maddeler HTML'de durur; dar ekranda listeler katlanır (`sectors/FoldOnPhone`), JS yoksa açık kalır. Listeler "örnek" diye yazılır, resmî form gibi anlatılmaz.

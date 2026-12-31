@@ -1,5 +1,5 @@
 import { Building2 } from "lucide-react";
-import { getBranches, getPositions, getTrainingBoard } from "@/lib/api-server";
+import { getBranches, getPositions, getSectorPack, getTrainingBoard } from "@/lib/api-server";
 import { selectBranch } from "@/lib/branch";
 import { Permission } from "@/lib/permissions";
 import { requireAccess } from "@/lib/require-access";
@@ -15,6 +15,10 @@ export default async function TrainingPage() {
   if (!branch)
     return <EmptyState bordered icon={<Building2 />} title="Önce bir şube ekle" description="Bu ekranı kullanmak için en az bir şubeye ihtiyacın var." />;
 
+  const canEdit = can(me, Permission.TrainingCards);
+  // Hazır örnekler yalnız düzenleyene; okunamazsa sayfa onsuz açılır.
+  const pack = canEdit ? await getSectorPack().catch(() => null) : null;
+
   return (
     <TrainingBoard
       key={branch.id}
@@ -22,7 +26,8 @@ export default async function TrainingPage() {
       branch={branch}
       branches={branches}
       positions={positions}
-      canEdit={can(me, Permission.TrainingCards)}
+      canEdit={canEdit}
+      presets={pack?.cards ?? []}
       allBranches={me.coversAll}
     />
   );

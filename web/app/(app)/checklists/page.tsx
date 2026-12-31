@@ -1,11 +1,11 @@
 import { addDaysIso, nowWallClock } from "@/lib/date";
-import { getBranches, getChecklistRun, getChecklistRuns, getChecklists, getMe, getPositions } from "@/lib/api-server";
+import { getBranches, getChecklistRun, getChecklistRuns, getChecklists, getMe, getPositions, getSectorPack } from "@/lib/api-server";
 import { selectBranch } from "@/lib/branch";
 import { listsFor } from "@/lib/checklist";
 import { Building2 } from "lucide-react";
 import { EmptyState } from "@/components/ui";
 import { Permission } from "@/lib/permissions";
-import { can } from "@/lib/roles";
+import { can, isOwner } from "@/lib/roles";
 import ChecklistsBoard from "@/components/checklists/ChecklistsBoard";
 
 export const metadata = {
@@ -41,6 +41,9 @@ export default async function ChecklistsPage({ searchParams }: { searchParams: P
     getPositions(),
   ]);
   const initialRuns = await Promise.all(summaries.map((s) => getChecklistRun(s.id)));
+  const canEdit = can(me, Permission.Checklists);
+  // Hazır listeler yalnız düzenleyene; okunamazsa sayfa onsuz açılır.
+  const pack = canEdit ? await getSectorPack().catch(() => null) : null;
 
   return (
     <ChecklistsBoard
@@ -54,8 +57,10 @@ export default async function ChecklistsPage({ searchParams }: { searchParams: P
       date={date}
       today={today}
       now={now}
-      canEditTemplates={can(me, Permission.Checklists)}
+      canEditTemplates={canEdit}
       allBranches={me.coversAll}
+      isOwner={isOwner(me.roles)}
+      presets={pack?.lists ?? []}
     />
   );
 }

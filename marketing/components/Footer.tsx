@@ -29,6 +29,7 @@ export default function Footer() {
                 title="Shiftle"
                 links={[
                   ["Tüm modüller", "/moduller"],
+                  ["Sektörler", "/sektorler"],
                   ["Neden Shiftle", "/neden-shift"],
                   ["Fiyat iste", "/fiyatlar"],
                   ["Ekip rehberi", "/kaynaklar/ekip-rehberi"],

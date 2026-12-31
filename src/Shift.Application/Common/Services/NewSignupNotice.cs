@@ -1,5 +1,6 @@
 using Microsoft.Extensions.Logging;
 using Shift.Application.Common.Interfaces;
+using Shift.Application.Features.Setup.Sectors;
 using Shift.Application.Features.Subscription;
 using Shift.Domain.Entities;
 
@@ -36,18 +37,12 @@ public class NewSignupNotice(IEmailSender email, AppUrlOptions appUrl, BillingIn
         }
     }
 
+    // Eski geniş alanların paketi yok, sözleri burada; gerisi paketin adı.
     private static string Kind(BusinessType type) => type switch
     {
-        BusinessType.Cafe => "kafe",
-        BusinessType.Restaurant => "restoran",
-        BusinessType.Bakery => "fırın",
-        BusinessType.FastFood => "fast food",
-        BusinessType.Retail => "mağaza ve perakende",
         BusinessType.FoodService => "yeme içme",
-        BusinessType.Hospitality => "konaklama",
-        BusinessType.Production => "üretim ve depo",
         BusinessType.Wellness => "sağlık, spor ve bakım",
         BusinessType.Services => "hizmet",
-        _ => "diğer",
+        _ => SectorCatalog.For(type).Name.ToLower(System.Globalization.CultureInfo.GetCultureInfo("tr-TR")),
     };
 }

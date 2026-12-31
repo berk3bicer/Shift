@@ -7,7 +7,7 @@ import { ApiClientError, approveTraining, deleteTrainingCard } from "@/lib/api-c
 import { cn } from "@/lib/cn";
 import { formatInstantDate, todayIso } from "@/lib/date";
 import { PLAN_DAYS, cardsFor, dayNo, knowersOf, newcomerProgress } from "@/lib/training";
-import type { BranchDto, PositionDto, TrainingBoardDto, TrainingCardDto, TrainingPersonDto } from "@/lib/types";
+import type { BranchDto, PositionDto, SectorPackDto, TrainingBoardDto, TrainingCardDto, TrainingPersonDto } from "@/lib/types";
 import { Alert, Avatar, Badge, Button, Card, CardHeader, EmptyState, IconButton, Modal, ModalBody, PageHeader, SegmentedControl, useConfirm } from "@/components/ui";
 import CardBody from "./CardBody";
 import CardForm from "./CardForm";
@@ -21,6 +21,7 @@ export default function TrainingBoard({
   positions,
   canEdit,
   allBranches,
+  presets,
 }: {
   board: TrainingBoardDto;
   branch: BranchDto;
@@ -28,6 +29,7 @@ export default function TrainingBoard({
   positions: PositionDto[];
   canEdit: boolean;
   allBranches: boolean;
+  presets: SectorPackDto["cards"];
 }) {
   const router = useRouter();
   const [people, setPeople] = useState(board.people);
@@ -101,6 +103,7 @@ export default function TrainingBoard({
           branches={branches}
           positions={positions}
           allBranches={allBranches}
+          presets={presets}
           onClose={() => { setForm(null); router.refresh(); }}
           onSaved={() => { setForm(null); router.refresh(); }}
         />

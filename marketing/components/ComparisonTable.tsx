@@ -1,11 +1,8 @@
 import clsx from "clsx";
 import { Check, Minus } from "lucide-react";
-import { WHY_CARDS, COMPARISON } from "@/lib/content";
 import { phaseLabel } from "@/lib/modules";
-import { Section, SectionHeading } from "./ui";
 
-// Neden Shiftle. Rakip marka adı yok: kavramsal kategoriler.
-// ComparisonTable hem landing'de (COMPARISON) hem /neden-shift'te (COMPARISON_FULL) kullanılır.
+// /neden-shift karşılaştırma tablosu. Rakip marka adı yok: kavramsal kategori.
 
 type Data = { competitors: string[]; rows: { feature: string; values: string[] }[]; footnote: string };
 
@@ -30,9 +27,9 @@ function Cell({ value, isShiftle }: { value: string; isShiftle: boolean }) {
   return <span className={`text-sm ${isShiftle ? "font-semibold text-espresso" : "text-muted"}`}>{label}</span>;
 }
 
-// Telefonda satır ikiye bölünür: özellik üstte, üç değer altında eşit sütunda; yana kaydırma yok.
+// Telefonda satır ikiye bölünür: özellik üstte, iki değer altında eşit sütunda; yana kaydırma yok.
 // Görünüm `grid` olunca tarayıcı tablo anlamını düşürdüğü için roller açık yazılır.
-const LINE = "max-sm:grid max-sm:grid-cols-3";
+const LINE = "max-sm:grid max-sm:grid-cols-2";
 
 export function ComparisonTable({ data }: { data: Data }) {
   return (
@@ -59,7 +56,7 @@ export function ComparisonTable({ data }: { data: Data }) {
           <tbody role="rowgroup" className="max-sm:block">
             {data.rows.map((row) => (
               <tr key={row.feature} role="row" className={clsx("border-b border-line last:border-b-0", LINE)}>
-                <th role="rowheader" scope="row" className="px-3 pb-1 pt-3 text-[0.9375rem] font-semibold text-espresso max-sm:col-span-3 sm:px-5 sm:py-3.5 sm:text-sm sm:font-medium">
+                <th role="rowheader" scope="row" className="px-3 pb-1 pt-3 text-[0.9375rem] font-semibold text-espresso max-sm:col-span-2 sm:px-5 sm:py-3.5 sm:text-sm sm:font-medium">
                   {row.feature}
                 </th>
                 {row.values.map((v, i) => (
@@ -74,27 +71,5 @@ export function ComparisonTable({ data }: { data: Data }) {
       </div>
       <p className="mt-3 max-w-[72ch] text-sm text-muted">{data.footnote}</p>
     </>
-  );
-}
-
-export default function WhyShift() {
-  return (
-    <Section id="neden">
-      <SectionHeading
-        title="Çoğu araç bir parçayı çözer. Shiftle bütününü."
-        lead="Ya sadece vardiya ya sadece satış. Shiftle ikisinin arasında kalan ekip operasyonunu tek yerde toplar: vardiya, görev, giriş-çıkış, mesai, hijyen defteri. Stok yol haritasında. İş Kanunu, KVKK ve ekibinin diliyle, baştan Türkiye için kuruldu."
-      />
-      <dl className="mt-14 grid overflow-hidden rounded-xl border border-line sm:grid-cols-2 lg:grid-cols-4">
-        {WHY_CARDS.map((c) => (
-          <div key={c.title} className="border-b border-line p-6 last:border-b-0 sm:border-r sm:last:border-r-0 lg:border-b-0">
-            <dt className="font-display text-lg font-bold text-espresso">{c.title}</dt>
-            <dd className="mt-2 text-sm leading-relaxed text-muted">{c.detail}</dd>
-          </div>
-        ))}
-      </dl>
-      <div className="mt-10">
-        <ComparisonTable data={COMPARISON} />
-      </div>
-    </Section>
   );
 }

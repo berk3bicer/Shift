@@ -58,7 +58,7 @@ for (const [p, html] of pages) {
       if (d["@type"] === "BreadcrumbList" && d.itemListElement.at(-1).item !== `${origin}${p}`) fail(p, "sayfa yolu başka sayfada bitiyor");
     } catch { fail(p, "JSON-LD okunamıyor"); }
   }
-  const want = p === "/" ? "WebSite" : /^\/moduller\/./.test(p) ? "BreadcrumbList" : "";
+  const want = p === "/" ? "WebSite" : /^\/(moduller|sektorler)\/./.test(p) ? "BreadcrumbList" : "";
   if (types.join() !== want) fail(p, `JSON-LD "${types.join()}", beklenen "${want}"`);
 
   for (const [, raw] of html.matchAll(/<a\s[^>]*?href="([^"]+)"/g)) {

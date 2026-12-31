@@ -6,6 +6,7 @@ import Thread from "@/components/cine/Thread";
 import DayStory from "@/components/cine/DayStory";
 import ModuleStack from "@/components/cine/ModuleStack";
 import DetailBoard from "@/components/cine/DetailBoard";
+import SectorStart from "@/components/cine/SectorStart";
 import AuditReady from "@/components/cine/AuditReady";
 import MonthEnd from "@/components/cine/MonthEnd";
 import Compliance from "@/components/Compliance";
@@ -18,7 +19,7 @@ import { SITE_LD } from "@/lib/seo";
 import { PILOT_READY } from "@/lib/config";
 import { OPERATIONS_ONLY } from "@/lib/pilot";
 
-// Ana sayfa tek bir anlatı: açılış → dağınıklık → iki hâl → bir gün → modüller → küçük işler → denetime hazırlık → ekip → ay sonu → ödenecek tutar ve kurallar → fiyat.
+// Ana sayfa tek bir anlatı: açılış → dağınıklık → iki hâl → bir gün → modüller → küçük işler → sektöre göre hazır kurulum → denetime hazırlık → ekip → ay sonu → ödenecek tutar ve kurallar → fiyat.
 // Bölümleri <Thread> soruları birbirine bağlar.
 export default function Home() {
   return (
@@ -33,6 +34,8 @@ export default function Home() {
       <Thread>Bu günü hangi parçalar taşıyor?</Thread>
       <ModuleStack />
       <DetailBoard />
+      <Thread>Peki sıfırdan mı başlayacaksın?</Thread>
+      <SectorStart />
       <Thread>Peki denetçi kapıdan girerse?</Thread>
       <AuditReady />
       <Thread>Peki ekip bunun neresinde?</Thread>

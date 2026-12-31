@@ -13,7 +13,8 @@ import { dayWork, tomorrowText } from "@/lib/day-work";
 import { atClock, businessDay, pickDay, statusText, tomorrowLines } from "@/lib/day-close";
 import { dueFor, findFavorite } from "@/lib/favorites";
 import { columnRows, DAY_CODES, filledName, initialPicks, mappingProblem, peopleProblems, personLabel, pickedMonth, previousMonth } from "@/lib/payroll-file";
-import { BUSINESS_TYPES, PRICE_NEEDS, needLabels, teamText } from "@/lib/price-request";
+import { BUSINESS_TYPES, PRICE_NEEDS, businessTypeLabel, needLabels, teamText } from "@/lib/price-request";
+import { addedText, applyBody, initialSelection, markAdded, positionIdFor, positionLabel, selectionCount } from "@/lib/sector-pack";
 import { notificationBranch, notificationTarget } from "@/lib/notification-target";
 import { doneRate, formatAmount, isLate, isOut, limitLabel, parseAmount, repeatLabel, runsOn } from "@/lib/checklist";
 import { cardCodeText, matchesCardCode } from "@/lib/card-code";
@@ -39,7 +40,7 @@ import { isLightTone, POSITION_COLORS, positionTone } from "@/lib/position-color
 import { buildScheduleGrid, checkPlacement, dayOffLabel, gridPeople, newShiftDayNotes, NO_POSITION } from "@/lib/schedule-grid";
 import { workingBranch } from "@/lib/staff-branch";
 import { teamGroups } from "@/lib/team-groups";
-import { TRAINING_PRESETS, cardsFor, dayNo, newcomerProgress } from "@/lib/training";
+import { cardsFor, dayNo, newcomerProgress } from "@/lib/training";
 import { ApiClientError } from "@/lib/api-client";
 import { isUnreachable, parseClocks, repeatReason } from "@/lib/offline-clock";
 import { KVKK_STATEMENT, KVKK_VERSION, TERMS_STATEMENT } from "@/lib/kvkk";
@@ -53,7 +54,7 @@ import { daysTone, endingSoon, trialColumns } from "@/lib/trials";
 import QRCode from "qrcode";
 import { decodeQR } from "qr/decode.js";
 import { clockQrUrl, parseClockQr } from "@/lib/clock-qr";
-import { NoteCategory, RoleType, SubscriptionState, TimeOffStatus, TimeOffType, type AdminTenantDto, type AvailabilityDto, type OvertimeSummaryDto, type PositionDto, type ShiftDto, type StaffDto, type TaskItemDto, type ChecklistRunSummaryDto, type TrainingCardDto, type TrainingPersonDto, type SubscriptionStatus, type TimeClockDto, type TimeOffRequestDto, type ClockBreakDto } from "@/lib/types";
+import { NoteCategory, RoleType, SubscriptionState, TimeOffStatus, TimeOffType, type AdminTenantDto, type AvailabilityDto, type OvertimeSummaryDto, type PositionDto, type ShiftDto, type StaffDto, type TaskItemDto, type ChecklistRunSummaryDto, type TrainingCardDto, type TrainingPersonDto, type SubscriptionStatus, type TimeClockDto, type TimeOffRequestDto, type ClockBreakDto, type SectorPackDto } from "@/lib/types";
 import { readScreen } from "@/lib/screen-cookie";
 import { canOpen, footerNavFor, navFor, roleLabel } from "@/components/shell/nav";
 import { dayNote, daysDiffer, dayRows, hasSlip, payrollRows, slipOf } from "@/lib/payroll";
@@ -486,13 +487,6 @@ test("eğitim: yeni gelenin günü, sıradaki işi ve tamamladıkları", () => {
   assert.deepEqual([p.day, p.done, p.total, p.due.map((c) => c.id)], [4, 1, 4, ["bar"]]);
 });
 
-test("eğitim: hazır örnekler kaydedilebilir uzunlukta", () => {
-  for (const p of TRAINING_PRESETS) {
-    assert.ok(p.title.length <= 80 && p.steps.length >= 1 && p.steps.length <= 12, p.title);
-    assert.ok(p.steps.every((s) => s.length <= 200) && (p.day === null || (p.day >= 1 && p.day <= 14)), p.title);
-  }
-});
-
 test("belgeler: durum açıkça yazar", () => {
   const doc = (state: number, expiresOn: string | null = null) => ({ id: "d", typeId: "t", name: "Belge", state, expiresOn, onPaper: false, pending: false, fileCount: 0, hasExpiry: false });
   assert.deepEqual([doc(0), doc(1), doc(1, "2027-03-05"), doc(2, "2027-01-05"), doc(3, "2026-12-01"), doc(4)].map((d) => stateText(d).text),
@@ -652,12 +646,65 @@ test("fiyat formu: sitedeki seçenekler panel ve API ile aynı", () => {
   const site = repoFile("marketing/lib/price-ask.ts");
   const options = (name: string) =>
     [...site.slice(site.indexOf(`const ${name}`)).split("];")[0].matchAll(/value: (\d+), label: "([^"]+)"/g)].map((m) => ({ value: Number(m[1]), label: m[2] }));
-  assert.deepEqual(options("BUSINESS_TYPES"), BUSINESS_TYPES);
+  assert.deepEqual(options("BUSINESS_TYPES"), BUSINESS_TYPES.map(({ value, label }) => ({ value, label })));
   assert.deepEqual(options("PRICE_NEEDS"), PRICE_NEEDS);
   const flags = [...repoFile("src/Shift.Domain/Entities/PriceRequest.cs").matchAll(/^    \w+ = (\d+),$/gm)].map((m) => Number(m[1])).filter(Boolean);
   assert.deepEqual(flags, PRICE_NEEDS.map((n) => n.value));
   assert.deepEqual(needLabels(5), ["Vardiya planı", "Mesai ve ay sonu hesabı"]);
   assert.equal(teamText({ people: 40, branches: 2 }), "40 ve üzeri kişi, 2 şube");
+});
+
+test("alanlar: panelin listesi sunucudaki hazır paketlerle bire bir aynı", () => {
+  const dir = "src/Shift.Application/Features/Setup/Sectors";
+  const code = readdirSync(new URL(`../../${dir}`, import.meta.url)).map((f) => repoFile(`${dir}/${f}`)).join("\n");
+  const enumBody = repoFile("src/Shift.Domain/Entities/Tenant.cs").split("enum BusinessType")[1].split("}")[0];
+  const values = new Map([...enumBody.matchAll(/^\s*(\w+) = (\d+),?/gm)].map((m) => [m[1], Number(m[2])]));
+  const packs = new Map([...code.matchAll(/SectorPack (\w+) = new\(BusinessType\.(\w+), "([^"]+)"/g)]
+    .map((m) => [m[1], { value: values.get(m[2]), label: m[3] }]));
+  // Sıra SectorCatalog.All'daki sıradır.
+  const order = [...code.split("All =")[1].split("];")[0].matchAll(/\w+\.(\w+)/g)].map((m) => packs.get(m[1]));
+  assert.equal(order.length, packs.size);
+  assert.deepEqual(BUSINESS_TYPES.map(({ value, label }) => ({ value, label })), order);
+  assert.deepEqual([5, 8, 9, 99].map(businessTypeLabel), ["Yeme içme", "Sağlık, spor ve bakım", "Hizmet", undefined]);
+});
+
+const sector: SectorPackDto = {
+  type: 1, name: "Restoran", note: null, opens: "10:00", closes: "23:00",
+  positions: [{ name: "Garson", colorCode: "#0f4c81", exists: true }, { name: "Aşçı", colorCode: null, exists: false }, { name: "Komi", colorCode: null, exists: false }],
+  lists: [
+    { name: "Mutfak açılışı", type: 0, position: "Aşçı", days: 127, inLogbook: false, items: [], exists: false },
+    { name: "Salon", type: 0, position: null, days: 127, inLogbook: false, items: [], exists: true },
+  ],
+  tasks: [{ title: "Depoyu düzenle", category: 2, position: null, exists: false }],
+  cards: [{ title: "İlk gün", day: 1, steps: [], neededOnShift: false, position: null, exists: false }],
+};
+
+test("hazır kurulum: baştan hepsi seçili, var olan sayılmaz ve gönderilmez", () => {
+  const all = initialSelection(sector);
+  assert.equal(selectionCount(all), 5);
+  const picked = { ...all, positions: ["İdari", "Komi"], tasks: [] };
+  assert.deepEqual(applyBody(sector, picked, ["İdari"]),
+    { type: 1, positions: ["Komi", "İdari"], lists: ["Mutfak açılışı"], tasks: [], cards: ["İlk gün"] });
+});
+
+test("hazır kurulum: pozisyonu çıkarılan liste herkese düşer", () => {
+  const none = { ...initialSelection(sector), positions: [] };
+  assert.deepEqual(["Aşçı", "Garson", null].map((n) => positionLabel(sector, none, n)), ["Herkes", "Garson", "Herkes"]);
+  assert.equal(positionLabel(sector, initialSelection(sector), "Aşçı"), "Aşçı");
+});
+
+test("hazır kurulum: eklenenler var sayılır, sayılar okunur", () => {
+  const body = applyBody(sector, initialSelection(sector, ["Kurye"]), ["Kurye"]);
+  const after = markAdded(sector, body);
+  assert.equal(selectionCount(initialSelection(after)), 0);
+  assert.equal(after.positions.at(-1)?.name, "Kurye");
+  assert.equal(addedText({ positions: 5, lists: 8, tasks: 0, cards: 6 }), "5 pozisyon, 8 kontrol listesi, 6 eğitim kartı");
+  assert.equal(addedText({ positions: 0, lists: 0, tasks: 0, cards: 0 }), null);
+});
+
+test("hazır kurulum: pozisyon adı büyük küçük harfe bakmadan eşleşir", () => {
+  const positions = [{ id: "1", name: "İdari" }, { id: "2", name: "Aşçı" }];
+  assert.deepEqual([" aşçı ", "idari", "Komi", null].map((n) => positionIdFor(positions, n)), ["2", "1", "", ""]);
 });
 
 test("kvkk: aydınlatma metni için onay istenmez (Kurul 2026/347)", () => {

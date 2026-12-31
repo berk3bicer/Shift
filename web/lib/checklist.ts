@@ -1,4 +1,4 @@
-import type { ChecklistDto, ChecklistItemInput, ChecklistRunSummaryDto } from "@/lib/types";
+import type { ChecklistDto, ChecklistRunSummaryDto } from "@/lib/types";
 
 // Tekrar günleri: 0. bit Pazartesi … 6. bit Pazar (sunucudaki ChecklistPlanner ile aynı).
 export const DAY_CHIPS = [
@@ -64,68 +64,3 @@ export const formatAmount = (value: number, unit: string | null) => {
   const cents = !!unit && /^(tl|₺)$/i.test(unit.trim()) && !Number.isInteger(value);
   return `${value.toLocaleString("tr-TR", { minimumFractionDigits: cents ? 2 : 0, maximumFractionDigits: 2 })}${unit ? ` ${unit}` : ""}`;
 };
-
-const check = (text: string): ChecklistItemInput => ({ text, kind: 0, unit: null, min: null, max: null });
-const amount = (text: string, unit: string): ChecklistItemInput => ({ text, kind: 1, unit, min: null, max: null });
-// Sınırlar boş gelir: doğru değeri işletme ya da danışmanı bilir.
-const FRIDGES = [amount("Soğuk dolap", "°C"), amount("Vitrin dolabı", "°C"), amount("Derin dondurucu", "°C")];
-
-const photo = (text: string): ChecklistItemInput => ({ text, kind: 2, unit: null, min: null, max: null });
-
-// Hazır başlangıç listeleri: kısa tutulur, işletme kendine göre düzeltir. `days` boşsa her gün.
-export const PRESETS: { label: string; type: number; name: string; logbook?: true; days?: number; items: ChecklistItemInput[] }[] = [
-  {
-    label: "Açılış",
-    type: 0,
-    name: "Açılış listesi",
-    items: [
-      check("Işıkları ve cihazları aç, çalıştığını gör"),
-      check("Dünden kalan notları oku"),
-      check("Gelen teslimatı say"),
-      check("Rafları ve vitrini doldur"),
-      check("Girişi ve çalışma alanını temizle"),
-      amount("Kasa açılış tutarı", "TL"),
-    ],
-  },
-  {
-    label: "Kapanış",
-    type: 1,
-    name: "Kapanış listesi",
-    items: [
-      check("Cihazları temizle ve kapat"),
-      check("Rafları düzenle, eksikleri yaz"),
-      check("Çöpleri çıkar"),
-      check("Yerleri ve çalışma yüzeylerini sil"),
-      amount("Kasa kapanış tutarı", "TL"),
-      check("Elektrik, ışık ve alarmı kontrol et, kapıyı kilitle"),
-    ],
-  },
-  { label: "Sabah sıcaklıkları", type: 0, name: "Sabah sıcaklık kaydı", logbook: true, items: FRIDGES },
-  { label: "Akşam sıcaklıkları", type: 1, name: "Akşam sıcaklık kaydı", logbook: true, items: FRIDGES },
-  {
-    label: "Tuvalet kontrolü",
-    type: 2,
-    name: "Tuvalet kontrolü",
-    items: [check("Sabun ve kâğıdı tamamla"), check("Lavabo ve zemini temizle"), check("Çöpü boşalt")],
-  },
-  {
-    // Resmî bir form değildir; işletme denetçinin baktığı maddeleri kendi ekler.
-    label: "Ön denetim",
-    type: 2,
-    name: "Ön denetim",
-    logbook: true,
-    days: 16, // cuma
-    items: [
-      check("Son kullanma tarihlerini kontrol et"),
-      check("Açılmış ürünlerin etiketini kontrol et"),
-      amount("Soğuk dolap", "°C"),
-      amount("Derin dondurucu", "°C"),
-      check("Ürünlerin yerinde ve düzgün istiflendiğini kontrol et"),
-      photo("Çalışma yüzeyleri temiz"),
-      check("El yıkama lavabosunda sabun ve havluyu tamamla"),
-      check("Çöp kovalarının temiz ve kapalı olduğunu kontrol et"),
-      check("Ekibin hijyen eğitimi belgelerini kontrol et"),
-      check("Yangın tüpünün kontrol tarihine bak"),
-    ],
-  },
-];

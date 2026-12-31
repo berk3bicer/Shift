@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Bricolage_Grotesque, Inter } from "next/font/google";
 import Nav from "@/components/Nav";
+import { GROUPS, SECTORS } from "@/lib/sectors";
 import Footer from "@/components/Footer";
 import Rise from "@/components/cine/Rise";
 import { SITE_URL } from "@/lib/config";
@@ -49,11 +50,16 @@ export const viewport: Viewport = {
   initialScale: 1,
 };
 
+const SECTOR_GROUPS = GROUPS.map((name, g) => ({
+  name,
+  items: SECTORS.filter((s) => s.group === g).map(({ slug, name }) => ({ slug, name })),
+}));
+
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="tr" className={`${bricolage.variable} ${inter.variable}`}>
       <body>
-        <Nav />
+        <Nav sectorGroups={SECTOR_GROUPS} />
         {/* "İçeriğe atla" hedefi: odak buraya gelir, sonraki Tab sayfa içeriğinden devam eder. */}
         <span id="icerik" tabIndex={-1} className="block outline-none" />
         {children}

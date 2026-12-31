@@ -39,7 +39,8 @@ public class Tenant : BaseEntity
 
 public enum BusinessType
 {
-    // 0–3 eski kayıtların değerleri; yeni kayıt 4 ve sonrasını seçer.
+    // Değerler kayıtta durur, yeniden numaralanmaz. FoodService, Wellness ve Services geniş eski alanlardır:
+    // artık sorulmaz ama eski işletmelerde yaşar (hazır paketi SectorCatalog.For seçer).
     Cafe = 0,
     Restaurant = 1,
     Bakery = 2,
@@ -50,5 +51,14 @@ public enum BusinessType
     Production = 7,
     Wellness = 8,
     Services = 9,
-    Other = 10
+    Other = 10,
+    Market = 11,
+    FuelStation = 12,
+    Beauty = 13,
+    Gym = 14,
+    Clinic = 15,
+    CareHome = 16,
+    Cleaning = 17,
+    Security = 18,
+    Logistics = 19
 }

@@ -46,7 +46,7 @@ const FAQ = [
   },
   {
     q: "Kurulum ne kadar sürer, teknik bilgi gerekir mi?",
-    a: "Yaklaşık 10 dakika: e-postanı doğrula, şubeni aç, pozisyonları seç, ekibini davet et. Teknik bilgi gerekmez.",
+    a: "Yaklaşık 10 dakika: e-postanı doğrula, şubeni aç, alanına göre hazır gelen listelerden seç, ekibini davet et. Teknik bilgi gerekmez.",
   },
   {
     q: OPERATIONS_ONLY ? "Shiftle bordro ya da maaş hesabı yapar mı?" : "Shiftle resmî bordromu da hazırlar mı?",

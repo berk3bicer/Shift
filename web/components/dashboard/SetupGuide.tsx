@@ -4,8 +4,7 @@ import { useState, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import { Check, X } from "lucide-react";
 import type { PositionDto, SetupGuideDto } from "@/lib/types";
-import { closeSetupGuide, createChecklist, ApiClientError } from "@/lib/api-client";
-import { EVERY_DAY, PRESETS } from "@/lib/checklist";
+import { closeSetupGuide, ApiClientError } from "@/lib/api-client";
 import { cn } from "@/lib/cn";
 import { Alert, Button, ButtonLink, Card, IconButton, useConfirm } from "@/components/ui";
 import FirstWeekModal from "./FirstWeekModal";
@@ -26,25 +25,7 @@ export default function SetupGuide({
   const { confirm, confirmDialog } = useConfirm();
   const [picked, setPicked] = useState<string | null>(null);
   const [planning, setPlanning] = useState(false);
-  const [adding, setAdding] = useState(false);
   const [error, setError] = useState<string | null>(null);
-
-  async function addLists() {
-    setError(null);
-    setAdding(true);
-    try {
-      for (const p of PRESETS.slice(0, 2)) // açılış ve kapanış
-        await createChecklist({
-          name: p.name, type: p.type, items: p.items, days: EVERY_DAY,
-          branchId: null, positionId: null, dueTime: null, notifyMissed: false, inLogbook: false,
-        });
-    } catch (err) {
-      setError(err instanceof ApiClientError ? err.message : "Listeler eklenemedi. Kontrol Listeleri sayfasına bakıp eksik olanı ekle.");
-    } finally {
-      setAdding(false);
-      router.refresh();
-    }
-  }
 
   async function close() {
     const ok = await confirm({
@@ -67,8 +48,8 @@ export default function SetupGuide({
       action: <ButtonLink href="/ekip?liste=1" size="sm" variant="primary">Listeyi yapıştır</ButtonLink>,
     },
     {
-      key: "lists", done: guide.checklists, title: "Günlük listeler", hint: "Açılış ve kapanış listesi hazır gelir, sonra düzeltirsin.",
-      action: <Button type="button" size="sm" variant="primary" loading={adding} onClick={addLists}>Listeleri ekle</Button>,
+      key: "lists", done: guide.checklists, title: "Günlük listeler", hint: "Alanına göre hazır listelerden seç, sonra düzeltirsin.",
+      action: <ButtonLink href="/hazir-kurulum" size="sm" variant="primary">Listeleri seç</ButtonLink>,
     },
     {
       key: "week", done: guide.week, title: "İlk haftanı kur", hint: "Saatlerini ve kaç kişi gerektiğini yaz.",
@@ -128,7 +109,7 @@ export default function SetupGuide({
           </div>
         )}
       </div>
-      {planning && <FirstWeekModal branchId={branchId} monday={monday} positions={positions} onClose={() => setPlanning(false)} />}
+      {planning && <FirstWeekModal branchId={branchId} monday={monday} positions={positions} opens={guide.opens} closes={guide.closes} onClose={() => setPlanning(false)} />}
       {confirmDialog}
     </Card>
   );

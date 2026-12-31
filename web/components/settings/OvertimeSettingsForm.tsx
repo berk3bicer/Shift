@@ -5,6 +5,7 @@ import type { BreakTypeDto, DailyWorkDto, LaborCheckSettingsDto, OvertimeSetting
 import { updateOvertimeSettings, updateShiftPoolSettings, ApiClientError } from "@/lib/api-client";
 import {
   Alert,
+  ButtonLink,
 
   Card,
   Checkbox,
@@ -520,6 +521,17 @@ export default function OvertimeSettingsForm({
             </Card>
           </FormSection>
         </form>
+
+        {canEditPool && (
+          <FormSection title="Hazır kurulum" description="Alanına göre hazır pozisyon, liste, görev ve eğitim kartları.">
+            <Card>
+              <CardBody className="flex flex-wrap items-center justify-between gap-3">
+                <p className="text-sm text-muted">Var olanlara dokunmaz, seçtiklerini ekler.</p>
+                <ButtonLink href="/hazir-kurulum" variant="secondary">Hazır kurulumu aç</ButtonLink>
+              </CardBody>
+            </Card>
+          </FormSection>
+        )}
       </div>
     </>
   );

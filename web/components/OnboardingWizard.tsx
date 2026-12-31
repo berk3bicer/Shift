@@ -1,33 +1,23 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { createBranch, createPosition, ApiClientError } from "@/lib/api-client";
+import { createBranch, ApiClientError } from "@/lib/api-client";
 import ShiftleMark from "@/components/brand/ShiftleMark";
 import Wordmark from "@/components/brand/Wordmark";
+import SectorPack from "@/components/setup/SectorPack";
 import { Alert, Button, Card, CardBody, Field, Input } from "@/components/ui";
-import { Check, ChevronLeft, Plus } from "lucide-react";
-import { positionTone } from "@/lib/position-color";
-import type { BranchDto, PositionDto } from "@/lib/types";
-
-// Hazır pozisyon önerileri (tek tıkla ekle). Renkler backend #RRGGBB kuralına uyar.
-const SUGGESTED = [
-  { name: "Satış", colorCode: "#22C55E" },
-  { name: "Kasiyer", colorCode: "#3B82F6" },
-  { name: "Depo", colorCode: "#F59E0B" },
-];
-
-// Manuel eklenen pozisyonlara döngüsel varsayılan renk ata (kullanıcı sonra değiştirebilir).
-const PALETTE = ["#EF4444", "#8B5CF6", "#EC4899", "#14B8A6", "#F97316", "#6366F1"];
-
-type CreatedPosition = { id: string; name: string; colorCode: string };
+import { ChevronLeft } from "lucide-react";
+import { cn } from "@/lib/cn";
+import { addedText } from "@/lib/sector-pack";
+import type { BranchDto, SectorApplyResult, SectorPackDto } from "@/lib/types";
 
 export default function OnboardingWizard({
   initialBranches,
-  initialPositions,
+  initialPack,
 }: {
   initialBranches: BranchDto[];
-  initialPositions: PositionDto[];
+  initialPack: SectorPackDto | null;
 }) {
   const router = useRouter();
 
@@ -37,21 +27,11 @@ export default function OnboardingWizard({
   const [branchName, setBranchName] = useState(existingBranch?.name ?? "");
   const [branchAddress, setBranchAddress] = useState(existingBranch?.address ?? "");
 
-  const [positions, setPositions] = useState<CreatedPosition[]>(
-    initialPositions.map((p) => ({ id: p.id, name: p.name, colorCode: p.colorCode ?? "#64748B" })),
-  );
-
   const [step, setStep] = useState<1 | 2 | 3>(existingBranch ? 2 : 1);
-  const [newPosName, setNewPosName] = useState("");
+  const [packName, setPackName] = useState(initialPack?.name ?? "");
+  const [added, setAdded] = useState<SectorApplyResult | null>(null); // null = boş başlandı
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-
-  // Aynı ada 2. pozisyon POST'u backend'de unique index'e düşer → UI'da baştan engelle.
-  const takenNames = useMemo(
-    () => new Set(positions.map((p) => p.name.trim().toLocaleLowerCase("tr"))),
-    [positions],
-  );
-  const isTaken = (name: string) => takenNames.has(name.trim().toLocaleLowerCase("tr"));
 
   async function submitBranch(e: React.FormEvent) {
     e.preventDefault();
@@ -82,44 +62,50 @@ export default function OnboardingWizard({
     }
   }
 
-  async function addPosition(name: string, colorCode: string) {
-    setError(null);
-    const clean = name.trim();
-    if (!clean) return;
-    if (isTaken(clean)) {
-      setError(`"${clean}" zaten ekli.`);
-      return;
-    }
-    setBusy(true);
-    try {
-      const { positionId } = await createPosition({ name: clean, colorCode, hourlyRate: null });
-      setPositions((prev) => [...prev, { id: positionId, name: clean, colorCode }]);
-      setNewPosName("");
-    } catch (err) {
-      setError(err instanceof ApiClientError ? err.message : "Pozisyon oluşturulamadı.");
-    } finally {
-      setBusy(false);
-    }
-  }
-
   function finish() {
     // Kök yönlendirme artık şube > 0 gördüğünden dashboard'a düşer; doğrudan oraya gidiyoruz.
     router.replace("/dashboard");
     router.refresh();
   }
 
-  const manualColor = PALETTE[positions.length % PALETTE.length];
-
   const TITLES: Record<1 | 2 | 3, { title: string; description: string }> = {
     1: { title: "İlk şubeni ekle", description: "İşletmenin şube adını yaz. Adresi sonra da ekleyebilirsin." },
-    2: { title: "Pozisyonları belirle", description: "Ekibinde hangi görevler var? Hazır önerileri ekle ya da kendin yaz." },
-    3: { title: "Kurulum hazır", description: "Her şey tamam. Panele geçip vardiya planlamaya başlayabilirsin." },
+    2: {
+      title: "Hazır kurulumun",
+      description: initialPack
+        ? `${packName} için hazırladık. İstemediğini çıkar. Kurduktan sonra adını, maddesini, gününü istediğin zaman değiştirirsin.`
+        : "Hazır listeler şu an açılamadı. Boş başlayıp sonra Ayarlar'daki Hazır kurulum'dan ekleyebilirsin.",
+    },
+    3: {
+      title: "Kurulum hazır",
+      description: added ? "Hazır gelenleri istediğin zaman değiştirebilirsin." : "Şuben hazır, gerisini istediğin zaman eklersin.",
+    },
   };
   const t = TITLES[step];
+  const summary = added && addedText(added);
+  const places = added
+    ? [
+        { count: added.positions, what: "Pozisyonlar", where: "Ekip" },
+        { count: added.lists, what: "Kontrol listeleri", where: "Kontrol Listeleri" },
+        { count: added.tasks, what: "Favori görevler", where: "Görevler, Favoriler" },
+        { count: added.cards, what: "Eğitim kartları", where: "Eğitim ve Beceri" },
+      ].filter((p) => p.count > 0)
+    : [];
+
+  const back = (
+    <Button type="button" variant="secondary" size="lg" leftIcon={<ChevronLeft />} onClick={() => setStep(1)}>
+      Geri
+    </Button>
+  );
+  const blank = (
+    <Button type="button" variant="ghost" size="lg" onClick={() => { setAdded(null); setStep(3); }}>
+      Boş başla
+    </Button>
+  );
 
   return (
     <main className="flex min-h-dvh flex-1 flex-col items-center bg-canvas px-4 py-10 sm:justify-center sm:py-16">
-      <div className="w-full max-w-xl">
+      <div className={cn("w-full", step === 2 ? "max-w-2xl" : "max-w-xl")}>
         <div className="mb-8 flex items-center justify-center gap-2.5">
           <ShiftleMark className="size-9" />
           <Wordmark className="text-[26px] text-ink" />
@@ -135,7 +121,7 @@ export default function OnboardingWizard({
         </div>
 
         <Card>
-          <CardBody className="space-y-5 p-6 sm:p-8">
+          <CardBody className="space-y-5 p-4 sm:p-8">
             <div>
               <h1 className="text-title text-ink">{t.title}</h1>
               <p className="mt-1.5 text-sm text-muted">{t.description}</p>
@@ -175,95 +161,23 @@ export default function OnboardingWizard({
               </form>
             )}
 
-            {/* ── Adım 2 — Pozisyonlar ── */}
-            {step === 2 && (
-              <div className="space-y-5">
-                <div className="space-y-2">
-                  <p className="text-[13px] font-medium text-ink-soft">Hazır öneriler</p>
-                  <div className="flex flex-wrap gap-2">
-                    {SUGGESTED.map((s) => {
-                      const added = isTaken(s.name);
-                      return (
-                        <Button
-                          key={s.name}
-                          type="button"
-                          variant="secondary"
-                          disabled={added || busy}
-                          onClick={() => addPosition(s.name, s.colorCode)}
-                          leftIcon={
-                            <span
-                              aria-hidden="true"
-                              className="size-2.5 rounded-full"
-                              style={{ backgroundColor: positionTone(s.colorCode) }}
-                            />
-                          }
-                          rightIcon={added ? <Check /> : <Plus />}
-                        >
-                          {s.name}
-                        </Button>
-                      );
-                    })}
-                  </div>
-                </div>
-
-                <form
-                  onSubmit={(e) => {
-                    e.preventDefault();
-                    addPosition(newPosName, manualColor);
-                  }}
-                >
-                  <Field label="Kendi pozisyonun" htmlFor="newPos">
-                    <div className="flex gap-2">
-                      <Input
-                        id="newPos"
-                        type="text"
-                        maxLength={100}
-                        controlSize="lg"
-                        value={newPosName}
-                        onChange={(e) => setNewPosName(e.target.value)}
-                        placeholder="Örn. Müdür"
-                      />
-                      <Button
-                        type="submit"
-                        variant="secondary"
-                        size="lg"
-                        disabled={busy || !newPosName.trim() || isTaken(newPosName)}
-                      >
-                        Ekle
-                      </Button>
-                    </div>
-                  </Field>
-                </form>
-
-                {positions.length > 0 && (
-                  <div className="space-y-2">
-                    <p className="text-[13px] font-medium text-ink-soft">Eklenenler ({positions.length})</p>
-                    <ul className="divide-y divide-line overflow-hidden rounded-lg border border-line">
-                      {positions.map((p) => (
-                        <li key={p.id} className="flex items-center gap-2.5 px-3.5 py-2.5 text-sm text-ink">
-                          <span
-                            aria-hidden="true"
-                            className="size-2.5 rounded-full"
-                            style={{ backgroundColor: positionTone(p.colorCode) }}
-                          />
-                          {p.name}
-                        </li>
-                      ))}
-                    </ul>
+            {/* ── Adım 2 — Hazır kurulum (Geri'ye basınca seçimler kaybolmasın diye gizlenir) ── */}
+            {branchId && (
+              <div hidden={step !== 2}>
+                {initialPack ? (
+                  <SectorPack
+                    initialPack={initialPack}
+                    submitLabel="Seçilenleri kur"
+                    onPack={(p) => setPackName(p.name)}
+                    onDone={(result) => { setAdded(result); setStep(3); }}
+                    secondary={<>{back}{blank}</>}
+                  />
+                ) : (
+                  <div className="flex flex-wrap items-center gap-2">
+                    {back}
+                    {blank}
                   </div>
                 )}
-
-                {positions.length === 0 && (
-                  <p className="text-xs text-muted">Devam etmek için en az bir pozisyon ekle.</p>
-                )}
-                <div className="flex items-center justify-between gap-3 pt-1">
-                  <Button type="button" variant="secondary" size="lg" leftIcon={<ChevronLeft />} onClick={() => setStep(1)}>
-                    Geri
-                  </Button>
-                  <Button type="button" size="lg" disabled={positions.length === 0} onClick={() => setStep(3)}>
-                    Devam
-                  </Button>
-                </div>
               </div>
             )}
 
@@ -271,21 +185,29 @@ export default function OnboardingWizard({
             {step === 3 && (
               <div className="space-y-5">
                 <div className="rounded-lg border border-line bg-subtle p-4 text-sm text-muted">
-                  <p className="font-medium text-ink">Kurulum özeti</p>
-                  <p className="mt-1">
-                    <span className="font-semibold text-ink">1</span> şube ({branchName || existingBranch?.name}) ve{" "}
-                    <span className="font-semibold text-ink">{positions.length}</span> pozisyon kuruldu.
-                  </p>
-                  <p className="mt-1">{positions.map((p) => p.name).join(", ")}</p>
+                  <p className="font-medium text-ink">{branchName || existingBranch?.name}</p>
+                  {summary ? (
+                    <>
+                      <p className="mt-1">{summary} eklendi.</p>
+                      <ul className="mt-3 space-y-1">
+                        {places.map((p) => (
+                          <li key={p.what}>
+                            {p.what}: menüde <span className="font-medium text-ink">{p.where}</span>
+                          </li>
+                        ))}
+                      </ul>
+                    </>
+                  ) : (
+                    <p className="mt-1">
+                      {added
+                        ? "Yeni bir şey eklenmedi, seçtiklerin zaten vardı."
+                        : "Pozisyon, liste, görev ve eğitim kartlarını menüden kendin ekleyebilir ya da Ayarlar'daki Hazır kurulum'dan alabilirsin."}
+                    </p>
+                  )}
                 </div>
-                <div className="flex items-center justify-between gap-3">
-                  <Button type="button" variant="secondary" size="lg" leftIcon={<ChevronLeft />} onClick={() => setStep(2)}>
-                    Geri
-                  </Button>
-                  <Button type="button" size="lg" onClick={finish}>
-                    Panele git
-                  </Button>
-                </div>
+                <Button type="button" size="lg" fullWidth onClick={finish}>
+                  Panele git
+                </Button>
               </div>
             )}
           </CardBody>

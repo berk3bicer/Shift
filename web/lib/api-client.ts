@@ -3,6 +3,7 @@ import type { ListTemplateDto, PersonDocumentsDto, ChecklistInput, CoverDto, Ope
 import type { StaffRowInput } from "./staff-list";
 import type { PlanItem } from "./week-plan";
 import type { SubscriptionStatus } from "./types";
+import type { SectorApplyInput, SectorApplyResult, SectorPackDto } from "./types";
 
 // Client (tarayıcı) tarafı mutation'lar — hepsi BFF proxy üzerinden (same-origin → CORS
 // yok; token sunucuda eklenir). Server'daki api-server.ts'in client kardeşi.
@@ -235,6 +236,15 @@ export async function inviteStaffList(branchId: string, rows: StaffRowInput[]): 
 export async function closeSetupGuide(): Promise<void> {
   await ensureOk(await fetch(`/api/proxy/api/setup/close`, { method: "POST" }), "Kart kapatılamadı");
 }
+
+// ── Hazır kurulum ── type verilmezse işletmenin kendi alanı.
+export async function getSectorPack(type?: number): Promise<SectorPackDto> {
+  const res = await fetch(`/api/proxy/api/setup/sector${type === undefined ? "" : `?type=${type}`}`, { cache: "no-store" });
+  await ensureOk(res, "Hazır kurulum okunamadı");
+  return res.json();
+}
+
+export const applySectorPack = (body: SectorApplyInput) => send<SectorApplyResult>("setup/sector", "POST", body, "Kurulum eklenemedi");
 
 // ── Vardiya (Shift) ──
 

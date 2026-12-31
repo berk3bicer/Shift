@@ -5,7 +5,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ChevronLeft, ChevronRight, ClipboardCheck, ListPlus, Pencil, Play, Plus, Trash2 } from "lucide-react";
-import type { BranchDto, ChecklistDto, ChecklistRunDto, ChecklistRunSummaryDto, PositionDto } from "@/lib/types";
+import type { BranchDto, ChecklistDto, ChecklistRunDto, ChecklistRunSummaryDto, PositionDto, SectorPackDto } from "@/lib/types";
 import { deleteChecklist } from "@/lib/api-client";
 import { doneRate, repeatLabel } from "@/lib/checklist";
 import { addDaysIso, formatDayLong } from "@/lib/date";
@@ -27,6 +27,8 @@ export default function ChecklistsBoard({
   now,
   canEditTemplates,
   allBranches,
+  isOwner,
+  presets,
 }: {
   checklists: ChecklistDto[];
   initialRuns: ChecklistRunDto[];
@@ -39,6 +41,8 @@ export default function ChecklistsBoard({
   now: string;
   canEditTemplates: boolean;
   allBranches: boolean;
+  isOwner: boolean; // Hazır kurulum yalnız sahibindir
+  presets: SectorPackDto["lists"];
 }) {
   const router = useRouter();
   const { confirm, confirmDialog } = useConfirm();
@@ -165,9 +169,12 @@ export default function ChecklistsBoard({
                 title="Henüz liste yok"
                 description={canEditTemplates ? "Hazır açılış listesiyle başlayıp kendine göre düzelt." : "Listeleri yönetici hazırlar."}
                 action={canEditTemplates ? (
-                  <Button type="button" leftIcon={<Plus />} onClick={() => setForm({ editing: null })}>
-                    Yeni liste
-                  </Button>
+                  <div className="flex flex-wrap justify-center gap-2">
+                    <Button type="button" leftIcon={<Plus />} onClick={() => setForm({ editing: null })}>
+                      Yeni liste
+                    </Button>
+                    {isOwner && <ButtonLink href="/hazir-kurulum" variant="secondary">Hazır kurulumu aç</ButtonLink>}
+                  </div>
                 ) : undefined}
               />
             ) : (
@@ -235,6 +242,7 @@ export default function ChecklistsBoard({
           positions={positions}
           currentBranchId={branch.id}
           allBranches={allBranches}
+          presets={presets}
           onSaved={() => { setForm(null); router.refresh(); }}
           onClose={() => setForm(null)}
         />

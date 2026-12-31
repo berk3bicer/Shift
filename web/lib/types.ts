@@ -1195,6 +1195,45 @@ export interface SetupGuideDto {
   published: boolean;
   clockIn: boolean;
   draftWeek: string | null;
+  opens: string; // işletmenin alanının saatleri, "HH:mm"; ikisi eşitse 24 saat açık
+  closes: string;
+}
+
+// ── Sektöre göre hazır kurulum (/api/setup/sector) ──
+export interface SectorPackDto {
+  type: number; // BusinessType
+  name: string;
+  note: string | null;
+  opens: string;
+  closes: string;
+  positions: { name: string; colorCode: string | null; exists: boolean }[];
+  lists: {
+    name: string;
+    type: number; // ChecklistType
+    position: string | null; // paketteki pozisyon adı; null = herkes
+    days: number;
+    inLogbook: boolean;
+    items: ChecklistItemInput[];
+    exists: boolean;
+  }[];
+  tasks: { title: string; category: number; position: string | null; exists: boolean }[];
+  cards: { title: string; day: number | null; steps: string[]; neededOnShift: boolean; position: string | null; exists: boolean }[];
+}
+
+export interface SectorApplyInput {
+  type: number;
+  positions: string[];
+  lists: string[];
+  tasks: string[];
+  cards: string[];
+}
+
+// Gerçekten eklenen sayılar.
+export interface SectorApplyResult {
+  positions: number;
+  lists: number;
+  tasks: number;
+  cards: number;
 }
 
 export const StaffRowOutcome = { Invited: 0, MailFailed: 1, Rejected: 2, Added: 3 } as const; // Added: eklendi, e-postası yok, davet gitmedi

@@ -103,7 +103,7 @@ const ALL_MODULE_PAGES: ModulePage[] = [
       { title: "Kanban görev panosu", desc: "Yapılacak → Devam Ediyor → Tamamlandı. Görevler sürükle-bırak ilerler; öncelik ve son tarih üzerinde.", tag: "MVP" },
       { title: "Fotoğraf ve sayı kanıtı", desc: "Tamamlanan göreve fotoğraf eklenir. Listedeki maddeyi istersen fotoğrafla, istersen kasa tutarı gibi bir sayıyla kapattırırsın.", tag: "MVP" },
       { title: "Kişiye ya da pozisyona atama", desc: "Tek kişiye ya da \"tüm kasiyerler\" gibi pozisyona ata; vardiyadaki herkes görevini bilir.", tag: "MVP" },
-      { title: "Vardiyaya bağlı listeler", desc: "Açılış, kapanış ve gün içi listeni bir kez hazırla. Seçtiğin günlerde açılır, o vardiyadaki kişiye düşer. Bitmezse sana haber gelir.", tag: "MVP" },
+      { title: "Vardiyaya bağlı listeler", desc: "Alanına göre hazır gelen açılış, kapanış ve gün içi listesini düzenle ya da kendin yaz. Seçtiğin günlerde açılır, o vardiyadaki kişiye düşer. Bitmezse sana haber gelir.", tag: "MVP" },
       { title: "Favori görevler", desc: "Sık verdiğin işleri bir kez kaydet. Gününü seç, işaretlediklerin birden görev olsun.", tag: "MVP" },
       { title: "Vardiya notları", desc: "“Poşet bitti, 14:00'te teslimat var.” Bir vardiyadan diğerine not bırak. Arıza ve biten ürün hallolana kadar listede kalır.", tag: "MVP" },
       { title: "Tekrarlayan görevler", desc: "Günlük, haftalık, aylık görevler otomatik oluşur — her sabah elle girmezsin.", tag: "Faz 2" },
@@ -354,7 +354,7 @@ const ALL_MODULE_PAGES: ModulePage[] = [
     sub: "Müşteri nasıl karşılanır, kapanışta ne yapılır: bir kez yaz, her yeni gelen aynı karttan öğrensin. Kimin neyi yapabildiği tek tabloda.",
     features: [
       { title: "Adım adım iş kartı", desc: "İşi kısa adımlara böl, fotoğraf ekle, istersen video bağlantısı koy. Ekip telefonundan açar.", tag: "MVP" },
-      { title: "Hazır kartlarla başla", desc: "İlk gün, müşteri karşılama, kasa, teslimat alma, kapanış hazır gelir. Kendi işletmene göre değiştirirsin.", tag: "MVP" },
+      { title: "Hazır kartlarla başla", desc: "Alanına göre iş kartları kurulumda gelir: ilk gün, müşteri karşılama, teslimat alma. Kendi işletmene göre değiştirirsin.", tag: "MVP" },
       { title: "İlk iki haftanın planı", desc: "Karta gün ver: işletmeyi tanımak birinci gün, kapanış ikinci hafta. Yeni başlayan sırayla ilerler, sen nerede kaldığını görürsün.", tag: "MVP" },
       { title: "Göster, onaylansın", desc: "“Denedim, gösterebilirim” der. İşi bilen biri yaptırır, olduysa onaylar.", tag: "MVP" },
       { title: "Kim ne biliyor", desc: "Kişiler ve işler tek tabloda. Bir işi yalnız bir kişi biliyorsa öne çıkar; o kişi izne çıkmadan ikincisini yetiştirirsin.", tag: "MVP" },

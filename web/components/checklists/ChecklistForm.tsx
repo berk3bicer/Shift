@@ -3,9 +3,10 @@
 import { useState } from "react";
 import { Plus, X } from "lucide-react";
 import { ApiClientError, createChecklist, updateChecklist } from "@/lib/api-client";
-import { DAY_CHIPS, EVERY_DAY, formatAmount, parseAmount, PRESETS } from "@/lib/checklist";
+import { DAY_CHIPS, EVERY_DAY, formatAmount, parseAmount } from "@/lib/checklist";
 import { cn } from "@/lib/cn";
-import type { BranchDto, ChecklistDto, ChecklistItemInput, PositionDto } from "@/lib/types";
+import { positionIdFor } from "@/lib/sector-pack";
+import type { BranchDto, ChecklistDto, ChecklistItemInput, PositionDto, SectorPackDto } from "@/lib/types";
 import {
   Alert, Button, Checkbox, Field, IconButton, Input, Modal, ModalBody, ModalFooter, SegmentedControl, Select,
 } from "@/components/ui";
@@ -36,6 +37,7 @@ export default function ChecklistForm({
   positions,
   currentBranchId,
   allBranches,
+  presets,
   onSaved,
   onClose,
 }: {
@@ -44,6 +46,7 @@ export default function ChecklistForm({
   positions: PositionDto[];
   currentBranchId: string;
   allBranches: boolean; // sahip: "bütün şubeler" seçebilir
+  presets: SectorPackDto["lists"]; // alanın hazır listeleri; okunamadıysa boş
   onSaved: () => void;
   onClose: () => void;
 }) {
@@ -105,26 +108,27 @@ export default function ChecklistForm({
               {error}
             </Alert>
           )}
-          {untouched && (
+          {untouched && presets.length > 0 && (
             <div>
               <p className="mb-1.5 text-[13px] font-medium text-ink-soft">Hazır listeden başla</p>
               <div className="flex flex-wrap gap-2">
-                {PRESETS.map((p) => (
+                {presets.map((p) => (
                   <Button
-                    key={p.label}
+                    key={p.name}
                     type="button"
                     size="sm"
                     variant="secondary"
                     onClick={() => {
                       setName(p.name);
                       setType(p.type);
-                      setInLogbook(!!p.logbook);
-                      setRepeat(p.days ? "days" : "daily");
-                      setDays(p.days ?? EVERY_DAY);
+                      setPositionId(positionIdFor(positions, p.position));
+                      setInLogbook(p.inLogbook);
+                      setRepeat(p.days === EVERY_DAY ? "daily" : p.days === 0 ? "none" : "days");
+                      setDays(p.days || EVERY_DAY);
                       setRows(p.items.map((i) => row(i)));
                     }}
                   >
-                    {p.label}
+                    {p.name}
                   </Button>
                 ))}
               </div>

@@ -7,6 +7,9 @@ import { join } from "node:path";
 const ROOT = ".next/server/app";
 const YASAK = /(bordro|avans|bahşiş|maaş|fotoğraf|\bfoto\b|çarpan|ayı (oradan )?kapat|hastalık|belge|₺|zamlı|kazanç|işçilik maliyeti|ücret(?!siz)|ödenecek|hesap pusulası|kesinti)/gi;
 const SERBEST_SAYFA = ["kvkk", "kosullar", "bildirim-rizasi", "saklama-ve-imha", "isletmeler-icin-aydinlatma", "kaynaklar/ekip-rehberi", "fiyatlar"];
+// Sektör sayfaları: liste maddelerinde işletmenin kendi sözü geçer ("hijyen eğitimi belgesi", "fotoğraf çek");
+// Shiftle'nin kapalı bir özelliğini anlatmaz.
+SERBEST_SAYFA.push("sektorler");
 const SERBEST_CUMLE = [/program fotoğrafı/i, /fotoğraf atıyorsun/i, /belgesini yazdırıp/i];
 
 function* files(dir) {

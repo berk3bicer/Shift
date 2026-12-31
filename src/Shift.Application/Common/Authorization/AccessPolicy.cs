@@ -107,6 +107,7 @@ using Shift.Application.Features.Shifts.PublishShift;
 using Shift.Application.Features.Shifts.PublishWeek;
 using Shift.Application.Features.Shifts.Update;
 using Shift.Application.Features.Setup;
+using Shift.Application.Features.Setup.Sectors;
 using Shift.Application.Features.Staff.Bulk;
 using Shift.Application.Features.Staff.ChangePosition;
 using Shift.Application.Features.Staff.Create;
@@ -324,7 +325,11 @@ public class AccessPolicy
             // ── Başlangıç kartı ──
             case SetupGuideQuery:
             case CloseSetupGuideCommand:
+            case ApplySectorPackCommand:
                 Need(me, Owner);
+                break;
+            case SectorPackQuery:   // hazır örnekler: liste ya da eğitim kartı hazırlayan (sahipte ikisi de açık)
+                Need(me, Permission.Checklists | Permission.TrainingCards);
                 break;
 
             // ── İşletme geneli şablonlar (ücret kuralı handler'da) ──

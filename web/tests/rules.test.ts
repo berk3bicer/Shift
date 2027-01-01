@@ -63,7 +63,7 @@ import { cellMark, legendText, leaveDecision, onDay, openRows, serviceText } fro
 import { publishCheck } from "@/lib/publish-check";
 import { PaidStepKind, ShiftStatus, TimesheetFlag, type ScheduleIssueDto } from "@/lib/types";
 
-const TYPES = Array.from({ length: 62 }, (_, i) => i);
+const TYPES = Array.from({ length: 64 }, (_, i) => i);
 // Sunucunun /me yanıtı: hazır rolün izinleri ya da özel rolde seçilenler.
 const as = (role: string, permissions?: number): Access => ({
   roles: [role],
@@ -158,7 +158,7 @@ test("özel rol: menüsü ve bildirimleri yalnız seçilen işleri açar", () =>
     [Permission.Team]: ["/ekip"], [Permission.Pay]: ["/payroll", "/avans", "/cetvel"], [Permission.Reports]: ["/reports", "/cetvel"], [Permission.Tips]: ["/tips"],
     [Permission.Tasks]: ["/tasks"], [Permission.Training]: ["/training"], [Permission.Hygiene]: ["/hygiene"],
     [Permission.Announcements]: ["/announcements"], [Permission.Pulse]: ["/pulse"],
-    [Permission.Documents]: ["/documents"],
+    [Permission.Documents]: ["/documents"], [Permission.Stock]: ["/stok"],
   };
   own[Permission.ClockFix] = [...own[Permission.TimeClock]!, "/sube-ekrani"];
   own[Permission.TrainingCards] = own[Permission.Training];
@@ -599,6 +599,7 @@ const KVKK_TEXTS: Record<string, string> = {
   "2026-12-30.3": "f520e825e4474efa",
   "2027-01-01": "b9a7e7141b9c273a",
   "2027-01-01.2": "5047633e38714140",
+  "2027-01-02": "f1e6b8db31244df3",
 };
 
 const repoFile = (path: string) => readFileSync(new URL(`../../${path}`, import.meta.url), "utf8");

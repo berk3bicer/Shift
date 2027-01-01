@@ -23,6 +23,7 @@ export const Permission = {
   ClockSettings: 1 << 17,
   DayClose: 1 << 18,
   Documents: 1 << 19,
+  Stock: 1 << 20,
 } as const;
 
 export const ALL_PERMISSIONS = Object.values(Permission).reduce((all, p) => all | p, 0);
@@ -59,6 +60,7 @@ export const PERMISSION_GROUPS: { label: string; items: PermissionItem[] }[] = [
       { value: Permission.Tasks, label: "Görevler", hint: "Görev verir ve düzenler" },
       { value: Permission.Checklists, label: "Kontrol listesi hazırlama", hint: "Listeleri yazar ve değiştirir" },
       { value: Permission.Hygiene, label: "Hijyen defteri", hint: "Aylık kaydı görür ve yazdırır" },
+      { value: Permission.Stock, label: "Stok ve sipariş", hint: "Ürünleri sayar, sipariş hazırlar, geleni işler" },
       { value: Permission.ManagerNotes, label: "Yönetici notları", hint: "Yöneticilere yazılanları görür, her notu silebilir" },
       { value: Permission.Announcements, label: "Duyurular", hint: "Şubesine duyuru yazar" },
     ],
@@ -86,6 +88,6 @@ export const permissionLabels = (permissions: number): string[] => ITEMS.filter(
 // Hazır rollerin izinleri: yeni rol bunlardan birinin kopyasıyla başlayabilir.
 export const ROLE_PERMISSIONS: Partial<Record<number, number>> = {
   [RoleType.Manager]: ALL_PERMISSIONS & ~(Permission.ClockSettings | Permission.Documents), // sahip kendi rolünde açar
-  [RoleType.AssistantManager]: Permission.Schedule | Permission.TimeClock | Permission.Tasks | Permission.Training | Permission.Hygiene | Permission.DayClose,
+  [RoleType.AssistantManager]: Permission.Schedule | Permission.TimeClock | Permission.Tasks | Permission.Training | Permission.Hygiene | Permission.DayClose | Permission.Stock,
   [RoleType.Trainer]: Permission.Tasks | Permission.Training | Permission.TrainingCards | Permission.Hygiene,
 };

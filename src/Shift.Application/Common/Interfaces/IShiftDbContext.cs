@@ -54,6 +54,11 @@ public interface IShiftDbContext
     DbSet<StaffListStep> StaffListSteps { get; }
     DbSet<TipPool> TipPools { get; }
     DbSet<TipShare> TipShares { get; }
+    DbSet<Supplier> Suppliers { get; }
+    DbSet<StockItem> StockItems { get; }
+    DbSet<StockMovement> StockMovements { get; }
+    DbSet<StockOrder> StockOrders { get; }
+    DbSet<StockOrderLine> StockOrderLines { get; }
     DbSet<Announcement> Announcements { get; }
     DbSet<AnnouncementRecipient> AnnouncementRecipients { get; }
     DbSet<Attachment> Attachments { get; }

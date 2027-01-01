@@ -118,6 +118,7 @@ public class CustomRoleTests
             (Permission.ClockSettings, new Shift.Application.Features.TimeClocks.Qr.UpdateClockModeCommand(true, true)),
             (Permission.DayClose, new Shift.Application.Features.DayClosing.DayCloseHistoryQuery(a)),
             (Permission.Documents, new Shift.Application.Features.Documents.DocumentBoardQuery(a)),
+            (Permission.Stock, new Shift.Application.Features.Stock.StockBoardQuery(a)),
         ];
         // Seçilebilen her iznin burada bir karşılığı var (yönetici notları aşağıda ayrıca denenir).
         Assert.Equal(Permissions.All, work.Aggregate(Permission.ManagerNotes, (all, x) => all | x.Opens));
@@ -240,7 +241,7 @@ public class CustomRoleTests
     [InlineData(" ", Permission.Tasks, false)]
     [InlineData("yönetici", Permission.Tasks, false)] // hazır rolün adı
     [InlineData("Şef", Permission.None, false)]
-    [InlineData("Şef", (Permission)(1 << 20), false)]
+    [InlineData("Şef", (Permission)(1 << 21), false)]
     public void Gecersiz_Rol_Reddedilir(string name, Permission permissions, bool ok)
         => Assert.Equal(ok, new SaveRoleValidator().Validate(new SaveRoleCommand(null, name, permissions)).IsValid);
 }

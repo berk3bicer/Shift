@@ -99,5 +99,6 @@ public enum NotificationType
     DocumentAccepted = 59,        // Gönderdiğin belge kabul edildi (personele)
     DocumentRejected = 60,        // Gönderdiğin belge geri çevrildi (personele)
     ShiftOffered = 61,            // Bir vardiya onaysız modda havuza bırakıldı (yöneticiye, açıklamasıyla)
-    BreakOverdue = 62             // Mola süresi doldu, personel dönmedi (yöneticiye, otomatik)
+    BreakOverdue = 62,            // Mola süresi doldu, personel dönmedi (yöneticiye, otomatik)
+    StockLow = 63                 // Ürün uyarı sınırına indi ya da bitti (stoğa bakanlara)
 }

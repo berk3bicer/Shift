@@ -1,6 +1,6 @@
 import { Building2 } from "lucide-react";
 import { EmptyState } from "@/components/ui";
-import { getBranches, getMe, getShifts, getTimeOffRequests, getOpenNotes, getShiftNotes, getStaff, getPositions, getPendingAvailabilities, getPendingShiftSwaps, getPendingShiftTrades, getOpenCovers, getChecklistRuns, getPublishReminder, getPulseWeek, getSetupGuide, getDaySummary, getTasks, getApprovedTimeOff, getClockRequests, getDocumentBoard, getDayCloseHistory, getTimeClocks, getClockRule, getClockScreens } from "@/lib/api-server";
+import { getBranches, getMe, getShifts, getTimeOffRequests, getOpenNotes, getShiftNotes, getStaff, getPositions, getPendingAvailabilities, getPendingShiftSwaps, getPendingShiftTrades, getOpenCovers, getChecklistRuns, getPublishReminder, getPulseWeek, getSetupGuide, getDaySummary, getTasks, getApprovedTimeOff, getClockRequests, getDocumentBoard, getDayCloseHistory, getTimeClocks, getClockRule, getClockScreens, getStockAttention } from "@/lib/api-server";
 import { selectBranch } from "@/lib/branch";
 import { stillInside } from "@/lib/timeclock-view";
 import { lateLeaveMinutes } from "@/lib/clock-source";
@@ -57,7 +57,7 @@ export default async function DashboardPage() {
   })().catch(() => null);
 
   // Paralel Veri Çekimi
-  const [weekShifts, shifts, timeOffs, notes, staff, positions, poolRequests, tradeRequests, availabilityRequests, unpublishedWeek, covers, checklistRuns, openNotes, pulse, guide, summary, tasks, approved, documents, clockRequests, closes, todayClocks, clockRule] = await Promise.all([
+  const [weekShifts, shifts, timeOffs, notes, staff, positions, poolRequests, tradeRequests, availabilityRequests, unpublishedWeek, covers, checklistRuns, openNotes, pulse, guide, summary, tasks, approved, documents, clockRequests, closes, todayClocks, clockRule, stock] = await Promise.all([
     getShifts(branch.id, week.startIso, week.endIso),
     getShifts(branch.id, startOfDay, endOfTomorrow),
     leave ? getTimeOffRequests() : [],
@@ -82,6 +82,7 @@ export default async function DashboardPage() {
     can(me, Permission.DayClose) && (isOwner(me.roles) || me.roles.includes("Manager")) ? getDayCloseHistory(branch.id).catch(() => []) : [],
     can(me, Permission.TimeClock) ? getTimeClocks(branch.id, today, today, true).catch(() => null) : null,
     can(me, Permission.TimeClock) ? getClockRule().catch(() => null) : null,
+    can(me, Permission.Stock) ? getStockAttention(branch.id).catch(() => null) : null,
   ]);
 
   // Sadece bekleyen (status === 0) izinleri filtrele
@@ -131,6 +132,7 @@ export default async function DashboardPage() {
       approvedTimeOffs={approved.filter((t) => here.has(t.userId))}
       recentNotes={notes}
       openNotes={openNotes}
+      stock={stock}
       struggling={pulse?.watch.map((w) => w.name) ?? []}
       staffList={staff}
       positions={positions}

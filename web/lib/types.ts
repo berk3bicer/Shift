@@ -1762,3 +1762,105 @@ export interface MyLeaveDto {
   nextDays: number | null;
   hasSetup: boolean;
 }
+
+// ── Stok ve sipariş (/api/stock) ──
+
+export const StockState = { Unknown: 0, Ok: 1, Low: 2, Out: 3 } as const;
+export type StockState = (typeof StockState)[keyof typeof StockState];
+
+export const StockMovementKind = { Count: 0, Received: 1, Waste: 2 } as const;
+export type StockMovementKind = (typeof StockMovementKind)[keyof typeof StockMovementKind];
+
+export const StockOrderStatus = { Draft: 0, Sent: 1, Partial: 2, Received: 3, Cancelled: 4 } as const;
+export type StockOrderStatus = (typeof StockOrderStatus)[keyof typeof StockOrderStatus];
+
+export interface StockItemDto {
+  id: string;
+  name: string;
+  group: string | null; // depodaki yeri
+  unit: string; // bütün miktarlar bu birimdedir
+  packName: string | null; // koliyle alınıyorsa "koli"
+  packSize: number | null;
+  supplierId: string | null;
+  minLevel: number; // buna inince azaldı; 0: uyarma
+  parLevel: number; // sipariş buraya tamamlar; 0: öneri yok
+  onHand: number | null; // null: hiç sayılmadı
+  countedAt: string | null;
+  countedBy: string | null;
+  onOrder: number; // yolda olan
+  suggested: number;
+  state: StockState;
+  reportedOut: boolean; // ekip vardiya defterine bitti yazdı
+}
+
+export interface SupplierDto {
+  id: string;
+  name: string;
+  phone: string | null;
+  email: string | null;
+  deliveryDays: number; // 0. bit Pazartesi; 0: belli değil
+  note: string | null;
+}
+
+export interface StockOrderLineDto {
+  id: string;
+  itemId: string;
+  name: string;
+  unit: string;
+  packName: string | null;
+  packSize: number | null;
+  quantity: number;
+  received: number;
+}
+
+export interface StockOrderDto {
+  id: string;
+  number: number;
+  supplierId: string;
+  supplierName: string;
+  status: StockOrderStatus;
+  expectedOn: string | null; // yyyy-MM-dd
+  note: string | null;
+  createdBy: string | null;
+  createdAt: string;
+  sentAt: string | null;
+  closedAt: string | null;
+  receipts: number; // kaç kez mal işlendi
+  lines: StockOrderLineDto[];
+}
+
+export interface StockBoardDto {
+  items: StockItemDto[];
+  suppliers: SupplierDto[];
+  orders: StockOrderDto[];
+}
+
+export interface StockMovementDto {
+  id: string;
+  kind: StockMovementKind;
+  delta: number;
+  after: number;
+  at: string;
+  by: string | null;
+  note: string | null;
+  orderNumber: number | null;
+}
+
+export interface StockAttentionDto {
+  low: string[];
+  due: { id: string; supplierName: string; expectedOn: string }[];
+}
+
+export type SaveStockItemInput = Pick<StockItemDto, "name" | "group" | "unit" | "packName" | "packSize" | "supplierId" | "minLevel" | "parLevel" | "onHand"> & {
+  id: string | null;
+  branchId: string;
+};
+export type SaveSupplierInput = Omit<SupplierDto, "id"> & { id: string | null; branchId: string };
+export interface SaveStockOrderInput {
+  id: string | null;
+  branchId: string;
+  supplierId: string;
+  lines: { itemId: string; quantity: number }[];
+  expectedOn: string | null;
+  note: string | null;
+}

@@ -87,3 +87,20 @@ export const CHECKLIST_TYPE: Record<number, StatusMeta> = {
 export function metaOr(map: Record<number, StatusMeta>, key: number): StatusMeta {
   return map[key] ?? { label: "Bilinmiyor", tone: "neutral" };
 }
+
+// Ürünün stok durumu (sunucu: StockState)
+export const STOCK_STATE: Record<number, StatusMeta> = {
+  0: { label: "Sayılmadı", tone: "neutral" },
+  1: { label: "Yeterli", tone: "success" },
+  2: { label: "Azaldı", tone: "warning" },
+  3: { label: "Bitti", tone: "danger" },
+};
+
+// Sipariş durumu (sunucu: StockOrderStatus)
+export const STOCK_ORDER_STATUS: Record<number, StatusMeta> = {
+  0: { label: "Taslak", tone: "neutral" },
+  1: { label: "Yolda", tone: "info" },
+  2: { label: "Bir kısmı geldi", tone: "warning" },
+  3: { label: "Geldi", tone: "success" },
+  4: { label: "İptal", tone: "neutral" },
+};

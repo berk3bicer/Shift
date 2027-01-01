@@ -121,6 +121,7 @@ using Shift.Application.Features.Staff.InviteCode;
 using Shift.Application.Features.Staff.SetEmail;
 using Shift.Application.Features.Staff.SetRate;
 using Shift.Application.Features.Staff.UpdateAccess;
+using Shift.Application.Features.Stock;
 using Shift.Application.Features.Subscription;
 using Shift.Application.Features.Tasks.Create;
 using Shift.Application.Features.Tasks.Delete;
@@ -871,6 +872,57 @@ public class AccessPolicy
                 await AssigneeAsync(me, c.AssignedUserId, c.BranchId, ct);
                 break;
 
+            // ── Stok ve sipariş: her kayıt tek şubenindir ──
+            case StockBoardQuery q:
+                Need(me, Permission.Stock); Branch(me, q.BranchId);
+                break;
+            case StockAttentionQuery q:
+                Need(me, Permission.Stock); Branch(me, q.BranchId);
+                break;
+            case SaveStockItemCommand c:
+                Need(me, Permission.Stock); Branch(me, c.BranchId);
+                break;
+            case AddStockItemsCommand c:
+                Need(me, Permission.Stock); Branch(me, c.BranchId);
+                break;
+            case CountStockCommand c:
+                Need(me, Permission.Stock); Branch(me, c.BranchId);
+                break;
+            case CopyStockCommand c:
+                Need(me, Permission.Stock); Branch(me, c.FromBranchId); Branch(me, c.ToBranchId);
+                break;
+            case SaveSupplierCommand c:
+                Need(me, Permission.Stock); Branch(me, c.BranchId);
+                break;
+            case SaveStockOrderCommand c:
+                Need(me, Permission.Stock); Branch(me, c.BranchId);
+                break;
+            case DeleteStockItemCommand c:
+                Need(me, Permission.Stock); await StockItemAsync(me, c.Id, ct);
+                break;
+            case WasteStockCommand c:
+                Need(me, Permission.Stock); await StockItemAsync(me, c.ItemId, ct);
+                break;
+            case StockHistoryQuery q:
+                Need(me, Permission.Stock); await StockItemAsync(me, q.ItemId, ct);
+                break;
+            case DeleteSupplierCommand c:
+                Need(me, Permission.Stock);
+                Branch(me, await _db.Suppliers.Where(x => x.Id == c.Id).Select(x => (Guid?)x.BranchId).FirstOrDefaultAsync(ct));
+                break;
+            case StockOrderQuery q:
+                Need(me, Permission.Stock); await StockOrderAsync(me, q.Id, ct);
+                break;
+            case SendStockOrderCommand c:
+                Need(me, Permission.Stock); await StockOrderAsync(me, c.Id, ct);
+                break;
+            case ReceiveStockOrderCommand c:
+                Need(me, Permission.Stock); await StockOrderAsync(me, c.Id, ct);
+                break;
+            case CancelStockOrderCommand c:
+                Need(me, Permission.Stock); await StockOrderAsync(me, c.Id, ct);
+                break;
+
             // ── Günü kapat ──
             case DayCloseQuery q:
                 Need(me, Permission.DayClose); Branch(me, q.BranchId);
@@ -1187,6 +1239,12 @@ public class AccessPolicy
 
     private async Task TipPoolAsync(AccessScope me, Guid id, CancellationToken ct)
         => Branch(me, await _db.TipPools.Where(p => p.Id == id).Select(p => (Guid?)p.BranchId).FirstOrDefaultAsync(ct));
+
+    private async Task StockItemAsync(AccessScope me, Guid id, CancellationToken ct)
+        => Branch(me, await _db.StockItems.Where(x => x.Id == id).Select(x => (Guid?)x.BranchId).FirstOrDefaultAsync(ct));
+
+    private async Task StockOrderAsync(AccessScope me, Guid id, CancellationToken ct)
+        => Branch(me, await _db.StockOrders.Where(x => x.Id == id).Select(x => (Guid?)x.BranchId).FirstOrDefaultAsync(ct));
 
     private async Task TrainingCardAsync(AccessScope me, Guid id, CancellationToken ct)
     {

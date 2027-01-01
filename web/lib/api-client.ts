@@ -4,6 +4,7 @@ import type {
 import type { StaffRowInput } from "./staff-list";
 import type { PlanItem } from "./week-plan";
 import type { SubscriptionStatus } from "./types";
+import type { SaveStockItemInput, SaveStockOrderInput, SaveSupplierInput, StockMovementDto, StockOrderStatus } from "./types";
 import type { SectorApplyInput, SectorApplyResult, SectorPackDto } from "./types";
 
 // Client (tarayıcı) tarafı mutation'lar — hepsi BFF proxy üzerinden (same-origin → CORS
@@ -1307,6 +1308,61 @@ export async function fetchSkillGaps(branchId: string, from: string, to: string)
   const res = await fetch(`/api/proxy/api/training/gaps?${new URLSearchParams({ branchId, from, to })}`, { cache: "no-store" });
   await ensureOk(res, "Beceri bilgisi okunamadı");
   return res.json();
+}
+
+// ── Stok ve sipariş ──
+
+async function stock(path: string, method: string, fallback: string, body?: unknown): Promise<Response> {
+  const res = await fetch(`/api/proxy/api/stock${path}`, {
+    method,
+    ...(body === undefined ? {} : { headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }),
+  });
+  await ensureOk(res, fallback);
+  return res;
+}
+
+export const saveStockItem = async (input: SaveStockItemInput): Promise<string> =>
+  (await (await stock("/items", "PUT", "Ürün kaydedilemedi", input)).json()).id;
+
+export const addStockItems = async (input: { branchId: string; names: string[]; group: string | null; unit: string; supplierId: string | null }): Promise<number> =>
+  (await (await stock("/items/list", "POST", "Ürünler eklenemedi", input)).json()).added;
+
+export const copyStock = async (fromBranchId: string, toBranchId: string): Promise<number> =>
+  (await (await stock("/copy", "POST", "Liste alınamadı", { fromBranchId, toBranchId })).json()).added;
+
+export async function deleteStockItem(id: string): Promise<void> {
+  await stock(`/items/${id}`, "DELETE", "Ürün silinemedi");
+}
+
+export const fetchStockHistory = async (id: string): Promise<StockMovementDto[]> =>
+  (await stock(`/items/${id}/history`, "GET", "Hareketler okunamadı")).json();
+
+export async function wasteStock(itemId: string, quantity: number, note: string | null): Promise<void> {
+  await stock("/waste", "POST", "Fire yazılamadı", { itemId, quantity, note });
+}
+
+export const countStock = async (branchId: string, lines: { itemId: string; quantity: number }[]): Promise<{ counted: number; changed: number; low: number }> =>
+  (await stock("/count", "POST", "Sayım kaydedilemedi", { branchId, lines })).json();
+
+export const saveSupplier = async (input: SaveSupplierInput): Promise<string> =>
+  (await (await stock("/suppliers", "PUT", "Tedarikçi kaydedilemedi", input)).json()).id;
+
+export async function deleteSupplier(id: string): Promise<void> {
+  await stock(`/suppliers/${id}`, "DELETE", "Tedarikçi silinemedi");
+}
+
+export const saveStockOrder = async (input: SaveStockOrderInput): Promise<string> =>
+  (await (await stock("/orders", "PUT", "Sipariş kaydedilemedi", input)).json()).id;
+
+export async function sendStockOrder(id: string): Promise<void> {
+  await stock(`/orders/${id}/send`, "POST", "Sipariş işaretlenemedi");
+}
+
+export const receiveStockOrder = async (input: { id: string; seen: number; lines: { lineId: string; quantity: number }[]; close: boolean }): Promise<{ status: StockOrderStatus; resolvedNotes: number }> =>
+  (await stock("/orders/receive", "POST", "Gelen mal işlenemedi", input)).json();
+
+export async function cancelStockOrder(id: string): Promise<void> {
+  await stock(`/orders/${id}`, "DELETE", "Sipariş iptal edilemedi");
 }
 
 // ── Personel belge takibi ──

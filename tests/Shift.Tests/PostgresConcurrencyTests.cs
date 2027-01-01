@@ -31,6 +31,7 @@ using Shift.Application.Features.Feedbacks;
 using Shift.Application.Features.Branches.Create;
 using Shift.Application.Features.Branches.List;
 using Shift.Application.Features.Subscription;
+using Shift.Application.Features.Stock;
 using Shift.Application.Features.Documents;
 using Shift.Application.Features.Staff.Lists;
 using Shift.Application.Features.ShiftPool;
@@ -370,6 +371,27 @@ public class PostgresConcurrencyTests : IClassFixture<PostgresFixture>
 
         Assert.Equal(1, ok);
         Assert.All(errors, e => Assert.Contains("zaten bir vardiyası var", e.Message));
+    }
+
+    [PostgresFact]
+    public async Task Ayni_Anda_Islenen_Mal_Stoga_Bir_Kez_Girer()
+    {
+        var w = await SeedAsync();
+        var (orderId, lineId) = await AsAsync(w.Tenant, w.Owner, async sp =>
+        {
+            var m = sp.GetRequiredService<IMediator>();
+            var firm = await m.Send(new SaveSupplierCommand(null, w.Branch, "Sütçü", null, null, 0, null));
+            var milk = await m.Send(new SaveStockItemCommand(null, w.Branch, "Süt", null, "lt", null, null, firm, 2, 20, 5));
+            var id = await m.Send(new SaveStockOrderCommand(null, w.Branch, firm, [new(milk, 15)], null, null));
+            await m.Send(new SendStockOrderCommand(id));
+            return (id, (await m.Send(new StockOrderQuery(id))).Lines[0].Id);
+        });
+        var (ok, errors) = await RaceAsync(w, Enumerable.Range(0, 5)
+            .Select(_ => (w.Owner, (IRequest<StockReceiptResult>)new ReceiveStockOrderCommand(orderId, 0, [new(lineId, 15)], false))));
+        Assert.Equal(1, ok);
+        Assert.Equal(4, errors.Count);
+        var board = await AsAsync(w.Tenant, w.Owner, sp => sp.GetRequiredService<IMediator>().Send(new StockBoardQuery(w.Branch)));
+        Assert.Equal(20, Assert.Single(board.Items).OnHand);
     }
 
     // Kilit atlansa bile (ör. elle SQL, başka araç) DB ikinci açık girişi reddeder; kullanıcı 409 görür.

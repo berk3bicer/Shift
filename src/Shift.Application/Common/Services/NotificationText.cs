@@ -83,6 +83,7 @@ public static class NotificationText
         NotificationType.DocumentRejected => "Belgen geri çevrildi",
         NotificationType.ShiftOffered => "Vardiya havuza bırakıldı",
         NotificationType.BreakOverdue => "Moladan dönüş gecikti",
+        NotificationType.StockLow => "Stok azaldı",
         _ => "Yeni bildirim"
     };
 }

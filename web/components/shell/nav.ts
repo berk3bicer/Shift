@@ -16,6 +16,7 @@ import {
   MonitorSmartphone,
   MoonStar,
   NotebookPen,
+  Package,
   Palmtree,
   Settings,
   Sheet,
@@ -73,6 +74,7 @@ const MANAGER_NAV: NavGroup[] = [
       { href: "/tasks", label: "Görevler", icon: ListTodo, needs: Permission.Tasks },
       { href: "/checklists", label: "Kontrol Listeleri", icon: ClipboardCheck },
       { href: "/hygiene", label: "Hijyen Defteri", icon: Thermometer, needs: Permission.Hygiene },
+      { href: "/stok", label: "Stok ve Sipariş", icon: Package, needs: Permission.Stock },
       { href: "/shift-notes", label: "Vardiya Defteri", icon: NotebookPen },
       { href: "/announcements", label: "Duyurular", icon: Megaphone, needs: Permission.Announcements },
     ],
@@ -153,7 +155,7 @@ export function navFor(me: Access, staff?: StaffExtras): NavGroup[] {
 }
 
 // Bağlantının sayfası bu kişiye açık mı? Açamayacağı sayfaya giden satır ve düğme gösterilmez.
-export const canOpen = (me: Access, href: string) => navFor(me).some((g) => g.items.some((i) => i.href === href.split("?")[0]));
+export const canOpen = (me: Access, href: string) => navFor(me).some((g) => g.items.some((i) => isActivePath(href.split("?")[0], i.href)));
 
 // Menünün en altındaki sabit satırlar.
 const FOOTER_NAV: NavItem[] = [

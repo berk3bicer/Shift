@@ -40,18 +40,19 @@ public enum Permission
     ClockSettings = 1 << 17,  // Giriş-çıkış yöntemini ve mola kaydını ayarlar (TimeClock'u da açar)
     DayClose = 1 << 18,       // Günün açıklarını görür, günü kapatır
     Documents = 1 << 19,      // Ekibin belgelerini ve dosyalarını görür, ekler
+    Stock = 1 << 20,          // Stoğu sayar, sipariş hazırlar, gelen malı işler
 }
 
 public static class Permissions
 {
-    public const Permission All = (Permission)((1 << 20) - 1);
+    public const Permission All = (Permission)((1 << 21) - 1);
 
     // Hazır rollerin izinleri. Yöneticide Pay'i sahip kişi kişi kapatabilir (User.PayHidden).
     public static Permission Of(RoleType role) => role switch
     {
         RoleType.Owner => All,
         RoleType.Manager => All & ~(Permission.ClockSettings | Permission.Documents), // sahip kendi rolünde açar
-        RoleType.AssistantManager => Permission.Schedule | Permission.TimeClock | Permission.Tasks | Permission.Training | Permission.Hygiene | Permission.DayClose,
+        RoleType.AssistantManager => Permission.Schedule | Permission.TimeClock | Permission.Tasks | Permission.Training | Permission.Hygiene | Permission.DayClose | Permission.Stock,
         RoleType.Trainer => Permission.Tasks | Permission.Training | Permission.TrainingCards | Permission.Hygiene,
         _ => Permission.None
     };

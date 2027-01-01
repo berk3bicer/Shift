@@ -180,6 +180,8 @@ public class DeletionTests : IClassFixture<PostgresFixture>
             Assert.Null((await db.ShiftTrades.SingleAsync()).Note);
             Assert.Null((await db.TimeClockChanges.SingleAsync()).Note); // geçmiş satırı durur, neden gider
             Assert.Null((await db.ShiftSwaps.SingleAsync()).Note);
+            // Stok hareketi ve sipariş işletmenindir: satır durur, kişinin yazdığı not gider.
+            Assert.Equal((null, null), ((await db.StockMovements.SingleAsync()).Note, (await db.StockOrders.SingleAsync()).Note));
             // Mola saat gibi durur, yazılan metinler gider.
             var rest = await db.ClockBreaks.SingleAsync();
             Assert.Equal((null, null, null, true), (rest.RequestNote, rest.RejectNote, rest.CorrectionNote, rest.StartTime is not null));
@@ -206,6 +208,7 @@ public class DeletionTests : IClassFixture<PostgresFixture>
             var (i, m) = (Person("Davetli", false), Person("Müdür", true));
             db.AddRange(i, m, new UserRole { UserId = m.Id, RoleId = (await db.Roles.FirstAsync(r => r.Type == RoleType.Manager)).Id },
                 new UserBranch { UserId = m.Id, BranchId = b }, new UserBranch { UserId = i.Id, BranchId = b },
+                new StockMovement { ItemId = await db.StockItems.Select(x => x.Id).SingleAsync(), Kind = StockMovementKind.Waste, Delta = -1, Note = "Davetli döktü", CreatedByUserId = i.Id },
                 new Domain.Entities.Shift { BranchId = b, PositionId = await db.Positions.Select(p => p.Id).SingleAsync(), UserId = i.Id,
                     StartTime = DateTime.UtcNow.AddDays(3), EndTime = DateTime.UtcNow.AddDays(3).AddHours(8), Status = ShiftStatus.Published });
             await db.SaveChangesAsync();
@@ -223,6 +226,8 @@ public class DeletionTests : IClassFixture<PostgresFixture>
         {
             var db = sp.GetRequiredService<ShiftDbContext>();
             Assert.False(await db.Users.AnyAsync(u => u.Id == invited));
+            var waste = await db.StockMovements.SingleAsync(m => m.Kind == StockMovementKind.Waste);
+            Assert.Equal((null, null), (waste.CreatedByUserId, waste.Note));
             Assert.Null((await db.Shifts.SingleAsync(s => s.Status == ShiftStatus.Published)).UserId);
             return 0;
         });

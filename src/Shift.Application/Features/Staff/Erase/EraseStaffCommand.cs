@@ -87,6 +87,9 @@ public class EraseStaffHandler : IRequestHandler<EraseStaffCommand>
         foreach (var t in await _db.Tasks.Where(t => t.ReplyByUserId == id).ToListAsync(ct)) (t.Reply, t.ReplyByUserId) = (null, null);
         foreach (var r in await _db.ChecklistRuns.Include(r => r.Items).Where(r => r.Items.Any(i => i.CommentByUserId == id)).ToListAsync(ct))
             foreach (var i in r.Items.Where(i => i.CommentByUserId == id)) (i.Comment, i.CommentByUserId) = (null, null);
+        // Stok hareketi ve sipariş işletmenin kaydıdır; yazdığı notlar gider.
+        foreach (var m in await _db.StockMovements.Where(m => m.CreatedByUserId == id && m.Note != null).ToListAsync(ct)) m.Note = null;
+        foreach (var o in await _db.StockOrders.Where(o => o.CreatedByUserId == id && o.Note != null).ToListAsync(ct)) o.Note = null;
         // Gün kapanışı özetlerinde adı kalmasın.
         foreach (var d in await _db.DayCloses.ToListAsync(ct))
         {

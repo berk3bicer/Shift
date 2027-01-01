@@ -50,6 +50,11 @@ public class ShiftDbContext : DbContext, IShiftDbContext
     public DbSet<ShiftNoteRead> ShiftNoteReads => Set<ShiftNoteRead>();
     public DbSet<ShiftPulse> ShiftPulses => Set<ShiftPulse>();
     public DbSet<ShiftThanks> ShiftThanks => Set<ShiftThanks>();
+    public DbSet<Supplier> Suppliers => Set<Supplier>();
+    public DbSet<StockItem> StockItems => Set<StockItem>();
+    public DbSet<StockMovement> StockMovements => Set<StockMovement>();
+    public DbSet<StockOrder> StockOrders => Set<StockOrder>();
+    public DbSet<StockOrderLine> StockOrderLines => Set<StockOrderLine>();
     public DbSet<TrainingCard> TrainingCards => Set<TrainingCard>();
     public DbSet<TrainingProgress> TrainingProgresses => Set<TrainingProgress>();
     public DbSet<DocumentType> DocumentTypes => Set<DocumentType>();
@@ -741,6 +746,64 @@ public class ShiftDbContext : DbContext, IShiftDbContext
             e.HasOne(p => p.ApprovedByUser).WithMany().HasForeignKey(p => p.ApprovedByUserId).OnDelete(DeleteBehavior.SetNull);
             e.HasIndex(p => new { p.CardId, p.UserId }).IsUnique();
             e.HasQueryFilter(p => p.TenantId == _tenantProvider.GetTenantId());
+        });
+
+        // ── Stok ve sipariş ──
+        modelBuilder.Entity<Supplier>(e =>
+        {
+            e.Property(s => s.Name).HasMaxLength(80);
+            e.Property(s => s.Phone).HasMaxLength(25);
+            e.Property(s => s.Email).HasMaxLength(200);
+            e.Property(s => s.Note).HasMaxLength(300);
+            e.HasOne(s => s.Branch).WithMany().HasForeignKey(s => s.BranchId).OnDelete(DeleteBehavior.Cascade);
+            e.HasIndex(s => new { s.TenantId, s.BranchId });
+            e.HasQueryFilter(s => s.TenantId == _tenantProvider.GetTenantId());
+        });
+        modelBuilder.Entity<StockItem>(e =>
+        {
+            e.Property(i => i.Name).HasMaxLength(80);
+            e.Property(i => i.Group).HasMaxLength(40);
+            e.Property(i => i.Unit).HasMaxLength(15);
+            e.Property(i => i.PackName).HasMaxLength(15);
+            foreach (var p in new[] { nameof(StockItem.PackSize), nameof(StockItem.OnHand) }) e.Property<decimal?>(p).HasPrecision(12, 2);
+            foreach (var p in new[] { nameof(StockItem.MinLevel), nameof(StockItem.ParLevel) }) e.Property<decimal>(p).HasPrecision(12, 2);
+            e.HasOne(i => i.Branch).WithMany().HasForeignKey(i => i.BranchId).OnDelete(DeleteBehavior.Cascade);
+            e.HasOne(i => i.Supplier).WithMany().HasForeignKey(i => i.SupplierId).OnDelete(DeleteBehavior.SetNull);
+            e.HasOne(i => i.CountedByUser).WithMany().HasForeignKey(i => i.CountedByUserId).OnDelete(DeleteBehavior.SetNull);
+            e.HasIndex(i => new { i.TenantId, i.BranchId });
+            e.HasQueryFilter(i => i.TenantId == _tenantProvider.GetTenantId());
+        });
+        modelBuilder.Entity<StockMovement>(e =>
+        {
+            e.Property(m => m.Delta).HasPrecision(12, 2);
+            e.Property(m => m.After).HasPrecision(12, 2);
+            e.Property(m => m.Note).HasMaxLength(200);
+            e.HasOne(m => m.Item).WithMany().HasForeignKey(m => m.ItemId).OnDelete(DeleteBehavior.Cascade);
+            e.HasOne(m => m.Order).WithMany().HasForeignKey(m => m.OrderId).OnDelete(DeleteBehavior.SetNull);
+            e.HasOne(m => m.CreatedByUser).WithMany().HasForeignKey(m => m.CreatedByUserId).OnDelete(DeleteBehavior.SetNull);
+            e.HasIndex(m => new { m.ItemId, m.CreatedAt });
+            e.HasQueryFilter(m => m.TenantId == _tenantProvider.GetTenantId());
+        });
+        modelBuilder.Entity<StockOrder>(e =>
+        {
+            e.Property(o => o.Note).HasMaxLength(300);
+            e.HasOne(o => o.Branch).WithMany().HasForeignKey(o => o.BranchId).OnDelete(DeleteBehavior.Cascade);
+            e.HasOne(o => o.Supplier).WithMany().HasForeignKey(o => o.SupplierId).OnDelete(DeleteBehavior.Cascade);
+            e.HasOne(o => o.CreatedByUser).WithMany().HasForeignKey(o => o.CreatedByUserId).OnDelete(DeleteBehavior.SetNull);
+            e.HasIndex(o => new { o.BranchId, o.Number }).IsUnique();
+            e.HasQueryFilter(o => o.TenantId == _tenantProvider.GetTenantId());
+        });
+        modelBuilder.Entity<StockOrderLine>(e =>
+        {
+            e.Property(l => l.Name).HasMaxLength(80);
+            e.Property(l => l.Unit).HasMaxLength(15);
+            e.Property(l => l.PackName).HasMaxLength(15);
+            e.Property(l => l.PackSize).HasPrecision(12, 2);
+            e.Property(l => l.Quantity).HasPrecision(12, 2);
+            e.Property(l => l.Received).HasPrecision(12, 2);
+            e.HasOne(l => l.Order).WithMany(o => o.Lines).HasForeignKey(l => l.OrderId).OnDelete(DeleteBehavior.Cascade);
+            e.HasOne(l => l.Item).WithMany().HasForeignKey(l => l.ItemId).OnDelete(DeleteBehavior.Cascade);
+            e.HasQueryFilter(l => l.TenantId == _tenantProvider.GetTenantId());
         });
 
         modelBuilder.Entity<DocumentType>(e =>

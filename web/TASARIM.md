@@ -225,6 +225,15 @@ desteklemiyorsa önce bileşene prop ekle (Müdür onayıyla), sayfada kopya ür
 
 - `dayclose/DayCloseBoard`: üstte tek cümle durum, altında iş sırasıyla maddeler. Tamam olan tek sönük satır, açık olan içeriği ve halledileceği sayfanın düğmesiyle açık durur; sayı kutusu yok. "Günü kapat" telefonda alt çubuğun üstüne yapışır ve hiçbir açık iş onu kapatmaz.
 
+### Stok ve sipariş
+
+- Üç bölüm tek sayfada (`stock/StockBoard`, `?bolum=`): Stok, Siparişler, Tedarikçiler. Sayım ve sipariş kendi sayfasında açılır. Fiyat ve tutar hiçbir yerde yazmaz.
+- Miktarlar ürünün kendi biriminde saklanır; siparişte ve teslimatta koli gibi paketle yazılır, altında karşılığı durur ("4 koli", "48 lt"). Çevirme yalnız `lib/stock.ts`'tedir, kutu hep `QuantityInput`.
+- Seviye çizgisi (`StockLevel`) hedefe göre dolar, ince işaret uyarı sınırıdır. Hedefi olmayan ya da sayılmamış üründe çıkmaz. Durum rengi `STOCK_STATE`, rozet yalnız dikkat isteyende; "Yeterli" listede yazmaz.
+- Sayım yarım kalırsa telefonda durur, dönünce kaldığı yerden sürer. Boş kutu "sayılmadı" demektir, 0 "bitti".
+- Shiftle firmaya kendisi yazmaz: `SendModal` metni hazırlar, kişi gönderir, sonra işaretler.
+- Eksik gelen mal işi durdurmaz: kalan yolda görünür ya da sipariş kapatılır. Gelen ürünün açık "Biten ürün" notu kapanır ve bu, mesajda söylenir.
+
 ## 7. Etkileşim ve erişilebilirlik
 
 - Her ikon-buton `IconButton label`. Her input bir `Field` etiketiyle (`htmlFor` = `id`).

@@ -1,8 +1,8 @@
 import Link from "next/link";
 import { NOTE_CATEGORY, dayLabel } from "@/lib/notes";
 import { NoteCategory, ShiftStatus } from "@/lib/types";
-import type { BranchDto, OpenCoverDto, ShiftDto, TimeOffRequestDto, ShiftNoteDto, StaffDto, PositionDto, PendingShiftSwapDto, ShiftTradeDto, SetupGuideDto, TimeClockDto } from "@/lib/types";
-import { ArrowRight, CalendarClock, CalendarDays, ChevronRight, Clock, Coffee, FileCheck, HeartHandshake, MoonStar, NotebookPen, Send, Thermometer, UserPlus, UserSearch, QrCode } from "lucide-react";
+import type { BranchDto, OpenCoverDto, ShiftDto, TimeOffRequestDto, ShiftNoteDto, StaffDto, PositionDto, PendingShiftSwapDto, ShiftTradeDto, SetupGuideDto, StockAttentionDto, TimeClockDto } from "@/lib/types";
+import { ArrowRight, CalendarClock, CalendarDays, ChevronRight, Clock, Coffee, FileCheck, HeartHandshake, MoonStar, NotebookPen, Package, Send, Thermometer, Truck, UserPlus, UserSearch, QrCode } from "lucide-react";
 import { Avatar, Badge, Card, ButtonLink } from "@/components/ui";
 import { cn } from "@/lib/cn";
 import type { Access } from "@/lib/roles";
@@ -53,6 +53,7 @@ export default function DashboardBoard({
   pendingAvailabilities,
   recentNotes,
   openNotes,
+  stock,
   struggling,
   staffList,
   positions,
@@ -86,6 +87,7 @@ export default function DashboardBoard({
   pendingAvailabilities: number;
   recentNotes: ShiftNoteDto[]; // son bir hafta, yeni önce
   openNotes: ShiftNoteDto[]; // hallolmamış arıza ve biten ürünler
+  stock: StockAttentionDto | null; // azalan ürünler ve günü gelen siparişler; null: stoğa bakmıyorum
   struggling: string[]; // son üç vardiya cevabının üçü de zor olanlar
   staffList: StaffDto[];
   positions: PositionDto[];
@@ -166,6 +168,19 @@ export default function DashboardBoard({
       icon: NotebookPen,
       text: `${openNotes.length} arıza ya da biten ürün bekliyor`,
       hint: firstThree(new Set(openNotes.map((n) => n.subject ?? n.content))),
+    },
+    !!stock?.due.length && { kind: "ask" as const,
+      href: stock.due.length === 1 ? `/stok/siparis/${stock.due[0].id}` : "/stok?bolum=siparisler",
+      icon: Truck,
+      text: stock.due.length > 1 ? `${stock.due.length} siparişin günü geldi`
+        : stock.due[0].expectedOn < todayStr ? `${stock.due[0].supplierName} siparişi gecikti` : `${stock.due[0].supplierName} siparişi bugün geliyor`,
+      hint: stock.due.length > 1 ? firstThree(new Set(stock.due.map((d) => d.supplierName))) : "Mal gelince stoğa ekle",
+    },
+    !!stock?.low.length && { kind: "plan" as const,
+      href: "/stok",
+      icon: Package,
+      text: `${stock.low.length} ürün azaldı ya da bitti`,
+      hint: firstThree(stock.low),
     },
     pendingAvailabilities > 0 && { kind: "ask" as const,
       href: "/availability",

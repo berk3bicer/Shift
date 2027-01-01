@@ -49,5 +49,7 @@ public class DeleteBranchHandler : IRequestHandler<DeleteBranchCommand>
             || await _db.TipPools.AnyAsync(x => x.BranchId == id, ct)
             || await _db.LaborRuleReasons.AnyAsync(x => x.BranchId == id, ct)
             || await _db.TrainingCards.AnyAsync(x => x.BranchId == id, ct)
+            || await _db.StockItems.AnyAsync(x => x.BranchId == id, ct)
+            || await _db.Suppliers.AnyAsync(x => x.BranchId == id, ct)
             || await _db.DayCloses.AnyAsync(x => x.BranchId == id, ct);
 }

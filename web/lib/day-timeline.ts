@@ -105,8 +105,9 @@ const NAMES_SHOWN = 3;
 const names = new Intl.ListFormat("tr", { type: "conjunction" });
 const people = (list: string[]) => (list.length > NAMES_SHOWN ? `${list.length} kişi` : names.format(list));
 
-/** Kartın başı: şu an kaç kişi vardiyada, sırada kim geliyor ve kim çıkıyor. */
-export function timelineStatus(rows: TimelineRow[], now: number): DayStatus {
+/** Kartın başı: şu an kaç kişi vardiyada, sırada kim geliyor ve kim çıkıyor.
+ *  absent: vardiyası sürdüğü hâlde giriş yapmamış satır; varsa başlık planı ve gerçek girişi ayrı söyler. */
+export function timelineStatus(rows: TimelineRow[], now: number, absent?: (row: TimelineRow) => boolean): DayStatus {
   const shifts = rows.flatMap(({ key, name, bars }) => (name ? bars.map((b) => ({ key, name, start: b.start, end: b.end })) : []));
   const working = new Set(shifts.filter((s) => s.start <= now && now < s.end).map((s) => s.key)).size;
   const at = Math.min(...shifts.flatMap((s) => [s.start, s.end]).filter((m) => m > now));
@@ -114,8 +115,9 @@ export function timelineStatus(rows: TimelineRow[], now: number): DayStatus {
 
   const arriving = shifts.filter((s) => s.start === at).map((s) => s.name);
   const leaving = shifts.filter((s) => s.end === at && !arriving.includes(s.name)).map((s) => s.name);
+  const missing = absent ? workingNow(rows, now).filter(absent).length : 0;
   return {
-    title: working > 0 ? `Şu an ${working} kişi vardiyada` : "Şu an vardiyada kimse yok",
+    title: missing > 0 ? `${working} kişi planlı, ${working - missing} giriş` : working > 0 ? `Şu an ${working} kişi vardiyada` : "Şu an vardiyada kimse yok",
     next: { at, text: [arriving.length && `${people(arriving)} geliyor`, leaving.length && `${people(leaving)} çıkıyor`].filter(Boolean).join(", ") },
   };
 }

@@ -44,7 +44,9 @@ export default function DayTimeline({ shifts, staff, positions, today, initialNo
   const day = splitDay({ shifts, staff, positions, today, now });
   const draftCount = day?.drafts.reduce((n, r) => n + r.bars.length, 0) ?? 0;
   const live = !!day && day.rows.length > 0;
-  const { title, next } = live ? timelineStatus(day.rows, now) : { title: draftCount > 0 ? "Bugünün planı yayınlanmadı" : "Bugün vardiya yok", next: null };
+  // Puantajı göremeyende ve kullanmayan şubede kimse "giriş yapmadı" sayılmaz. Girişi açık olan adaşı elenir.
+  const absent = (r: TimelineRow) => !!resting && noShows.includes(r.name!) && !resting.inside.includes(r.bars[0].shift.userId!);
+  const { title, next } = live ? timelineStatus(day.rows, now, absent) : { title: draftCount > 0 ? "Bugünün planı yayınlanmadı" : "Bugün vardiya yok", next: null };
   const working = live ? workingNow(day.rows, now) : [];
   const crowded = live && working.length > 0 && day.rows.length > CROWD;
   const onBreak = new Set(resting?.people.map((c) => c.userId));
@@ -97,8 +99,8 @@ export default function DayTimeline({ shifts, staff, positions, today, initialNo
       </div>
       {resting && <BreakBoard people={resting.people} serverNow={resting.serverNow} />}
       {crowded && view === "now" ? (
-        // Molada olan yukarıda sayacıyla duruyor, burada bir daha yazmaz. Gelmeyenler addan bulunur; girişi açık olan adaşı elenir.
-        <WorkingNow rows={working.filter((r) => !onBreak.has(r.bars[0].shift.userId!))} now={now} missing={(r) => !!resting && noShows.includes(r.name!) && !resting.inside.includes(r.bars[0].shift.userId!)} />
+        // Molada olan yukarıda sayacıyla duruyor, burada bir daha yazmaz. Gelmeyenler addan bulunur.
+        <WorkingNow rows={working.filter((r) => !onBreak.has(r.bars[0].shift.userId!))} now={now} missing={absent} />
       ) : day && <Lines {...day} live={live} now={now} />}
       {!canPlan ? (
         <p className="border-t border-line bg-subtle px-5 py-3 text-[13px] text-muted"><span className="mr-1.5 font-medium text-ink">Yarın</span>{tomorrow.text}</p>

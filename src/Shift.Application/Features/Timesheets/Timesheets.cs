@@ -27,7 +27,7 @@ public record RespondTimesheetCommand(Guid Id, bool Approve, string? Note = null
 
 public enum HolidayKind { None = 0, Half = 1, Full = 2 }
 // İlk dördü gün hücresinde de durur; ötekiler yalnız listelerde.
-public enum TimesheetFlag { None = 0, MissingOut = 1, Pending = 2, Absent = 3, Disputed = 4, LeaveClash = 5, MissedShift = 6 }
+public enum TimesheetFlag { None = 0, MissingOut = 1, Pending = 2, Absent = 3, Disputed = 4, LeaveClash = 5, MissedShift = 6, Unplanned = 7 }
 
 public record TimesheetDto(
     DateOnly Month, DateOnly From, DateOnly To, string BusinessName, string? BranchName,
@@ -172,8 +172,10 @@ public class TimesheetHandlers(IShiftDbContext db, ICurrentUserProvider currentU
             var workedDays = partial ? WorkedDays.Of(entries, total) : summary.Days;
             var worked = workedDays.ToDictionary(d => d.Day);
             // Vardiya karşılandı mı: kayıt ona bağlı ya da saatleri kesişiyor (hangi şubede olursa olsun).
+            var ends = shifts[p.Id].ToDictionary(s => s.Id, s => s.EndTime);
             var missed = shifts[p.Id].Where(s => s.EndTime < now && !all.Any(c => c.ShiftId == s.Id
-                || (c.CheckInTime < s.EndTime && (c.CheckOutTime ?? now) > s.StartTime))).ToList();
+                || (c.CheckInTime < s.EndTime && TimesheetApprovals.CoversUntil(c.CheckInTime, c.CheckOutTime,
+                    c.ShiftId is { } sid && ends.TryGetValue(sid, out var end) ? end : null, now) > s.StartTime))).ToList();
             var cells = days.Select(day =>
             {
                 var clocked = mine.Where(c => DateOnly.FromDateTime(c.CheckInTime) == day).ToList();
@@ -186,6 +188,10 @@ public class TimesheetHandlers(IShiftDbContext db, ICurrentUserProvider currentU
                     : TimesheetFlag.None;
                 if (clocked.Count > 0 && leave is not null)
                     notices.Add(new(p.Id, p.FullName, day, TimesheetFlag.LeaveClash, clocked.Min(c => c.CheckInTime), clocked.Max(c => c.CheckOutTime), clocked[0].BranchId));
+                // Vardiyasız günde giriş: yalnız o ay vardiyası yazılan kişide işaretlenir (çizelge kullanmayanda her gün çıkmasın).
+                if (clocked.Count > 0 && leave is null && day < today && shifts[p.Id].Any() && clocked.All(c => c.ShiftId is null)
+                    && !shifts[p.Id].Any(s => DateOnly.FromDateTime(s.StartTime) == day))
+                    notices.Add(new(p.Id, p.FullName, day, TimesheetFlag.Unplanned, clocked.Min(c => c.CheckInTime), clocked.Max(c => c.CheckOutTime), clocked[0].BranchId));
                 if (clocked.Count > 0 && leave is null && day < today)
                     notices.AddRange(missed.Where(s => Within(s.BranchId) && DateOnly.FromDateTime(s.StartTime) == day)
                         .Select(s => new TimesheetOpen(p.Id, p.FullName, day, TimesheetFlag.MissedShift, s.StartTime, s.EndTime, s.BranchId)));
@@ -321,7 +327,7 @@ public class TimesheetHandlers(IShiftDbContext db, ICurrentUserProvider currentU
         grid.AddRange(t.People.Select(p => new[] { new XlsxCell(p.FullName, XlsxStyle.Name) }
             .Concat(p.Cells.Select((c, i) => Cell(c, IsShaded(t.Days[i])))).Concat(Totals(p)).Append(new XlsxCell(null, XlsxStyle.Name)).ToList()));
         grid.Add([]);
-        grid.Add([new("Günlük hücreler ondalık saattir (8,50 = 8 saat 30 dakika), molalar düşülmüştür. İzin ve rapor sütunları takvim günüdür.")]);
+        grid.Add([new("Günlük hücreler ondalık saattir (8,50 = 8 saat 30 dakika). Kaydedilen molalar düşülür; otomatik mola yalnız Ayarlar'da açıksa düşülür. İzin ve rapor sütunları takvim günüdür; izin bakiyesinden düşen gün farklı olabilir.")]);
         grid.Add([new($"{(t.SeesLeaveType ? "Yİ: yıllık izin, Üİ: ücretsiz izin, M: mazeret, " : "")}{(t.SeesSick ? "R: rapor, " : "")}{(away ? "İ: izinli, " : "")}D: vardiyası vardı, gelmedi, *: onay bekleyen kayıt var, ?: çıkışı eksik ya da onaysız. Koyu sütunlar hafta sonu ve resmi tatil.")]);
 
         var tr = System.Globalization.CultureInfo.GetCultureInfo("tr-TR");
@@ -363,6 +369,7 @@ public class TimesheetHandlers(IShiftDbContext db, ICurrentUserProvider currentU
                     TimesheetFlag.Disputed => "Çalışan itiraz etti, saatlere bakılmalı",
                     TimesheetFlag.LeaveClash => "İzinli görünüyor ama giriş yapmış",
                     TimesheetFlag.MissedShift => "Bu saatlerdeki vardiyasında giriş yok",
+                    TimesheetFlag.Unplanned => "O gün vardiyası yoktu, giriş yapmış",
                     _ => "Yönetici kararı bekliyor"
                 }, XlsxStyle.Name)
             }));

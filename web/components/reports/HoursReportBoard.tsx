@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useState, type CSSProperties } from "react";
 import { ChartColumn, ChevronLeft, ChevronRight } from "lucide-react";
 import { cn } from "@/lib/cn";
@@ -8,7 +9,7 @@ import { formatDuration, formatNumber } from "@/lib/format";
 import { shiftMonth } from "@/lib/hours";
 import type { Hours, HoursReport, ReportWeek } from "@/lib/hours-report";
 import { positionTone } from "@/lib/position-color";
-import { Button, ButtonLink, Card, EmptyState, PageHeader, PeriodLabel, PeriodNav } from "@/components/ui";
+import { Alert, Button, ButtonLink, Card, EmptyState, PageHeader, PeriodLabel, PeriodNav } from "@/components/ui";
 
 const NONE: Hours = { total: 0, overtime: 0 };
 const hrefFor = (month: string) => `/reports?month=${month}`;
@@ -20,11 +21,12 @@ const describe = (h: Hours) => `${asTime(h.total)}${h.overtime > 0 ? `, ${asTime
 // Ayın saatleri: solda haftalar, sağda pozisyon bantlarının altında kişiler. Haftaya tıklayınca
 // kişiler o haftanın saatiyle görünür (fazla mesai haftalık doğduğu için "kim, hangi hafta").
 // İki grafikte de fazla mesai aynı koyu renktir; kişi çubuğunun kalanı pozisyonun rengidir.
-export default function HoursReportBoard({ report, month, isCurrent, thresholdHours }: {
+export default function HoursReportBoard({ report, month, isCurrent, thresholdHours, openRecords }: {
   report: HoursReport;
   month: string;
   isCurrent: boolean;
   thresholdHours: number;
+  openRecords: number; // çıkışı eksik ya da karar bekleyen kayıt
 }) {
   const [selected, setSelected] = useState<ReportWeek | null>(null);
   const monthName = formatMonthYear(`${month}-01`);
@@ -52,6 +54,13 @@ export default function HoursReportBoard({ report, month, isCurrent, thresholdHo
           </PeriodNav>
         }
       />
+
+      {openRecords > 0 && (
+        <Alert tone="warning" className="mb-4">
+          {openRecords} açık kayıt var (çıkışı eksik ya da onay bekliyor), aşağıdaki saatler eksik olabilir.{" "}
+          <Link href={`/timeclock?month=${month}`} className="font-medium underline underline-offset-2">Puantaj’da bak</Link>
+        </Alert>
+      )}
 
       {report.total <= 0 ? (
         <EmptyState

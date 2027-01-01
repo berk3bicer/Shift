@@ -13,7 +13,7 @@ export const POST = ownPagesOnly(async (req) => {
   const res = await fetch(`${API_BASE_URL}/api/admin/login`, {
     method: "POST",
     headers: { "Content-Type": "application/json", ...clientHeaders(req.headers) },
-    body: JSON.stringify({ email: body.email, password: body.password }),
+    body: JSON.stringify({ email: body.email, password: body.password, code: body.code ?? null }),
     cache: "no-store",
   });
   if (!res.ok) {

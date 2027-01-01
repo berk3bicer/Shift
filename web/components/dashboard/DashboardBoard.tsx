@@ -39,6 +39,7 @@ export default function DashboardBoard({
   covers,
   noShows,
   noClockOut,
+  screenDown,
   breakAsks,
   resting,
   clockRequests,
@@ -70,6 +71,7 @@ export default function DashboardBoard({
   covers: OpenCoverDto[];
   noShows: string[]; // vardiyası başladı, giriş yapmadı (yalnız puantaj kullanılan günde)
   noClockOut: string[]; // vardiyası bitti, çıkış yapmadı
+  screenDown: boolean; // vardiya sürerken şubedeki hiçbir ekran kod göstermiyor
   breakAsks: string[]; // molaya çıkmak için yanıt bekleyenler
   resting: { people: TimeClockDto[]; inside: string[]; serverNow: string } | null; // şu an molada olanlar; null: puantajı görme yetkim yok
   // Kararımı bekleyen diğer kayıtlar. late: kaç dakika geç çıktı, null: düğmeyle / kodsuz işlem. back: moladan dönüş.
@@ -112,6 +114,12 @@ export default function DashboardBoard({
       icon: Coffee,
       text: breakAsks.length === 1 ? `${breakAsks[0]} molaya çıkmak istiyor` : `${breakAsks.length} kişi molaya çıkmak istiyor`,
       hint: breakAsks.length === 1 ? "Onaylayınca molası başlar" : firstThree(new Set(breakAsks)),
+    },
+    screenDown && { kind: "now" as const,
+      href: "/sube-ekrani",
+      icon: QrCode,
+      text: "Şube ekranı kapalı görünüyor",
+      hint: "Ekip kod okutamaz; cihazı ve internetini kontrol et",
     },
     noShows.length > 0 && { kind: "now" as const,
       href: `/timeclock?from=${todayStr}&to=${todayStr}&durum=gelmeyen`,

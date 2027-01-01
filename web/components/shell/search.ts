@@ -67,7 +67,7 @@ export const MANAGER_PLACES: Place[] = [
   { href: "/ekip", at: "Listeden ekle", menu: TEAM_MENU, label: "Listeden toplu ekle", hint: "Adları yapıştır, bütün ekibi bir kerede ekle.", words: "personel toplu excel davet" },
   { href: "/ekip", at: "Kişileri göster", label: "Hesabını açmayanlar", hint: "Davetini bekleyenleri gösterir, yeniden davet edersin.", words: "davet kodu bekleyen e-posta" },
   { href: "/ekip", at: "Yeni pozisyon", menu: TEAM_MENU, label: "Pozisyon ekle", hint: "Kasiyer, depo gibi görevleri ve renklerini belirlersin.", words: "görev unvan renk bölüm" },
-  { href: "/ekip", at: "Giriş ve çıkış listesi", menu: TEAM_MENU, label: "İşe giriş ve çıkış listesi", hint: "Yeni gelen ve ayrılan kişi için yapılacaklar.", words: "işten ayrılma oryantasyon ayrılan", needs: Permission.Team, ownerOnly: true },
+  { href: "/ekip", at: "Alıştırma ve ayrılış listesi", menu: TEAM_MENU, label: "İşe alıştırma ve ayrılış listesi", hint: "Yeni gelen ve ayrılan kişi için yapılacaklar.", words: "işten ayrılma oryantasyon ayrılan", needs: Permission.Team, ownerOnly: true },
   { href: "/ekip", label: "Kişiyi pasifleştir ya da sil", hint: "Kişiye dokun. Ayrılanın hesabı ve bilgileri kendi sayfasında kapatılır.", words: "işten çıkar ayrılan kaldır kvkk" },
   { href: "/roller", at: "Rol ekle", label: "Rol ekle", hint: "Kimin hangi işi görüp yapabileceğini sen seçersin.", words: "yetki izin yönetici müdür kıdemli" },
   { href: "/subeler", at: "Şube ekle", label: "Şube ekle", hint: "Yeni şubeni adı ve adresiyle eklersin.", words: "mağaza yer işletme" },
@@ -77,7 +77,7 @@ export const MANAGER_PLACES: Place[] = [
   { href: "/documents", at: "Belge ekle", label: "Belge iste", hint: "Ekipten istediğin belgeyi eklersin, eksiği olan görünür.", words: "evrak sağlık hijyen sözleşme dosya", ownerOnly: true, closedInPilot: true },
 
   // İzin
-  { href: "/timeoff", at: "İzin işle", label: "Birine izin yaz", hint: "Talep beklemeden kişinin iznini sen işlersin.", words: "yıllık izin ekle rapor tatil" },
+  { href: "/timeoff", at: "İzin işle", label: "İzin işle", hint: "Talep beklemeden kişinin iznini sen işlersin.", words: "birine izin yaz yıllık izin ekle rapor tatil" },
   { href: "/timeoff", at: "Kalan izin", label: "Kalan izin", hint: "Kimin kaç gün yıllık izni kaldı.", words: "bakiye yıllık hak ediş gün" },
   { href: "/timeoff", at: "Bekleyen", label: "Bekleyen izin talepleri", hint: "Onaylaman ya da reddetmen gereken talepler.", words: "onayla reddet istek" },
   { href: "/availability", at: "Müsaitlik ekle", label: "Müsaitlik ekle", hint: "Kişinin her hafta gelemeyeceği saatleri yazarsın.", words: "okul ders gelemez uygun değil" },
@@ -137,6 +137,10 @@ export function placesFor(me: Access, pilot: boolean, staff?: StaffExtras): Inde
   });
   return [...pages.map(({ href, label, icon }) => ({ href, label, icon })), ...inside];
 }
+
+/** Ekipteki kişiler: adıyla aranır, kişi sayfasına gider. Boş aramada çıkmaz (page dolu). */
+export const personPlaces = (people: { id: string; fullName: string }[], icon: NavItem["icon"]): Hit[] =>
+  people.map((p) => ({ href: `/ekip/${p.id}`, label: p.fullName, icon, page: "Ekip" }));
 
 const MAX_HITS = 8;
 

@@ -606,6 +606,6 @@ export const ROADMAP_MODULES = [
   { name: "Duyuru & Bildirim", desc: "Duyuru, kim okudu bilgisi ve telefon bildirimi bugün var.", tag: "Çekirdekte" },
   { name: "Mesajlaşma", desc: "Yönetici-personel birebir ve grup mesajlaşması.", tag: "Faz 2" },
   { name: "Devamsızlık ve operasyon özeti", desc: `${OPERATIONS_ONLY ? "Çalışma saatleri" : "Çalışma saatleri ve işçilik maliyeti"} bugün var; devamsızlık ve şube karşılaştırması sırada.`, tag: "Faz 2–3" },
-  { name: "Çok Şube", desc: "Şube seçici bugün hazır; merkezi yönetim, konsolide rapor ve şubeler arası transfer planlanıyor.", tag: "Faz 3" },
+  { name: "Merkezi Yönetim", desc: "Birden çok şube bugün kullanılıyor; birleşik rapor ve şubeler arası transfer planlanıyor.", tag: "Faz 3" },
   { name: "Entegrasyonlar", desc: "Kasa (POS), muhasebe ve e-Fatura entegrasyonları.", tag: "Faz 3–4" },
 ];

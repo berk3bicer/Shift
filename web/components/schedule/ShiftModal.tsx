@@ -114,7 +114,7 @@ export default function ShiftModal({
     e.preventDefault();
     setError(null);
     if (!picked.length) { setError("En az bir gün seç."); return; }
-    if (!positionId) { setError("Görev seç."); return; }
+    if (!positionId) { setError("Pozisyon seç."); return; }
     if (!minutes) { setError("Başlangıç ve bitiş saati farklı olmalı."); return; }
 
     const times = (day: string) => ({ startTime: `${day}T${start}:00Z`, endTime: `${overnight ? addDaysIso(day, 1) : day}T${end}:00Z` });
@@ -202,7 +202,7 @@ export default function ShiftModal({
                     const people = peopleIn(p.id);
                     return people.length > 0 && <optgroup key={p.id} label={p.name}>{people.map(option)}</optgroup>;
                   })}
-                  {peopleIn(null).length > 0 && <optgroup label="Görevi seçilmemiş">{peopleIn(null).map(option)}</optgroup>}
+                  {peopleIn(null).length > 0 && <optgroup label="Pozisyonu seçilmemiş">{peopleIn(null).map(option)}</optgroup>}
                 </Select>
                 {onFindCover && shift && shift.endTime.slice(0, 16) > nowWallClock() && (
                   <Button type="button" variant="secondary" onClick={onFindCover} disabled={saving}>
@@ -247,7 +247,7 @@ export default function ShiftModal({
                   </Select>
                 </Field>
               )}
-              <Field label="Görev" htmlFor="shift-position" className={shift ? undefined : "col-span-2"}>
+              <Field label="Pozisyon" htmlFor="shift-position" className={shift ? undefined : "col-span-2"}>
                 <Select id="shift-position" value={positionId} onChange={(e) => setPositionId(e.target.value)}>
                   {shift && !positions.some((p) => p.id === shift.positionId) && <option value={shift.positionId}>{shift.positionName}</option>}
                   {positions.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}

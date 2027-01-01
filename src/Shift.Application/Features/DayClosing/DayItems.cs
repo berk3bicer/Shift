@@ -87,8 +87,7 @@ internal static class DayItems
 
         // Puantajı hiç kullanmayan şubede kimse "gelmedi" sayılmaz.
         var noShows = new List<DayRow>();
-        var since = from.AddDays(-30);
-        if (await db.TimeClocks.AnyAsync(t => t.BranchId == branchId && t.CheckInTime >= since && t.CheckInTime < to.AddDays(1), ct))
+        if (await ClockUsage.UsedAsync(db, branchId, date, ct))
         {
             var due = now.AddMinutes(-NoShowAfterMinutes);
             var shifts = await db.Shifts

@@ -138,7 +138,7 @@ public class HardeningTests
     [Fact]
     public void Sifre_72_Karakterden_Uzun_Olamaz()
     {
-        RegisterCommand Command(int length) => new("Kafe", 0, "Ad", "a@b.com", new string('a', length), KvkkText.Version, TermsAccepted: true);
+        RegisterCommand Command(int length) => new("Kafe", 0, "Ad", "a@b.com", string.Join("", Enumerable.Range(0, length).Select(i => (char)('a' + i % 26))), KvkkText.Version, TermsAccepted: true);
         Assert.True(new RegisterValidator().Validate(Command(72)).IsValid);
         Assert.False(new RegisterValidator().Validate(Command(73)).IsValid);
     }

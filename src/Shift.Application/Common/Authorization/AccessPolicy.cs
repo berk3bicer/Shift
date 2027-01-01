@@ -20,6 +20,7 @@ using Shift.Application.Features.Attachments.Confirm;
 using Shift.Application.Features.Attachments.List;
 using Shift.Application.Features.Attachments.UploadUrl;
 using Shift.Application.Features.Auth.AcceptInvite;
+using Shift.Application.Features.Auth.ChangePassword;
 using Shift.Application.Features.Auth.FixEmail;
 using Shift.Application.Features.Auth.ForgotPassword;
 using Shift.Application.Features.Auth.InviteInfo;
@@ -246,6 +247,7 @@ public class AccessPolicy
             case DismissReadNotificationsCommand:
             case ResendVerificationCommand:
             case FixMyEmailCommand:
+            case ChangePasswordCommand:
             case SubscribePushCommand:
             case UnsubscribePushCommand:
                 break;

@@ -5,6 +5,7 @@ using Microsoft.AspNetCore.Mvc.Filters;
 using Shift.API.Controllers;
 using Shift.Application.Common.Exceptions;
 using Shift.Application.Common.Services;
+using Shift.Application.Features.Auth.ChangePassword;
 using Shift.Application.Features.Auth.FixEmail;
 using Shift.Application.Features.Auth.Login;
 
@@ -111,7 +112,7 @@ public class FailedLoginLimitFilter(FailedLoginLimiter limiter, IConfiguration c
         var name = arguments.Select(a => a switch
         {
             LoginCommand login => "isletme|" + EmailText.Clean(login.Email ?? ""),
-            FixMyEmailCommand => "oturum|" + userId,
+            FixMyEmailCommand or ChangePasswordCommand => "oturum|" + userId,
             AdminController.LoginBody admin => "yonetim|" + EmailText.Clean(admin.Email ?? ""),
             _ => null
         }).FirstOrDefault(x => x is not null);

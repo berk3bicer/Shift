@@ -42,7 +42,7 @@ export default function PersonBoard({ member, detail, me, branches, positions, r
   const router = useRouter();
   const params = useSearchParams();
   const team = can(me, Permission.Team);
-  const listTab = lists?.open ? listName(lists.open.kind) : hasLeft(member) ? "Ayrılış" : "İşe giriş";
+  const listTab = lists?.open ? listName(lists.open.kind) : hasLeft(member) ? "Ayrılış" : "İşe alıştırma";
   const tabs: { value: Section; label: string; count?: number }[] = [
     ...(team ? [{ value: "bilgiler" as const, label: "Bilgiler" }] : []),
     ...(documents ? [{ value: "belgeler" as const, label: "Belgeler", count: documents.documents.filter(isLacking).length }] : []),

@@ -10,7 +10,7 @@
 //    offline'da cache fallback. Cache-first OLMAZ: URL'leri içerik-hash'li değil,
 //    bayat veri/stil servis eder (F5 bayat-CSS kök nedeni buydu).
 //  - /api/* HİÇ cache'lenmez (auth'lu, taze veri; mutasyon asla cache'lenmemeli).
-const CACHE = "shift-v7";
+const CACHE = "shift-v8";
 // Dev (lib/pwa.ts "?dev=1" ile kaydeder): önbellekleme YOK (bayat CSS/JS sorunu); SW yalnız push için çalışır.
 const DEV = new URL(self.location.href).searchParams.has("dev");
 const OFFLINE_URL = "/offline";
@@ -154,7 +154,9 @@ self.addEventListener("push", (event) => {
 
 self.addEventListener("notificationclick", (event) => {
   event.notification.close();
-  const url = event.notification.data?.url || "/";
+  // Yalnız kendi adresimiz açılır; yükte başka bir site yazsa bile ana sayfaya gidilir.
+  const wanted = new URL(event.notification.data?.url || "/", self.location.origin);
+  const url = wanted.origin === self.location.origin ? wanted.href : "/";
   event.waitUntil(
     self.clients.matchAll({ type: "window" }).then(async ([open]) => {
       if (!open) return self.clients.openWindow(url);

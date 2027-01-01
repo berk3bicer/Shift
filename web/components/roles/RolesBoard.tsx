@@ -63,7 +63,7 @@ export default function RolesBoard({ roles, staff }: { roles: RoleDto[]; staff: 
 
       <section className="mt-8">
         <h2 className="text-heading text-ink">Hazır roller</h2>
-        <p className="mt-0.5 text-[13px] text-muted">Değiştirilemez. Yeni rolünü birinin kopyasıyla başlatabilirsin.</p>
+        <p className="mt-0.5 text-[13px] text-muted">Değiştirilemez. Rol eklerken birinin kopyasıyla başlayabilirsin.</p>
         <dl className="mt-3 divide-y divide-line border-y border-line">
           {ASSIGNABLE_ROLES.map((r) => (
             <div key={r.value} className="py-2.5 text-[13px] md:grid md:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] md:gap-6 md:px-5">

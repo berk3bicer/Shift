@@ -3,7 +3,7 @@ import { disablePush, setBadge, syncPush } from "./push-client";
 // Ortak cihaz (şubedeki tablet, ödünç telefon): önceki kişinin sayfaları ve bildirimleri kalmasın.
 
 // Çevrimdışı kullanım için saklanan sayfaları siler; /offline ve değişmeyen dosyalar kalır.
-async function clearCachedPages(): Promise<void> {
+export async function clearCachedPages(): Promise<void> {
   if (!("caches" in window)) return;
   for (const name of await caches.keys()) {
     const cache = await caches.open(name);

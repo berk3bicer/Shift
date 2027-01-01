@@ -489,6 +489,7 @@ const KIND_LABEL: Partial<Record<TimesheetFlag, string>> = {
   [TimesheetFlag.Disputed]: "İtiraz",
   [TimesheetFlag.LeaveClash]: "İzinli ama giriş yapmış",
   [TimesheetFlag.MissedShift]: "Vardiyada giriş yok",
+  [TimesheetFlag.Unplanned]: "Vardiyasız giriş",
 };
 
 function reviewText(o: TimesheetOpenDto): string {
@@ -496,6 +497,7 @@ function reviewText(o: TimesheetOpenDto): string {
     case TimesheetFlag.MissingOut: return "çıkış saati girilmemiş";
     case TimesheetFlag.Disputed: return "itiraz etti";
     case TimesheetFlag.LeaveClash: return "izinli görünüyor ama giriş yapmış";
+    case TimesheetFlag.Unplanned: return "o gün vardiyası yoktu, giriş yapmış";
     case TimesheetFlag.MissedShift: return `${formatTime(o.checkIn!)}–${formatTime(o.checkOut!)} vardiyasında giriş yok`;
     default: return "yönetici kararı bekliyor";
   }

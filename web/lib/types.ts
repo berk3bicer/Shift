@@ -195,7 +195,7 @@ export enum RoleType {
 // int rol → KISA TR etiket (listede rozet). Bilinmeyen değer için "—".
 // Rozet kısa kalır; "ne yapabilir" açıklaması sadece FORMDA (bkz. ASSIGNABLE_ROLES).
 export const ROLE_LABELS: Record<number, string> = {
-  [RoleType.Owner]: "Sahip",
+  [RoleType.Owner]: "İşletme sahibi",
   [RoleType.Manager]: "Yönetici",
   [RoleType.AssistantManager]: "Kıdemli",
   [RoleType.Staff]: "Personel",
@@ -1607,7 +1607,7 @@ export interface AdvanceSettingsDto {
 // ── Ay sonu: puantaj cetveli ──
 export const TimesheetState = { NotSent: 0, Waiting: 1, Approved: 2, Disputed: 3, Outdated: 4 } as const;
 export type TimesheetState = (typeof TimesheetState)[keyof typeof TimesheetState];
-export const TimesheetFlag = { None: 0, MissingOut: 1, Pending: 2, Absent: 3, Disputed: 4, LeaveClash: 5, MissedShift: 6 } as const;
+export const TimesheetFlag = { None: 0, MissingOut: 1, Pending: 2, Absent: 3, Disputed: 4, LeaveClash: 5, MissedShift: 6, Unplanned: 7 } as const;
 export type TimesheetFlag = (typeof TimesheetFlag)[keyof typeof TimesheetFlag];
 export const HolidayKind = { None: 0, Half: 1, Full: 2 } as const;
 export type HolidayKind = (typeof HolidayKind)[keyof typeof HolidayKind];

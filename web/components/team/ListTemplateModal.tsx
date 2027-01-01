@@ -54,7 +54,7 @@ export default function ListTemplateModal({ onClose, onSaved }: { onClose: () =>
   }
 
   return (
-    <Modal title="Giriş ve çıkış listesi" description="Yeni açılan listeler bunlarla başlar." size="lg" onClose={onClose} dismissible={!saving}>
+    <Modal title="Alıştırma ve ayrılış listesi" description="Yeni açılan listeler bunlarla başlar." size="lg" onClose={onClose} dismissible={!saving}>
       <form onSubmit={submit}>
         <ModalBody>
           {error && <Alert tone="danger">{error}</Alert>}
@@ -62,7 +62,7 @@ export default function ListTemplateModal({ onClose, onSaved }: { onClose: () =>
             label="Liste"
             value={kind}
             onChange={setKind}
-            options={[{ value: StaffListKind.Entry, label: "İşe giriş" }, { value: StaffListKind.Exit, label: "Ayrılış" }]}
+            options={[{ value: StaffListKind.Entry, label: "İşe alıştırma" }, { value: StaffListKind.Exit, label: "Ayrılış" }]}
           />
           {!draft ? (
             <div className="flex justify-center py-8"><Spinner /></div>

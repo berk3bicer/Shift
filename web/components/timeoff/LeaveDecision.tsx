@@ -21,6 +21,7 @@ export default function LeaveDecision({ request }: { request: TimeOffRequestDto 
 
   if (!state) return <p className="mt-1 text-[13px] text-faint">Kalan gün hesaplanıyor…</p>;
   if (!state.data) return <p className="mt-1 text-[13px] text-muted">Kalan gün bilgisi alınamadı.</p>;
-  const { text, short } = leaveDecision(state.data);
+  const calendar = (Date.parse(endDate.slice(0, 10)) - Date.parse(startDate.slice(0, 10))) / 86_400_000 + 1;
+  const { text, short } = leaveDecision(state.data, calendar);
   return <p className={cn("mt-1 text-[13px] tabular-nums", short ? "text-warning-ink" : "text-ink-soft")}>{text}</p>;
 }

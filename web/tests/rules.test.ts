@@ -8,7 +8,7 @@ import { commonTimes } from "@/lib/common-times";
 import { buildDayTimeline, minuteOfDay, splitDay, timelineStatus, timelineTicks, workingNow } from "@/lib/day-timeline";
 import { breakClock, breakEndIso, countdownText } from "@/lib/break-timer";
 import { againstShift, hoursBreakdown, isPendingClock, lateLeaveMinutes, lateLeaveText } from "@/lib/clock-source";
-import { approvalNote, atTime, breakLine, bulkApprovable, buttonsFor, clockState, deductionHint, isExpiredScan, lastRejected, overText, rejectedIds, rejectedText, restingText, tookText, pendingItems, qrLabel } from "@/lib/clock-state";
+import { approvalNote, atTime, breakLine, bulkApprovable, buttonsFor, clockState, deductionHint, isExpiredScan, lastRejected, overText, rejectedIds, rejectedText, restingText, tookText, pendingItems, qrLabel, screensSilent } from "@/lib/clock-state";
 import { dayWork, tomorrowText } from "@/lib/day-work";
 import { atClock, businessDay, pickDay, statusText, tomorrowLines } from "@/lib/day-close";
 import { dueFor, findFavorite } from "@/lib/favorites";
@@ -1567,4 +1567,15 @@ test("içeride sayısı: çıkışı unutulan, reddedilen ve çıkmış olan say
     c("çıkmış", "2026-12-31T09:00:00Z", null, { checkOutTime: "2026-12-31T11:00:00Z" }),
   ];
   assert.deepEqual(stillInside(clocks, "2026-12-31T12:00").map((x) => x.id), ["içeride", "vardiyasız"]);
+});
+
+test("şube ekranı: vardiya sürerken hiçbir ekran ses vermiyorsa kapalı sayılır", () => {
+  const now = "2027-01-04T10:00:00Z";
+  const nowMs = Date.parse("2027-01-04T07:00:00Z");
+  const shift = { userId: "u", status: ShiftStatus.Published, startTime: "2027-01-04T09:00:00Z", endTime: "2027-01-04T17:00:00Z" };
+  const silent = { lastSeenAt: "2027-01-03T20:00:00Z" };
+  assert.equal(screensSilent([silent], [shift], now, nowMs), true);
+  assert.equal(screensSilent([silent, { lastSeenAt: "2027-01-04T06:55:00Z" }], [shift], now, nowMs), false);
+  assert.equal(screensSilent([], [shift], now, nowMs), false);
+  assert.equal(screensSilent([silent], [{ ...shift, status: ShiftStatus.Draft }], now, nowMs), false);
 });

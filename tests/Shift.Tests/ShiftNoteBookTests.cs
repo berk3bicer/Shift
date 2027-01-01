@@ -242,6 +242,19 @@ public class ShiftNoteBookTests
     }
 
     [Fact]
+    public async Task Puantaj_Kullanilan_Subede_Hic_Girisin_Olmadigi_Gunde_Gelmeyen_Yazilir()
+    {
+        await SetupAsync();
+        var a = await Plan(_ayse, 9, 17);
+        await Clock(_can, a.StartTime.AddDays(-10), 7);   // puantaj son 30 günde kullanılmış
+
+        var s = await Summary(_today.AddDays(-1));
+
+        Assert.False(s.HasClock);
+        Assert.Equal(["Ayşe"], s.NotClockedIn);
+    }
+
+    [Fact]
     public async Task Hic_Giris_Kaydi_Yoksa_Kimse_Gelmedi_Sayilmaz_Onayli_Gec_Kalma_Yazilmaz()
     {
         await SetupAsync();

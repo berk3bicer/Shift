@@ -124,7 +124,9 @@ public class LeaveHandlers(IShiftDbContext db, ICurrentUserProvider currentUser)
         var scope = await AccessScope.LoadAsync(db, currentUser, ct);
         var visible = scope.PayUserIds(db);   // kendisi + karar verdiği kişiler
         var decides = (await scope.SubordinateIds(db).ToListAsync(ct)).ToHashSet();
-        var books = await BooksAsync(db.Users.Where(UserStates.ActiveOrPending).Where(u => visible.Contains(u.Id)), ct);
+        // İşletme sahibi çalışan değildir: işe giriş tarihi girilmediyse listede ve eksik sayısında durmaz.
+        var books = await BooksAsync(db.Users.Where(UserStates.ActiveOrPending).Where(u => visible.Contains(u.Id)
+            && (u.EmploymentStartDate != null || !db.UserRoles.Any(r => r.UserId == u.Id && r.Role.Type == RoleType.Owner))), ct);
         return books.Select(b =>
         {
             var s = b.State();

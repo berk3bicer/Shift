@@ -1,7 +1,7 @@
 import { isPendingClock } from "./clock-source";
 import { formatTime } from "./date";
 import { formatDuration } from "./format";
-import type { BreakDeduction, ClockBreakDto, ScanResultDto, TimeClockDto } from "./types";
+import { ShiftStatus, type BreakDeduction, type ClockBreakDto, type ScanResultDto, type TimeClockDto } from "./types";
 
 // Personelin ekranı ile yöneticinin kendi düğmeleri aynı kuralı buradan okur.
 export type ClockState = "out" | "in" | "asking" | "break";
@@ -60,7 +60,8 @@ export function tookText(b: ClockBreakDto): string {
 }
 
 export const breakMinutesOf = (b: ClockBreakDto) =>
-  b.startTime && b.endTime ? Math.max(0, Math.floor((Date.parse(b.endTime) - Date.parse(b.startTime)) / 60_000)) : 0;
+  // Ekranda saatler dakikaya kadar yazılır; süre de aynı dakikalardan çıkar (18:00–19:22 = 82 dk, saniyeler eksiltmez).
+  b.startTime && b.endTime ? Math.max(0, (Date.parse(`${b.endTime.slice(0, 16)}Z`) - Date.parse(`${b.startTime.slice(0, 16)}Z`)) / 60_000) : 0;
 
 /** Başlamış molalar, saat sırasıyla (bekleyen istek ve reddedilen görünmez). */
 export const startedBreaks = (record: Pick<TimeClockDto, "breaks">) =>
@@ -159,4 +160,23 @@ export function scanNotice(r: Pick<ScanResultDto, "action" | "breakMinutes">): s
     case "back": return r.breakMinutes === null ? "Moladan döndün" : `Moladan döndün, ${formatDuration(r.breakMinutes)} sürdü`;
     default: return "";
   }
+}
+
+// Sunucu "son görülme"yi beş dakikada bir yazar; bu kadar süredir ses yoksa ekran kapalıdır.
+const SCREEN_SILENT_MS = 15 * 60_000;
+
+/**
+ * Yayınlanmış bir vardiya sürerken şubedeki ekranların hiçbiri kod göstermiyor mu?
+ * Ekran hiç kurulmadıysa bu ayrı bir uyarıdır (Puantaj'da), burada false döner.
+ * nowWall: duvar saati (vardiyalarla aynı), nowMs: gerçek an (lastSeenAt ile aynı).
+ */
+export function screensSilent(
+  screens: { lastSeenAt: string | null }[],
+  shifts: { userId: string | null; status: number; startTime: string; endTime: string }[],
+  nowWall: string,
+  nowMs: number = Date.now(),
+): boolean {
+  const at = Date.parse(nowWall);
+  const working = shifts.some((s) => s.userId && s.status === ShiftStatus.Published && Date.parse(s.startTime) <= at && Date.parse(s.endTime) > at);
+  return working && screens.length > 0 && screens.every((s) => !s.lastSeenAt || nowMs - Date.parse(s.lastSeenAt) > SCREEN_SILENT_MS);
 }

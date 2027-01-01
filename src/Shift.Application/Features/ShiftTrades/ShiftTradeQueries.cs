@@ -48,7 +48,10 @@ public class ShiftTradeQueryHandlers :
                      && (scope.IsOwner || mine.Contains(t.BranchId))
                      && subordinates.Contains(t.RequesterUserId) && subordinates.Contains(t.TargetUserId))
             .OrderBy(t => t.CreatedAt).ToListAsync(ct);
-        var dtos = await ShiftTradeRules.ToDtosAsync(_db, trades, BusinessTime.Now(), ct);
+        var now = BusinessTime.Now();
+        var dtos = await ShiftTradeRules.ToDtosAsync(_db, trades, now, ct);
+        // Vardiyalarından biri bitmiş takas artık yapılamaz; onay kuyruğunda durmaz.
+        dtos.RemoveAll(t => t.RequesterShifts.Concat(t.TargetShifts).Any(s => s.EndTime <= now));
         for (var i = 0; i < dtos.Count; i++)
         {
             var t = dtos[i];

@@ -4,7 +4,7 @@ import { use, useState } from "react";
 import { useRouter } from "next/navigation";
 import { MIN_PASSWORD, PASSWORD_HINT, PASSWORD_SHORT } from "@/lib/password";
 import { AuthShell } from "@/components/shell/AuthShell";
-import { Alert, Button, Field, Input } from "@/components/ui";
+import { Alert, Button, Field, PasswordInput } from "@/components/ui";
 
 // Şifre sıfırlama: e-postadaki linkten gelinir (link 1 saat geçerli, tek kullanım).
 export default function ResetPasswordPage({
@@ -54,14 +54,13 @@ export default function ResetPasswordPage({
 
   return (
     <AuthShell title="Yeni şifre belirle" description="Hesabın için yeni bir şifre seç.">
-      <form onSubmit={onSubmit} className="space-y-4">
+      <form noValidate onSubmit={onSubmit} className="space-y-4">
         {error && <Alert tone="danger">{error}</Alert>}
         {done && <Alert tone="success">Şifren güncellendi. Girişe yönlendiriliyorsun…</Alert>}
 
         <Field label="Yeni şifre" htmlFor="password" hint={PASSWORD_HINT}>
-          <Input
+          <PasswordInput
             id="password"
-            type="password"
             required
             autoComplete="new-password"
             controlSize="lg"
@@ -71,9 +70,8 @@ export default function ResetPasswordPage({
         </Field>
 
         <Field label="Yeni şifre (tekrar)" htmlFor="passwordAgain">
-          <Input
+          <PasswordInput
             id="passwordAgain"
-            type="password"
             required
             autoComplete="new-password"
             controlSize="lg"

@@ -7,6 +7,7 @@ import { canOpenPanel, isOwner, type Access } from "@/lib/roles";
 import { LayoutDashboard } from "lucide-react";
 import { ButtonLink } from "@/components/ui";
 import LogoutButton from "@/components/LogoutButton";
+import { ChangePasswordButton } from "@/components/ChangePasswordButton";
 import NotificationBell from "@/components/NotificationBell";
 import ShiftleMark from "@/components/brand/ShiftleMark";
 import Wordmark from "@/components/brand/Wordmark";
@@ -75,6 +76,7 @@ export default async function StaffLayout({ children }: { children: React.ReactN
             )}
             <SearchButton iconOnly />
             <NotificationBell initialNotifications={notifications} me={access} />
+            <ChangePasswordButton className="size-10! panel:hidden!" />
             <LogoutButton className="size-10! panel:hidden!" />
             <MenuToggle />
           </div>

@@ -12,6 +12,8 @@ using Shift.API.RateLimiting;
 
 // `dotnet run --project src/Shift.API -- yonetim-sifresi`: Admin:PasswordHash değerini üretir.
 if (args is ["yonetim-sifresi"]) return AdminAuth.PrintHash();
+// `… -- yonetim-kodu`: yönetim girişinin ikinci adımı için Admin:TotpSecret üretir.
+if (args is ["yonetim-kodu"]) return AdminAuth.PrintTotpSecret();
 // `… -- bildirim-anahtari`: telefon bildiriminin anahtar çiftini ortam dosyası satırları olarak üretir.
 if (args is ["bildirim-anahtari"])
 {
@@ -83,6 +85,7 @@ builder.Services.AddProblemDetails();
 var bffSecret = builder.Configuration["Bff:SharedSecret"];
 builder.Services.AddSingleton(new FailedLoginLimiter(TimeProvider.System));
 builder.Services.AddSingleton<FailedLoginLimitFilter>();
+builder.Services.AddSingleton<Shift.API.AdminAuditFilter>();
 builder.Services.AddSingleton<UploadLimitFilter>();
 builder.Services.AddSingleton<CardCodeLimitFilter>();
 builder.Services.AddRateLimiter(options =>

@@ -12,6 +12,7 @@ namespace Shift.API.Controllers;
 [ApiController]
 [Route("api/admin")]
 [Authorize(AuthenticationSchemes = AdminAuth.Scheme)]
+[ServiceFilter<AdminAuditFilter>]
 public class AdminController : ControllerBase
 {
     private readonly TenantAdminService _admin;
@@ -25,7 +26,7 @@ public class AdminController : ControllerBase
         _config = config;
     }
 
-    public record LoginBody(string? Email, string? Password);
+    public record LoginBody(string? Email, string? Password, string? Code = null);
     public record DaysBody(int Days, string? Note);
     public record PaymentBody(int Months, decimal Amount, string? Note);
     public record NoteBody(string? Note);
@@ -45,9 +46,9 @@ public class AdminController : ControllerBase
     [ServiceFilter<FailedLoginLimitFilter>]
     [HttpPost("login")]
     public IActionResult Login([FromBody] LoginBody body)
-        => AdminAuth.Login(_config, body.Email, body.Password) is { } token
+        => AdminAuth.Login(_config, body.Email, body.Password, body.Code) is { } token
             ? Ok(new { token })
-            : throw new UnauthorizedAccessException("E-posta ya da şifre hatalı.");
+            : throw new UnauthorizedAccessException("E-posta, şifre ya da doğrulama kodu hatalı.");
 
     [HttpGet("tenants")]
     public async Task<IActionResult> Tenants(CancellationToken ct) => Ok(await _admin.ListAsync(ct));

@@ -97,7 +97,7 @@ export default function TeamBoard({
     router.refresh();
   }
 
-  const templateItem = { label: "Giriş ve çıkış listesi", icon: <ListChecks />, onSelect: () => setTemplate(true) };
+  const templateItem = { label: "Alıştırma ve ayrılış listesi", icon: <ListChecks />, onSelect: () => setTemplate(true) };
 
   const inviteButton = (
     <div className="flex flex-wrap gap-2">

@@ -132,7 +132,7 @@ const COPY: Record<number, Copy> = {
     slug: "klinik",
     seo: { title: "Klinik ve muayenehane açılış kapanış listesi | Shiftle", description: "Oda hazırlığı, sterilizasyon cihazı, ilaç dolabı sıcaklığı ve atık ayırma için hazır listeler. Klinik ekibinin düzeni için; hasta bilgisi tutulmaz." },
     headline: "İlk randevudan önce odalar hazır.",
-    lead: "Listeler yalnız oda, cihaz ve malzeme içindir. Hasta bilgisi Shiftle’a yazılmaz, kendi sisteminde kalır.",
+    lead: "Listeler yalnız oda, cihaz ve malzeme içindir. Hasta bilgisi Shiftle’ye yazılmaz, kendi sisteminde kalır.",
     short: "Oda, cihaz ve malzeme düzeni",
     tone: "foam",
     scene: { list: 1, at: "08:32", values: ["4,6 °C"] },

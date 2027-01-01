@@ -47,7 +47,10 @@ export async function drawScheduleSheet({ title, period, stamp, note, days, grid
   const font = (weight: number, size: number) => { ctx.font = `${weight} ${size}px ${family}`; };
   // Harfler (ş, ğ, İ) ayrı yazı tipi dosyasında olabilir; çizmeden önce hepsi insin.
   const sample = [title, period, stamp, note ?? "", ...grid.groups.flatMap((g) => [g.name, ...g.rows.map((r) => r.name)]), "Açık vardiyalar 0123456789:–"].join("");
-  await Promise.all([400, 500, 600].map((w) => document.fonts.load(`${w} 18px ${family}`, sample)));
+  // Yalnız asıl yazı tipi istenir: listedeki yedek yüzler cihazda olmayan yerel fontu (Arial) arar ve
+  // yükleme reddedilir (Arial'siz telefon ve bilgisayarlar). Font inmese de görsel yedekle çizilir.
+  const primary = family.split(",")[0];
+  await Promise.all([400, 500, 600].map((w) => document.fonts.load(`${w} 18px ${primary}`, sample).catch(() => [])));
 
   /** Tarayıcı yeni renk yazımını tanımazsa atama yok sayılır, yedek renk kalır. */
   const paint = (fallback: string, modern?: string) => {

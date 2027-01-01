@@ -848,4 +848,35 @@ public class ClockBreakTests
         var n = Assert.Single(await Sent(NotificationType.BreakLong));
         Assert.Equal((_id["elif"], t.Id, _branch.Id), (n.UserId, n.RelatedEntityId!.Value, n.BranchId!.Value));
     }
+
+    [Fact]
+    public async Task Sure_Bir_Dakika_Asilinca_Yoneticiye_Bir_Kez_Haber_Gider()
+    {
+        var now = BusinessTime.Now();
+        var t = await Record("elif", now.AddHours(-3), null);
+        var rest = await Break(t, now.AddMinutes(-15), null, planned: 15);   // süre tam şimdi doldu
+        rest.TypeName = "Kısa mola";
+        await _db.SaveChangesAsync();
+
+        await ReminderSweep.RunAsync(_db, now, default);
+        Assert.Empty(await Sent(NotificationType.BreakOverdue));
+        await ReminderSweep.RunAsync(_db, now.AddMinutes(1), default);
+        await ReminderSweep.RunAsync(_db, now.AddMinutes(5), default);
+
+        var told = await Sent(NotificationType.BreakOverdue);
+        var n = Assert.Single(told, x => x.UserId == _id["mudur"]);
+        Assert.Equal($"elif henüz moladan dönmedi. Kısa mola süresi {now:HH:mm} itibarıyla doldu.", n.Message);
+        Assert.Equal((t.Id, _branch.Id), (n.RelatedEntityId!.Value, n.BranchId!.Value));
+        Assert.DoesNotContain(told, x => x.UserId == _id["elif"]);
+    }
+
+    [Fact]
+    public async Task Moladan_Donen_Icin_Yoneticiye_Haber_Gitmez()
+    {
+        var now = BusinessTime.Now();
+        var t = await Record("elif", now.AddHours(-3), null);
+        await Break(t, now.AddMinutes(-20), now.AddMinutes(-2), planned: 15);
+        await ReminderSweep.RunAsync(_db, now, default);
+        Assert.Empty(await Sent(NotificationType.BreakOverdue));
+    }
 }

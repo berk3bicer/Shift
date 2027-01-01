@@ -1,9 +1,10 @@
 import type { Metadata } from "next";
-import { getOvertimeSettings, getOvertimeSummary, getPositions, getStaff } from "@/lib/api-server";
+import { getOvertimeSettings, getOvertimeSummary, getPositions, getStaff, getTimesheet } from "@/lib/api-server";
 import { addDaysIso, todayIso } from "@/lib/date";
 import { pickMonth, shiftMonth } from "@/lib/hours";
 import { buildHoursReport } from "@/lib/hours-report";
 import { canSeePay } from "@/lib/roles";
+import { TimesheetFlag } from "@/lib/types";
 import { Permission } from "@/lib/permissions";
 import { requireAccess } from "@/lib/require-access";
 import HoursReportBoard from "@/components/reports/HoursReportBoard";
@@ -23,7 +24,11 @@ export default async function ReportsPage({ searchParams }: { searchParams: Prom
   // Biri alınamazsa sayfa hata verir: eksik kişiyle toplam yazmak yanlış rapor olur.
   const [everyone, positions, settings] = await Promise.all([getStaff(), getPositions(), getOvertimeSettings().catch(() => null)]);
   const staff = everyone.filter((s) => canSeePay(me, s)); // diğer yöneticilerin saati sahibe açık
-  const summaries = await Promise.all(staff.map((s) => getOvertimeSummary(s.id, from, to)));
+  // Açık kayıtlar toplama girmez: cetveldeki aynı liste sayılır. Okunamazsa rapor yine açılır.
+  const [summaries, sheet] = await Promise.all([
+    Promise.all(staff.map((s) => getOvertimeSummary(s.id, from, to))),
+    getTimesheet(month).catch(() => null),
+  ]);
 
   return (
     <HoursReportBoard
@@ -32,6 +37,7 @@ export default async function ReportsPage({ searchParams }: { searchParams: Prom
       month={month}
       isCurrent={month === today.slice(0, 7)}
       thresholdHours={settings?.weeklyOvertimeThresholdHours ?? 45}
+      openRecords={sheet?.open.filter((o) => o.flag !== TimesheetFlag.Disputed).length ?? 0}
     />
   );
 }

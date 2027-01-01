@@ -95,6 +95,46 @@ public class TimesheetReviewTests
         return (await Sheets.Handle(new TimesheetQuery(Last), default)).People.Single(p => p.UserId == user);
     }
 
+    private async Task<Guid> Plan(Guid user, DateOnly day)
+    {
+        var shift = new ShiftEntity { TenantId = _t, BranchId = _branch, UserId = user, PositionId = Guid.NewGuid(), Status = ShiftStatus.Published, StartTime = At(day, 9), EndTime = At(day, 17) };
+        _db.Add(shift);
+        await _db.SaveChangesAsync();
+        return shift.Id;
+    }
+
+    // ── Açık kalan kayıt ve vardiyasız giriş ──
+
+    [Fact]
+    public async Task Cikisi_Unutulan_Kayit_Sonraki_Gunlerin_Devamsizligini_Ortmez()
+    {
+        await SetupAsync();
+        var first = await Plan(_staff, Last);
+        await Plan(_staff, Last.AddDays(1));
+        (await Put(_staff, At(Last, 9), null)).ShiftId = first;   // çıkış hiç yazılmadı
+        await _db.SaveChangesAsync();
+
+        var cells = (await RowFor(_owner, _staff)).Cells;
+
+        Assert.Equal(TimesheetFlag.MissingOut, cells.Single(c => c.Date == Last).Flag);
+        Assert.Equal(TimesheetFlag.Absent, cells.Single(c => c.Date == Last.AddDays(1)).Flag);
+    }
+
+    [Fact]
+    public async Task Vardiyasiz_Gunde_Giris_Isaretlenir_Cizelge_Kullanmayanda_Isaretlenmez()
+    {
+        await SetupAsync();
+        await Plan(_staff, Last);
+        await Put(_staff, At(Last.AddDays(2), 9), At(Last.AddDays(2), 11));
+        await Put(_peer, At(Last.AddDays(2), 9), At(Last.AddDays(2), 11));   // hiç vardiyası yok
+        As(_owner);
+
+        var notices = (await Sheets.Handle(new TimesheetQuery(Last), default)).Notices;
+
+        var unplanned = Assert.Single(notices, n => n.Flag == TimesheetFlag.Unplanned);
+        Assert.Equal((_staff, (DateOnly?)Last.AddDays(2)), (unplanned.UserId, unplanned.Date));
+    }
+
     // ── 6: toplu gönderim ──
 
     [Fact]

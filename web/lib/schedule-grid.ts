@@ -88,7 +88,7 @@ export function buildScheduleGrid({ shifts, people, positions, days, hours }: {
   const homeOf = (m: GridPerson | undefined) => (m?.positionId ? groups.get(m.positionId) : undefined);
 
   for (const m of people) {
-    if (m.resident) rowOf(m.id, m.fullName, homeOf(m) ?? groupOf(NO_POSITION, "Görevi seçilmemiş", null));
+    if (m.resident) rowOf(m.id, m.fullName, homeOf(m) ?? groupOf(NO_POSITION, "Pozisyonu seçilmemiş", null));
   }
 
   for (const s of [...shifts].sort((a, b) => a.startTime.localeCompare(b.startTime))) {

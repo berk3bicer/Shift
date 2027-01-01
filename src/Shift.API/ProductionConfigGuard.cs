@@ -56,6 +56,10 @@ public static class ProductionConfigGuard
                 problems.Add("Admin:PasswordHash: geliştirme şifresi canlıda kullanılamaz, yenisini üretin.");
         }
 
+        var totp = config["Admin:TotpSecret"];
+        if (!string.IsNullOrWhiteSpace(totp) && Totp.Decode(totp) is null)
+            problems.Add("Admin:TotpSecret: `dotnet run --project src/Shift.API -- yonetim-kodu` çıktısını verin.");
+
         return problems;
     }
 

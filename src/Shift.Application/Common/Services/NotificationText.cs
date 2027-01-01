@@ -13,7 +13,7 @@ public static class NotificationText
     {
         NotificationType.LateClockIn or NotificationType.ShiftReminder or NotificationType.ForgotClockOut
             or NotificationType.NoShow or NotificationType.ChecklistDue or NotificationType.ChecklistMissed
-            or NotificationType.BreakLong
+            or NotificationType.BreakLong or NotificationType.BreakOverdue
             => TimeSpan.FromHours(2),
         _ => TimeSpan.FromDays(3)
     };
@@ -82,6 +82,7 @@ public static class NotificationText
         NotificationType.DocumentAccepted => "Belgen kabul edildi",
         NotificationType.DocumentRejected => "Belgen geri çevrildi",
         NotificationType.ShiftOffered => "Vardiya havuza bırakıldı",
+        NotificationType.BreakOverdue => "Moladan dönüş gecikti",
         _ => "Yeni bildirim"
     };
 }

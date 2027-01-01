@@ -209,7 +209,8 @@ public class PasswordResetTests
     // Kayıt, davet ve sıfırlama aynı en kısa şifreyi ister.
     [Theory]
     [InlineData("1234567", false)]
-    [InlineData("12345678", true)]
+    [InlineData("12345678", false)] // çok bilinen şifre
+    [InlineData("k7m2p9xq", true)]
     public void Yeni_Sifre_Her_Yerde_En_Az_Sekiz_Karakter(string password, bool ok)
     {
         Assert.Equal(ok, new ResetPasswordValidator().Validate(new ResetPasswordCommand("t", password)).IsValid);

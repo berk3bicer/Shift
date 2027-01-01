@@ -113,6 +113,7 @@ const NOTIFICATION_META: Record<number, { label: string; icon: LucideIcon }> = {
   59: { label: "Belgen kabul edildi", icon: FileCheck },
   60: { label: "Belgen geri çevrildi", icon: FileX },
   61: { label: "Vardiya havuza bırakıldı", icon: Repeat },
+  62: { label: "Moladan dönüş gecikti", icon: Coffee },
 };
 
 function relativeTime(iso: string): string {

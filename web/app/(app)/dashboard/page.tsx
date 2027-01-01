@@ -1,9 +1,10 @@
 import { Building2 } from "lucide-react";
 import { EmptyState } from "@/components/ui";
-import { getBranches, getMe, getShifts, getTimeOffRequests, getOpenNotes, getShiftNotes, getStaff, getPositions, getPendingAvailabilities, getPendingShiftSwaps, getPendingShiftTrades, getOpenCovers, getChecklistRuns, getPublishReminder, getPulseWeek, getSetupGuide, getDaySummary, getTasks, getApprovedTimeOff, getClockRequests, getDocumentBoard, getDayCloseHistory, getTimeClocks, getClockRule } from "@/lib/api-server";
+import { getBranches, getMe, getShifts, getTimeOffRequests, getOpenNotes, getShiftNotes, getStaff, getPositions, getPendingAvailabilities, getPendingShiftSwaps, getPendingShiftTrades, getOpenCovers, getChecklistRuns, getPublishReminder, getPulseWeek, getSetupGuide, getDaySummary, getTasks, getApprovedTimeOff, getClockRequests, getDocumentBoard, getDayCloseHistory, getTimeClocks, getClockRule, getClockScreens } from "@/lib/api-server";
 import { selectBranch } from "@/lib/branch";
+import { stillInside } from "@/lib/timeclock-view";
 import { lateLeaveMinutes } from "@/lib/clock-source";
-import { currentBreak, pendingItems } from "@/lib/clock-state";
+import { currentBreak, pendingItems, screensSilent } from "@/lib/clock-state";
 import { addDaysIso, mondayOf, nowWallClock, rangeForWeek, todayIso } from "@/lib/date";
 import { Permission } from "@/lib/permissions";
 import { can, isOwner } from "@/lib/roles";
@@ -95,9 +96,13 @@ export default async function DashboardPage() {
   const yesterday = addDaysIso(businessDay(now), -1);
   const close = closes.find((c) => c.date === yesterday);
 
+  // Yalnız QR'da ekran kapalıysa ekip kod okutamaz.
+  const screens = clockRule?.requireQr && can(me, Permission.ClockFix) ? await getClockScreens(branch.id).catch(() => []) : [];
+
   return (
     <DashboardBoard 
       branch={branch}
+      screenDown={screensSilent(screens, shifts, now)}
       todayShifts={shifts.filter((s) => s.startTime.slice(0, 10) <= today)}
       weekShifts={weekShifts}
       unpublishedWeek={unpublishedWeek}
@@ -107,7 +112,7 @@ export default async function DashboardPage() {
       breakAsks={pending.filter((i) => i.kind === "ask").map((i) => i.clock.userFullName ?? "")}
       resting={todayClocks && clockRule && {
         people: todayClocks.filter((c) => !c.rejected && !c.checkOutTime && currentBreak(c)?.startTime),
-        inside: todayClocks.filter((c) => !c.rejected && !c.checkOutTime).map((c) => c.userId),
+        inside: stillInside(todayClocks, now).map((c) => c.userId), // günler öncesinden açık kalan kayıt "içeride" sayılmaz
         serverNow: clockRule.serverNow,
       }}
       clockRequests={pending.flatMap((i) => i.kind === "ask" ? [] : [{

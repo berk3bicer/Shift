@@ -5,6 +5,7 @@ export type { ButtonProps, ButtonVariant, ButtonSize } from "./Button";
 export { ActionMenu } from "./ActionMenu";
 export type { MenuAction } from "./ActionMenu";
 export { Input, Textarea, Select, Checkbox } from "./Input";
+export { PasswordInput } from "./PasswordInput";
 export { Field } from "./Field";
 export { Card, CardHeader, CardBody, CardFooter } from "./Card";
 export { Badge } from "./Badge";

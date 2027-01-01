@@ -20,7 +20,7 @@ export const LEGAL = {
 
 export const LEGAL_READY = Object.values(LEGAL).every(Boolean);
 
-export const LEGAL_VERSION = "2027-01-01";
+export const LEGAL_VERSION = "2027-01-01.2";
 
 export type Block = { p: string } | { h: string } | { ul: string[] } | { ol: string[] } | { note: string };
 export type LegalSectionData = { id: string; title: string; blocks: Block[] };
@@ -126,7 +126,7 @@ export const KVKK_DOC: LegalDoc = {
           "**İşletmendeki yetkililer:** iş kayıtlarını, işletmenin verdiği role göre görür.",
           "**Ekip arkadaşların:** işi birlikte yürütebilmeniz için adını, pozisyonunu ve yayınlanmış vardiyalarını görür.",
           "**Sunucu firması:** {{host}}, verilerin Türkiye'de saklanması için.",
-          "**E-posta firmaları:** davet, doğrulama, şifre ve hatırlatma e-postalarının Türkiye'den iletilmesi için.",
+          "**E-posta firmaları:** davet, doğrulama, şifre ve hatırlatma e-postalarının Türkiye'den iletilmesi için SenderTR; posta kutumuz için Turhost.",
           "**Yetkili kurumlar:** kanunen bilgi vermemiz gerekiyorsa, yalnızca istenen kadarı.",
           "**Telefon bildirim servisleri:** yalnızca telefon bildirimini sen açarsan; yurt dışındadır. Ayrıntısı ayrı açık rıza metnindedir.",
         ] },
@@ -265,7 +265,8 @@ export const TERMS_DOC: LegalDoc = {
           "Veri güvenliği için en az işletmenin alacağı düzeyde tedbir alırız: şifreli bağlantı, şifrelerin özetlenerek saklanması, rol bazlı yetki ve işletmeler arası ayrım, belge dosyalarının şifreli saklanması, günlük yedek.",
           "**Ekibinin kayıtlarını yalnızca sen istersen açarız.** Destek için işletme sahibinin o sorunla ilgili yazılı isteği (e-posta yeterli) gerekir. Yalnızca sorunun gerektirdiği kayda bakarız; ne zaman ve neye baktığımızı not eder, sana bildiririz. Hesabına girmek için kimsenin şifresini istemeyiz ve değiştirmeyiz.",
           "Bunun iki istisnası var: hizmeti durduran bir arızayı ya da güvenlik sorununu gidermek ve kanunun zorunlu kıldığı haller. Bu durumda da en az veriye bakarız, not ederiz ve kanun engellemiyorsa sana haber veririz.",
-          "Alt işleyenlerimiz: verileri Türkiye'de tutan sunucu firması ({{host}}) ve e-posta gönderim firmaları. Yeni bir alt işleyen eklersek ya da verinin tutulduğu ülke değişirse sana önceden haber veririz; itiraz edersen sözleşmeyi bitirebilirsin.",
+          "Alt işleyenlerimiz: verileri Türkiye'de tutan sunucu firması ({{host}}); davet, doğrulama, şifre ve hatırlatma e-postalarını gönderen SenderTR; posta kutumuzu barındıran Turhost. Yeni bir alt işleyen eklersek ya da verinin tutulduğu ülke değişirse sana önceden haber veririz; itiraz edersen sözleşmeyi bitirebilirsin.",
+          "**Telefon bildirimi:** bir çalışan kendi cihazında bildirimi açarsa bildirimin başlığı, kısa metni ve cihazının bildirim adresi, cihazına ya da tarayıcısına bağlı bildirim servisinden (Google, Apple, Mozilla ya da Microsoft) geçer. Bu servisler **yurt dışındadır** ve onlarla ayrı bir sözleşmemiz yoktur. Açmak zorunlu değildir; dayanağı çalışanın [ayrı açık rızasıdır](/bildirim-rizasi).",
           "Verilerin hukuka aykırı biçimde ele geçirildiğini öğrenirsek **gecikmeden** işletmene haber veririz. İşletmenin Kurul'a ve ilgililere bildirim yükümlülüğünü yerine getirebilmesi için elimizdeki bilgiyi veririz.",
           "Çalışanlarının Kanun'un 11. maddesindeki başvurularını cevaplayabilmen için yardım ederiz.",
           "İstediğinde, makul bir süre içinde, veri işleme faaliyetimizi denetlemene izin veririz.",
@@ -447,7 +448,7 @@ export const RETENTION_DOC: LegalDoc = {
           "**Silme:** kayıt veritabanından kaldırılır, hiçbir kullanıcı tarafından erişilemez ve tekrar kullanılamaz hâle gelir.",
           "**Belge dosyaları:** şifreli dosya diskten silinir; yedek kopyası 14 gün sonra düşer.",
         ] },
-        { p: "Yöntemimiz silmedir; silinen veri yedeklerden de düşünce yok edilmiş olur. Fiyat istekleri ve kart notları her gün kendiliğinden taranır. Kalan kayıtları düzenli gözden geçirir, silinmesi gerekeni en geç 3 ay içinde sileriz." },
+        { p: "Yöntemimiz silmedir; silinen veri yedeklerden de düşünce yok edilmiş olur. Fiyat istekleri ve kart notları her gün kendiliğinden taranır. Kalan kayıtları 3 ayda bir gözden geçirir, silinmesi gerekeni bu yükümlülük doğduktan sonra en geç 3 ay içinde sileriz." },
       ],
     },
     {

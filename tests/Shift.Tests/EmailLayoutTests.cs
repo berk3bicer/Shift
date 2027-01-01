@@ -48,6 +48,18 @@ public class EmailLayoutTests
     }
 
     [Fact]
+    public void Kvkk_Baglantisi_Yalniz_Istenince_Eklenir()
+    {
+        var invite = EmailLayout.Build(
+            new AppUrlOptions("https://app.example/"), "Davet", "Ayşe", ["Birinci."],
+            "Şifremi belirle", "https://app.example/davet/abc123", "7 gün geçerli.", privacyLink: true);
+        Assert.Contains("href=\"https://shiftle.com.tr/kvkk\"", invite.Html);
+        Assert.Contains("KVKK Aydınlatma Metni: https://shiftle.com.tr/kvkk", invite.Text);
+        Assert.DoesNotContain("/kvkk", Build().Html);
+        Assert.DoesNotContain("/kvkk", Build().Text);
+    }
+
+    [Fact]
     public void Posta_Kimligi_Gonderen_Alan_Adini_Tasir()
     {
         var m = Shift.Infrastructure.Email.SmtpEmailSender.Build(

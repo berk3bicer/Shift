@@ -7,6 +7,7 @@ import { AuthShell, authLinkClass } from "@/components/shell/AuthShell";
 import { ArrowLeft } from "lucide-react";
 import { Alert, Button, ButtonLink, Field, Input } from "@/components/ui";
 import { afterLogin } from "@/lib/device-cleanup";
+import { MARKETING_URL } from "@/lib/config";
 
 // isScreen: bu cihaz bir şube ekranı; yanlışlıkla buraya gelen koda dönebilsin.
 export default function LoginForm({ isScreen, closingScreen }: { isScreen: boolean; closingScreen: boolean }) {
@@ -102,6 +103,12 @@ export default function LoginForm({ isScreen, closingScreen }: { isScreen: boole
         <Button type="submit" size="lg" fullWidth loading={loading}>
           Giriş yap
         </Button>
+
+        <p className="text-center">
+          <a href={`${MARKETING_URL}/kvkk`} target="_blank" rel="noopener noreferrer" className="text-[13px] text-muted underline-offset-4 hover:text-ink hover:underline">
+            KVKK Aydınlatma Metni
+          </a>
+        </p>
       </form>
     </AuthShell>
   );

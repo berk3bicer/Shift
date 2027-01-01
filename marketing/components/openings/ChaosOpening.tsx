@@ -7,7 +7,7 @@ import { REGISTER_URL } from "@/lib/config";
 import Words from "@/components/cine/Words";
 import Shell from "./Shell";
 
-// /neden-shift açılışı: dağınık mesajlar tek tuşla panele dönüşür. Mesajlar temsilidir.
+// /neden-shiftle açılışı: dağınık mesajlar tek tuşla panele dönüşür. Mesajlar temsilidir.
 type Msg = { who: string; text: string; tidy: string; where: string; x: number; y: number; r: number };
 const MSGS: Msg[] = [
   { who: "Emre", text: "yarın kim açıyor??", tidy: "Yarın 07:00, Elif açıyor", where: "Çizelge", x: 2, y: 2, r: -6 },

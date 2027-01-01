@@ -7,13 +7,13 @@ import CtaBand from "@/components/CtaBand";
 import { MessageCircle, CalendarDays } from "lucide-react";
 import { pageMeta } from "@/lib/seo";
 
-// /neden-shift — rakipsiz anlatı: marka adı yok, ekiplerin bugün kullandığı araçlar anlatılır.
+// /neden-shiftle — rakipsiz anlatı: marka adı yok, ekiplerin bugün kullandığı araçlar anlatılır.
 
 export const metadata = pageMeta({
   title: "Çizelgeden ve mesaj grubundan geçiş | Shiftle",
   description: 
     "Vardiya mesaj grubunda, puantaj defterde, görev listesi kâğıtta durunca ne kaybolur? Shiftle ile tipik bir vardiya aracının kapsamını yan yana gör.",
-  path: "/neden-shift",
+  path: "/neden-shiftle",
 });
 
 const STORY = [

@@ -26,19 +26,11 @@ const inter = Inter({
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
   ...pageMeta({
-    title: "Shiftle: Vardiyalı ekipler için personel yönetimi",
+    title: "Vardiya programı ve personel takip uygulaması | Shiftle",
     description:
-      "Haftalık vardiyayı planla, ekibin giriş ve çıkış saatlerini gör, açılış ve kapanış görevlerini takip et. Vardiyayla çalışan işletmeler için Türkçe ekip yönetimi programı.",
+      "Vardiya planlama, giriş-çıkış takibi ve açılış-kapanış görevleri tek yerde. Vardiyayla çalışan işletmeler için Türkçe vardiya programı.",
     path: "/",
   }),
-  keywords: [
-    "vardiya programı",
-    "personel yönetim programı",
-    "vardiya planlama",
-    "İK programı",
-    "puantaj",
-    "giriş çıkış takibi",
-  ],
   // "./" her sayfada o sayfanın kendi adresine döner (www, ?utm_… gibi kopyalar tek adreste toplanır).
   // Sayfalar kendi adresini, başlığını ve paylaşım kartını lib/seo.ts ile yazar.
   alternates: { canonical: "./" },

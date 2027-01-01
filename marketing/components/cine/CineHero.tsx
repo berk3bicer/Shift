@@ -35,7 +35,7 @@ export default function CineHero() {
                 <Words text="Ekibini WhatsApp grubundan değil, tek bir panelden yönet." accent="tek bir panelden" />
               </h1>
               <p className="anim-enter mt-5 max-w-[56ch] max-sm:[animation-delay:220ms]! text-lead text-foam-ink sm:mt-7 short:mt-4" style={{ animationDelay: "620ms" }}>
-                Shiftle, vardiyayla çalışan işletmeler için Türkçe ekip yönetimi programı. Vardiya planı, görevler ve
+                Shiftle, vardiyayla çalışan işletmeler için Türkçe vardiya programı. Vardiya planlama, görevler ve
                 giriş-çıkış aynı yerde; ekibin telefonundan görür, sen tek ekrandan yönetirsin.
               </p>
               <div className="anim-enter mt-6 flex flex-col gap-1 max-sm:[animation-delay:300ms]! sm:mt-8 sm:flex-row sm:gap-3 short:mt-4" style={{ animationDelay: "720ms" }}>

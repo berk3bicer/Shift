@@ -176,7 +176,7 @@ export default function Nav({ sectorGroups }: { sectorGroups: SectorGroup[] }) {
             >
               <SectorMenu groups={sectorGroups} />
             </Dropdown>
-            <TopLink href="/neden-shift" label="Neden Shiftle" active={pathname === "/neden-shift"} />
+            <TopLink href="/neden-shiftle" label="Neden Shiftle" active={pathname === "/neden-shiftle"} />
             <TopLink href="/fiyatlar" label="Fiyat iste" active={pathname === "/fiyatlar"} />
             <Dropdown
               id="kaynaklar"
@@ -235,7 +235,7 @@ export default function Nav({ sectorGroups }: { sectorGroups: SectorGroup[] }) {
               {[
                 { href: "/moduller", label: "Modüller" },
                 { href: "/sektorler", label: "Sektörler" },
-                { href: "/neden-shift", label: "Neden Shiftle" },
+                { href: "/neden-shiftle", label: "Neden Shiftle" },
                 { href: "/fiyatlar", label: "Fiyat iste" },
                 { href: "/kaynaklar/ekip-rehberi", label: "Ekip rehberi" },
                 { href: "/kaynaklar/vardiya-cizelgesi", label: "Vardiya çizelgesi" },

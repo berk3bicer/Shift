@@ -31,8 +31,11 @@ const securityHeaders = [
 
 const nextConfig: NextConfig = {
   headers: async () => [{ source: "/:path*", headers: securityHeaders }],
-  // Rehberin eski adresi canlıda paylaşılmış olabilir.
-  redirects: async () => [{ source: "/kaynaklar/kafe-rehberi", destination: "/kaynaklar/ekip-rehberi", permanent: true }],
+  // Eski adresler canlıda paylaşılmış ve aramaya girmiş olabilir.
+  redirects: async () => [
+    { source: "/kaynaklar/kafe-rehberi", destination: "/kaynaklar/ekip-rehberi", permanent: true },
+    { source: "/neden-shift", destination: "/neden-shiftle", permanent: true },
+  ],
   poweredByHeader: false,
   // Kullanılmıyor; açık kalsa dışarıdan istenen her boyut için sunucu resim küçültürdü.
   images: { unoptimized: true },

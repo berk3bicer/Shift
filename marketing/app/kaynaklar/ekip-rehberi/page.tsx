@@ -5,7 +5,8 @@ import { Container } from "@/components/ui";
 import NextUp from "@/components/openings/NextUp";
 import CtaBand from "@/components/CtaBand";
 import HoursRuler from "@/components/visuals/HoursRuler";
-import { pageMeta } from "@/lib/seo";
+import JsonLd from "@/components/JsonLd";
+import { articleLd, pageMeta } from "@/lib/seo";
 
 // /kaynaklar/ekip-rehberi — İÇERİK SAYFASI (Tur 7, EN HASSAS SAYFA).
 // DÜRÜSTLÜK ÇERÇEVESİ (Berke onaylı): kendi anketimiz/verimiz YOK.
@@ -103,6 +104,7 @@ function LaborBar() {
 export default function TeamGuidePage() {
   return (
     <main>
+<JsonLd data={articleLd({ headline: "Dar marjda ekip yönetmek, rakamlarla.", path: "/kaynaklar/ekip-rehberi", modified: "2026-12-30" })} />
 <GuideOpening items={INSIGHTS.map((i) => i.title)} />
       <Container className="pb-24 pt-4 sm:pb-32">
 

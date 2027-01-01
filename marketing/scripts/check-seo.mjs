@@ -6,7 +6,7 @@ import { join } from "node:path";
 
 const APP = ".next/server/app";
 const PILOT = process.env.NEXT_PUBLIC_PILOT_MODE !== "false";
-const REDIRECTS = new Set(["/kaynaklar/kafe-rehberi"]);
+const REDIRECTS = new Set(["/kaynaklar/kafe-rehberi", "/neden-shift"]);
 const CLOSED = ["/moduller/ay-sonu", "/moduller/belge-takibi"]; // pilotta sayfası yok
 const errors = [];
 const fail = (page, text) => errors.push(`${page}: ${text}`);
@@ -58,7 +58,7 @@ for (const [p, html] of pages) {
       if (d["@type"] === "BreadcrumbList" && d.itemListElement.at(-1).item !== `${origin}${p}`) fail(p, "sayfa yolu başka sayfada bitiyor");
     } catch { fail(p, "JSON-LD okunamıyor"); }
   }
-  const want = p === "/" ? "WebSite" : /^\/(moduller|sektorler)\/./.test(p) ? "BreadcrumbList" : "";
+  const want = p === "/" ? "WebSite,Organization" : p === "/kaynaklar/ekip-rehberi" ? "Article" : /^\/(moduller|sektorler)\/./.test(p) ? "BreadcrumbList" : "";
   if (types.join() !== want) fail(p, `JSON-LD "${types.join()}", beklenen "${want}"`);
 
   for (const [, raw] of html.matchAll(/<a\s[^>]*?href="([^"]+)"/g)) {

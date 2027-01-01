@@ -34,7 +34,7 @@ export const WHY_CARDS = [
   },
 ];
 
-// Spec 1.5 — TAM matris (/neden-shift sayfası).
+// Spec 1.5 — TAM matris (/neden-shiftle sayfası).
 // Tur 8: kolonlar kavramsal kategori (marka ismi YOK). DÜRÜSTLÜK: spec Shift vizyonunu
 // "Tam" yazar ama stok/tedarik henüz İNŞA EDİLMEDİ → Shift hücresinde faz etiketi
 // gösterilir ("var" gibi sunulmaz).

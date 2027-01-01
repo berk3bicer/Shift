@@ -114,7 +114,8 @@ public class InvitationService : IInvitationService
                 ["Shiftle, ekibinin vardiyalarını ve günlük işlerini takip ettiği uygulama. Başlamak için şifreni belirle."],
                 "Şifremi belirle",
                 link,
-                "Bağlantı 7 gün geçerlidir ve bir kez kullanılır. Bu daveti beklemiyorsan bu e-postayı dikkate alma."),
+                "Bağlantı 7 gün geçerlidir ve bir kez kullanılır. Bu daveti beklemiyorsan bu e-postayı dikkate alma.",
+                privacyLink: true),
             ct);
     }
 }

@@ -232,7 +232,8 @@ desteklemiyorsa önce bileşene prop ekle (Müdür onayıyla), sayfada kopya ür
 - Hata bandı `Alert tone="danger"` (role=alert). İşlem sonucu `Alert tone="success"` + `onDismiss`.
 - Yüklenirken butonda `loading`; liste yenilenirken satırı silme, `opacity-60` ile soldur.
 - Dokunma hedefi mobilde ≥ 40px: `Button`, `IconButton`, `Input` telefonda kendiliğinden 40px olur. Yan çevrilmiş telefon da telefondur: yükseklik ve girdi puntosu `sm:` ile değil `desk:` / `touch:` ile yazılır (`globals.css`); personel ekranında `size="lg"`.
-- Yan çevrilmiş telefonda kenara yapışan her düzen `env(safe-area-inset-left/right)` payı bırakır (kamera altında kalmasın). Tarih ve saat kutularının Safari görünümü `globals.css`'te tek yerde; bu kutuları iPhone'da da dene, Chrome taşmayı göstermez.
+- Yan çevrilmiş telefonda kenara yapışan her düzen `env(safe-area-inset-left/right)` payı bırakır (kamera altında kalmasın). Tarih ve saat kutularının Safari görünümü `globals.css`'te tek yerde; bu kutuları iPhone'da da dene, Chrome taşmayı göstermez. Boş kutuda iPhone hiçbir şey yazmaz: `Input` boşken `data-empty` verir, "Tarih seç" / "Saat seç" oradan gelir.
+- iPhone'da klavye açılınca alta sabitlenen çubuk ekranın ortasına çıkar. Alt sekme çubuğu `tab-bar`, onun üstüne yapışan kutu `tab-bar-above` sınıfını taşır; yazı kutusu odaktayken biri gizlenir, öteki sayfadaki yerine döner (`globals.css`).
 - Kapalı buton soluk renk değil, düz gri (bileşen verir). `loading` butonun rengini ve genişliğini korur.
 - Hareket: yalnız bileşenlerin kendi geçişleri. `animate-in`, `zoom-in-*`, `animate-ping` yok.
   Eğriler `--ease-out` / `--ease-in-out`, menü ve panelde `--ease-drawer` (globals.css), bounce yok, sık eylem ≤200ms. Mevcut dil:

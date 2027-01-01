@@ -248,7 +248,7 @@
             "unit": null
           },
           {
-            "text": "Ekibin hijyen eğitimi belgelerini kontrol et",
+            "text": "Hijyen eğitimi belgelerinin işyerinde olduğunu gör",
             "unit": null
           },
           {
@@ -261,7 +261,7 @@
     "tasks": [
       {
         "title": "Davlumbaz filtrelerini yıka",
-        "category": 2,
+        "category": 0,
         "position": "Aşçı"
       },
       {
@@ -293,7 +293,7 @@
           "Giriş, soyunma yeri, depo ve tuvaleti gez.",
           "Ekiple tanış, vardiya sorumlusunun kim olduğunu öğren.",
           "Şalter, yangın tüpü ve ilk yardım dolabının yerini gör.",
-          "Telefonundan giriş ve çıkış yapmayı dene."
+          "Telefonundan giriş ve çıkışın nasıl yapıldığını öğren."
         ],
         "neededOnShift": false,
         "position": null
@@ -329,7 +329,7 @@
           "Tahmin etme, içerik listesine bak.",
           "Listede yoksa mutfağa sor.",
           "Emin değilsen \"bilmiyorum\" de, ürünü önerme.",
-          "Siparişe alerji notunu yaz."
+          "Alerji notunu sipariş fişine yaz."
         ],
         "neededOnShift": false,
         "position": null
@@ -353,13 +353,13 @@
           "Sözünü kesme, ne olduğunu sonuna kadar dinle.",
           "Yapamayacağın şeye söz verme.",
           "Çözemiyorsan vardiya sorumlusunu çağır.",
-          "Olanı vardiya defterine yaz."
+          "Olanı ad yazmadan vardiya defterine yaz."
         ],
         "neededOnShift": false,
         "position": null
       }
     ],
-    "note": null
+    "note": "Listelere ve notlara müşterinin adını, telefonunu ya da alerjisini yazma. Alerji notu sipariş fişinde kalsın."
   },
   {
     "type": 0,
@@ -444,7 +444,7 @@
             "unit": null
           },
           {
-            "text": "Buhar çubuğunu sök ve temizle",
+            "text": "Buhar çubuğunun ucunu sök ve temizle",
             "unit": null
           },
           {
@@ -452,7 +452,7 @@
             "unit": null
           },
           {
-            "text": "Açık sütleri at, kalanı etiketle",
+            "text": "Günü geçen açık sütü at, kalanı etiketle",
             "unit": null
           },
           {
@@ -597,7 +597,7 @@
             "unit": null
           },
           {
-            "text": "Ekibin hijyen eğitimi belgelerini kontrol et",
+            "text": "Hijyen eğitimi belgelerinin işyerinde olduğunu gör",
             "unit": null
           },
           {
@@ -642,7 +642,7 @@
           "Giriş, soyunma yeri, depo ve tuvaleti gez.",
           "Ekiple tanış, vardiya sorumlusunun kim olduğunu öğren.",
           "Şalter, yangın tüpü ve ilk yardım dolabının yerini gör.",
-          "Telefonundan giriş ve çıkış yapmayı dene."
+          "Telefonundan giriş ve çıkışın nasıl yapıldığını öğren."
         ],
         "neededOnShift": false,
         "position": null
@@ -678,7 +678,7 @@
           "Tahmin etme, içerik listesine bak.",
           "Listede yoksa mutfağa sor.",
           "Emin değilsen \"bilmiyorum\" de, ürünü önerme.",
-          "Siparişe alerji notunu yaz."
+          "Alerji notunu sipariş fişine yaz."
         ],
         "neededOnShift": false,
         "position": null
@@ -702,13 +702,13 @@
           "Sözünü kesme, ne olduğunu sonuna kadar dinle.",
           "Yapamayacağın şeye söz verme.",
           "Çözemiyorsan vardiya sorumlusunu çağır.",
-          "Olanı vardiya defterine yaz."
+          "Olanı ad yazmadan vardiya defterine yaz."
         ],
         "neededOnShift": false,
         "position": null
       }
     ],
-    "note": null
+    "note": "Listelere ve notlara müşterinin adını, telefonunu ya da alerjisini yazma. Alerji notu sipariş fişinde kalsın."
   },
   {
     "type": 3,
@@ -789,7 +789,7 @@
             "unit": null
           },
           {
-            "text": "Yağı süz ya da değiştir",
+            "text": "Yağ soğuyunca süz ya da değiştir",
             "unit": null
           },
           {
@@ -938,7 +938,7 @@
             "unit": null
           },
           {
-            "text": "Ekibin hijyen eğitimi belgelerini kontrol et",
+            "text": "Hijyen eğitimi belgelerinin işyerinde olduğunu gör",
             "unit": null
           },
           {
@@ -950,7 +950,7 @@
     ],
     "tasks": [
       {
-        "title": "Fritöz yağını değiştir",
+        "title": "Fritöz yağını değiştir, eskisini atık yağ bidonuna koy",
         "category": 2,
         "position": "Mutfak"
       },
@@ -978,7 +978,7 @@
           "Giriş, soyunma yeri, depo ve tuvaleti gez.",
           "Ekiple tanış, vardiya sorumlusunun kim olduğunu öğren.",
           "Şalter, yangın tüpü ve ilk yardım dolabının yerini gör.",
-          "Telefonundan giriş ve çıkış yapmayı dene."
+          "Telefonundan giriş ve çıkışın nasıl yapıldığını öğren."
         ],
         "neededOnShift": false,
         "position": null
@@ -1012,9 +1012,9 @@
         "day": 3,
         "steps": [
           "Sepeti yavaş indir, ıslak ürün atma.",
-          "Yanan yağa su dökme, kapağını kapat.",
-          "Yağı soğumadan boşaltma.",
-          "Yangın battaniyesinin yerini öğren."
+          "Yağ yanarsa su dökme, ısıyı kes, kapağını kapat.",
+          "Yağı soğumadan boşaltma, lavaboya dökme.",
+          "Yağ yangını söndürücüsünün (F sınıfı) yerini öğren."
         ],
         "neededOnShift": true,
         "position": "Mutfak"
@@ -1026,7 +1026,7 @@
           "Tahmin etme, içerik listesine bak.",
           "Listede yoksa mutfağa sor.",
           "Emin değilsen \"bilmiyorum\" de, ürünü önerme.",
-          "Siparişe alerji notunu yaz."
+          "Alerji notunu sipariş fişine yaz."
         ],
         "neededOnShift": false,
         "position": null
@@ -1038,13 +1038,13 @@
           "Sözünü kesme, ne olduğunu sonuna kadar dinle.",
           "Yapamayacağın şeye söz verme.",
           "Çözemiyorsan vardiya sorumlusunu çağır.",
-          "Olanı vardiya defterine yaz."
+          "Olanı ad yazmadan vardiya defterine yaz."
         ],
         "neededOnShift": false,
         "position": null
       }
     ],
-    "note": null
+    "note": "Listelere ve notlara müşterinin adını, telefonunu ya da alerjisini yazma. Alerji notu sipariş fişinde kalsın."
   },
   {
     "type": 2,
@@ -1253,7 +1253,7 @@
             "unit": null
           },
           {
-            "text": "Ekibin hijyen eğitimi belgelerini kontrol et",
+            "text": "Hijyen eğitimi belgelerinin işyerinde olduğunu gör",
             "unit": null
           },
           {
@@ -1293,7 +1293,7 @@
           "Giriş, soyunma yeri, depo ve tuvaleti gez.",
           "Ekiple tanış, vardiya sorumlusunun kim olduğunu öğren.",
           "Şalter, yangın tüpü ve ilk yardım dolabının yerini gör.",
-          "Telefonundan giriş ve çıkış yapmayı dene."
+          "Telefonundan giriş ve çıkışın nasıl yapıldığını öğren."
         ],
         "neededOnShift": false,
         "position": null
@@ -1323,6 +1323,18 @@
         "position": "Tezgâhtar"
       },
       {
+        "title": "Alerjen sorulunca",
+        "day": 3,
+        "steps": [
+          "Tahmin etme, içerik listesine bak.",
+          "Listede yoksa mutfağa sor.",
+          "Emin değilsen \"bilmiyorum\" de, ürünü önerme.",
+          "Alerji notunu sipariş fişine yaz."
+        ],
+        "neededOnShift": false,
+        "position": null
+      },
+      {
         "title": "Pasta siparişi alma",
         "day": 4,
         "steps": [
@@ -1335,31 +1347,19 @@
         "position": null
       },
       {
-        "title": "Alerjen sorulunca",
-        "day": 3,
-        "steps": [
-          "Tahmin etme, içerik listesine bak.",
-          "Listede yoksa mutfağa sor.",
-          "Emin değilsen \"bilmiyorum\" de, ürünü önerme.",
-          "Siparişe alerji notunu yaz."
-        ],
-        "neededOnShift": false,
-        "position": null
-      },
-      {
         "title": "Şikâyet gelince",
         "day": 6,
         "steps": [
           "Sözünü kesme, ne olduğunu sonuna kadar dinle.",
           "Yapamayacağın şeye söz verme.",
           "Çözemiyorsan vardiya sorumlusunu çağır.",
-          "Olanı vardiya defterine yaz."
+          "Olanı ad yazmadan vardiya defterine yaz."
         ],
         "neededOnShift": false,
         "position": null
       }
     ],
-    "note": null
+    "note": "Listelere ve notlara müşterinin adını, telefonunu ya da alerjisini yazma. Alerji notu sipariş fişinde kalsın."
   },
   {
     "type": 4,
@@ -1448,7 +1448,7 @@
             "unit": "TL"
           },
           {
-            "text": "Gün sonu raporunu al, farkı yaz",
+            "text": "Gün sonu raporunu al, farkı nota yaz",
             "unit": null
           },
           {
@@ -1542,7 +1542,7 @@
           "Giriş, soyunma yeri, depo ve tuvaleti gez.",
           "Ekiple tanış, vardiya sorumlusunun kim olduğunu öğren.",
           "Şalter, yangın tüpü ve ilk yardım dolabının yerini gör.",
-          "Telefonundan giriş ve çıkış yapmayı dene."
+          "Telefonundan giriş ve çıkışın nasıl yapıldığını öğren."
         ],
         "neededOnShift": false,
         "position": null
@@ -1572,6 +1572,18 @@
         "position": "Kasiyer"
       },
       {
+        "title": "Teslimat alma",
+        "day": 4,
+        "steps": [
+          "İrsaliyeyi al, kolileri tek tek say.",
+          "Hasarlı koliyi ayır, sürücünün yanında yaz.",
+          "Eksiği irsaliyeye yazdır, vardiya defterine not düş.",
+          "Ürünü etiketle, depodaki yerine koy."
+        ],
+        "neededOnShift": false,
+        "position": null
+      },
+      {
         "title": "İade ve değişim",
         "day": 5,
         "steps": [
@@ -1584,25 +1596,13 @@
         "position": null
       },
       {
-        "title": "Teslimat alma",
-        "day": 4,
-        "steps": [
-          "İrsaliyeyi al, ürünleri tek tek say.",
-          "Hasarlı ya da tarihi yakın olanı ayır.",
-          "Eksiği irsaliyeye yazdır, vardiya defterine not düş.",
-          "Eskiyi öne al, yeniyi arkaya yerleştir."
-        ],
-        "neededOnShift": false,
-        "position": null
-      },
-      {
         "title": "Şikâyet gelince",
         "day": 6,
         "steps": [
           "Sözünü kesme, ne olduğunu sonuna kadar dinle.",
           "Yapamayacağın şeye söz verme.",
           "Çözemiyorsan vardiya sorumlusunu çağır.",
-          "Olanı vardiya defterine yaz."
+          "Olanı ad yazmadan vardiya defterine yaz."
         ],
         "neededOnShift": false,
         "position": null
@@ -1664,7 +1664,7 @@
         "inLogbook": false,
         "items": [
           {
-            "text": "Açık reyon ve vitrinleri kapat",
+            "text": "Açık soğutucuların perdesini indir, vitrinleri kapat",
             "unit": null
           },
           {
@@ -1755,7 +1755,7 @@
             "unit": null
           },
           {
-            "text": "Tarihi yaklaşanları öne al, geçenleri ayır",
+            "text": "Tarihi yaklaşanları öne al, geçenleri satıştan kaldır",
             "unit": null
           }
         ]
@@ -1791,7 +1791,7 @@
           "Giriş, soyunma yeri, depo ve tuvaleti gez.",
           "Ekiple tanış, vardiya sorumlusunun kim olduğunu öğren.",
           "Şalter, yangın tüpü ve ilk yardım dolabının yerini gör.",
-          "Telefonundan giriş ve çıkış yapmayı dene."
+          "Telefonundan giriş ve çıkışın nasıl yapıldığını öğren."
         ],
         "neededOnShift": false,
         "position": null
@@ -1851,7 +1851,7 @@
           "Sözünü kesme, ne olduğunu sonuna kadar dinle.",
           "Yapamayacağın şeye söz verme.",
           "Çözemiyorsan vardiya sorumlusunu çağır.",
-          "Olanı vardiya defterine yaz."
+          "Olanı ad yazmadan vardiya defterine yaz."
         ],
         "neededOnShift": false,
         "position": null
@@ -1880,7 +1880,7 @@
         "inLogbook": false,
         "items": [
           {
-            "text": "Pompa sayaçlarını yaz",
+            "text": "Pompa sayaçlarını nota yaz",
             "unit": null
           },
           {
@@ -1913,7 +1913,7 @@
         "inLogbook": false,
         "items": [
           {
-            "text": "Pompa sayaçlarını yaz",
+            "text": "Pompa sayaçlarını nota yaz",
             "unit": null
           },
           {
@@ -1921,7 +1921,7 @@
             "unit": "TL"
           },
           {
-            "text": "Satış raporu ile kasayı karşılaştır, farkı yaz",
+            "text": "Satış raporu ile kasayı karşılaştır, farkı nota yaz",
             "unit": null
           },
           {
@@ -2032,7 +2032,7 @@
           "Giriş, soyunma yeri, depo ve tuvaleti gez.",
           "Ekiple tanış, vardiya sorumlusunun kim olduğunu öğren.",
           "Şalter, yangın tüpü ve ilk yardım dolabının yerini gör.",
-          "Telefonundan giriş ve çıkış yapmayı dene."
+          "Telefonundan giriş ve çıkışın nasıl yapıldığını öğren."
         ],
         "neededOnShift": false,
         "position": null
@@ -2055,8 +2055,8 @@
         "steps": [
           "Acil durdurma düğmesinin yerini öğren.",
           "Dökülünce satışı durdur, sahayı boşalt.",
-          "Üstünü emici malzemeyle kapat.",
-          "Vardiya amirine ve 112'ye haber ver."
+          "Yangında ya da büyük dökülmede 112'yi ara, vardiya amirine haber ver.",
+          "Küçük dökülmeyi emici malzemeyle kapat."
         ],
         "neededOnShift": true,
         "position": null
@@ -2068,13 +2068,13 @@
           "Sözünü kesme, ne olduğunu sonuna kadar dinle.",
           "Yapamayacağın şeye söz verme.",
           "Çözemiyorsan vardiya sorumlusunu çağır.",
-          "Olanı vardiya defterine yaz."
+          "Olanı ad yazmadan vardiya defterine yaz."
         ],
         "neededOnShift": false,
         "position": null
       }
     ],
-    "note": null
+    "note": "Otogaz dolumunu yalnız LPG belgesi olan yapsın. Tank ölçümü resmî kayıtların yerine geçmez."
   },
   {
     "type": 6,
@@ -2131,11 +2131,11 @@
             "unit": "TL"
           },
           {
-            "text": "Gelmeyen rezervasyonları yaz",
+            "text": "Gelmeyen rezervasyonların sayısını nota yaz",
             "unit": null
           },
           {
-            "text": "Sabah uyandırma ve transferleri listele",
+            "text": "Sabah uyandırma ve transferleri oda numarasıyla listele",
             "unit": null
           },
           {
@@ -2172,7 +2172,7 @@
             "unit": null
           },
           {
-            "text": "Unutulan eşyayı kayda al",
+            "text": "Unutulan eşyayı oda numarasıyla kayda al",
             "unit": null
           },
           {
@@ -2270,22 +2270,10 @@
           "Giriş, soyunma yeri, depo ve tuvaleti gez.",
           "Ekiple tanış, vardiya sorumlusunun kim olduğunu öğren.",
           "Şalter, yangın tüpü ve ilk yardım dolabının yerini gör.",
-          "Telefonundan giriş ve çıkış yapmayı dene."
+          "Telefonundan giriş ve çıkışın nasıl yapıldığını öğren."
         ],
         "neededOnShift": false,
         "position": null
-      },
-      {
-        "title": "Giriş işlemi",
-        "day": 3,
-        "steps": [
-          "Misafiri selamla, rezervasyonu bul.",
-          "Kimlik kaydını işletmenin sistemine yap.",
-          "Oda, kahvaltı ve çıkış saatini söyle.",
-          "Anahtarı verirken oda numarasını yüksek sesle söyleme."
-        ],
-        "neededOnShift": true,
-        "position": "Resepsiyon"
       },
       {
         "title": "Oda temizliği sırası",
@@ -2300,19 +2288,31 @@
         "position": "Kat görevlisi"
       },
       {
+        "title": "Giriş işlemi",
+        "day": 3,
+        "steps": [
+          "Misafiri selamla, rezervasyonu bul.",
+          "Kimlik kaydını işletmenin sistemine yap, telefonla fotoğrafını çekme.",
+          "Oda, kahvaltı ve çıkış saatini söyle.",
+          "Anahtarı verirken oda numarasını yüksek sesle söyleme."
+        ],
+        "neededOnShift": true,
+        "position": "Resepsiyon"
+      },
+      {
         "title": "Şikâyet gelince",
         "day": 6,
         "steps": [
           "Sözünü kesme, ne olduğunu sonuna kadar dinle.",
           "Yapamayacağın şeye söz verme.",
           "Çözemiyorsan vardiya sorumlusunu çağır.",
-          "Olanı vardiya defterine yaz."
+          "Olanı ad yazmadan vardiya defterine yaz."
         ],
         "neededOnShift": false,
         "position": null
       }
     ],
-    "note": "Listelere misafir adı yerine oda numarası yaz."
+    "note": "Listelere ve notlara misafir adı yerine oda numarası yaz."
   },
   {
     "type": 13,
@@ -2455,7 +2455,7 @@
         "position": null
       },
       {
-        "title": "Ağda ve cihaz bakımını yaptır",
+        "title": "Ağda makinesi ve cihazların bakımını yaptır",
         "category": 4,
         "position": "Güzellik uzmanı"
       },
@@ -2478,7 +2478,7 @@
           "Giriş, soyunma yeri, depo ve tuvaleti gez.",
           "Ekiple tanış, vardiya sorumlusunun kim olduğunu öğren.",
           "Şalter, yangın tüpü ve ilk yardım dolabının yerini gör.",
-          "Telefonundan giriş ve çıkış yapmayı dene."
+          "Telefonundan giriş ve çıkışın nasıl yapıldığını öğren."
         ],
         "neededOnShift": false,
         "position": null
@@ -2514,13 +2514,13 @@
           "Sözünü kesme, ne olduğunu sonuna kadar dinle.",
           "Yapamayacağın şeye söz verme.",
           "Çözemiyorsan vardiya sorumlusunu çağır.",
-          "Olanı vardiya defterine yaz."
+          "Olanı ad yazmadan vardiya defterine yaz."
         ],
         "neededOnShift": false,
         "position": null
       }
     ],
-    "note": null
+    "note": "Listelere ve notlara müşterinin adını, telefonunu ya da cilt ve alerji bilgisini yazma. Randevu kaydı kendi yerinde kalsın."
   },
   {
     "type": 14,
@@ -2587,7 +2587,7 @@
             "unit": null
           },
           {
-            "text": "Unutulan eşyayı kayda al",
+            "text": "Unutulan eşyayı saatiyle kayda al",
             "unit": null
           },
           {
@@ -2666,7 +2666,7 @@
         "position": null
       },
       {
-        "title": "Üyeliği bitenleri ara",
+        "title": "Üyeliği bitecek olanlara haber ver",
         "category": 1,
         "position": "Karşılama"
       },
@@ -2689,7 +2689,7 @@
           "Giriş, soyunma yeri, depo ve tuvaleti gez.",
           "Ekiple tanış, vardiya sorumlusunun kim olduğunu öğren.",
           "Şalter, yangın tüpü ve ilk yardım dolabının yerini gör.",
-          "Telefonundan giriş ve çıkış yapmayı dene."
+          "Telefonundan giriş ve çıkışın nasıl yapıldığını öğren."
         ],
         "neededOnShift": false,
         "position": null
@@ -2725,13 +2725,13 @@
           "Sözünü kesme, ne olduğunu sonuna kadar dinle.",
           "Yapamayacağın şeye söz verme.",
           "Çözemiyorsan vardiya sorumlusunu çağır.",
-          "Olanı vardiya defterine yaz."
+          "Olanı ad yazmadan vardiya defterine yaz."
         ],
         "neededOnShift": false,
         "position": null
       }
     ],
-    "note": "Listelere üyelerin sağlık bilgisini yazma."
+    "note": "Listelere ve notlara üyelerin adını ya da sağlık bilgisini yazma."
   },
   {
     "type": 15,
@@ -2783,7 +2783,7 @@
         "inLogbook": false,
         "items": [
           {
-            "text": "Sterilizasyon cihazını aç, günlük testini yap",
+            "text": "Sterilizasyon cihazını aç, kılavuzundaki günlük testi yap",
             "unit": null
           },
           {
@@ -2841,7 +2841,7 @@
             "unit": null
           },
           {
-            "text": "Tıbbi atığı kırmızı poşette ayır, geçici deposuna götür",
+            "text": "Tıbbi atığı kırmızı torbasında, kapaklı kabına koy",
             "unit": null
           },
           {
@@ -2853,7 +2853,7 @@
             "unit": "°C"
           },
           {
-            "text": "İlaç dolabı dışındaki cihazları kapat",
+            "text": "Açık kalması gerekmeyen cihazları kapat, ilaç dolabına dokunma",
             "unit": null
           },
           {
@@ -2922,7 +2922,7 @@
           "Giriş, soyunma yeri, depo ve tuvaleti gez.",
           "Ekiple tanış, vardiya sorumlusunun kim olduğunu öğren.",
           "Şalter, yangın tüpü ve ilk yardım dolabının yerini gör.",
-          "Telefonundan giriş ve çıkış yapmayı dene."
+          "Telefonundan giriş ve çıkışın nasıl yapıldığını öğren."
         ],
         "neededOnShift": false,
         "position": null
@@ -2933,7 +2933,7 @@
         "steps": [
           "Hasta bilgisini başkasının yanında sesli söyleme.",
           "Ekrandan kalkarken kilitle.",
-          "Hasta bilgisini mesaj grubuna yazma.",
+          "Hasta bilgisini mesaj grubuna ya da Shiftle'a yazma.",
           "Telefonda bilgi vermeden önce işletmenin kuralını sor."
         ],
         "neededOnShift": false,
@@ -2945,7 +2945,7 @@
         "steps": [
           "Her hastadan önce ve sonra ellerini temizle.",
           "Eldiven el yıkamanın yerine geçmez.",
-          "Eldiveni odadan çıkarken at.",
+          "Her hastada yeni eldiven tak, çıkarınca ellerini temizle.",
           "Tırnaklarını kısa tut, takı takma."
         ],
         "neededOnShift": true,
@@ -2956,9 +2956,9 @@
         "day": 3,
         "steps": [
           "Kesici ve deliciyi yalnız kendi kutusuna at.",
-          "Kutuyu ağzına kadar doldurma.",
+          "Kutunun dörtte üçü dolunca ağzını kapat, yenisini koy.",
           "Tıbbi atığı evsel çöpe karıştırma.",
-          "İğne batarsa hemen vardiya sorumlusuna söyle."
+          "İğne batarsa yeri su ve sabunla yıka, hemen sorumluya söyle."
         ],
         "neededOnShift": true,
         "position": null
@@ -2970,13 +2970,13 @@
           "Sözünü kesme, ne olduğunu sonuna kadar dinle.",
           "Yapamayacağın şeye söz verme.",
           "Çözemiyorsan vardiya sorumlusunu çağır.",
-          "Olanı vardiya defterine yaz."
+          "Olanı ad yazmadan vardiya defterine yaz."
         ],
         "neededOnShift": false,
         "position": null
       }
     ],
-    "note": "Listelere hasta adı ya da sağlık bilgisi yazma. Hasta kaydı kendi sisteminde kalsın."
+    "note": "Listelere ve notlara hasta adı ya da sağlık bilgisi yazma. Hasta kaydı kendi sisteminde kalsın."
   },
   {
     "type": 16,
@@ -3045,7 +3045,7 @@
             "unit": null
           },
           {
-            "text": "Sabah ekibine genel notu bırak",
+            "text": "Sabah ekibine ad yazmadan not bırak",
             "unit": null
           }
         ]
@@ -3164,7 +3164,7 @@
           "Giriş, soyunma yeri, depo ve tuvaleti gez.",
           "Ekiple tanış, vardiya sorumlusunun kim olduğunu öğren.",
           "Şalter, yangın tüpü ve ilk yardım dolabının yerini gör.",
-          "Telefonundan giriş ve çıkış yapmayı dene."
+          "Telefonundan giriş ve çıkışın nasıl yapıldığını öğren."
         ],
         "neededOnShift": false,
         "position": null
@@ -3187,7 +3187,7 @@
         "steps": [
           "Odaya kapıyı çalarak gir.",
           "Ne yapacağını önce söyle, sonra başla.",
-          "Sakinlerin bilgisini ve fotoğrafını paylaşma.",
+          "Sakinlerin fotoğrafını çekme, bilgisini paylaşma.",
           "Yakını bilgi isterse yetkiliye yönlendir."
         ],
         "neededOnShift": false,
@@ -3206,7 +3206,7 @@
         "position": null
       }
     ],
-    "note": "Listelere sakinlerin adını ya da sağlık bilgisini yazma. Bakım kaydı kendi sisteminde kalsın."
+    "note": "Listelere ve notlara sakinlerin adını ya da sağlık bilgisini yazma. Bakım kaydı kendi sisteminde kalsın."
   },
   {
     "type": 17,
@@ -3360,7 +3360,7 @@
           "Giriş, soyunma yeri, depo ve tuvaleti gez.",
           "Ekiple tanış, vardiya sorumlusunun kim olduğunu öğren.",
           "Şalter, yangın tüpü ve ilk yardım dolabının yerini gör.",
-          "Telefonundan giriş ve çıkış yapmayı dene."
+          "Telefonundan giriş ve çıkışın nasıl yapıldığını öğren."
         ],
         "neededOnShift": false,
         "position": null
@@ -3402,7 +3402,7 @@
         "position": null
       }
     ],
-    "note": null
+    "note": "Listelere ve notlara müşterinin adını, kapı ya da alarm şifresini yazma."
   },
   {
     "type": 18,
@@ -3466,7 +3466,7 @@
             "unit": null
           },
           {
-            "text": "Olanları resmî deftere ve devir notuna yaz",
+            "text": "Olanları resmî deftere yaz, devir notuna ad ekleme",
             "unit": null
           },
           {
@@ -3568,7 +3568,19 @@
           "Giriş, soyunma yeri, depo ve tuvaleti gez.",
           "Ekiple tanış, vardiya sorumlusunun kim olduğunu öğren.",
           "Şalter, yangın tüpü ve ilk yardım dolabının yerini gör.",
-          "Telefonundan giriş ve çıkış yapmayı dene."
+          "Telefonundan giriş ve çıkışın nasıl yapıldığını öğren."
+        ],
+        "neededOnShift": false,
+        "position": null
+      },
+      {
+        "title": "Telsiz konuşması",
+        "day": 1,
+        "steps": [
+          "Bas, bir saniye bekle, konuş.",
+          "Önce kime, sonra kim olduğunu söyle.",
+          "Kısa konuş, isim ve kişisel bilgi verme.",
+          "Anladıysan \"anlaşıldı\" de."
         ],
         "neededOnShift": false,
         "position": null
@@ -3590,27 +3602,15 @@
         "day": 2,
         "steps": [
           "Önce kendini ve çevreni güvene al.",
-          "155 ya da 112'yi ara, adresi açık söyle.",
+          "112'yi ara, adresi açık söyle.",
           "Olay yerine dokunma, kimseyi yaklaştırma.",
-          "Vardiya amirine haber ver, saatiyle yaz."
+          "Vardiya amirine haber ver, resmî deftere saatiyle yaz."
         ],
         "neededOnShift": true,
         "position": null
-      },
-      {
-        "title": "Telsiz konuşması",
-        "day": 1,
-        "steps": [
-          "Bas, bir saniye bekle, konuş.",
-          "Önce kime, sonra kim olduğunu söyle.",
-          "Kısa konuş, isim ve kişisel bilgi verme.",
-          "Anladıysan \"anlaşıldı\" de."
-        ],
-        "neededOnShift": false,
-        "position": null
       }
     ],
-    "note": "Resmî nöbet ve silah devir defterlerin yerinde kalsın. Bu listeler onların yerine geçmez."
+    "note": "Resmî nöbet ve silah devir defterlerin yerinde kalsın. Bu listeler onların yerine geçmez; ziyaretçi ya da olaya karışan kişinin adını buraya yazma."
   },
   {
     "type": 7,
@@ -3720,7 +3720,7 @@
             "unit": null
           },
           {
-            "text": "Çalışma alanını ve makineyi temizle",
+            "text": "Makine dururken çalışma alanını ve makineyi temizle",
             "unit": null
           },
           {
@@ -3797,7 +3797,7 @@
           "Giriş, soyunma yeri, depo ve tuvaleti gez.",
           "Ekiple tanış, vardiya sorumlusunun kim olduğunu öğren.",
           "Şalter, yangın tüpü ve ilk yardım dolabının yerini gör.",
-          "Telefonundan giriş ve çıkış yapmayı dene."
+          "Telefonundan giriş ve çıkışın nasıl yapıldığını öğren."
         ],
         "neededOnShift": false,
         "position": null
@@ -3820,7 +3820,7 @@
         "steps": [
           "Hangi alanda ne takılacağını öğren.",
           "Hasarlı ekipmanı değiştir.",
-          "Kulaklık ve gözlüğü iş bitene kadar çıkarma."
+          "Kulak koruyucuyu ve gözlüğü iş bitene kadar çıkarma."
         ],
         "neededOnShift": false,
         "position": null
@@ -3956,7 +3956,7 @@
             "unit": "adet"
           },
           {
-            "text": "Gitmeyenleri nedeniyle yaz",
+            "text": "Gitmeyen siparişi ve nedenini yaz",
             "unit": null
           },
           {
@@ -3973,7 +3973,7 @@
         "inLogbook": false,
         "items": [
           {
-            "text": "Forklifti çatalı yerde bırak, şarja tak",
+            "text": "Forklifti çatalı yerde park et, elektrikliyse şarja tak",
             "unit": null
           },
           {
@@ -4021,7 +4021,7 @@
           "Giriş, soyunma yeri, depo ve tuvaleti gez.",
           "Ekiple tanış, vardiya sorumlusunun kim olduğunu öğren.",
           "Şalter, yangın tüpü ve ilk yardım dolabının yerini gör.",
-          "Telefonundan giriş ve çıkış yapmayı dene."
+          "Telefonundan giriş ve çıkışın nasıl yapıldığını öğren."
         ],
         "neededOnShift": false,
         "position": null
@@ -4039,18 +4039,6 @@
         "position": null
       },
       {
-        "title": "Sipariş toplama",
-        "day": 2,
-        "steps": [
-          "Listeyi raf sırasına göre oku.",
-          "Ürün kodunu ve adedi iki kez kontrol et.",
-          "Eksik çıkarsa yerine başkasını koyma, sor.",
-          "Paketi kapatmadan listeyle karşılaştır."
-        ],
-        "neededOnShift": true,
-        "position": "Depo görevlisi"
-      },
-      {
         "title": "Forklift çevresinde yürüme",
         "day": 1,
         "steps": [
@@ -4061,6 +4049,18 @@
         ],
         "neededOnShift": false,
         "position": null
+      },
+      {
+        "title": "Sipariş toplama",
+        "day": 2,
+        "steps": [
+          "Listeyi raf sırasına göre oku.",
+          "Ürün kodunu ve adedi iki kez kontrol et.",
+          "Eksik çıkarsa yerine başkasını koyma, sor.",
+          "Paketi kapatmadan listeyle karşılaştır."
+        ],
+        "neededOnShift": true,
+        "position": "Depo görevlisi"
       }
     ],
     "note": "Forklifti yalnız belgesi olan kullansın. Günlük kontrol, periyodik kontrolün yerine geçmez."
@@ -4177,7 +4177,7 @@
           "Giriş, soyunma yeri, depo ve tuvaleti gez.",
           "Ekiple tanış, vardiya sorumlusunun kim olduğunu öğren.",
           "Şalter, yangın tüpü ve ilk yardım dolabının yerini gör.",
-          "Telefonundan giriş ve çıkış yapmayı dene."
+          "Telefonundan giriş ve çıkışın nasıl yapıldığını öğren."
         ],
         "neededOnShift": false,
         "position": null
@@ -4189,7 +4189,7 @@
           "Sözünü kesme, ne olduğunu sonuna kadar dinle.",
           "Yapamayacağın şeye söz verme.",
           "Çözemiyorsan vardiya sorumlusunu çağır.",
-          "Olanı vardiya defterine yaz."
+          "Olanı ad yazmadan vardiya defterine yaz."
         ],
         "neededOnShift": false,
         "position": null

@@ -88,6 +88,26 @@ public class SectorSetupTests
         Assert.All(Enum.GetValues<BusinessType>(), t => Assert.NotNull(SectorCatalog.For(t)));
     }
 
+    // Pilotta dosya yüklenmez; müşteri, hasta ve misafir bilgisi Shiftle'a yazılmaz (KVKK metni, işletmenin yükümlülüğü).
+    [Fact]
+    public void Paketler_Dosya_Ve_Kisi_Bilgisi_Istemez()
+    {
+        foreach (var p in SectorCatalog.All)
+        {
+            var texts = p.Lists.SelectMany(l => l.Items.Select(i => i.Text)).Concat(p.Tasks.Select(t => t.Title))
+                .Concat(p.Cards.SelectMany(c => c.Steps)).ToList();
+            Assert.All(texts, t => Assert.DoesNotContain("yükle", t.Replace("yükleme", "")));
+            Assert.All(texts.Where(t => t.Contains("fotoğraf")), t => Assert.Contains("çekme", t));
+            Assert.All(texts, t => Assert.DoesNotContain("155", t));   // bütün acil çağrılar 112'de
+            var days = p.Cards.Select(c => c.Day ?? 0).ToList();
+            Assert.True(days.SequenceEqual(days.Order()), $"{p.Name}: kartlar gün sırasında değil");
+        }
+        BusinessType[] withPeople = [BusinessType.Restaurant, BusinessType.Cafe, BusinessType.FastFood, BusinessType.Bakery, BusinessType.Hospitality,
+            BusinessType.Beauty, BusinessType.Gym, BusinessType.Clinic, BusinessType.CareHome, BusinessType.Cleaning, BusinessType.Security];
+        Assert.All(withPeople, t => Assert.Contains("ad", SectorCatalog.For(t).Note!));
+        Assert.All(withPeople, t => Assert.Matches("yazma|yerine oda numarası yaz", SectorCatalog.For(t).Note!));
+    }
+
     // ── Uygulama ──
 
     [Fact]

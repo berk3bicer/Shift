@@ -1,5 +1,5 @@
 // Pilot modunda derlenmiş sitede kapalı özelliklerin kelimeleri kalmadı mı?
-// Kullanım: NEXT_PUBLIC_PILOT_MODE=true npm run build && npm run check:pilot
+// Kullanım: npm run build && npm run check:pilot
 // Yasal metinler ve "Shiftle bordro yapmaz" gibi olumsuz cevaplar bilerek serbesttir (SERBEST).
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";

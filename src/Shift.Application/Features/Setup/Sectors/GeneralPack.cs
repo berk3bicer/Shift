@@ -10,13 +10,13 @@ internal static class GeneralPack
         "Giriş, soyunma yeri, depo ve tuvaleti gez.",
         "Ekiple tanış, vardiya sorumlusunun kim olduğunu öğren.",
         "Şalter, yangın tüpü ve ilk yardım dolabının yerini gör.",
-        "Telefonundan giriş ve çıkış yapmayı dene.");
+        "Telefonundan giriş ve çıkışın nasıl yapıldığını öğren.");
 
     public static readonly PackCard Complaint = Card("Şikâyet gelince", 6,
         "Sözünü kesme, ne olduğunu sonuna kadar dinle.",
         "Yapamayacağın şeye söz verme.",
         "Çözemiyorsan vardiya sorumlusunu çağır.",
-        "Olanı vardiya defterine yaz.");
+        "Olanı ad yazmadan vardiya defterine yaz.");
 
     public static readonly PackCard Delivery = Card("Teslimat alma", 4,
         "İrsaliyeyi al, ürünleri tek tek say.",

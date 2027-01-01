@@ -236,9 +236,9 @@ export default function TrainingBoard({
                         {cards.map((c) => {
                           const n = knowersOf(people, c.id).length;
                           return (
-                            <th key={c.id} scope="col" className="min-w-28 border-l border-line px-2 py-2.5 text-center align-top font-medium">
-                              <button type="button" onClick={() => setReading(c)} className="text-[13px] leading-4 text-ink underline-offset-2 hover:underline">{c.title}</button>
-                              <span className={cn("mt-1 block text-xs font-normal", n <= 1 ? "text-warning-ink" : "text-muted")}>
+                            <th key={c.id} scope="col" className="min-w-28 border-l border-line px-2 py-2.5 text-center align-top font-medium touch:pt-0">
+                              <button type="button" onClick={() => setReading(c)} className="text-[13px] leading-4 text-ink underline-offset-2 hover:underline touch:flex touch:min-h-11 touch:w-full touch:items-center touch:justify-center">{c.title}</button>
+                              <span className={cn("mt-1 block text-xs font-normal touch:mt-0", n <= 1 ? "text-warning-ink" : "text-muted")}>
                                 {n === 0 ? "Bilen yok" : n === 1 ? "Tek kişi biliyor" : `${n} kişi biliyor`}
                               </span>
                             </th>

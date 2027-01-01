@@ -64,8 +64,10 @@ jobs:
       # build tip denetimini de yapar
       - run: npm run build
       - run: npm run check:seo --if-present
-      # Canlıdaki hâl: pilot bayrağıyla derlenen site de aynı denetimlerden geçer.
+      # Canlıdaki hâl (varsayılan): kapalı bölümlerin sözü sitede geçmez.
+      - run: npm run check:pilot --if-present
+      # Kapalı içerik silinmedi: açık derleme de bozulmasın.
       - if: matrix.app == 'marketing'
-        run: npm run build && npm run check:pilot && npm run check:seo
+        run: npm run build && npm run check:seo
         env:
-          NEXT_PUBLIC_PILOT_MODE: "true"
+          NEXT_PUBLIC_PILOT_MODE: "false"

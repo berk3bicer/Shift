@@ -81,7 +81,7 @@ export default function DayTimeline({ shifts, staff, positions, today, initialNo
               options={[{ value: "now", label: "Şu an" }, { value: "day", label: "Bütün gün" }]}
             />
           ) : working.length > 0 && (
-            <ul aria-label="Şu an vardiyada" className="flex -space-x-1.5">
+            <ul aria-label="Şu an vardiyada" className="flex -space-x-0.5">
               {working.slice(0, FACES).map((r) => (
                 <li key={r.key} title={r.name!}>
                   <Avatar name={r.name} size="md" className="ring-2 ring-espresso" />

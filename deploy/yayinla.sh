@@ -58,8 +58,9 @@ main() {
   as_builder env NEXT_PUBLIC_MARKETING_URL=https://shiftle.com.tr \
     sh -c 'cd "$1" && npm ci --no-audit --no-fund && npm run build && npm prune --omit=dev --no-audit --no-fund' _ "$release/web"
   # Pilot modu tek anahtardan yönetilir: API ortam dosyasındaki bayrak sitenin derlemesine de geçer (site değişince yeniden yayınla).
-  pilot=false
-  grep -qsx 'Pilot__OperationsOnly=true' /etc/shiftle/api.env && pilot=true
+  # Yalnız açıkça false yazılmışsa bölümler açılır.
+  pilot=true
+  grep -qsx 'Pilot__OperationsOnly=false' /etc/shiftle/api.env && pilot=false
   echo "→ Pilot modu: $pilot"
   as_builder env NEXT_PUBLIC_APP_URL=https://app.shiftle.com.tr NEXT_PUBLIC_SITE_URL=https://shiftle.com.tr NEXT_PUBLIC_PILOT_MODE=$pilot \
     sh -c 'cd "$1" && npm ci --no-audit --no-fund && npm run build && npm prune --omit=dev --no-audit --no-fund' _ "$release/marketing"

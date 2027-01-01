@@ -2,7 +2,7 @@ namespace Shift.Application.Common.Authorization;
 
 // Pilot modu: gerçek bir işletmeyle yalnız operasyon (vardiya, görev, giriş-çıkış, puantaj) denenirken
 // ücret, bordro, belge ve dosya yükleme KAPALIDIR. Kod silinmez; anahtar kapanınca hepsi geri gelir.
-// Anahtar: Pilot:OperationsOnly (canlıda ortam değişkeni Pilot__OperationsOnly=true).
+// Anahtar: Pilot:OperationsOnly. Varsayılan true, yani yerelde de canlıda da kapalı; açmak için Pilot__OperationsOnly=false.
 // İki katmanı var: (1) AccessScope Pay, Tips ve Documents izinlerini HERKESTEN, sahipten bile alır;
 // (2) bu sınıfın listesindeki istekler AccessPolicy'de topluca reddedilir.
 public static class PilotMode

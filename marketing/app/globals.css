@@ -1394,3 +1394,22 @@ main section.bg-foam {
   background-position: right 0.875rem center;
   background-size: 1.25rem;
 }
+
+/* ── Sektör sayfaları ──────────────────────────────────────────────────────
+   24 saatlik eksen: her 6 saatte bir çizgi. Renk --axis ile gelir. */
+.day-axis {
+  background-image: linear-gradient(90deg, var(--axis) 1px, transparent 1px);
+  background-size: 25% 100%;
+  border-right: 1px solid var(--axis);
+}
+/* Denenebilir liste: işaretler tarayıcıda kalır, hiçbir yere gitmez. Sayaç yalnız CSS. */
+.tick-list { counter-reset: done; }
+.tick-list input:checked { counter-increment: done; }
+.tick-list input:checked + span { text-decoration: line-through; color: var(--color-muted); }
+.tick-count::before { content: counter(done); }
+.tick-list:not(:has(input:checked)) .tick-note { display: none; }
+/* Üzerine gelinen alanın çubuğu renk değiştirir; renk satırdan gelir (--bar-hover). */
+.sector-bar { transition: background-color 180ms var(--ease-out); }
+@media (hover: hover) and (pointer: fine) {
+  .sector-row:hover .sector-bar { background-color: var(--bar-hover); }
+}

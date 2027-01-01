@@ -2,7 +2,7 @@ import type { LucideIcon } from "lucide-react";
 import { cn } from "@/lib/cn";
 
 export const TAB_BAR =
-  "fixed inset-x-0 bottom-0 z-40 border-t border-line bg-surface pb-[env(safe-area-inset-bottom)] pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)]";
+  "tab-bar fixed inset-x-0 bottom-0 z-40 border-t border-line bg-surface pb-[env(safe-area-inset-bottom)] pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)]";
 export const TAB_ITEM =
   "flex h-16 w-full flex-col items-center justify-center gap-1 transition-transform duration-150 active:scale-95 motion-reduce:active:scale-100";
 

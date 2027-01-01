@@ -20,7 +20,7 @@ export const LEGAL = {
 
 export const LEGAL_READY = Object.values(LEGAL).every(Boolean);
 
-export const LEGAL_VERSION = "2026-12-30.3";
+export const LEGAL_VERSION = "2027-01-01";
 
 export type Block = { p: string } | { h: string } | { ul: string[] } | { ol: string[] } | { note: string };
 export type LegalSectionData = { id: string; title: string; blocks: Block[] };
@@ -105,6 +105,7 @@ export const KVKK_DOC: LegalDoc = {
           "açılırsa: saat ücreti, avans ve ek ödeme, bahşiş payı, belgeler ve fotoğraflar.",
         ] },
         { p: "İzin talebine hastalığının ne olduğunu yazma. Sağlıkla ilgili bilgi özel nitelikli kişisel veridir ve bu bilgiye ihtiyacımız yok. Shiftle konumunu takip etmez, parmak izi ya da yüz verisi almaz." },
+        { p: "Listelere ve notlara müşteri, misafir, hasta, bakılan kişi ya da ziyaretçi gibi kişilerin adını, telefonunu ya da sağlık bilgisini de yazma. Shiftle bu kişilerin kaydını tutmak için değildir; o kayıtlar işletmenin kendi sisteminde kalır. Yine de yazılırsa bu bilgiden işletmen sorumludur, biz onun adına saklarız." },
         { p: "**Kim görür?** Sen kendi kayıtlarını, yetkililer rolüne göre kendi ekibinin kayıtlarını görür. Duyuruyu kimin okuduğunu duyuru yetkisi olanlar, saatlerindeki düzeltmelerin geçmişini puantaj yetkisi olanlar ve sen görürsün." },
         { p: "**Ekip arkadaşların** aynı şubenin yayınlanmış çizelgesinde adını, pozisyonunu ve vardiya saatlerini görür; şubenin vardiya defterine yazdığın notu da okuyabilir (yalnız yöneticilere yazdıkların hariç). Takas istersen yazdığın açıklamayı takas istediğin kişi de görür. Ekip çizelgesinde giriş çıkış saatlerin, iznin ve ücretin görünmez. Başka işletmeler hiçbir şey göremez." },
         { p: "Bu kayıtlar için **işletmenin kendi aydınlatma metni** vardır; bize başvurursan isteğini işletmene iletiriz." },
@@ -241,6 +242,7 @@ export const TERMS_DOC: LegalDoc = {
           "Girilen saat, izin ve (açıksa) ücret bilgilerinin doğru olması.",
           "Çalışma sürelerinin ve ödemelerin kanuna uygunluğunu kendisi sağlamak. Shiftle'nin uyarı ve hesapları yardımcı bilgidir; resmî bordronun, mali müşavirin ya da hukuki danışmanın yerine geçmez. Giriş çıkış kaydı bir kişinin işyerinde fiilen bulunduğunun tek başına kesin kanıtı değildir.",
           "Fazla çalışma onayı gibi yazılı belgeleri ve çalışana imzalatılması gereken nüshaları kanunun gerektirdiği şekilde ayrıca düzenlemek ve saklamak. Uygulamadaki \"onayla\" düğmesi güvenli elektronik imza ya da bu belgelerin yerine geçmez.",
+          "Alanına göre hazır gelen listeleri, görevleri ve eğitim kartlarını kendi işine göre düzenlemek. Bunlar örnektir; resmî formun, kanuni kontrolün ya da zorunlu eğitimin yerine geçmez.",
         ] },
       ],
     },
@@ -253,7 +255,7 @@ export const TERMS_DOC: LegalDoc = {
         { ul: [
           "**Amaç:** işletmenin vardiya, görev, giriş çıkış ve puantaj işlerini yürütmesi için Shiftle hizmetini sunmak. Başka amaçla kullanmayız.",
           "**Veri kategorileri:** ekip üyelerinin kimlik ve iletişim bilgisi (ad soyad, e-posta), pozisyon ve şube, işe giriş tarihi, vardiya, giriş çıkış ve mola saatleri, bunlarda yapılan düzeltme ve onayların kaydı (kim, ne zaman, neden), izin ve müsaitlik, vardiya bırakma ve takas istekleri, görev, kontrol listesi, not ve gün kapanışı kayıtları, duyuruların okunma kaydı, eğitim kayıtları, vardiya sonu cevapları ve teşekkürler; açıksa ücret, avans, bahşiş, belge ve fotoğraf.",
-          "**İlgili kişiler:** işletmenin çalışanları ve yöneticileri.",
+          "**İlgili kişiler:** işletmenin çalışanları ve yöneticileri. Hizmet müşteri, misafir, hasta ya da ziyaretçi kaydı tutmak için değildir; bir nota yazılmışsa o kişiler de ilgili kişidir.",
           "**Süre:** sözleşme süresince ve aşağıdaki silme ve iade hükümleri kadar.",
         ] },
         { h: "Biz" },
@@ -272,6 +274,7 @@ export const TERMS_DOC: LegalDoc = {
         { ul: [
           "Çalışanlarını, verilerinin neden tutulduğu, hukuki sebebi ve kimlerle paylaşıldığı konusunda **kendisi** aydınlatır ve bunu veri girmeden önce yapar. Bunun için [çalışan aydınlatma taslağını](/isletmeler-icin-aydinlatma) kullanabilirsin.",
           "Yalnızca işin gerektirdiği veriyi girer. Not, açıklama, fotoğraf ve belgelere hastalık ayrıntısı, sağlık raporu, sabıka kaydı, kimlik kartı kopyası gibi özel nitelikli ya da gereksiz veri koymaz.",
+          "Liste, not, görev ve eğitim kartlarına müşteri, misafir, hasta, bakılan kişi ya da ziyaretçi adı, telefonu, sağlık ve alerji bilgisi yazmaz, ekibine de yazdırmaz. Yazıldığını görürse siler; panelden silemediği kayıt için bize yazar.",
           "Çalışanlarının başvurularını Kanun'daki sürelerde sonuçlandırır.",
         ] },
         { h: "Sözleşme bitince" },

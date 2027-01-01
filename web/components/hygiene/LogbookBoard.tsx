@@ -142,6 +142,8 @@ export default function LogbookBoard({
 function LogTableCard({ table }: { table: LogTable }) {
   const chunks = columnChunks(table.columns);
   const hasOthers = table.rows.some((r) => r.others.total > 0 || r.others.photos > 0);
+  // Telefonda "Boş: ..." metni dar sütunda satırı ekran boyu uzatıyordu.
+  const hasMissing = table.rows.some((r) => r.others.missing.length > 0);
   return (
     <Card className="overflow-hidden print:shadow-none">
       <CardHeader title={table.name} divider />
@@ -161,7 +163,7 @@ function LogTableCard({ table }: { table: LogTable }) {
                     )}
                   </TH>
                 ))}
-                {last && hasOthers && <TH className="print:px-2">{table.columns.length > 0 ? "Diğer işler" : "İşler"}</TH>}
+                {last && hasOthers && <TH className={hasMissing ? "max-sm:min-w-64 print:min-w-0 print:px-2" : "print:px-2"}>{table.columns.length > 0 ? "Diğer işler" : "İşler"}</TH>}
                 {last && <TH>Kim</TH>}
               </TR>
             </THead>

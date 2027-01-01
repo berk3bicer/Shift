@@ -24,9 +24,13 @@ export type InputProps = ComponentProps<"input"> & {
   controlSize?: ControlSize;
 };
 
+// iPhone'da boş kalınca hiçbir şey yazmayan türler (ipucu: globals.css → input[data-empty]).
+const PICKERS = ["date", "time", "month", "datetime-local"];
+
 /** Metin, e-posta, şifre, sayı, tarih, saat girişleri. Checkbox için <Checkbox>. */
 export function Input({ className, controlSize = "md", ...props }: InputProps) {
-  return <input className={cn(CONTROL, HEIGHT[controlSize], "px-3", className)} {...props} />;
+  const empty = props.value === "" && PICKERS.includes(props.type ?? "");
+  return <input data-empty={empty ? "" : undefined} className={cn(CONTROL, HEIGHT[controlSize], "px-3", className)} {...props} />;
 }
 
 export function Textarea({ className, ...props }: ComponentProps<"textarea">) {

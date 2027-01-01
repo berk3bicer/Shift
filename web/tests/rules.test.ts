@@ -597,6 +597,7 @@ const KVKK_TEXTS: Record<string, string> = {
   "2026-12-30": "17f5b4909289278b",
   "2026-12-30.2": "3c0cc4f1161253fd",
   "2026-12-30.3": "f520e825e4474efa",
+  "2027-01-01": "b9a7e7141b9c273a",
 };
 
 const repoFile = (path: string) => readFileSync(new URL(`../../${path}`, import.meta.url), "utf8");
@@ -622,11 +623,13 @@ test("kvkk: metinlerden biri değişince sürüm de artar", () => {
 });
 
 // Pilot modu panelde olduğu gibi sitede de tek anahtardır; kapalı içerik silinmez, bayrakla geri gelir.
-test("pilot: site bayrağı varsayılan kapalı, yayında API anahtarından türer", () => {
+test("pilot: ayar verilmezse ücret, bordro ve belge her yerde kapalıdır", () => {
   const flag = repoFile("marketing/lib/pilot.ts");
-  assert.match(flag, /NEXT_PUBLIC_PILOT_MODE === "true"/);
+  assert.match(flag, /NEXT_PUBLIC_PILOT_MODE !== "false"/);
+  assert.match(repoFile("src/Shift.API/appsettings.json"), /"OperationsOnly": true/);
+  assert.match(repoFile("src/Shift.API/Program.cs"), /GetValue\("Pilot:OperationsOnly", true\)/);
   const deploy = repoFile("deploy/yayinla.sh");
-  assert.match(deploy, /Pilot__OperationsOnly=true/);
+  assert.match(deploy, /pilot=true\n\s+grep -qsx 'Pilot__OperationsOnly=false'/);
   assert.match(deploy, /NEXT_PUBLIC_PILOT_MODE=\$pilot/);
 });
 

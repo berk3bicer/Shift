@@ -183,3 +183,12 @@ Görsel kontrol: Browser paneli ekran dışı bölümleri basmayabilir → böl�
 - **İçerik** `lib/sectors.json` panelde kurulan paketin aynısıdır; üretilir, elle yazılmaz (`tests/Shift.Tests/SectorSiteFileTests.cs`). Sitenin kendi metni `lib/sectors.ts` › `COPY`; yeni sektör eklenince oraya kayıt açılır.
 - **İstemciye json inmez:** `SectorStart`, menü ve diğer istemci bileşenleri yalnız gereken alanları sunucudan prop olarak alır.
 - **Sayfa:** bütün maddeler HTML'de durur; dar ekranda listeler katlanır (`sectors/FoldOnPhone`), JS yoksa açık kalır. Listeler "örnek" diye yazılır, resmî form gibi anlatılmaz.
+
+### Sektör sayfalarının görünümü (v5.13, 2027-01-01)
+
+- **Görsel, alanın kendi verisidir.** Hazır ikon çizimi, eş kart ızgarası, eğik kart, krem zemin yok (denendi, yapay durdu).
+- **Dizin** koyu açılışta 24 saatlik eksen: her alan bir satır, çubuğu paketteki çalışma saati (`sectors/SectorRow`, `openSpan`). Aynı satır detayda "Benzer alanlar"da açık zeminde kullanılır.
+- **Detay açılışı** `COPY.tone` rengi + `SectorScene`: `COPY.scene` ile seçilen kendi listesi işaretlenir. Ölçülü maddede örnek değer yazar, "Örnek veriyle canlandırma" notu kalır. Art arda gelen iki alan aynı renkte olmaz.
+- **Listeler** kutusuz: kalın çizgili bölüm, solda günün anı, sağda liste. Denenebilir (`.tick-list`), "kaydedilmez" yazısı kalır.
+- **Çizelge** `PanelFrame` içinde `SectorWeek`: pozisyon ve saatler paketten, kişiler örnek.
+- **Menü** solda gruplu adlar, sağda üzerine gelinen ya da odaklanan alanın listesinden ilk üç madde.

@@ -101,7 +101,7 @@ dotnet run --project src/Shift.API -- yonetim-sifresi
 
 ### Pilot modu
 
-`Pilot__OperationsOnly=true` (API ortam dosyası, sonra `systemctl restart shiftle-api`) ücret, bordro, avans, bahşiş, gider, belge, Excel/Zirve, dosya ve fotoğraf yükleme, hastalık izni ve saat ücreti girişini kapatır; sahipten de. Kod silinmez, anahtar `false` olunca hepsi geri gelir. Tanıtım sitesi de aynı anahtara bağlıdır: `yayinla.sh` bayrağı `/etc/shiftle/api.env` içinden okuyup siteyi `NEXT_PUBLIC_PILOT_MODE` ile derler; bordro, avans, belge ve fotoğraf anlatımı sitede de kapanır (kapalı modül sayfaları 404 verir). Bayrağı değiştirdikten sonra `yayinla.sh` yeniden çalıştırılmalı, yalnız API'yi yeniden başlatmak siteyi değiştirmez. Push bildirimi bu anahtardan etkilenmez. Önceden kaydedilmiş fotoğraf ve belgeler diskte durur, bu anahtar onları silmez.
+Varsayılan budur: ayar hiç verilmezse (yerelde de) kapalı bölümler görünmez; açmak için açıkça `false` yazılır. `Pilot__OperationsOnly=true` (API ortam dosyası, sonra `systemctl restart shiftle-api`) ücret, bordro, avans, bahşiş, gider, belge, Excel/Zirve, dosya ve fotoğraf yükleme, hastalık izni ve saat ücreti girişini kapatır; sahipten de. Kod silinmez, anahtar `false` olunca hepsi geri gelir. Tanıtım sitesi de aynı anahtara bağlıdır: `yayinla.sh` bayrağı `/etc/shiftle/api.env` içinden okuyup siteyi `NEXT_PUBLIC_PILOT_MODE` ile derler; bordro, avans, belge ve fotoğraf anlatımı sitede de kapanır (kapalı modül sayfaları 404 verir). Bayrağı değiştirdikten sonra `yayinla.sh` yeniden çalıştırılmalı, yalnız API'yi yeniden başlatmak siteyi değiştirmez. Push bildirimi bu anahtardan etkilenmez. Önceden kaydedilmiş fotoğraf ve belgeler diskte durur, bu anahtar onları silmez.
 
 ## 2. Panel ve site ortam değişkenleri
 

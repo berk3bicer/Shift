@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { ArrowRight, ChevronDown, Menu, X } from "lucide-react";
+import { ArrowRight, Check, ChevronDown, Menu, X } from "lucide-react";
 import clsx from "clsx";
 import { LOGIN_URL, REGISTER_URL } from "@/lib/config";
 import { MODULE_PAGES } from "@/lib/modules";
@@ -25,7 +25,7 @@ const RESOURCES = [
 
 type PanelKey = "moduller" | "sektorler" | "kaynaklar";
 
-export type SectorGroup = { name: string; items: { slug: string; name: string }[] };
+export type SectorGroup = { name: string; items: { slug: string; name: string; list: string; items: string[] }[] };
 
 // Sektör adları sunucudan gelir (layout): paket dosyası istemciye inmesin.
 export default function Nav({ sectorGroups }: { sectorGroups: SectorGroup[] }) {
@@ -172,31 +172,9 @@ export default function Nav({ sectorGroups }: { sectorGroups: SectorGroup[] }) {
               onLeave={scheduleClose}
               onToggle={() => togglePanel("sektorler")}
               onBlurOut={() => setPanel(null)}
-              width="w-[min(38rem,calc(100vw-22rem))]"
+              width="w-[min(52rem,calc(100vw-17rem))]"
             >
-              <div className="columns-3 gap-1 p-1">
-                {sectorGroups.map((g) => (
-                  <div key={g.name} className="mb-3 break-inside-avoid">
-                    <p className="px-2 py-1 text-sm font-semibold text-muted">{g.name}</p>
-                    <ul>
-                      {g.items.map((s) => (
-                        <li key={s.slug}>
-                          <Link href={`/sektorler/${s.slug}`} className="block rounded-lg px-2 py-1.5 text-[0.9375rem] font-medium leading-snug text-espresso transition-colors hover:bg-foam">
-                            {s.name}
-                          </Link>
-                        </li>
-                      ))}
-                    </ul>
-                  </div>
-                ))}
-              </div>
-              <Link
-                href="/sektorler"
-                className="flex items-center justify-between rounded-xl bg-foam px-3 py-3 text-[0.9375rem] font-semibold text-espresso hover:bg-foam-2"
-              >
-                Tüm sektörler
-                <ArrowRight size={16} aria-hidden="true" />
-              </Link>
+              <SectorMenu groups={sectorGroups} />
             </Dropdown>
             <TopLink href="/neden-shift" label="Neden Shiftle" active={pathname === "/neden-shift"} />
             <TopLink href="/fiyatlar" label="Fiyat iste" active={pathname === "/fiyatlar"} />
@@ -298,6 +276,58 @@ export default function Nav({ sectorGroups }: { sectorGroups: SectorGroup[] }) {
         </div>
       )}
     </header>
+  );
+}
+
+// Solda gruplu alanlar, sağda üzerine gelinen alanın kendi listesinden ilk üç madde.
+function SectorMenu({ groups }: { groups: SectorGroup[] }) {
+  const all = groups.flatMap((g) => g.items);
+  const [slug, setSlug] = useState(all[0]?.slug);
+  const current = all.find((s) => s.slug === slug) ?? all[0];
+  return (
+    <div className="flex gap-2">
+      <div className="min-w-0 flex-1 columns-3 gap-1 p-1">
+        {groups.map((g) => (
+          <div key={g.name} className="mb-3 break-inside-avoid">
+            <p className="px-2 py-1 text-sm font-semibold text-muted">{g.name}</p>
+            <ul>
+              {g.items.map((s) => (
+                <li key={s.slug}>
+                  <Link
+                    href={`/sektorler/${s.slug}`}
+                    onMouseEnter={() => setSlug(s.slug)}
+                    onFocus={() => setSlug(s.slug)}
+                    className={clsx("block rounded-lg px-2 py-1.5 text-[0.9375rem] font-medium leading-snug text-espresso transition-colors", s.slug === slug && "bg-foam")}
+                  >
+                    {s.name}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </div>
+        ))}
+      </div>
+      {current && (
+        <div className="flex w-52 shrink-0 flex-col rounded-2xl bg-night p-4 text-milk xl:w-60">
+          <div key={current.slug} className="anim-swap">
+            <p className="text-sm text-foam-ink">{current.name}</p>
+            <p className="mt-1 font-display text-lg font-bold leading-tight">{current.list}</p>
+            <ul className="mt-3">
+              {current.items.map((t) => (
+                <li key={t} className="flex gap-2.5 border-t border-espresso-line py-2.5 text-sm leading-snug">
+                  <Check size={16} strokeWidth={2.5} aria-hidden="true" className="mt-0.5 shrink-0 text-crema" />
+                  {t}
+                </li>
+              ))}
+            </ul>
+          </div>
+          <Link href="/sektorler" className="mt-auto flex min-h-11 items-center justify-between gap-2 pt-2 text-[0.9375rem] font-semibold">
+            Tüm sektörler
+            <ArrowRight size={16} aria-hidden="true" />
+          </Link>
+        </div>
+      )}
+    </div>
   );
 }
 

@@ -16,7 +16,9 @@ export default function Fit({ width = 900, max = 1, reserve, children }: { width
     const i = inner.current;
     if (!o || !i) return;
     const measure = () => {
-      const room = reserve === undefined ? Infinity : (window.innerHeight - reserve) / i.offsetHeight;
+      // Gizli ya da henüz ölçüsüz kutu hesaba girmez.
+      if (!o.clientWidth || !i.offsetHeight) return;
+      const room = reserve === undefined ? Infinity : Math.max(0, window.innerHeight - reserve) / i.offsetHeight;
       const s = Math.min(max, o.clientWidth / width, room);
       setBox({ s, h: i.offsetHeight * s, x: Math.max(0, (o.clientWidth - width * s) / 2) });
     };

@@ -52,7 +52,12 @@ export const viewport: Viewport = {
 
 const SECTOR_GROUPS = GROUPS.map((name, g) => ({
   name,
-  items: SECTORS.filter((s) => s.group === g).map(({ slug, name }) => ({ slug, name })),
+  items: SECTORS.filter((s) => s.group === g).map(({ slug, name, lists, scene }) => ({
+    slug,
+    name,
+    list: lists[scene.list].name,
+    items: lists[scene.list].items.slice(0, 3).map((i) => i.text),
+  })),
 }));
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {

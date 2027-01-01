@@ -5,7 +5,7 @@ import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 
 const APP = ".next/server/app";
-const PILOT = process.env.NEXT_PUBLIC_PILOT_MODE === "true";
+const PILOT = process.env.NEXT_PUBLIC_PILOT_MODE !== "false";
 const REDIRECTS = new Set(["/kaynaklar/kafe-rehberi"]);
 const CLOSED = ["/moduller/ay-sonu", "/moduller/belge-takibi"]; // pilotta sayfası yok
 const errors = [];

@@ -206,7 +206,7 @@ export default function DayCloseBoard({
           </Field>}
 
           {/* Telefonda alt çubuğun hemen üstünde durur: tek elle ulaşılır. */}
-          {day.canClose && <div className="sticky bottom-(--bar) z-10 -mx-1 bg-canvas px-1 py-3">
+          {day.canClose && <div className="tab-bar-above sticky bottom-(--bar) z-10 -mx-1 bg-canvas px-1 py-3">
             <Button type="submit" size="lg" fullWidth leftIcon={<MoonStar />} loading={saving || refreshing}>
               Günü kapat
             </Button>

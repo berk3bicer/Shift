@@ -102,7 +102,7 @@ export default function NoteForm({
         <Checkbox checked={managersOnly} onChange={(e) => setManagersOnly(e.target.checked)} />
         <span>
           Yalnız yöneticiler görsün
-          <span className="block text-xs text-muted">Bir çalışan ya da müşteri hakkında kişisel bilgi yazıyorsan işaretle.</span>
+          <span className="block text-xs text-muted">Bir çalışan hakkında yazıyorsan işaretle. Müşterinin adını, telefonunu ya da sağlık bilgisini yazma.</span>
         </span>
       </label>
       {error && <Alert tone="danger" onDismiss={() => setError(null)}>{error}</Alert>}

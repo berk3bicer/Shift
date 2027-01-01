@@ -31,6 +31,22 @@ public class EmailLayoutTests
         Assert.DoesNotContain("<p", mail.Text);
     }
 
+    [Theory]
+    [InlineData("berke bicer", "Berke Bicer")]
+    [InlineData("ismail ışık", "İsmail Işık")]
+    [InlineData("Ali McDonald", "Ali McDonald")]
+    [InlineData("AYŞE  yılmaz", "AYŞE Yılmaz")]
+    public void Selamda_Kucuk_Yazilmis_Adin_Bas_Harfi_Turkce_Buyur(string typed, string shown)
+        => Assert.Contains($"Merhaba {shown},", Build(typed).Text);
+
+    [Fact]
+    public void Alt_Bilgide_Site_Adresi_Vardir()
+    {
+        var mail = Build();
+        Assert.Contains("href=\"https://shiftle.com.tr\"", mail.Html);
+        Assert.Contains("https://shiftle.com.tr", mail.Text);
+    }
+
     [Fact]
     public void Posta_Kimligi_Gonderen_Alan_Adini_Tasir()
     {

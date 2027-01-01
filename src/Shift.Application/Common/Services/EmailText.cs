@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text.RegularExpressions;
 
 namespace Shift.Application.Common.Services;
@@ -18,6 +19,14 @@ public static class EmailText
     // E-posta gönderilecek yeni adres.
     public static bool IsValid(string? email)
         => email is not null && Clean(email) is { Length: <= MaxLength } clean && Address.IsMatch(clean);
+
+    private static readonly CultureInfo Turkish = CultureInfo.GetCultureInfo("tr-TR");
+
+    // Selamdaki ad: tamamı küçük yazılmış sözcüğün baş harfi Türkçe kuralla büyür ("ismail" → "İsmail").
+    // İçinde büyük harf olan sözcüğe dokunulmaz, kişi öyle yazmıştır.
+    public static string Greeting(string name)
+        => string.Join(' ', Name(name).Split(' ').Select(w =>
+            w.Length > 0 && w == w.ToLower(Turkish) ? char.ToUpper(w[0], Turkish) + w[1..] : w));
 
     // Kişi ve işletme adını kayıt olan yazar, e-posta ise başkasına gider. Ada yazılmış bir adres
     // ("Ödül kazandın kotu.com") alıcının ekranında tıklanır bağlantı olmasın.

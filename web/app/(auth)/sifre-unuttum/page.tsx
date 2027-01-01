@@ -16,6 +16,10 @@ export default function ForgotPasswordPage() {
   async function onSubmit(e: React.FormEvent) {
     e.preventDefault();
     setError(null);
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
+      setError("Geçerli bir e-posta gir.");
+      return;
+    }
     setLoading(true);
     try {
       const res = await fetch("/api/auth/forgot-password", {
@@ -46,7 +50,7 @@ export default function ForgotPasswordPage() {
         </Link>
       }
     >
-      <form onSubmit={onSubmit} className="space-y-4">
+      <form noValidate onSubmit={onSubmit} className="space-y-4">
         {error && <Alert tone="danger">{error}</Alert>}
 
         {sent ? (

@@ -4,12 +4,12 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { KVKK_MISSING, KVKK_VERSION, TERMS_MISSING } from "@/lib/kvkk";
-import { MIN_PASSWORD, PASSWORD_SHORT } from "@/lib/password";
+import { MIN_PASSWORD, PASSWORD_HINT, PASSWORD_SHORT } from "@/lib/password";
 import { isPhone } from "@/lib/phone";
 import { afterLogin } from "@/lib/device-cleanup";
 import { KvkkCheck, TermsCheck } from "@/components/shell/KvkkCheck";
 import { AuthShell, authLinkClass } from "@/components/shell/AuthShell";
-import { Alert, Button, Field, Input } from "@/components/ui";
+import { Alert, Button, Field, Input, PasswordInput } from "@/components/ui";
 import SectorSelect from "@/components/setup/SectorSelect";
 
 // Client validation backend RegisterValidator ile aynalı: BusinessName/FullName NotEmpty,
@@ -30,25 +30,31 @@ export default function RegisterPage() {
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
 
+  // Hata, ait olduğu alanın altında yazar: form uzun, en üstteki kutu ekran dışında kalıyor.
+  const [invalid, setInvalid] = useState<{ field: string; message: string } | null>(null);
+
   // Backend validator ile aynı kurallar; sunucuya gitmeden önce kullanıcıyı uyar.
-  function clientError(): string | null {
-    if (!businessName.trim()) return "İşletme adı gerekli.";
-    if (businessType < 0) return "İşletmenin alanını seç.";
-    if (!fullName.trim()) return "Ad soyad gerekli.";
-    if (!EMAIL_RE.test(email)) return "Geçerli bir e-posta gir.";
-    if (!isPhone(phone)) return "Telefon numarası geçersiz. Örnek: 0532 123 45 67";
-    if (password.length < MIN_PASSWORD) return PASSWORD_SHORT;
-    if (!kvkkRead) return KVKK_MISSING;
-    if (!termsAccepted) return TERMS_MISSING;
+  function clientError(): [field: string, message: string] | null {
+    if (!businessName.trim()) return ["businessName", "İşletme adı gerekli."];
+    if (businessType < 0) return ["businessType", "İşletmenin alanını seç."];
+    if (!fullName.trim()) return ["fullName", "Ad soyad gerekli."];
+    if (!EMAIL_RE.test(email)) return ["email", "Geçerli bir e-posta gir."];
+    if (!isPhone(phone)) return ["phone", "Telefon numarası geçersiz. Örnek: 0532 123 45 67"];
+    if (password.length < MIN_PASSWORD) return ["password", PASSWORD_SHORT];
+    if (!kvkkRead) return ["consent", KVKK_MISSING];
+    if (!termsAccepted) return ["consent", TERMS_MISSING];
     return null;
   }
+
+  const errorOf = (field: string) => (invalid?.field === field ? invalid.message : undefined);
 
   async function onSubmit(e: React.FormEvent) {
     e.preventDefault();
     setError(null);
-    const ce = clientError();
-    if (ce) {
-      setError(ce);
+    const found = clientError();
+    setInvalid(found && { field: found[0], message: found[1] });
+    if (found) {
+      document.getElementById(found[0])?.focus();
       return;
     }
     setLoading(true);
@@ -88,12 +94,17 @@ export default function RegisterPage() {
         </>
       }
     >
-      <form onSubmit={onSubmit} className="space-y-4">
-        {error && <Alert tone="danger">{error}</Alert>}
+      <form noValidate onSubmit={onSubmit} className="space-y-4">
+        {error && (
+          <div ref={(el) => el?.scrollIntoView({ block: "nearest" })}>
+            <Alert tone="danger">{error}</Alert>
+          </div>
+        )}
 
-        <Field label="İşletme adı" htmlFor="businessName">
+        <Field label="İşletme adı" htmlFor="businessName" error={errorOf("businessName")}>
           <Input
             id="businessName"
+            aria-invalid={invalid?.field === "businessName"}
             type="text"
             required
             maxLength={150}
@@ -104,18 +115,20 @@ export default function RegisterPage() {
           />
         </Field>
 
-        <Field label="İşletmenin alanı" htmlFor="businessType" hint="Pozisyonların ve listelerin buna göre hazır gelir, sonra değiştirirsin.">
+        <Field label="İşletmenin alanı" htmlFor="businessType" error={errorOf("businessType")} hint="Pozisyonların ve listelerin buna göre hazır gelir, sonra değiştirirsin.">
           <SectorSelect
             id="businessType"
+            aria-invalid={invalid?.field === "businessType"}
             controlSize="lg"
             value={businessType}
             onChange={(e) => setBusinessType(Number(e.target.value))}
           />
         </Field>
 
-        <Field label="Ad soyad" htmlFor="fullName">
+        <Field label="Ad soyad" htmlFor="fullName" error={errorOf("fullName")}>
           <Input
             id="fullName"
+            aria-invalid={invalid?.field === "fullName"}
             type="text"
             required
             maxLength={150}
@@ -127,9 +140,10 @@ export default function RegisterPage() {
           />
         </Field>
 
-        <Field label="E-posta" htmlFor="email">
+        <Field label="E-posta" htmlFor="email" error={errorOf("email")}>
           <Input
             id="email"
+            aria-invalid={invalid?.field === "email"}
             type="email"
             required
             autoComplete="email"
@@ -140,9 +154,10 @@ export default function RegisterPage() {
           />
         </Field>
 
-        <Field label="Telefon" htmlFor="phone" optional hint="Kurulumda yardım etmek için arayabiliriz.">
+        <Field label="Telefon" htmlFor="phone" error={errorOf("phone")} optional hint="Kurulumda yardım etmek için arayabiliriz.">
           <Input
             id="phone"
+            aria-invalid={invalid?.field === "phone"}
             type="tel"
             maxLength={25}
             autoComplete="tel"
@@ -153,23 +168,23 @@ export default function RegisterPage() {
           />
         </Field>
 
-        <Field label="Şifre" htmlFor="password">
-          <Input
+        <Field label="Şifre" htmlFor="password" error={errorOf("password")} hint={PASSWORD_HINT}>
+          <PasswordInput
             id="password"
-            type="password"
+            aria-invalid={invalid?.field === "password"}
             required
             minLength={MIN_PASSWORD}
             autoComplete="new-password"
             controlSize="lg"
             value={password}
             onChange={(e) => setPassword(e.target.value)}
-            placeholder="En az 8 karakter"
           />
         </Field>
 
         <div className="space-y-2.5">
           <KvkkCheck checked={kvkkRead} onChange={setKvkkRead} />
           <TermsCheck checked={termsAccepted} onChange={setTermsAccepted} />
+          {errorOf("consent") && <p id="consent" role="alert" className="text-xs text-danger">{errorOf("consent")}</p>}
         </div>
 
         <Button type="submit" size="lg" fullWidth loading={loading}>

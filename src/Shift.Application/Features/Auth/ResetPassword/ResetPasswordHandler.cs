@@ -44,6 +44,10 @@ public class ResetPasswordHandler : IRequestHandler<ResetPasswordCommand>
         foreach (var session in activeSessions)
             session.Revoke();
 
+        // Eski cihazlara bildirim de gitmesin.
+        _db.PushSubscriptions.RemoveRange(await _db.PushSubscriptions
+            .IgnoreQueryFilters().Where(p => p.UserId == token.UserId).ToListAsync(ct));
+
         await _db.SaveChangesAsync(ct);
     }
 }

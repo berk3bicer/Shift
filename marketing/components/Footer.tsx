@@ -24,7 +24,7 @@ export default function Footer() {
               </p>
             </div>
             <nav aria-label="Alt menü" className="grid grid-cols-2 gap-x-5 gap-y-8 sm:grid-cols-4 sm:gap-8 [&>:first-child]:row-span-2 sm:[&>:first-child]:col-span-2 sm:[&>:first-child]:row-span-1">
-              <Col wide title="Modüller" links={MODULE_PAGES.map((m) => [m.name, `/moduller/${m.slug}`])} />
+              <Col wide title="Modüller" links={MODULE_PAGES.map((m) => [m.phase ? `${m.name} (planlanıyor)` : m.name, `/moduller/${m.slug}`])} />
               <Col
                 title="Shiftle"
                 links={[

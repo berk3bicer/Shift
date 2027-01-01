@@ -2,6 +2,7 @@ using MediatR;
 using Microsoft.EntityFrameworkCore;
 using Shift.Application.Common.Interfaces;
 using Shift.Application.Common.Services;
+using Shift.Application.Features.TimeClocks;
 using Shift.Domain.Entities;
 
 namespace Shift.Application.Features.ShiftNotes.Summary;
@@ -11,7 +12,7 @@ public record DaySummaryQuery(Guid BranchId, DateOnly Date) : IRequest<DaySummar
 
 public record DaySummaryDto(
     int ShiftCount, int OpenShiftCount, double PlannedHours,
-    bool HasClock,             // o gün hiç giriş kaydı yoksa kimse "gelmedi" sayılmaz
+    bool HasClock,             // o gün giriş kaydı var mı (saat satırları buna bağlı); "gelmedi" kuralı ClockUsage'da
     double WorkedHours, int InsideCount,
     IReadOnlyList<LateDto> Late, IReadOnlyList<string> NotClockedIn, IReadOnlyList<string> NotClockedOut,
     IReadOnlyList<string> BrokenClocks,   // saatleri inandırıcı değil, puantajda düzeltilmeli; toplama girmez
@@ -65,7 +66,7 @@ public class DaySummaryHandler : IRequestHandler<DaySummaryQuery, DaySummaryDto>
             .Select(t => (t.Name, Shift: mine.FirstOrDefault(s => s.Id == t.ShiftId), t.CheckInTime))
             .Where(t => t.Shift is not null)
             .Select(t => new LateDto(t.Name, (int)(t.CheckInTime - t.Shift!.StartTime).TotalMinutes)).ToList();
-        var missing = clocks.Count == 0 ? [] : mine
+        var missing = !await ClockUsage.UsedAsync(_db, request.BranchId, request.Date, ct) ? [] : mine
             .Where(s => s.StartTime <= now.AddMinutes(-NoShowAfterMinutes) && !onLeave.Contains(s.UserId!.Value)
                      && !clocks.Any(t => t.UserId == s.UserId && (t.ShiftId == s.Id || t.CheckInTime >= s.StartTime.AddHours(-2) && t.CheckInTime < s.EndTime)))
             .Select(s => s.Name).Distinct().ToList();

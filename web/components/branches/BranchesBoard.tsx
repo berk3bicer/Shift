@@ -23,7 +23,7 @@ export default function BranchesBoard({ branches, staff }: { branches: BranchDto
       <PageHeader
         keepDescription
         title="Şubeler"
-        description="Kimin hangi şubeyi göreceğini Ekip sayfasında, kişiye tıklayıp seçersin."
+        description={branches.length > 1 ? "Kimin hangi şubeyi göreceğini Ekip sayfasında, kişiye tıklayıp seçersin." : "Tek şuben varken herkes bu şubededir. İkinci şubeyi ekleyince kişinin şubelerini Ekip sayfasında, kişiye tıklayıp seçersin."}
         actions={branches.length > 0 ? addButton : undefined}
       />
       {saved && <Alert tone="success" className="mb-4" onDismiss={() => setSaved(null)}>{saved}</Alert>}

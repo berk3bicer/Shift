@@ -76,6 +76,9 @@ export type Entry =
 
 // Sunucudaki "giriş yapmadı" ile aynı pay (DaySummaryQuery).
 const NO_SHOW_MINUTES = 15;
+/** Sunucudaki ClockUsage ile aynı: son bu kadar günde puantaj hiç kullanılmadıysa "giriş yapmadı" denmez. */
+export const CLOCK_USE_DAYS = 30;
+const OUT_MISSING_HOURS = 16; // sunucudaki TimesheetApprovals.OutMissing ile aynı
 
 export function buildEntries({ clocks, leaves, shifts, watched, period, now }: {
   clocks: TimeClockDto[]; // dönemden bir gün önce başlar: gece yarısından önce giren görülsün
@@ -110,17 +113,25 @@ export function buildEntries({ clocks, leaves, shifts, watched, period, now }: {
     return [{ kind: "leave", key: l.id, userId: l.userId, at: `${from}T00:00:00`, name: l.userFullName ?? "", from, to, days: daysBetween(from, to) + 1, type: l.type }];
   });
 
-  // Puantaj hiç kullanılmamış günde "giriş yapmadı" denmez.
-  const used = new Set(clocks.filter((c) => !c.rejected).map((c) => c.checkInTime.slice(0, 10)));
+  // Puantajı kullanmayan şubede "giriş yapmadı" denmez; o gün henüz kimse girmemiş olması kullanmadığı anlamına gelmez.
+  const usedDays = [...new Set(clocks.filter((c) => !c.rejected).map((c) => c.checkInTime.slice(0, 10)))];
+  const used = (day: string) => usedDays.some((d) => d >= addDaysIso(day, -CLOCK_USE_DAYS) && d <= addDaysIso(day, 1));
   const ms = (iso: string) => Date.parse(`${iso.slice(0, 16)}Z`);
+  // Çıkışı unutulan kayıt sonsuza dek sürmez: kendi vardiyasının bitişinde (vardiyasızsa 16 saatte) biter.
+  const coversUntil = (c: TimeClockDto) => {
+    if (c.checkOutTime) return ms(c.checkOutTime);
+    const limit = ms(c.checkInTime) + OUT_MISSING_HOURS * 3_600_000;
+    if (limit >= ms(now)) return Infinity;
+    return c.scheduledEnd ? ms(c.scheduledEnd) : limit;
+  };
   const missing = shifts.flatMap((s): Entry[] => {
     const day = s.startTime.slice(0, 10);
-    if (!s.userId || s.status === ShiftStatus.Draft || !watched.has(s.userId) || !inside(day) || !used.has(day)) return [];
+    if (!s.userId || s.status === ShiftStatus.Draft || !watched.has(s.userId) || !inside(day) || !used(day)) return [];
     if (ms(s.startTime) + NO_SHOW_MINUTES * 60_000 >= ms(now)) return [];
     if (leaves.some((l) => l.userId === s.userId && l.startDate <= day && day <= l.endDate)) return [];
     const came = clocks.some((c) => c.userId === s.userId && !c.rejected
       && (c.scheduledStart?.slice(0, 16) === s.startTime.slice(0, 16)
-        || (ms(c.checkInTime) < ms(s.endTime) && (c.checkOutTime === null || ms(c.checkOutTime) > ms(s.startTime)))));
+        || (ms(c.checkInTime) < ms(s.endTime) && coversUntil(c) > ms(s.startTime))));
     return came ? [] : [{ kind: "missing", key: s.id, userId: s.userId, at: s.startTime, name: s.userFullName ?? "", shift: s }];
   });
 

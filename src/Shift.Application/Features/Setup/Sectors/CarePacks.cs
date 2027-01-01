@@ -25,7 +25,7 @@ internal static class CarePacks
         ],
         [
             GeneralPack.FirstDay,
-            Card("Kişisel bilgileri koruma", 1, "Hasta bilgisini başkasının yanında sesli söyleme.", "Ekrandan kalkarken kilitle.", "Hasta bilgisini mesaj grubuna ya da Shiftle'a yazma.", "Telefonda bilgi vermeden önce işletmenin kuralını sor."),
+            Card("Kişisel bilgileri koruma", 1, "Hasta bilgisini başkasının yanında sesli söyleme.", "Ekrandan kalkarken kilitle.", "Hasta bilgisini mesaj grubuna ya da Shiftle'ye yazma.", "Telefonda bilgi vermeden önce işletmenin kuralını sor."),
             Needed("El hijyeni", 1, null, "Her hastadan önce ve sonra ellerini temizle.", "Eldiven el yıkamanın yerine geçmez.", "Her hastada yeni eldiven tak, çıkarınca ellerini temizle.", "Tırnaklarını kısa tut, takı takma."),
             Needed("Atık ayırma", 3, null, "Kesici ve deliciyi yalnız kendi kutusuna at.", "Kutunun dörtte üçü dolunca ağzını kapat, yenisini koy.", "Tıbbi atığı evsel çöpe karıştırma.", "İğne batarsa yeri su ve sabunla yıka, hemen sorumluya söyle."),
             GeneralPack.Complaint,

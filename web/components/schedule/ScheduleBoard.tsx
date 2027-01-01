@@ -655,7 +655,7 @@ export default function ScheduleBoard({
             <EmptyState
               icon={<Users />}
               title="Ekibin burada görünecek"
-              description="Ekip sayfasından kişileri görevleriyle ekle. Herkes çizelgede kendi satırını alır."
+              description="Ekip sayfasından kişileri pozisyonlarıyla ekle. Herkes çizelgede kendi satırını alır."
               action={<ButtonLink href="/ekip" variant="secondary">Ekibe git</ButtonLink>}
             />
           </Card>

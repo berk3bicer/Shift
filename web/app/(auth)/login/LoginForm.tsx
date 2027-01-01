@@ -1,12 +1,12 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { AuthShell, authLinkClass } from "@/components/shell/AuthShell";
 import { ArrowLeft } from "lucide-react";
-import { Alert, Button, ButtonLink, Field, Input } from "@/components/ui";
-import { afterLogin } from "@/lib/device-cleanup";
+import { Alert, Button, ButtonLink, Field, Input, PasswordInput } from "@/components/ui";
+import { afterLogin, clearCachedPages } from "@/lib/device-cleanup";
 import { MARKETING_URL } from "@/lib/config";
 
 // isScreen: bu cihaz bir şube ekranı; yanlışlıkla buraya gelen koda dönebilsin.
@@ -17,9 +17,19 @@ export default function LoginForm({ isScreen, closingScreen }: { isScreen: boole
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
 
+  // Giriş ekranına düşen cihazda oturum yoktur (çıkış, süre dolması, başka yerden kapatma):
+  // önceki kişinin bağlantısız görünen sayfaları da silinir.
+  useEffect(() => {
+    void clearCachedPages().catch(() => {});
+  }, []);
+
   async function onSubmit(e: React.FormEvent) {
     e.preventDefault();
     setError(null);
+    if (!email.trim() || !password) {
+      setError("E-postanı ve şifreni yaz.");
+      return;
+    }
     setLoading(true);
     try {
       // BFF login: token httpOnly cookie'ye yazılır (tarayıcı JS görmez).
@@ -64,7 +74,7 @@ export default function LoginForm({ isScreen, closingScreen }: { isScreen: boole
         )
       }
     >
-      <form onSubmit={onSubmit} className="space-y-4">
+      <form noValidate onSubmit={onSubmit} className="space-y-4">
         {error && <Alert tone="danger">{error}</Alert>}
 
         <Field label="E-posta" htmlFor="email">
@@ -82,9 +92,8 @@ export default function LoginForm({ isScreen, closingScreen }: { isScreen: boole
 
         <div className="space-y-1.5">
           <Field label="Şifre" htmlFor="password">
-            <Input
+            <PasswordInput
               id="password"
-              type="password"
               required
               autoComplete="current-password"
               controlSize="lg"

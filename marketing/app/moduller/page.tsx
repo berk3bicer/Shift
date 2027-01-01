@@ -80,7 +80,7 @@ export default function ModulesIndexPage() {
                     <span className="block font-display text-lg font-bold leading-tight text-espresso sm:text-h3">{m.name}</span>
                     <span className="mt-1 block text-sm text-muted sm:text-base">{m.short}</span>
                     <span className={m.phase ? "mt-2 block" : "mt-2 hidden sm:block"}>
-                      <Status live={!m.phase} label={m.phase ? "Yakında" : "Yayında"} />
+                      <Status live={!m.phase} label={m.phase ? "Planlanıyor" : "Yayında"} />
                     </span>
                   </span>
                   <ArrowRight size={18} aria-hidden="true" className="card-arrow hidden shrink-0 text-espresso sm:block" />

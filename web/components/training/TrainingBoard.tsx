@@ -296,7 +296,7 @@ export default function TrainingBoard({
               <p className="flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-line px-5 py-3 text-xs text-muted">
                 <Badge tone="success" icon={<Check />}>Yapabiliyor</Badge>
                 <Badge tone="warning" icon={<Hand />}>Göstermeye hazır</Badge>
-                <span>Çizgi, o işin kişinin pozisyonunda beklenmediğini gösterir.</span>
+                <span>Boş kutu henüz öğrenmediğini, çizgi o işin kişinin pozisyonunda beklenmediğini gösterir.</span>
               </p>
             </Card>
           </>

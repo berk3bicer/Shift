@@ -208,7 +208,7 @@ public class LeaveQuietTests : IClassFixture<PostgresFixture>
     {
         var w = await WorldAsync();
         var now = BusinessTime.Now();
-        await Leave(w, "elif", Today, Today);
+        await Leave(w, "elif", Today, Today.AddDays(1)); // gece 23.30'dan sonra vardiya ertesi güne düşer
         foreach (var who in new[] { "elif", "can" })
             await Save(w, new ShiftEntity { TenantId = w.Tenant, BranchId = w.A, PositionId = w.Barista, UserId = w.Id[who],
                 StartTime = now.AddMinutes(30), EndTime = now.AddHours(4), Status = ShiftStatus.Published });

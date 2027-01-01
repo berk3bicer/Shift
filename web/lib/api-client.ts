@@ -1,5 +1,6 @@
 import type { PayrollOptions, PayrollPreviewDto, PayrollReadDto } from "./payroll-file";
-import type { ListTemplateDto, PersonDocumentsDto, ChecklistInput, CoverDto, OpenCoverDto, ScheduleTemplateDto, LaborCheckSettingsDto, ScheduleIssueDto, ShiftDto, NotificationDto, TradeShiftDto, CopyWeekResultDto, ShiftSwapDto, MyPulseDto, PulseSettingsDto, SaveTrainingCardInput, FavoriteTaskDto, ScheduleDocumentDto, SkillGapDto, StaffRowResult, TipPreviewDto, ScanResultDto } from "./types";
+import type {
+  StaffDto, ListTemplateDto, PersonDocumentsDto, ChecklistInput, CoverDto, OpenCoverDto, ScheduleTemplateDto, LaborCheckSettingsDto, ScheduleIssueDto, ShiftDto, NotificationDto, TradeShiftDto, CopyWeekResultDto, ShiftSwapDto, MyPulseDto, PulseSettingsDto, SaveTrainingCardInput, FavoriteTaskDto, ScheduleDocumentDto, SkillGapDto, StaffRowResult, TipPreviewDto, ScanResultDto } from "./types";
 import type { StaffRowInput } from "./staff-list";
 import type { PlanItem } from "./week-plan";
 import type { SubscriptionStatus } from "./types";
@@ -103,6 +104,13 @@ export async function createStaff(payload: {
   await ensureOk(res, "Kişi eklenemedi");
   const data = await res.json();
   return { userId: data.userId };
+}
+
+// Arama penceresi kişileri de bulsun diye (yalnız ekibi görebilen açar).
+export async function fetchStaffList(): Promise<StaffDto[]> {
+  const res = await fetch(`/api/proxy/api/staff`, { cache: "no-store" });
+  await ensureOk(res, "Ekip alınamadı");
+  return res.json();
 }
 
 // Yüz yüze katılım kodu: 15 dakika geçerli, tek kullanımlık. Yalnız hesabı açılmamış kişiye.

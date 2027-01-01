@@ -98,5 +98,6 @@ public enum NotificationType
     DocumentSubmitted = 58,       // Personel belge gönderdi (yetkiliye — aksiyon gerekir)
     DocumentAccepted = 59,        // Gönderdiğin belge kabul edildi (personele)
     DocumentRejected = 60,        // Gönderdiğin belge geri çevrildi (personele)
-    ShiftOffered = 61             // Bir vardiya onaysız modda havuza bırakıldı (yöneticiye, açıklamasıyla)
+    ShiftOffered = 61,            // Bir vardiya onaysız modda havuza bırakıldı (yöneticiye, açıklamasıyla)
+    BreakOverdue = 62             // Mola süresi doldu, personel dönmedi (yöneticiye, otomatik)
 }

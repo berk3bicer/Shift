@@ -1,0 +1,4 @@
+Contact: mailto:merhaba@shiftle.com.tr
+Expires: 2027-12-31T00:00:00Z
+Preferred-Languages: tr, en
+Canonical: https://shiftle.com.tr/.well-known/security.txt

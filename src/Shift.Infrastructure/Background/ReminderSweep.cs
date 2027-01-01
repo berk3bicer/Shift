@@ -18,6 +18,7 @@ namespace Shift.Infrastructure.Background;
 //   • ThanksReminder : cuma öğleden sonra, bu hafta kimseye teşekkür edilmediyse → şube yöneticilerine
 // "Yöneticiler" = Notifier'daki alıcı kuralı (sahip yalnız seçtiyse ya da müdür yoksa).
 //   • BreakLong      : molanın planlanan süresi doldu → personele, mola başına bir kez
+//   • BreakOverdue   : süre 1 dk aşıldı, hâlâ dönmedi → şube yöneticilerine, mola başına bir kez
 //   • DocumentExpiring: belgenin süresi 30 gün içinde doluyor → sahibe ve belgenin sahibine, bir kez
 //   • Kontrol listeleri: günü gelen liste açılır; bitirme saatine yarım saat kala vardiyadakine,
 //     yarım saat geçince yöneticilere haber gider (liste başına birer kez)
@@ -26,6 +27,7 @@ public static class ReminderSweep
     public const int ReminderLeadMinutes = 60;
     public const int NoShowAfterMinutes = 15;
     public const int ForgotOutAfterMinutes = 30;
+    public const int OverdueAfterMinutes = 1;
 
     // now = işletme duvar saati (BusinessTime.Now) — vardiyalarla aynı eksen.
     public static async Task<int> RunAsync(ShiftDbContext db, DateTime now, CancellationToken ct)
@@ -73,15 +75,36 @@ public static class ReminderSweep
         if (open.Count == 0) return 0;
         var ids = open.Select(o => o.TimeClockId).ToList();
         var sent = await db.Notifications.IgnoreQueryFilters()
-            .Where(n => n.Type == NotificationType.BreakLong && n.RelatedEntityId != null && ids.Contains(n.RelatedEntityId.Value))
-            .Select(n => new { Id = n.RelatedEntityId!.Value, n.CreatedAt }).ToListAsync(ct);
-        var n = 0;
+            .Where(n => (n.Type == NotificationType.BreakLong || n.Type == NotificationType.BreakOverdue)
+                && n.RelatedEntityId != null && ids.Contains(n.RelatedEntityId.Value))
+            .Select(n => new { Id = n.RelatedEntityId!.Value, n.Type, n.CreatedAt }).ToListAsync(ct);
         // Bildirim giriş kaydını gösterir; aynı kayıttaki ikinci mola ayrıdır (bu moladan sonra gitmiş mi).
-        foreach (var o in open.Where(o => !sent.Any(s => s.Id == o.TimeClockId && s.CreatedAt >= o.CreatedAt)))
+        bool Told(NotificationType type, Guid clockId, DateTime breakAt)
+            => sent.Any(s => s.Type == type && s.Id == clockId && s.CreatedAt >= breakAt);
+
+        var n = 0;
+        foreach (var o in open.Where(o => !Told(NotificationType.BreakLong, o.TimeClockId, o.CreatedAt)))
         {
             Add(db, o.TenantId, o.UserId, NotificationType.BreakLong,
                 $"{o.TypeName} süren doldu. Döndüysen kaydet.", o.TimeClockId, o.BranchId);
             n++;
+        }
+
+        // Yöneticiye süre 1 dk aşılınca. Günler önce açık unutulmuş mola ve salt okunur işletme haber üretmez.
+        var late = open.Where(o => o.StartTime!.Value.AddMinutes(o.PlannedMinutes + OverdueAfterMinutes) <= now
+            && o.StartTime > now.AddHours(-12) && !Told(NotificationType.BreakOverdue, o.TimeClockId, o.CreatedAt)).ToList();
+        if (late.Count == 0) return n;
+        var writable = await WritableAsync(db, late.Select(o => o.TenantId).Distinct().ToList(), ct);
+        foreach (var o in late.Where(o => writable.Contains(o.TenantId)))
+        {
+            var name = await db.Users.IgnoreQueryFilters().Where(u => u.Id == o.UserId).Select(u => u.FullName).FirstOrDefaultAsync(ct);
+            var due = o.StartTime!.Value.AddMinutes(o.PlannedMinutes);
+            foreach (var m in await ManagersAsync(db, o.TenantId, o.BranchId, Permission.TimeClock, ct, o.UserId))
+            {
+                Add(db, o.TenantId, m, NotificationType.BreakOverdue,
+                    $"{name} henüz moladan dönmedi. {o.TypeName} süresi {due:HH:mm} itibarıyla doldu.", o.TimeClockId, o.BranchId);
+                n++;
+            }
         }
         return n;
     }

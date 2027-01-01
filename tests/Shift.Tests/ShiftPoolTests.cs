@@ -469,6 +469,22 @@ public class ShiftPoolTests
     }
 
     [Fact]
+    public async Task Saati_Gecmis_Talep_Onay_Bekleyenlerde_Gorunmez()
+    {
+        await SetupAsync();
+        await SetModeAsync(PoolApprovalMode.ApprovalRequired);
+        var id = await AddShiftAsync(_giver, _baristaPositionId, ShiftStatus.UpForGrabs, D(21, 9), D(21, 13));
+        await TakeHandler(_peer).Handle(new TakeShiftCommand(id), CancellationToken.None);
+        var shift = await _db.Shifts.SingleAsync(s => s.Id == id);
+        shift.StartTime = BusinessTime.Now().AddDays(-1);
+        shift.EndTime = shift.StartTime.AddHours(4);
+        await _db.SaveChangesAsync();
+
+        Assert.Empty(await new PendingShiftSwapsHandler(_db, new FakeCurrentUserProvider { CurrentUserId = _ownerId })
+            .Handle(new PendingShiftSwapsQuery(), CancellationToken.None));
+    }
+
+    [Fact]
     public async Task Bitmis_Vardiya_Alinamaz_Sunulamaz()
     {
         await SetupAsync();

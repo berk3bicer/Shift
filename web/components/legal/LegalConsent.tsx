@@ -19,9 +19,9 @@ export default function LegalConsent({
 
   return (
     <div className="space-y-2 rounded-xl border border-line bg-subtle/50 p-3">
-      <div className="flex flex-wrap items-center justify-between gap-2">
+      <div className="flex items-center justify-between gap-2">
         <p className="min-w-0 text-[13px] font-medium text-ink">{doc.title}</p>
-        <Button type="button" size="sm" variant={read ? "ghost" : "secondary"} leftIcon={read ? <Check /> : <BookOpenText />} onClick={() => setOpen(true)}>
+        <Button type="button" size="sm" className="shrink-0" variant={read ? "ghost" : "secondary"} leftIcon={read ? <Check /> : <BookOpenText />} onClick={() => setOpen(true)}>
           {read ? "Yeniden aç" : openLabel}
         </Button>
       </div>

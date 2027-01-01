@@ -18,7 +18,7 @@ export function serviceText(start: string, today: string): string {
   const [sy, sm, sd] = start.split("-").map(Number);
   const [ty, tm, td] = today.split("-").map(Number);
   const months = (ty - sy) * 12 + (tm - sm) - (td < sd ? 1 : 0);
-  if (months < 1) return "Bu ay başladı";
+  if (months < 1) return start.slice(0, 7) === today.slice(0, 7) ? "Bu ay başladı" : "1 aydan az süredir burada";
   const years = Math.floor(months / 12);
   const rest = months % 12;
   if (years === 0) return `${rest} aydır burada`;
@@ -31,7 +31,7 @@ const firstName = (full: string) => full.trim().split(/\s+/)[0];
 const list = (names: string[]) => (names.length < 3 ? names.join(" ve ") : `${names.slice(0, -1).join(", ")} ve ${names.at(-1)}`);
 
 /** Bekleyen yıllık izin talebinin altında: kaç gün düşer, ne kalır, o günlerde kim yok. short: hak yetmiyor. */
-export function leaveDecision(p: TimeOffPreviewDto): { text: string; short: boolean } {
+export function leaveDecision(p: TimeOffPreviewDto, calendarDays?: number): { text: string; short: boolean } {
   const after = p.remainingAfter;
   const short = after !== null && after < 0;
   const parts = [
@@ -43,6 +43,9 @@ export function leaveDecision(p: TimeOffPreviewDto): { text: string; short: bool
         ? `${daysText(p.days)} düşer, kalan izni biter.`
         : `${daysText(p.days)} düşer, ${formatNumber(after)} günü kalır.`,
   ];
+  // İstenen gün ile düşen gün farklıysa nedeni yazılır ("2 gün" istenip "1 gün düşer" kafa karıştırmasın).
+  const skipped = (calendarDays ?? p.days) - p.days;
+  if (skipped > 0) parts.push(`${daysText(skipped)} hafta tatili ya da resmî tatil olduğu için sayılmaz.`);
   const others = [...new Set((p.sameDays ?? []).map((s) => firstName(s.fullName)))];
   const shifts = p.shiftCount ? `${p.shiftCount} vardiyası yayında` : "";
   if (others.length > 0) parts.push(`Aynı günlerde ${list(others)} izinli${shifts ? `, ${shifts}` : ""}.`);
@@ -83,13 +86,14 @@ export function openRows(open: TimesheetOpenDto[]): TimesheetOpenDto[] {
 /** Cetvelin açıklaması: yalnız bakanın görebileceği kodlar anlatılır. */
 export function legendText({ seesLeaveType, seesSick, people }: Pick<TimesheetDto, "seesLeaveType" | "seesSick" | "people">): string {
   const codes = [
-    seesLeaveType && "Yİ: yıllık izin (takvim günü), Üİ: ücretsiz izin",
+    seesLeaveType && "Yİ: yıllık izin, Üİ: ücretsiz izin",
     seesSick && "R: rapor",
     seesLeaveType && "M: mazeret",
     people.some((p) => p.cells.some((c) => c.away)) && "İ: izinli",
     "D: gelmedi, *: onay bekleyen kayıt var, ?: çıkışı eksik ya da onaysız, •: resmî tatil.",
   ].filter(Boolean).join(", ");
-  return `Günler saat olarak yazılır (8,50 = 8 saat 30 dakika), mola düşülmüştür. ${codes}`;
+  const days = seesLeaveType ? " İzin gün sayıları takvim günüdür; izin bakiyesinden düşen gün farklı olabilir." : "";
+  return `Günler saat olarak yazılır (8,50 = 8 saat 30 dakika). Kaydedilen molalar düşülür; otomatik mola yalnız Ayarlar'da açıksa düşülür. ${codes}${days}`;
 }
 
 /** "Onayladı · 2 Ara" */

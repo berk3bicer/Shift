@@ -8,7 +8,7 @@ import { afterLogin } from "@/lib/device-cleanup";
 import { MIN_PASSWORD, PASSWORD_HINT, PASSWORD_SHORT } from "@/lib/password";
 import { KvkkCheck } from "@/components/shell/KvkkCheck";
 import { AuthShell } from "@/components/shell/AuthShell";
-import { Alert, Button, ButtonLink, Field, Input, Spinner } from "@/components/ui";
+import { Alert, Button, ButtonLink, Field, Input, PasswordInput, Spinner } from "@/components/ui";
 
 type Info = { fullName: string; businessName: string; asksEmail: boolean; email: string | null };
 type Load = { state: "loading" } | { state: "invalid" } | { state: "failed" } | { state: "ready"; info: Info };
@@ -90,6 +90,10 @@ export default function AcceptInvitePage({
   async function onSubmit(e: React.FormEvent) {
     e.preventDefault();
     setError(null);
+    if (info.asksEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
+      setError("Geçerli bir e-posta gir.");
+      return;
+    }
     if (password.length < MIN_PASSWORD) {
       setError(PASSWORD_SHORT);
       return;
@@ -134,7 +138,7 @@ export default function AcceptInvitePage({
       title={`${info.businessName} ekibine katıl`}
       description={`Merhaba ${info.fullName}. ${info.asksEmail ? "E-postanı yaz, şifreni belirle" : "Şifreni belirle"}, hesabın hazır olsun.`}
     >
-      <form onSubmit={onSubmit} className="space-y-4">
+      <form noValidate onSubmit={onSubmit} className="space-y-4">
         {error && <Alert tone="danger">{error}</Alert>}
         {done && <Alert tone="success">{done === "signed-in" ? "Hesabın hazır, açılıyor." : "Hesabın hazır. Şimdi giriş yap."}</Alert>}
 
@@ -153,9 +157,8 @@ export default function AcceptInvitePage({
         )}
 
         <Field label="Şifre" htmlFor="password" hint={PASSWORD_HINT}>
-          <Input
+          <PasswordInput
             id="password"
-            type="password"
             required
             autoComplete="new-password"
             controlSize="lg"
@@ -165,9 +168,8 @@ export default function AcceptInvitePage({
         </Field>
 
         <Field label="Şifre (tekrar)" htmlFor="passwordAgain">
-          <Input
+          <PasswordInput
             id="passwordAgain"
-            type="password"
             required
             autoComplete="new-password"
             controlSize="lg"

@@ -3,14 +3,16 @@
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { useRouter } from "next/navigation";
-import { Search } from "lucide-react";
+import { Search, User } from "lucide-react";
 import { Button, IconButton, Input, Modal, ModalBody } from "@/components/ui";
 import { cn } from "@/lib/cn";
-import type { Access } from "@/lib/roles";
+import { fetchStaffList } from "@/lib/api-client";
+import { Permission } from "@/lib/permissions";
+import { can, type Access } from "@/lib/roles";
 import { showSpot } from "@/lib/spot";
 import type { StaffExtras } from "./nav";
 import { usePilot } from "./PilotContext";
-import { placesFor, search, type Hit } from "./search";
+import { personPlaces, placesFor, search, type Hit } from "./search";
 
 const OPEN = "shiftle:ara";
 
@@ -40,7 +42,18 @@ export function CommandMenu({ me, staff }: { me: Access; staff?: StaffExtras }) 
   const [query, setQuery] = useState("");
   const [index, setIndex] = useState(0);
   const pilot = usePilot();
-  const found = open ? search(placesFor(me, pilot, staff), query) : [];
+  // Kişiler pencere ilk açılınca bir kez istenir; alınamazsa arama sayfalarla çalışmayı sürdürür.
+  const [people, setPeople] = useState<{ id: string; fullName: string }[]>([]);
+  const seesTeam = !staff && can(me, Permission.Team);
+  useEffect(() => {
+    if (!open || !seesTeam) return;
+    let stale = false;
+    fetchStaffList()
+      .then((list) => { if (!stale) setPeople(list.filter((p) => !p.erasedAt)); })
+      .catch(() => undefined);
+    return () => { stale = true; };
+  }, [open, seesTeam]);
+  const found = open ? search([...placesFor(me, pilot, staff), ...personPlaces(people, User)], query) : [];
 
   useEffect(() => {
     const show = () => {
@@ -99,7 +112,7 @@ export function CommandMenu({ me, staff }: { me: Access; staff?: StaffExtras }) 
               aria-expanded="true"
               aria-controls="command-list"
               aria-activedescendant={found[index] ? `command-${index}` : undefined}
-              placeholder={staff ? "Örneğin: mola, takas, kalan izin" : "Örneğin: mola, şablon, kişi ekle"}
+              placeholder={staff ? "Örneğin: mola, takas, kalan izin" : seesTeam ? "Örneğin: mola, şablon ya da bir ad" : "Örneğin: mola, şablon, kişi ekle"}
               value={query}
               onChange={(e) => {
                 setQuery(e.target.value);

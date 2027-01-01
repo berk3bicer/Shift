@@ -6,7 +6,7 @@ import { addDaysIso, nowWallClock, todayIso } from "@/lib/date";
 import { Permission } from "@/lib/permissions";
 import { requireAccess } from "@/lib/require-access";
 import { can } from "@/lib/roles";
-import { readPeriod } from "@/lib/timeclock-view";
+import { CLOCK_USE_DAYS, readPeriod } from "@/lib/timeclock-view";
 import TimeClockBoard from "@/components/timeclock/TimeClockBoard";
 import { Metadata } from "next";
 
@@ -45,9 +45,9 @@ export default async function TimeClockPage({ searchParams }: { searchParams: Pr
   const period = readPeriod(asked, today);
   const isCurrent = period.from <= today && today <= period.to;
   const seesLeave = can(me, Permission.TimeOff);
-  // Bir gün önceden başlar: gece yarısı vardiyasına biraz erken giren "gelmedi" sayılmasın.
+  // Dönemden önceki kayıtlar listede görünmez; puantajın kullanıldığını ve gece yarısı vardiyasına erken gireni bilmek için okunur.
   const [clocks, live, settings, staff, rule, leaves, shifts] = await Promise.all([
-    getTimeClocks(branch.id, addDaysIso(period.from, -1), period.to, isCurrent),
+    getTimeClocks(branch.id, addDaysIso(period.from, -CLOCK_USE_DAYS), period.to, isCurrent),
     // Eski bir tarihe bakarken de kendi düğmelerin ve karar bekleyenler bugüne göredir.
     isCurrent ? null : getTimeClocks(branch.id, today, today, true),
     getOvertimeSettings().catch(() => DEFAULT_SETTINGS),

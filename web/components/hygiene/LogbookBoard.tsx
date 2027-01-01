@@ -2,13 +2,14 @@
 
 import { useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { Printer, Thermometer } from "lucide-react";
+import { ChevronLeft, ChevronRight, Printer, Thermometer } from "lucide-react";
+import { shiftMonth } from "@/lib/hours";
 import type { LogbookDto, LogbookItemDto } from "@/lib/types";
 import { formatAmount, limitLabel } from "@/lib/checklist";
 import { formatDate, formatDayShort, formatInstantTime, formatMonthYear, formatWeekdayShort } from "@/lib/date";
 import { columnChunks, logNotes, logTables, type LogTable } from "@/lib/logbook";
 import {
-  Badge, Button, ButtonLink, Card, CardHeader, EmptyState, Input, PageHeader, StatCard, StatGroup, Table, TBody, TD, TH, THead, TR,
+  Badge, Button, ButtonLink, Card, CardHeader, EmptyState, IconButton, PageHeader, PeriodLabel, PeriodNav, StatCard, StatGroup, Table, TBody, TD, TH, THead, TR,
 } from "@/components/ui";
 
 // Hijyen defteri. Aynı sayfa hem ekranda okunur hem kâğıda basılır; menü ve düğmeler baskıda gizlenir.
@@ -35,6 +36,7 @@ export default function LogbookBoard({
   // Bugünün listesi hâlâ sürüyor olabilir, eksik sayılmaz.
   const unfinished = book.runs.filter((r) => !r.completedAt && r.day < today).length;
   const title = formatMonthYear(`${month}-01`);
+  const openMonth = (next: string) => startMonth(() => router.replace(`/hygiene?month=${next}`));
 
   return (
     <div aria-busy={pending}>
@@ -44,17 +46,16 @@ export default function LogbookBoard({
           description="Sıcaklık ölçümleri ve temizlik kontrolleri burada birikir. Denetim için ayı seçip yazdır."
           actions={
             <>
-              <Input
-                type="month"
-                aria-label="Ay"
-                className="w-40!"
-                value={month}
-                max={today.slice(0, 7)}
-                onChange={(e) => {
-                  const v = e.target.value;
-                  if (v) startMonth(() => router.replace(`/hygiene?month=${v}`));
-                }}
-              />
+              {/* Cetveldeki oklarla aynı: tarayıcının ay kutusu Safari ve Firefox'ta çalışmıyor. */}
+              <PeriodNav label="Ay">
+                <IconButton type="button" label="Önceki ay" onClick={() => openMonth(shiftMonth(month, -1))}>
+                  <ChevronLeft />
+                </IconButton>
+                <PeriodLabel>{title}</PeriodLabel>
+                <IconButton type="button" label="Sonraki ay" disabled={month >= today.slice(0, 7)} onClick={() => openMonth(shiftMonth(month, 1))}>
+                  <ChevronRight />
+                </IconButton>
+              </PeriodNav>
               <Button type="button" leftIcon={<Printer />} disabled={book.runs.length === 0} onClick={() => window.print()}>
                 Yazdır
               </Button>

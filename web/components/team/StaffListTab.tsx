@@ -93,7 +93,10 @@ export default function StaffListTab({ member, lists, canDocuments, onGo }: {
         <EmptyState
           bordered
           icon={<ListChecks />}
-          title={`Açık ${exitKind === StaffListKind.Exit ? "ayrılış" : "işe giriş"} listesi yok`}
+          title={`Açık ${exitKind === StaffListKind.Exit ? "ayrılış" : "işe alıştırma"} listesi yok`}
+          description={exitKind === StaffListKind.Exit
+            ? "Ayrılan kişiyle yapılacakları buradan adım adım takip edersin."
+            : "İşe yeni başlayan kişiyle yapılacakları (belge, teslim, eğitim gibi) buradan adım adım takip edersin."}
           action={<Button type="button" className="h-11!" loading={busy === "start"} onClick={() => void run("start", () => startStaffList(member.id, exitKind))}>Listeyi başlat</Button>}
         />
       ) : (

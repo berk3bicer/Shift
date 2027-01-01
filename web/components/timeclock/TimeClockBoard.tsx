@@ -130,9 +130,9 @@ export default function TimeClockBoard({
   // Şubeden ayrılmış ama bu tarihlerde kaydı olan da seçilebilsin.
   const people = useMemo(() => {
     const names = new Map(team.map((p) => [p.id, p.fullName]));
-    for (const c of clocks) if (!names.has(c.userId)) names.set(c.userId, c.userFullName ?? "");
+    for (const e of entries) if (e.kind === "clock" && !names.has(e.userId)) names.set(e.userId, e.clock.userFullName ?? "");
     return [...names].map(([id, name]) => ({ id, name })).sort((a, b) => a.name.localeCompare(b.name, "tr"));
-  }, [team, clocks]);
+  }, [team, entries]);
   const person = people.find((p) => p.id === params.get("kisi")) ?? null;
   const ofPerson = person ? entries.filter((e) => e.userId === person.id) : entries;
   const visible = ofPerson.filter((e) => matches(e, show, now, settings));
@@ -547,6 +547,11 @@ export default function TimeClockBoard({
                 )}
                 {toggles}
               </div>
+            )}
+            {visible.some((e) => e.kind === "clock" && e.outside) && (
+              <p className="border-b border-line bg-subtle px-5 py-2.5 text-[13px] text-muted">
+                Seçtiğin tarihlerin dışından, hâlâ çözülmemiş eski kayıtlar da listede. Bunlar toplama girmez.
+              </p>
             )}
             {/* Geniş ekranda sütunlar; dar ekranda tarih, saat ve durum adın altında durur, yana kayma olmaz. */}
             <Table>

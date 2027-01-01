@@ -81,7 +81,7 @@ export default function PulseBoard({ week, branch, isOwner }: { week: PulseWeekD
             value={week.average === null ? "—" : `${formatScore(week.average)} / 5`}
             hint={week.previousAverage === null ? "Önceki haftadan cevap yok" : `Önceki hafta ${formatScore(week.previousAverage)}`}
           />
-          <StatCard label="Cevap" value={week.answers.length} hint={`${week.shiftCount} biten vardiyadan`} />
+          <StatCard label="Cevap" value={week.answers.length} hint={`Giriş ve çıkışı kayıtlı ${week.shiftCount} vardiyadan`} />
           <StatCard label="Teşekkür" value={week.thanks.length} hint="Bu şubeden gönderilen" />
         </StatGroup>
 
@@ -177,7 +177,7 @@ export default function PulseBoard({ week, branch, isOwner }: { week: PulseWeekD
                       <div className="min-w-0 flex-1">
                         <p className="truncate text-sm font-medium text-ink">{m.name}</p>
                         <p className="text-xs text-muted">
-                          {m.shiftCount} vardiya, {m.lastThankedAt ? `son teşekkür ${formatInstantDate(m.lastThankedAt)}` : "henüz teşekkür almadı"}
+                          {m.shiftCount} kayıtlı vardiya, {m.lastThankedAt ? `son teşekkür ${formatInstantDate(m.lastThankedAt)}` : "henüz teşekkür almadı"}
                         </p>
                       </div>
                       <Button type="button" size="sm" variant="secondary" aria-label={`${m.name} için teşekkür et`} onClick={() => setThank({ userId: m.userId })}>

@@ -139,7 +139,7 @@ export default function ClockScreensBoard({
               description={
                 thisScreen
                   ? `“${thisScreen.name}” adıyla kurulu. Ekranı yeniden açabilir ya da tamamen kapatabilirsin.`
-                  : "Ekran, bu sayfayı açtığın cihazda başlar. Başka bir şube cihazını kullanacaksan Shiftle’a o cihazdan gir."
+                  : "Ekran, bu sayfayı açtığın cihazda başlar. Başka bir şube cihazını kullanacaksan Shiftle’ye o cihazdan gir."
               }
             />
             <div className="space-y-5 px-5 pb-5 pt-4">

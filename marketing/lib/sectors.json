@@ -2933,7 +2933,7 @@
         "steps": [
           "Hasta bilgisini başkasının yanında sesli söyleme.",
           "Ekrandan kalkarken kilitle.",
-          "Hasta bilgisini mesaj grubuna ya da Shiftle'a yazma.",
+          "Hasta bilgisini mesaj grubuna ya da Shiftle'ye yazma.",
           "Telefonda bilgi vermeden önce işletmenin kuralını sor."
         ],
         "neededOnShift": false,

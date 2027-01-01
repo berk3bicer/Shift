@@ -12,7 +12,7 @@ const KINDS = [
 ];
 
 export function FeedbackForm({ email }: { email: string }) {
-  const [kind, setKind] = useState(1);
+  const [kind, setKind] = useState(0);
   const [text, setText] = useState("");
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);

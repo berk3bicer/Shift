@@ -23,6 +23,11 @@ public static class TimesheetApprovals
     // Gece vardiyasındaki kişi gece yarısından sonra hâlâ içeridedir; 16 saati geçen kayıt unutulmuştur.
     public static bool OutMissing(DateTime checkIn, DateTime now) => checkIn.AddHours(16) < now;
 
+    // Kaydın "kişi işteydi" diye sayıldığı son an. Çıkışı unutulan kayıt sonsuza dek sürmez: kendi vardiyasının
+    // bitişinde (vardiyasızsa 16 saatte) biter; yoksa sonraki günlerin devamsızlığını örter.
+    public static DateTime CoversUntil(DateTime checkIn, DateTime? checkOut, DateTime? shiftEnd, DateTime now)
+        => checkOut ?? (OutMissing(checkIn, now) ? shiftEnd ?? checkIn.AddHours(16) : now);
+
     // Onay yalnız toplama değil, saatlerin kendisine verilir: giriş, çıkış, şube, mola ya da sayılan süre
     // değişirse onay eskir. Yönetici dakika yazdığı için saniye farkı değişiklik sayılmaz.
     private const string Current = "v2:";

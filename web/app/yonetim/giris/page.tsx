@@ -10,6 +10,7 @@ export default function AdminLoginPage() {
   const router = useRouter();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [code, setCode] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
 
@@ -21,7 +22,7 @@ export default function AdminLoginPage() {
       const res = await fetch("/api/yonetim/login", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email, password }),
+        body: JSON.stringify({ email, password, code }),
       });
       if (!res.ok) {
         const body = await res.json().catch(() => null);
@@ -46,6 +47,9 @@ export default function AdminLoginPage() {
         </Field>
         <Field label="Şifre" htmlFor="password">
           <Input id="password" type="password" required autoComplete="current-password" controlSize="lg" value={password} onChange={(e) => setPassword(e.target.value)} />
+        </Field>
+        <Field label="Doğrulama kodu" htmlFor="code" hint="Doğrulama uygulaması kurulu değilse boş bırak.">
+          <Input id="code" inputMode="numeric" autoComplete="one-time-code" maxLength={7} controlSize="lg" value={code} onChange={(e) => setCode(e.target.value)} />
         </Field>
         <Button type="submit" size="lg" fullWidth loading={loading}>
           Giriş yap

@@ -12,6 +12,7 @@ using Shift.Application.Features.Auth.Login;
 using Shift.Application.Features.Auth.Logout;
 using Shift.Application.Features.Auth.Refresh;
 using Shift.Application.Features.Auth.AcceptInvite;
+using Shift.Application.Features.Auth.ChangePassword;
 using Shift.Application.Features.Auth.InviteInfo;
 using Shift.Application.Features.Auth.FixEmail;
 using Shift.Application.Features.Auth.ForgotPassword;
@@ -113,6 +114,16 @@ public class AuthController : ControllerBase
     public async Task<IActionResult> ResendVerification()
     {
         await _mediator.Send(new ResendVerificationCommand());
+        return NoContent();
+    }
+
+    // Oturum açıkken şifre değiştirme; diğer cihazlardaki oturumlar kapanır. Yanlış şifre denemesi sayılır.
+    [Authorize]
+    [ServiceFilter<FailedLoginLimitFilter>]
+    [HttpPost("change-password")]
+    public async Task<IActionResult> ChangePassword([FromBody] ChangePasswordCommand command)
+    {
+        await _mediator.Send(command);
         return NoContent();
     }
 

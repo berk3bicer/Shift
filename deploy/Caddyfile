@@ -32,6 +32,9 @@ shiftle.com.tr {
 }
 
 www.shiftle.com.tr {
+	import ortak
+	# includeSubDomains/preload yok: posta adreslerinin (webmail, mail) bizim adımıza sertifikası yok.
+	header Strict-Transport-Security "max-age=31536000"
 	redir https://shiftle.com.tr{uri} permanent
 }
 

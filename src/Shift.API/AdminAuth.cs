@@ -8,6 +8,7 @@ namespace Shift.API;
 
 // Kurucunun yönetim ekranı girişi. İşletme hesaplarından tamamen ayrı: tek kişi, ayarlardan okunur
 // (Admin:Email, Admin:PasswordHash). Ayar yoksa giriş kapalıdır.
+// Admin:TotpSecret verilirse şifreden sonra doğrulama uygulamasındaki kod da istenir.
 public static class AdminAuth
 {
     public const string Scheme = "Admin";
@@ -20,13 +21,16 @@ public static class AdminAuth
     private static readonly string DummyHash = BCrypt.Net.BCrypt.HashPassword(Guid.NewGuid().ToString());
 
     // Doğruysa oturum token'ı, değilse null.
-    public static string? Login(IConfiguration config, string? email, string? password)
+    public static string? Login(IConfiguration config, string? email, string? password, string? code = null)
     {
         var (adminEmail, hash) = (config["Admin:Email"], config["Admin:PasswordHash"]);
         var configured = !string.IsNullOrWhiteSpace(adminEmail) && hash is not null && LooksLikeHash(hash);
         var emailOk = configured && string.Equals(email?.Trim(), adminEmail!.Trim(), StringComparison.OrdinalIgnoreCase);
         var passwordOk = BCrypt.Net.BCrypt.Verify(password ?? "", emailOk ? hash : DummyHash);
         if (!emailOk || !passwordOk) return null;
+        // Kod yalnız şifre doğruysa denenir; hata metni ikisinde de aynıdır.
+        var secret = config["Admin:TotpSecret"];
+        if (!string.IsNullOrWhiteSpace(secret) && !Totp.Verify(secret, code, DateTimeOffset.UtcNow)) return null;
 
         return new JwtSecurityTokenHandler().WriteToken(new JwtSecurityToken(
             issuer: config["Jwt:Issuer"], audience: Audience,
@@ -46,10 +50,10 @@ public static class AdminAuth
         IssuerSigningKey = Key(config)
     };
 
-    // İmza anahtarı şifreye de bağlı: şifre değişince açık yönetim oturumları düşer.
+    // İmza anahtarı şifreye ve ikinci adıma da bağlı: biri değişince açık yönetim oturumları düşer.
     private static SymmetricSecurityKey Key(IConfiguration config)
         => new(HMACSHA256.HashData(Encoding.UTF8.GetBytes(config["Jwt:Key"]!),
-            Encoding.UTF8.GetBytes($"admin:{config["Admin:PasswordHash"]}")));
+            Encoding.UTF8.GetBytes($"admin:{config["Admin:PasswordHash"]}{config["Admin:TotpSecret"]}")));
 
     public static bool LooksLikeHash(string value) => value.StartsWith("$2") && value.Length == 60;
 
@@ -63,6 +67,16 @@ public static class AdminAuth
             return 1;
         }
         Console.WriteLine(BCrypt.Net.BCrypt.HashPassword(password, 12));
+        return 0;
+    }
+
+    public static int PrintTotpSecret()
+    {
+        var secret = Totp.NewSecret();
+        Console.Error.WriteLine("1) Doğrulama uygulamasında elle kurulum anahtarı olarak gir ya da bu adresi aç:");
+        Console.Error.WriteLine($"   otpauth://totp/Shiftle%20y%C3%B6netim?secret={secret}&issuer=Shiftle");
+        Console.Error.WriteLine("2) Aşağıdaki satırı API ortam dosyasına ekle ve API'yi yeniden başlat.");
+        Console.WriteLine($"Admin__TotpSecret={secret}");
         return 0;
     }
 

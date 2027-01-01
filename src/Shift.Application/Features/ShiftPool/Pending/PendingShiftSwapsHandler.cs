@@ -25,9 +25,11 @@ public class PendingShiftSwapsHandler
         var me = await AccessScope.LoadAsync(_db, _currentUser, ct);
         var mine = me.BranchIds;
         var subordinates = me.SubordinateIds(_db);
+        // Bitmiş vardiyanın talebine karar verilecek bir şey kalmaz; kuyruktan kendiliğinden düşer.
+        var now = BusinessTime.Now();
         // Yalnız karar verebileceği talepler. En eski talep en üstte (FIFO) — PendingTimeOffHandler ile aynı desen.
         var items = await _db.ShiftSwaps
-            .Where(s => s.Status == SwapStatus.Pending
+            .Where(s => s.Status == SwapStatus.Pending && s.Shift.EndTime > now
                      && (me.IsOwner || mine.Contains(s.Shift.BranchId))
                      && subordinates.Contains(s.RequestedByUserId))
             .OrderBy(s => s.CreatedAt)

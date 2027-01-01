@@ -126,11 +126,13 @@ public static class LaborRules
 
     private static void Weekly(List<PlannedShift> shifts, ClockPayRules pay, decimal threshold, List<LaborIssue> issues)
     {
+        // Otomatik mola kapalıyken toplam molasızdır; sayı neden yüksek görünüyor anlaşılsın.
+        var note = pay.AutoBreakAfterHours > 0 && pay.AutoBreakMinutes > 0 ? "" : " Molalar düşülmedi (otomatik mola kapalı).";
         foreach (var w in WeeklyHours(shifts, pay))
         {
             if (w.Hours <= threshold) continue;
             issues.Add(new(LaborRule.WeeklyHours, w.Week, w.Hours,
-                $"Haftalık {threshold:0.##} saat limiti aşılıyor: {w.Week:dd.MM.yyyy} haftası toplam {w.Hours:0.#} saat ({w.Hours - threshold:0.#} saat fazla mesai).",
+                $"Haftalık {threshold:0.##} saat limiti aşılıyor: {w.Week:dd.MM.yyyy} haftası toplam {w.Hours:0.#} saat ({w.Hours - threshold:0.#} saat fazla mesai).{note}",
                 w.Ids, w.Ids));
         }
     }

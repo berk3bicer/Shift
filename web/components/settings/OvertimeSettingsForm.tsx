@@ -422,7 +422,7 @@ export default function OvertimeSettingsForm({
                     <Field
                       label="Otomatik mola: eşik"
                       htmlFor="auto-break-after"
-                      hint="Saat. Çalışma bu süreyi aşarsa mola düşülür. 0 = kapalı. İş Kanunu md. 68 ara dinlenme, örn. 6 saat + 30 dk."
+                      hint="Saat. Çalışma bu süreyi aşarsa mola düşülür. 0 = kapalı. İş Kanunu md. 68: 7,5 saatten uzun günde en az 1 saat ara dinlenmesi (eşik 7,5, süre 60). Kapalıyken çizelge ve puantaj saatleri molasız sayılır."
                     >
                       <Input
                         id="auto-break-after"

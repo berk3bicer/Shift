@@ -70,6 +70,7 @@ const TARGETS: Record<number, Target> = {
   59: { audience: "self", panel: "/documents", staff: "/today/documents" },
   60: { audience: "self", panel: "/documents", staff: "/today/documents" },
   61: { audience: Permission.Schedule, panel: "/schedule", staff: "/today/pool" },
+  62: { audience: Permission.TimeClock, panel: "/dashboard", staff: "/today" },
 };
 
 export function notificationTarget(type: number, me: Access): string {

@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { SITE_URL } from "./config";
+import { LEGAL } from "./legal";
 
 // Her sayfanın arama ve paylaşım bilgisi buradan çıkar. Next, alt sayfanın `openGraph` nesnesini üsttekiyle
 // birleştirmez, yerine koyar; o yüzden alanların hepsi her seferinde birlikte yazılır.
@@ -27,6 +28,24 @@ export const SITE_LD = {
   name: "Shiftle",
   inLanguage: "tr",
 };
+
+/** Markanın kim olduğu; yalnız ana sayfada durur. Telefon yazılmaz: sitede görünen iletişim e-postadır. */
+export const ORG_LD = {
+  "@context": "https://schema.org",
+  "@type": "Organization",
+  "@id": abs("/#organization"),
+  url: abs("/"),
+  name: "Shiftle",
+  description: "Vardiyayla çalışan işletmeler için Türkçe vardiya planlama ve ekip yönetimi programı.",
+  logo: abs("/apple-icon.png"),
+  ...(LEGAL.email && { email: LEGAL.email }),
+};
+
+/** Yazı sayfası. `modified` sayfada yazan son kontrol tarihiyle birlikte elle güncellenir. */
+export function articleLd({ headline, path, modified }: { headline: string; path: string; modified: string }) {
+  const org = { "@type": "Organization", "@id": ORG_LD["@id"], name: "Shiftle", url: abs("/") };
+  return { "@context": "https://schema.org", "@type": "Article", headline, mainEntityOfPage: abs(path), inLanguage: "tr", dateModified: modified, author: org, publisher: org };
+}
 
 export type Crumb = { name: string; path: string };
 

@@ -110,7 +110,7 @@ export default function ModulesIndexPage() {
         </ul>
       </Section>
 
-      <NextUp href="/neden-shift" title="Neden Shiftle?" text="bu modüller neyin yerini alıyor" />
+      <NextUp href="/neden-shiftle" title="Neden Shiftle?" text="bu modüller neyin yerini alıyor" />
 
       <CtaBand title="Çekirdek modüller bugün hazır." />
     </main>

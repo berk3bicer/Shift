@@ -30,7 +30,7 @@ export default function Footer() {
                 links={[
                   ["Tüm modüller", "/moduller"],
                   ["Sektörler", "/sektorler"],
-                  ["Neden Shiftle", "/neden-shift"],
+                  ["Neden Shiftle", "/neden-shiftle"],
                   ["Fiyat iste", "/fiyatlar"],
                   ["Ekip rehberi", "/kaynaklar/ekip-rehberi"],
                   ["Vardiya çizelgesi (Excel)", "/kaynaklar/vardiya-cizelgesi"],
@@ -50,7 +50,7 @@ export default function Footer() {
           {/* 5651 yönetmeliği m.5: ad, yer, iletişim ve sunucu firması ana sayfada, "İletişim" başlığı altında durur.
               Görünen yalnız e-posta; gerisi bu başlığa basınca aynı yerde açılır. */}
           <address className="mt-8 grid items-start gap-x-6 min-[22rem]:grid-cols-[auto_1fr] border-t border-espresso-line pt-3 text-sm not-italic text-foam-ink sm:mt-12 sm:grid-cols-[auto_1fr_auto]">
-            <span className="flex min-h-11 items-center whitespace-nowrap max-[22rem]:order-last">© 2026 Shiftle</span>
+            <span className="flex min-h-11 items-center whitespace-nowrap max-[22rem]:order-last">© {new Date().getFullYear()} Shiftle</span>
             {LEGAL.email && (
               <a href={`mailto:${LEGAL.email}`} className="flex min-h-11 items-center font-medium text-milk min-[22rem]:justify-self-end sm:order-last">
                 <span className="link-draw">{LEGAL.email}</span>

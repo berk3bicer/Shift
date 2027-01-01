@@ -2,7 +2,7 @@ import clsx from "clsx";
 import { Check, Minus } from "lucide-react";
 import { phaseLabel } from "@/lib/modules";
 
-// /neden-shift karşılaştırma tablosu. Rakip marka adı yok: kavramsal kategori.
+// /neden-shiftle karşılaştırma tablosu. Rakip marka adı yok: kavramsal kategori.
 
 type Data = { competitors: string[]; rows: { feature: string; values: string[] }[]; footnote: string };
 

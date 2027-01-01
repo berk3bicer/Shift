@@ -10,7 +10,7 @@ export const metadata: Metadata = { title: "Sayfa bulunamadı | Shiftle", descri
 // İlan tahtası: aranan sayfa yok, olanlar tahtada.
 const MENU: [label: string, desc: string, href: string][] = [
   ["Modüller", "Panelde neler var", "/moduller"],
-  ["Neden Shiftle", "Kâğıdın yerine", "/neden-shift"],
+  ["Neden Shiftle", "Kâğıdın yerine", "/neden-shiftle"],
   ["Fiyat iste", "Kişi sayına göre", "/fiyatlar"],
   ["Ekip rehberi", "Ekip yönetimi üzerine", "/kaynaklar/ekip-rehberi"],
   ["Giriş yap", "Panelini aç", LOGIN_URL],
